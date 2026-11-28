@@ -359,7 +359,7 @@ const MSSProfile = (() => {
     const o = O(); if (!o) return;
     // Top Favorites beside the side column; Top 5 by category under both, the full width (four panels need the room)
     // Top 5 titles (Movies, TV, Anime, Cartoons), then the people (Actors, Actresses, Directors) in their own section under it
-    const fav = favHTML(), keys = t5Keys(), t5 = top5HTML(keys.filter(k => !SECTIONS[k].people), 'pfT5Rail', 'Top 5', 'Favorite Titles'),
+    const fav = favHTML(), keys = t5Keys(), t5 = top5HTML(keys.filter(k => !SECTIONS[k].people && !SECTIONS[k].moment), 'pfT5Rail', 'Top 5', 'Favorite Titles'),
       t5p = top5HTML(keys.filter(k => SECTIONS[k].people), 'pfT5PRail', 'Top 5', 'Favorite People'),
       t5m = top5HTML(keys.filter(k => SECTIONS[k].moment), 'pfT5MRail', 'Top 5', 'Seasons, Episodes & Characters');
     o.el.innerHTML = `<div class="pf-ov">
