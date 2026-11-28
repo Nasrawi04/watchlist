@@ -49,7 +49,7 @@ const MSSConsent = (() => {
     [/^msf_home_friends_/, 'speed'], [/^msf_friends_/, 'speed'], [/^msf_you_card_/, 'speed'], [/^msf_notif_/, 'speed'], ['mss_shell_sum', 'speed'], ['mss_ep_seasons_v3', 'speed'], ['mss_browse_prov_v3', 'speed'], ['mss_top_eps_v2', 'speed'], ['mss_recs_v4', 'speed'],
     ['mss_tmdb_posters_v1', 'speed'], ['mss_explore_posters_v1', 'speed'], ['mss_anilist_genres_v1', 'speed'], ['mss_cast_v3', 'speed'], ['mss_fav_people_v1', 'speed'],
     [/^mss_skel_/, 'speed'], ['msf_showcase', 'speed'], ['msf_wall', 'speed'], [/^msf_bd_/, 'speed'], [/^mss_ys_html_/, 'speed'],
-    ['msf_export_thumbs', 'speed'], ['mss_tv_season_v1', 'speed'], ['mss_movie_release_v1', 'speed'],
+    ['msf_export_thumbs', 'speed'], ['mss_tv_season_v1', 'speed'], ['mss_movie_release_v1', 'speed'], [/^msf_dl_full_/, 'speed'],
   ];
   const warned = new Set();
   function kindOf(k) {

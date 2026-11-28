@@ -292,18 +292,33 @@ function _dlHero() {
       : { single: true, captionEl: cap, caption: (it, i) => `<span>#${i + 1}</span> <b translate="no">${escHTML(_dlRecs ? it.title : name(it))}</b>` });
   }
 }
-// Your progress: how many of the titles loaded so far you've seen (upcoming lists: how many are on your list),
+/* Your progress counts the WHOLE list, not just the rows loaded so far (owner, 28 Nov 2026): the first visit loads the rest
+   quietly in the background, and a slim copy (id, type, title) is kept on this device for 12 hours (Faster pages), so the
+   next visit shows the right number at once. After that only your own marks change it. */
+const _DL_FULL_KEY = 'msf_dl_full_' + _dlCategory.key + (_dlCategory.v ? '_v' + _dlCategory.v : ''), _DL_FULL_TTL = 12 * 36e5;
+let _dlFull = null;
+try { const c = JSON.parse(localStorage.getItem(_DL_FULL_KEY) || 'null'); if (c && Date.now() - c.t < _DL_FULL_TTL && c.items?.length) _dlFull = c.items; } catch {}
+const _dlSlim = it => ({ id: it.id, media_type: it.media_type, title: it.title, poster_url: it.poster_url || '', year: it.year || '' });
+async function _dlProgressAll() {
+  if (!window._navUser || _dlRecs || _dlFull) return;
+  await _dlLoadAll();
+  if (!_dlDone && _dlAllItems.length < (_dlCategory.cap || _dlCategory.max || 100)) return;   // stopped early (TMDB busy): don't keep a short copy
+  _dlFull = _dlAllItems.filter(it => !it.href && it.id != null).map(_dlSlim);
+  try { localStorage.setItem(_DL_FULL_KEY, JSON.stringify({ t: Date.now(), items: _dlFull })); } catch {}
+  _dlProgress(); _dlCount();
+}
+// Your progress: how many of the list you've seen (upcoming lists: how many are on your list),
 // and the next one that isn't in your library — signed in only
 function _dlProgress() {
   const box = $dl('dlProg');
   if (!window._navUser || !_dlAllItems.length || _dlRecs) { box.hidden = true; return; }
-  const items = _dlAllItems.filter(it => !it.href && it.id != null);
-  if (!items.length) { box.hidden = true; return; }
+  const whole = _dlDone || (_dlCategory.cap && _dlAllItems.length >= _dlCategory.cap);
+  const items = whole ? _dlAllItems.filter(it => !it.href && it.id != null) : _dlFull;   // never a count of just the loaded rows
+  if (!items?.length) { box.hidden = true; return; }
   const st = items.map(it => MSSResults.stateOf(it));
   const n = _dlUpcoming ? st.filter(Boolean).length : st.filter(s => s && (s.k === 'seen' || s.k === 'off' || s.score != null)).length;
   const nextI = st.findIndex(s => !s), next = items[nextI];
-  const all = _dlDone || (_dlCategory.cap && items.length >= _dlCategory.cap);
-  const of = all ? `of all ${items.length}` : _dlRanked ? `of the top ${items.length}` : `of these ${items.length}`;
+  const of = `of all ${items.length}`;
   const pct = Math.round(n / items.length * 100);
   if (next) window._discItemMap[`${next.media_type}:${next.id}`] = next;
   box.innerHTML = `<div class="dh-prog-h">Your progress</div>
@@ -366,10 +381,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $dl('dlSfBar').innerHTML = SF.bar('dl', 'all');
 
   initPageGuest(async () => {
-    if (_dlRestoreState()) return;
+    if (_dlRestoreState()) { _dlProgressAll(); return; }
     $dl('dlGrid').className = MSSResults.wrap(_dlView, '').cls;   // the real grid, so the first rows know how many fit
     await (_dlRecs ? _dlLoadAll() : _dlFill());               // recommendations are worked out already: all of them, so the stats count them all
     if (_dlAllItems.length) _dlRenderAll();
+    _dlProgressAll();                                         // the rest of the list, in the background, for Your progress
   });
   // added or removed something elsewhere on the page (a title's panel): the marks and your progress follow
   document.addEventListener('mss:library-changed', () => { if (!window._navUser) return; MSSResults.refresh().then(() => { _dlRenderAll(true); _dlProgress(); }).catch(() => {}); });
