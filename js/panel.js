@@ -10,7 +10,8 @@
                  whole page): a grab handle, as tall as what's in it (up to ~64% of the screen); drag
                  it up for the full height (its content scrolls then), down to make it smaller or close
                  it; tap outside or ✕ to close; it sits on top of the keyboard. o.sheet: false → a full
-                 page instead (kind 'title' and o.head panels are always full pages)
+                 page instead (kind 'title' and o.head panels are always full pages); o.fit: true → it opens at its own
+                 height whenever that fits the screen, not at half (a calendar should show every week)
      o.kind      'title'   → the header shows the title's backdrop behind the title (o.backdrop = an entry → its
                                owner's backdrop, or { type: 'tv' | 'movie', id } → yours — MSSBackdrop; o.tallHero → a taller picture; o.heroImg = an image URL to use instead (an episode's still); o.poster = an image URL → the poster beside the title); no backdrop → a plain title row
                  'generic' → no header bar on a side panel: the title sits at the top of the body
@@ -382,7 +383,7 @@ const MSSPanel = (() => {
   const SETTLE = 'transform .38s cubic-bezier(.2,.9,.25,1), height .38s cubic-bezier(.2,.9,.25,1)';
   function sheetMeasure(P) {
     const card = P.ov.firstElementChild, S = P.sh;
-    const room = vh(P) - SHEET_GAP, cap = Math.round(vh(P) * SHEET_HALF);
+    const room = vh(P) - SHEET_GAP, cap = P.o.fit ? room : Math.round(vh(P) * SHEET_HALF);   // fit: opens whole when it fits the screen (a calendar)
     card.style.height = 'auto';
     // everything in it, at its natural height (less the colour that hangs below the screen — CSS --sheet-ext). The body is
     // flex:1 (min-height 0) so it can scroll; Safari counts a flex:1 body as 0 tall inside a card of auto height, so the

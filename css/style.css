@@ -8840,7 +8840,8 @@ body:has(.tv-page.is-phone:not(.de-page)) #mainNav, body:has(.tv-page.is-phone:n
 /* below the tiles: your scores + by type · recently finished */
 .lg-cols { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px 32px; align-items:start; }
 .lg-col { min-width:0; }
-.lg-recent { padding-inline-start:32px; border-inline-start:1px solid var(--lib-line); margin-inline-start:-16px; }
+.lg-recent { margin-top:18px; padding-top:16px; border-top:1px solid var(--lib-line); }   /* Recently finished | Recently added, five each */
+.lg-recent-part + .lg-recent-part { padding-inline-start:32px; border-inline-start:1px solid var(--lib-line); margin-inline-start:-16px; }
 .lg-h { display:flex; align-items:center; justify-content:space-between; gap:8px; font:800 10.5px/1 var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); margin:2px 0 10px; }
 .lg-h > span { font:600 11.5px var(--sans); letter-spacing:0; text-transform:none; color:var(--text-3); }
 .lg-col > .lg-h:not(:first-child) { margin-top:18px; }
@@ -8888,7 +8889,7 @@ body:has(.tv-page.is-phone:not(.de-page)) #mainNav, body:has(.tv-page.is-phone:n
 .lf-lab { font:800 9.5px var(--sans); letter-spacing:.12em; fill:var(--text-3); }
 .lf-val { font:400 20px var(--bebas); letter-spacing:.3px; fill:var(--text); }
 /* side by side while each gets 170px; stacked only on small screens; names always in full (owner, 27 Nov 2026) */
-.lf-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap:10px; }
+.lf-tiles { display:grid; grid-template-columns:1fr; gap:10px; }   /* You appreciate, then Toughest on — one per line (owner, 28 Nov 2026) */
 .lf-tile { display:flex; flex-direction:column; gap:4px; }
 .lf-tile small { font:800 9.5px/1.1 var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); }
 .lf-tile b { font:600 21px/1.15 var(--serif); color:var(--text-heading); overflow-wrap:anywhere; text-wrap:balance; }
@@ -8907,7 +8908,8 @@ body:has(.tv-page.is-phone:not(.de-page)) #mainNav, body:has(.tv-page.is-phone:n
 .lg-page .lg-kpi dt { letter-spacing:.1em; }
 .lg-page .lg-rec { grid-template-columns:1fr; }
 .lg-page .lg-cols { grid-template-columns:1fr; gap:22px; }
-.lg-page .lg-recent { padding:0; border:0; margin:0; }
+.lg-page .lg-recent { margin:0; padding:0; border:0; grid-template-columns:1fr; gap:22px; }   /* five, then five */
+.lg-page .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
 .lg-page .lib-finger { padding:16px; }
 .lg-page .lib-finger .lf-body { flex-direction:column; align-items:stretch; gap:12px; }   /* stacked, whatever the screen width */
 .lg-page .lib-finger .lf-chart { flex:none; }
@@ -8921,8 +8923,12 @@ body:has(.tv-page.is-phone:not(.de-page)) #mainNav, body:has(.tv-page.is-phone:n
 @media (max-width:860px) {
   .lg-kpis { grid-template-columns:1fr 1fr; }
   .lg-cols { grid-template-columns:1fr; }
-  .lg-recent { padding:0; border:0; margin:0; }
-  .lg-rec { grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:24px; }
+  .lg-recent { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px 24px; }   /* finished | added, still side by side */
+  .lg-recent-part + .lg-recent-part { padding-inline-start:20px; margin-inline-start:-12px; }
+}
+@media (max-width:560px) {
+  .lg-recent { grid-template-columns:1fr; gap:18px; }
+  .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
 }
 
 /* status tabs: four equal cells — icon, name + count, a one-line summary */

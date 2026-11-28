@@ -443,9 +443,12 @@ function _libGlance(list){
   var types = !LIB_CAT ? [['Movies','movies'],['TV Shows','tv'],['Anime','anime'],['Cartoons','cartoons']].map(function(t){ return [t[0], list.filter(function(e){ return e.cat === t[1]; }).length, t[1]]; })
     : _libMixedCat ? [['Shows', list.filter(function(e){ return !mssIsMovieEntry(e); }).length, 'tv'], ['Movies', list.filter(mssIsMovieEntry).length, 'movies']] : null;
   var recent = done.slice().sort(function(a, b){ return String(b.completed_at || b.completed_date || '') > String(a.completed_at || a.completed_date || '') ? 1 : -1; })
-    .filter(function(e){ return e.completed_at || e.completed_date; }).slice(0, 4);
+    .filter(function(e){ return e.completed_at || e.completed_date; }).slice(0, 5);
+  // Recently added (owner, 28 Nov 2026 — as Letterboxd / Serializd): what you watched and rated (unrated ones are left out), by the day you logged it on MSF,
+  // so a film from ten years ago that you rate today is at the top even though it isn't a recent finish
+  var added = done.filter(function(e){ return e.created_at && liveScore(e) != null; }).sort(function(a, b){ return String(b.created_at) > String(a.created_at) ? 1 : -1; }).slice(0, 5);
   return { avg: scores.length ? scores.reduce(function(a, b){ return a + b; }, 0) / scores.length : null, rated: scores.length, nine: bands[0][1], eps: eps, mins: mins,
-    titles: list.length, done: done.length, bands: bands, types: types, recent: recent, finger: _libFinger(done) };
+    titles: list.length, done: done.length, bands: bands, types: types, recent: recent, added: added, finger: _libFinger(done) };
 }
 
 /* ── Rating fingerprint: your average in each rating group (Narrative, Visual…) across the titles you rated,
@@ -524,17 +527,27 @@ function _libGlanceBody(g){
       + '<h3 class="lg-h">'+((LIB_READONLY && !LIB_GUEST) ? 'Their scores' : 'Your scores')+' <span>'+g.rated+' rated</span></h3>'
       + '<ul class="lg-bands">'+g.bands.map(function(b){ var pct = g.rated ? Math.round(b[1] / g.rated * 100) : 0;
           return '<li><span>'+b[0]+'</span><span class="lg-band-bar" aria-hidden="true"><i class="'+b[2]+'" style="width:'+Math.round(b[1]/maxB*100)+'%"></i></span><b>'+b[1]+'</b><small>'+pct+'%</small></li>'; }).join('')+'</ul>'
+    + (g.types && typeTotal ? '</div><div class="lg-col">' : '')
       + (g.types && typeTotal ? '<h3 class="lg-h">By type <span>'+typeTotal+' titles</span></h3><div class="lg-type-bar" aria-hidden="true">'+g.types.map(function(t){ return t[1] ? '<i class="is-'+t[2]+'" style="flex:'+t[1]+'"></i>' : ''; }).join('')+'</div>'
         + '<ul class="lg-type-legend">'+g.types.map(function(t){ return '<li><i class="is-'+t[2]+'" aria-hidden="true"></i><span>'+t[0]+'</span><b>'+t[1]+'</b></li>'; }).join('')+'</ul>' : '')
-    + '</div>'
-    + '<div class="lg-col lg-recent"><h3 class="lg-h">Recently finished '+(LIB_READONLY ? '' : '<a class="lg-link" href="diary.html">Diary <span aria-hidden="true">→</span></a>')+'</h3>'
-      + (g.recent.length ? '<ul class="lg-rec">'+g.recent.map(function(e){ var s = liveScore(e);
-          return '<li><button type="button" class="lg-rec-row" onclick="_libGlanceOpen(\''+e.id+'\')"><span class="lg-rec-poster" aria-hidden="true">'+posterHTML(e,'','36px')+'</span>'
-            + '<span class="lg-rec-t"><b translate="no">'+_libEsc(e.title)+'</b><small>'+_libEsc(_libDate(e.completed_at || e.completed_date))+'</small></span>'
-            + '<span class="lg-rec-s'+(s != null ? _libScoreCls(s) : '')+'">'+(s != null ? Number(s).toFixed(2) : '—')+'</span></button></li>'; }).join('')+'</ul>'
-        : '<p class="lg-none">Nothing finished yet.</p>')
-    + '</div></div>';
+    + '</div></div>'
+    // five finished on the left, five added on the right (owner, 28 Nov 2026); one under the other on phones
+    + '<div class="lg-cols lg-recent">'
+      + '<div class="lg-col lg-recent-part"><h3 class="lg-h">Recently finished '+(LIB_READONLY ? '' : '<a class="lg-link" href="diary.html">Diary <span aria-hidden="true">→</span></a>')+'</h3>'
+        + (g.recent.length ? _libRecList(g.recent, function(e){ return _libDate(e.completed_at || e.completed_date); }) : '<p class="lg-none">Nothing finished yet.</p>')+'</div>'
+      + '<div class="lg-col lg-recent-part"><h3 class="lg-h">Recently added</h3>'
+        + ((g.added || []).length ? _libRecList(g.added, function(e){ return 'Added ' + _libAddedDate(e.created_at); }) : '<p class="lg-none">Nothing added yet.</p>')+'</div>'
+    + '</div>';
 }
+// a few titles with poster, name, a date line and your score (At a glance › Recently finished / Recently added)
+function _libRecList(list, when){
+  return '<ul class="lg-rec">'+list.map(function(e){ var s = liveScore(e);
+    return '<li><button type="button" class="lg-rec-row" onclick="_libGlanceOpen(\''+e.id+'\')"><span class="lg-rec-poster" aria-hidden="true">'+posterHTML(e,'','36px')+'</span>'
+      + '<span class="lg-rec-t"><b translate="no">'+_libEsc(e.title)+'</b><small>'+_libEsc(when(e))+'</small></span>'
+      + '<span class="lg-rec-s'+(s != null ? _libScoreCls(s) : '')+'">'+(s != null ? Number(s).toFixed(2) : '—')+'</span></button></li>'; }).join('')+'</ul>';
+}
+// the day it was logged, in your own time zone (created_at is a moment, not a date)
+function _libAddedDate(ts){ try { return new Date(ts).toLocaleDateString(MSSI18n.locale, { day:'numeric', month:'short' }); } catch (_) { return ''; } }
 function _libGlanceHTML(g){
   var n = g.titles;
   return '<div class="lib-top"><section class="lib-glance" aria-labelledby="libGlanceH"><header class="lf-head"><h2 class="lg-kicker" id="libGlanceH">At a glance</h2>'
@@ -549,7 +562,7 @@ function _libGlanceOpen(id){ if (_libGlanceH) { _libGlanceH.closeNow(); _libGlan
 async function _libGlancePage(){
   await mssLoadScript('js/panel.js');
   var g = _libGlance(_libAll());
-  _libGlanceH = MSSPanel.open({ as:'page', kind:'generic', size:'S', title:'At a glance', subtitle: g.titles + ' title' + (g.titles === 1 ? '' : 's'), label:'At a glance',
+  _libGlanceH = MSSPanel.open({ kind:'generic', size:'S', title:'At a glance', subtitle: g.titles + ' title' + (g.titles === 1 ? '' : 's'), label:'At a glance',
     body: '<div class="lg-page">'+_libGlanceBody(g)+_libFingerHTML(g.finger)+'</div>', onClose: function(){ _libGlanceH = null; } });
 }
 
@@ -891,7 +904,7 @@ mssSkeleton.define('library', function(){
   var st = { watching:'watching', completed:'completed', queue:'queue', dropped:'dropped' }[sh.tab] || 'watching', n = Math.max(2, Math.min(sh.n || 4, 8)), cards = '';
   for (var i = 0; i < n; i++) cards += sh.view === 'grid' ? MSSCard.poster(_libCardOpts(fake(st))) : _libProg(fake(st), false).replace(/ onclick="[^"]*"/g, '');
   var keep = function(h){ return h.replace(/class="(lib-tab-l|lg-kicker|lg-h|lib-bar-t)"/g, 'class="$1" data-skel-keep'); };
-  var g = { avg:7.5, rated:10, nine:1, eps:100, mins:600, titles:20, bands:[['9–10',1],['8–9',3],['7–8',4],['Under 7',2]], types:null, recent:[], done:10, finger:{ axes:['narrative','visual','creative','emotion','atmosphere'].map(function(id, k){ return { id:id, short:_LIB_FP[id][0], name:_LIB_FP[id][1], avg:7 + k * .2, n:2 }; }) } };
+  var g = { avg:7.5, rated:10, nine:1, eps:100, mins:600, titles:20, bands:[['9–10',1],['8–9',3],['7–8',4],['Under 7',2]], types:null, recent:[], added:[], done:10, finger:{ axes:['narrative','visual','creative','emotion','atmosphere'].map(function(id, k){ return { id:id, short:_LIB_FP[id][0], name:_LIB_FP[id][1], avg:7 + k * .2, n:2 }; }) } };
   g.finger.best = g.finger.axes[4]; g.finger.worst = g.finger.axes[0];
   return keep(_libGlanceHTML(g) + '<div class="lib-tabs">'+LIB_TABS.map(function(t){ return '<span class="lib-tab'+(t.key===sh.tab?' is-on':'')+'"><span class="lib-tab-ic">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+'</span><small>Sample summary</small></span></span>'; }).join('')+'</div>'
     + (sh.view === 'grid' ? '<div class="msf-grid lib-grid">'+cards+'</div>' : '<div class="lp-grid">'+cards+'</div>'));

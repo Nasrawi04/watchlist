@@ -15,7 +15,7 @@
    MSSDateRange.when(id, { value, min, onChange })         date + time (value: Date / ISO / null)
    MSSDateRange.get(id)                                    → { start, end } | { date, time, value }
    MSSDateRange.pickDate({ value, min, max, label, view, anchor, onPick })   one date: a calendar popover under anchor (default: the
-                                                           focused button) or a full page on phones; tap the title to jump to a
+                                                           focused button) or a bottom sheet on phones; tap the title to jump to a
                                                            month or year ('YYYY-MM-DD'; view: 'years' to start on years)
    Hidden inputs: range → #<id>S / #<id>E; date + time → #<id> ('YYYY-MM-DDTHH:MM' or '').
 
@@ -249,7 +249,7 @@ const MSSDateRange = (() => {
     box.innerHTML = popBody();
     box.querySelector(focus || '.dr-day[tabindex="0"], .dr-pop-cell.is-on, .dr-pop-cell:not(:disabled)')?.focus({ preventScroll: true });
   }
-  // One date: a calendar popover under the button that opened it (desktop), a full page on phones (MSSPanel)
+  // One date: a calendar popover under the button that opened it (desktop), a bottom sheet on phones (MSSPanel's small panel, owner 28 Nov 2026)
   let popEl = null, popPage = null;
   function popClose() {
     if (popPage) { const h = popPage; popPage = null; P = null; h.closeNow(); return; }
@@ -293,7 +293,7 @@ const MSSDateRange = (() => {
     if (innerWidth < 560 || !anchor?.getBoundingClientRect) {
       await mssLoadScript('js/panel.js');
       const at = P;
-      const h = MSSPanel.open({ as: 'page', kind: 'generic', title: o.label || 'Pick a date', body: '<div id="drPopBody" class="dr-pop is-page"></div>',
+      const h = MSSPanel.open({ size: 'S', fit: true, kind: 'generic', title: o.label || 'Pick a date', body: '<div id="drPopBody" class="dr-pop is-page"></div>',
         onClose: () => { if (popPage === h) { popPage = null; if (P === at) P = null; } } });
       popPage = h;
       wire(h.body);
