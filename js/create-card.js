@@ -8,8 +8,8 @@
                   (empty groups left out; Overall Enjoyment on its own line, only when rated), then your
                   favourites / least favourites.
      · Notes    — your note exactly as the site shows it (MSSRich + .tv-article: Manrope 500, line-height 1.8,
-                  only what you styled is styled). Always one card: sized to fit, and shortened at a sentence only when even
-                  the smallest size won't fit. Spoiler cover; Friends-only / Private notes off unless turned on.
+                  only what you styled is styled). Always one card with the whole note (up to 500 words): the text gets
+                  smaller until every word fits — never shortened. Spoiler cover; Friends-only / Private notes off unless turned on.
      · Discover — the title from TMDB: synopsis, director / creator and cast with their photos, credits.
    Shared rules:
      · Colours — the site's tokens (css/theme.css); CC_STYLES mirrors them, keep the two in step.
@@ -824,31 +824,15 @@ function _ccPaginate(rows, caps) {
   return pages;
 }
 const _ccRowsH = rows => rows.reduce((a, r) => a + (r.gap != null ? r.gap : r.h), 0);
-// where a note can be cut: after each sentence, and at the end of each paragraph
-function _ccCuts(blocks) {
-  const cuts = [];
-  blocks.forEach((b, bi) => {
-    b.runs.forEach((r, ri) => { if (r.br) return; const re = /[.!?…]+["”’)\]]*(?=\s|$)/g; let mt; while ((mt = re.exec(r.t))) cuts.push({ bi, ri, ci: mt.index + mt[0].length }); });
-    cuts.push({ bi, ri: b.runs.length, ci: 0 });
-  });
-  return cuts;
-}
-function _ccCutBlocks(blocks, c) {
-  const out = blocks.slice(0, c.bi), b = blocks[c.bi], runs = b.runs.slice(0, c.ri);
-  if (c.ri < b.runs.length && c.ci > 0) runs.push({ ...b.runs[c.ri], t: b.runs[c.ri].t.slice(0, c.ci) });
-  if (runs.length) out.push({ ...b, runs });
-  return out;
-}
 
-function _ccDrawRows(ctx, rows, x, y, S, o = {}) {
+function _ccDrawRows(ctx, rows, x, y, S) {
   const article = _ccMix(S.text, S.text2, 0.86), quotes = {};
   let cy = y;
-  rows.forEach((r, i) => {
+  rows.forEach(r => {
     if (r.gap != null) { cy += r.gap; return; }
     const mid = cy + r.padTop + r.lh / 2, col = r.colour === 'text' ? S.text : article;
     if (r.quote) { const q = quotes[r.quote] ||= { top: cy, bottom: 0 }; q.bottom = cy + r.h; }
     let sx = x + r.indent;
-    if (i === 0 && o.lead) _ccTxt(ctx, '…', sx - 6, mid, r.line.fontOf({}), col, 'right', 0, 'middle');   // hangs in the margin
     r.line.segs.forEach(seg => {
       ctx.font = r.line.fontOf(seg.st); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; _ccLs(ctx, 0);
       ctx.fillText(seg.t, sx, mid);
@@ -857,7 +841,6 @@ function _ccDrawRows(ctx, rows, x, y, S, o = {}) {
       if (seg.st.s) ctx.fillRect(sx, mid + r.size * 0.04, w, th);
       sx += w;
     });
-    if (i === rows.length - 1 && o.trail) _ccTxt(ctx, '…', sx + 2, mid, r.line.fontOf({}), col, 'left', 0, 'middle');
     cy += r.h;
   });
   // a quote's olive line down its side (.tv-article .mss-rq: 3px)
@@ -937,29 +920,13 @@ function _ccBuildNotes(e, A, Z, S) {
     return [{ canvas: first.canvas }];
   }
 
-  // the biggest size that fits on one card
-  let fs = sizes.max, rows;
-  for (; fs >= sizes.min; fs--) { rows = _ccNoteRows(ctx, blocks, fs, textW); if (_ccRowsH(rows) <= capFirst) break; }
-  if (fs >= sizes.min) {
-    noteHead(ctx, '');
-    const end = _ccDrawRows(ctx, rows, textX, textTop, S);
-    sideLine(ctx, textTop + 4 * T, end - 6 * T);
-    return [{ canvas: first.canvas }];
-  }
-  // Still too long at the smallest size: cut at the end of a sentence, then "Read the full note on MyScreenFolio · @you"
-  const user = _cardUsername();
-  fs = sizes.min;
-  const more = `Read the full note on MyScreenFolio${user ? ' · ' + user : ''}`, mf = `600 ${fs * 0.9}px ${CC_MAN}`, moreH = fs * 0.9 + fs * 1.4;
-  const cuts = _ccCuts(blocks);
-  let lo = 0, hi = cuts.length - 1, best = -1;
-  while (lo <= hi) { const mid = (lo + hi) >> 1; if (_ccRowsH(_ccNoteRows(ctx, _ccCutBlocks(blocks, cuts[mid]), fs, textW)) + moreH <= capFirst) { best = mid; lo = mid + 1; } else hi = mid - 1; }
-  let trail = false;
-  if (best >= 0) rows = _ccNoteRows(ctx, _ccCutBlocks(blocks, cuts[best]), fs, textW);
-  else { rows = _ccPaginate(_ccNoteRows(ctx, blocks, fs, textW), [capFirst - moreH, capFirst])[0]; trail = true; }   // one very long sentence: cut at a word
-  noteHead(ctx);
-  const end = _ccDrawRows(ctx, rows, textX, textTop, S, { trail });
+  // the biggest size that fits on one card — the whole note, always (up to 500 words; owner, 30 Nov 2026):
+  // past the usual smallest size it keeps getting smaller, in half-pixel steps, until every word fits
+  let fs = sizes.max, rows = _ccNoteRows(ctx, blocks, fs, textW);
+  while (_ccRowsH(rows) > capFirst && fs > 6) { fs -= fs > sizes.min ? 1 : 0.5; rows = _ccNoteRows(ctx, blocks, fs, textW); }
+  noteHead(ctx, '');
+  const end = _ccDrawRows(ctx, rows, textX, textTop, S);
   sideLine(ctx, textTop + 4 * T, end - 6 * T);
-  _ccTxt(ctx, _ccFitText(ctx, more, mf, textW), textX, end + fs * 0.9 + fs * 0.9, mf, S.link);
   return [{ canvas: first.canvas }];
 }
 
