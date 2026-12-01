@@ -1,5 +1,5 @@
 {
-  "_about": "Dunesday character replies (events/dunesday/dunesday.js). Every line is original MSF writing — no lines from the films or books. Add as many as you like to any list; one is picked at random, never the same one twice in a row. %S% becomes the score (e.g. 7.20). Moods: low = under 8.00, mid = 8.00–9.79, high = 9.80 and up, note = after saving a note / review.",
+  "_about": "Dunesday character replies (events/dunesday/dunesday.js). Every line is original MSF writing — no lines from the films or books. Add as many as you like to any list: the character says every line of that mood, one after another, in this order. %S% becomes the score (e.g. 7.20). Moods: low = under 8.00, mid = 8.00–9.79, high = 9.80 and up, note = after saving a note / review.",
   "doom": {
     "name": "Doctor Doom",
     "mark": "D",

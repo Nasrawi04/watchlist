@@ -13,7 +13,8 @@
    Session 2 — the two titles (event_titles: doom / dune), each behind its own switch:
      title_skins        their pages, panels, cards, rows, Edit page, notes and save toasts wear the skin (dunesday.css;
                         roots marked by config.js mssSkin / mssSetPageSkin); "Will you survive …?" with your real scores
-     character_replies  Doctor Doom / Paul Atreides answer a saved rating or note (lines.json — add lines there);
+     character_replies  Doctor Doom / Paul Atreides answer a saved rating or note with every line of that mood, one by one
+                        (lines.json — add lines there);
                         your "Character replies" switch (Settings › Appearance) turns them off
      medals             the Home banner (both medals: n / 2) and the secret's reveal; the medals themselves are
                         official challenges (sql/152) — earned medals stay forever
@@ -196,13 +197,8 @@
   }
 
   /* ── Character replies (lines.json) ── */
-  let lines = null, lastLine = {};
+  let lines = null;
   const loadLines = () => lines || (lines = fetch('events/dunesday/lines.json').then(r => r.json()));
-  function pick(list, key) {
-    const pool = list.length > 1 ? list.filter(l => l !== lastLine[key]) : list;
-    const l = pool[Math.floor(Math.random() * pool.length)];
-    lastLine[key] = l; return l;
-  }
   async function reply(skin, e, kind) {
     let L;
     try { L = (await loadLines())[skin]; } catch { return; }
@@ -210,28 +206,33 @@
     const v = scoreOf(e);
     const mood = kind === 'note' ? 'note' : v == null ? null : v < 8 ? 'low' : v >= 9.8 ? 'high' : 'mid';
     if (!mood || !L[mood]?.length) return;
-    const line = pick(L[mood], skin + mood).replace(/%S%/g, v != null ? v.toFixed(2) : '');
-    show({ who: WHO[skin], name: L.name, mark: L.mark, label: L.label[mood], line, low: skin === 'doom' && mood === 'low', entry: e });
+    // every line of that mood, said one after another (owner, 2 Dec 2026: all of them, like a chat — not one)
+    const said = L[mood].map(l => l.replace(/%S%/g, v != null ? v.toFixed(2) : ''));
+    show({ who: WHO[skin], name: L.name, mark: L.mark, label: L.label[mood], lines: said, low: skin === 'doom' && mood === 'low', entry: e });
   }
-  // one card at a time; never takes focus; announced once (role="status"); gone after 6 s (paused while you're on it)
+  /* One card at a time; never takes focus. The lines arrive one by one (a beat of "typing" before each); a screen
+     reader hears the whole reply once. It goes 6 s after the last line (paused while you're on it). */
+  const GAP = 1100;                                                   // between lines
   function show(r) {
     document.querySelector('.dd-reply')?.remove();
     const el = document.createElement('div');
     el.className = 'dd-reply' + (r.low ? ' is-low' : '');
     el.dataset.who = r.who;
-    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
     el.innerHTML = `<span class="dd-mono" aria-hidden="true">${esc(r.mark)}</span>
-      <div><div class="dd-who">${esc(r.name)} · ${esc(r.label)}</div><p class="dd-line">${esc(r.line)}</p></div>
+      <div class="dd-said"><div class="dd-who">${esc(r.name)} · ${esc(r.label)}</div>
+        <span class="sr-only" role="status">${esc(r.name)}: ${r.lines.map(esc).join(' ')}</span>
+        <div class="dd-lines" aria-hidden="true"></div></div>
       <button type="button" class="dd-x" aria-label="Close">${icon('x', 16)}</button>
-      ${r.low ? `<div class="dd-acts"><button type="button" class="is-main" data-a="reconsider">Reconsider my score</button><button type="button" data-a="stand">Stand my ground</button></div>` : ''}`;
-    let t = null, gone = false;
+      ${r.low ? `<div class="dd-acts" hidden><button type="button" class="is-main" data-a="reconsider">Reconsider my score</button><button type="button" data-a="stand">Stand my ground</button></div>` : ''}`;
+    let t = null, gone = false, done = false;
+    const timers = [];
     const close = () => {
-      if (gone) return; gone = true; clearTimeout(t);
+      if (gone) return; gone = true; clearTimeout(t); timers.forEach(clearTimeout);
       document.removeEventListener('pointerdown', outside, true);
       if (reduced()) { el.remove(); return; }
       el.classList.add('is-out'); setTimeout(() => el.remove(), 230);
     };
-    const arm = () => { clearTimeout(t); t = setTimeout(close, 6000); };
+    const arm = () => { clearTimeout(t); if (done) t = setTimeout(close, 6000); };
     const outside = ev => { if (phone() && !el.contains(ev.target)) close(); };   // phones: a tap outside
     el.querySelector('.dd-x').onclick = close;
     el.addEventListener('click', ev => {
@@ -247,7 +248,15 @@
     el.addEventListener('pointerup', ev => { if (y0 != null && ev.clientY - y0 > 40) close(); y0 = null; });
     document.body.appendChild(el);
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
-    arm();
+    const box = el.querySelector('.dd-lines');
+    const finish = () => { done = true; const acts = el.querySelector('.dd-acts'); if (acts) acts.hidden = false; arm(); };
+    if (reduced()) { box.innerHTML = r.lines.map(l => `<p class="dd-line">${esc(l)}</p>`).join(''); finish(); return; }
+    r.lines.forEach((l, i) => timers.push(setTimeout(() => {
+      box.querySelector('.dd-typing')?.remove();
+      box.insertAdjacentHTML('beforeend', `<p class="dd-line">${esc(l)}</p>`);
+      if (i < r.lines.length - 1) box.insertAdjacentHTML('beforeend', '<span class="dd-typing"><i></i><i></i><i></i></span>');
+      else finish();
+    }, i * GAP + (i ? 0 : 150))));
   }
 
   /* ── "Will you survive …?" — your real scores for the earlier films and your medal progress ── */
