@@ -1,0 +1,55 @@
+{
+  "_about": "Dunesday character replies (events/dunesday/dunesday.js). Every line is original MSF writing — no lines from the films or books. Add as many as you like to any list; one is picked at random, never the same one twice in a row. %S% becomes the score (e.g. 7.20). Moods: low = under 8.00, mid = 8.00–9.79, high = 9.80 and up, note = after saving a note / review.",
+  "doom": {
+    "name": "Doctor Doom",
+    "mark": "D",
+    "label": { "low": "Displeased", "mid": "Observing", "high": "Impressed", "note": "On your note" },
+    "low": [
+      "A %S%? Doom has toppled kingdoms over smaller insults.",
+      "You dare score this a %S%. Doom will remember your username.",
+      "Revise it. Doom does not ask twice.",
+      "Latveria has a dungeon for critics like you."
+    ],
+    "mid": [
+      "Acceptable. Doom has seen worse judgement.",
+      "A respectable verdict. Do not let it go to your head.",
+      "Doom notes your score. Doom is neither pleased nor offended."
+    ],
+    "high": [
+      "Even Doom concedes. Your taste is… adequate.",
+      "Magnificent. Doom shall allow it.",
+      "At last, a mortal who understands greatness."
+    ],
+    "note": [
+      "Doom has read your words. Doom finds them tolerable.",
+      "Your note is filed in the archives of Doom.",
+      "Bold words. Doom respects bold words."
+    ]
+  },
+  "dune": {
+    "name": "Paul Atreides",
+    "mark": "P",
+    "label": { "low": "Unconvinced", "mid": "Calm", "high": "Moved", "note": "On your note" },
+    "low": [
+      "I have walked every path ahead. In none of them is this a %S%.",
+      "The desert is patient. It will wait for you to rate it higher.",
+      "A %S%. The sand will not forget this.",
+      "Look again. The desert rewards a second look."
+    ],
+    "mid": [
+      "A fair judgement. The desert approves, quietly.",
+      "You see clearly. Most do not.",
+      "The wind settles. So does your verdict."
+    ],
+    "high": [
+      "You saw what I saw. That is rare.",
+      "Arrakis will sing of this score.",
+      "Few cross the desert and come back changed. You did."
+    ],
+    "note": [
+      "Your words are written in the sand. They will outlast the wind.",
+      "A thoughtful note. The desert listens.",
+      "Carefully written. As all things on Arrakis must be."
+    ]
+  }
+}

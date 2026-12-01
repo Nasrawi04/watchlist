@@ -193,6 +193,38 @@ button.adm-row:hover { border-color:var(--border-olive); }
 .adm-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:14px; padding:0; background:none; border:none; color:var(--text-3); font:500 13px 'Manrope',var(--sans); cursor:pointer; }
 .adm-back:hover { color:var(--text); }
 .adm-empty { padding:3rem 1rem; text-align:center; color:var(--text-3); font-size:14px; }
+/* Site › Events */
+.adm-ev { display:flex; flex-direction:column; gap:14px; }
+.adm-ev + .adm-ev { margin-top:28px; }
+.adm-ev-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.adm-ev-name { margin:2px 0 0; font:600 26px/1.1 'Oswald',var(--sans); color:var(--text-heading); }
+.adm-ev-chip { display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:0 10px; border-radius:8px; font:800 11px/1 'Manrope',var(--sans); letter-spacing:.08em; text-transform:uppercase;
+  background:var(--fill-subtle); color:var(--text-2); border:1px solid var(--border); white-space:nowrap; }
+.adm-ev-chip.is-live { background:var(--success-bg); color:var(--success-fg); border-color:var(--success-border); }
+.adm-ev-chip.is-scheduled { background:var(--info-bg); color:var(--info-fg); border-color:var(--info-border); }
+.adm-ev-ctl { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:12px 0 6px; }
+.adm-ev-sw { display:flex; align-items:center; gap:10px; }
+.adm-ev-swl { font:700 14px 'Manrope',var(--sans); color:var(--text); }
+.adm-ev-ctl .adm-btn, .adm-card-h .adm-btn { display:inline-flex; align-items:center; gap:6px; min-height:40px; }
+.adm-ev-win { display:flex; flex-direction:column; gap:10px; padding:12px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--card-2); }
+.adm-ev-win.is-live { border-color:var(--success-border); }
+.adm-ev-win-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.adm-ev-dates { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+.adm-ev-date { display:flex; flex-direction:column; gap:4px; font:700 11px 'Manrope',var(--sans); letter-spacing:.08em; text-transform:uppercase; color:var(--text-3); }
+.adm-ev-date .field-input { display:flex; align-items:center; gap:8px; min-height:44px; text-align:start; cursor:pointer; text-transform:none; letter-spacing:0; font:600 14px 'Manrope',var(--sans); color:var(--text); }
+.adm-ev-acts { flex-wrap:wrap; }
+.adm-ev-acts .adm-btn { display:inline-flex; align-items:center; gap:6px; min-height:40px; }
+.adm-ev-note { margin-top:10px; }
+.adm-ev-feats { display:flex; flex-direction:column; }
+.adm-ev-feat { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0; border-top:1px solid var(--border); }
+.adm-ev-feat:first-child { border-top:0; padding-top:0; }
+.adm-ev-ft { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.adm-ev-log { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+.adm-ev-log li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--border); font-size:13px; color:var(--text-2); }
+.adm-ev-log li:first-child { border-top:0; }
+.adm-ev-log time { flex-shrink:0; color:var(--text-3); font-size:12px; }
+.adm-ev-form { display:flex; flex-direction:column; gap:14px; }
+@media (max-width:600px) { .adm-ev-dates { grid-template-columns:1fr; } }
 .adm-kind { font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--bg-3); color:var(--text-2); white-space:nowrap; }
 .adm-quote { font-size:13.5px; color:var(--text); line-height:1.5; white-space:pre-line; word-break:break-word; }
 .adm-row.top { align-items:flex-start; }
@@ -408,7 +440,7 @@ const ADM_NAV = [
   ['Safety', [['safety', 'Safety', 'shield']]],
   ['Content', [['titles', 'Titles', 'film'], ['activity', 'Activity', 'activity'], ['langs', 'Languages', 'globe']]],
   ['Community', [['challenges', 'Official challenges', 'trophy'], ['social', 'Feature use', 'poll']]],
-  ['Site', [['showcase', 'Guest showcase', 'eye']]],
+  ['Site', [['showcase', 'Guest showcase', 'eye'], ['events', 'Events', 'calendar']]],
   ['System', [['health', 'Health', 'zap']]],
 ];
 const ADM_TABS = ADM_NAV.flatMap(([g, items]) => items.map(([k, l, i]) => [k, l, i, g]));
@@ -461,8 +493,186 @@ function admTab(key, refresh) {
   document.getElementById('admGroup').textContent = group;
   document.title = `${label} · Admin — MyScreenFolio`;
   _admLoadedAt = Date.now(); _admStamp();
-  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, challenges: admChallenges, social: admSocial, health: admHealth })[_admTab](refresh);
+  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth })[_admTab](refresh);
 }
+/* ── Site › Events (sql/151): when an event is on, what it does, which titles it dresses up ──
+   Events themselves come with their own folder (events/<slug>/), so they're added by a migration; here
+   admins set the windows, switches and titles. Every change is logged by the database (event_log). */
+const ADM_EV_FEATURES = [
+  ['site_theme', 'Site theme', 'The event themes in Settings › Appearance'],
+  ['choice_popup', 'Choice pop-up', 'Once per member, on Home, at the start of each window'],
+  ['title_skins', 'Title skins', 'Pages, panels, edit, notes, cards, list rows, score colour'],
+  ['character_replies', 'Character replies', 'Characters answer ratings and notes on the event’s titles'],
+  ['medals', 'Medals challenge', 'Counts the new film only if watched inside a window'],
+  ['countdown', 'Countdown', 'On the title pages before a window starts'],
+];
+const ADM_EV_SKINS = { dunesday: [['dune', 'Dune (Arrakis)'], ['doom', 'Doom']] };
+const ADM_EV_STATE = { off: 'Off', scheduled: 'Scheduled', live: 'Live', ended: 'Ended' };
+let _admEv = [], _admEvLog = [];
+const _admEvDay = s => new Date(s + 'T12:00:00');
+const _admEvIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const _admEvAdd = (s, n) => { const d = _admEvDay(s); d.setDate(d.getDate() + n); return _admEvIso(d); };
+const _admEvShort = (s, year) => _admEvDay(s).toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+const _admEvRange = (a, b) => `${_admEvShort(a)} – ${_admEvShort(b, true)}`;
+const _admEvOf = id => _admEv.find(e => e.id === id);
+async function admEvents() {
+  const panel = document.getElementById('admPanel');
+  panel.innerHTML = _admSpin();
+  await mssLoadScript('js/date-range.js');
+  const [ev, log] = await Promise.all([
+    sb.from('events').select('id,slug,name,master,features,event_windows(id,starts_on,ends_on,label),event_titles(tmdb_id,type,skin,title)').order('slug'),
+    sb.from('event_log').select('event_id,at,actor_name,what').order('at', { ascending: false }).limit(50),
+  ]);
+  if (_admTab !== 'events') return;
+  if (ev.error) { console.error(ev.error); panel.innerHTML = '<div class="adm-empty">Couldn’t load events. Check that migration 151 has been run, then refresh.</div>'; return; }
+  _admEv = (ev.data || []).map(e => ({ ...e, windows: (e.event_windows || []).sort((a, b) => a.starts_on.localeCompare(b.starts_on)), titles: e.event_titles || [] }));
+  _admEvLog = log.data || [];
+  _admEvDraw();
+}
+function _admEvDraw() {
+  const panel = document.getElementById('admPanel'); if (!panel) return;
+  if (!_admEv.length) { panel.innerHTML = '<div class="adm-empty">No events yet.</div>'; return; }
+  const today = MSSEvents.today();
+  panel.innerHTML = _admEv.map(e => {
+    const st = MSSEvents.stateOf(e), preview = st.preview;
+    const chip = st.state === 'live' ? `Live · until ${_admEvShort(st.run[1])}` : st.state === 'scheduled' ? `Scheduled · starts ${_admEvShort(st.next[0])}` : ADM_EV_STATE[st.state];
+    const winState = w => w.ends_on < today ? 'ended' : w.starts_on > today ? 'scheduled' : 'live';
+    const sw = (id, on, label, desc, click) => `<button type="button" class="push-switch" id="${id}" role="switch" aria-checked="${on}" aria-labelledby="${id}L"${desc ? ` aria-describedby="${id}D"` : ''} onclick="${click}"><span aria-hidden="true"></span></button>`;
+    const skins = ADM_EV_SKINS[e.slug] || [];
+    return `<section class="adm-ev" aria-labelledby="admEvT-${e.id}">
+      <div class="adm-card adm-ev-head">
+        <div class="adm-ev-top">
+          <div><span class="adm-eyebrow">Event</span><h2 class="adm-ev-name" id="admEvT-${e.id}">${esc(e.name)}</h2></div>
+          <span class="adm-ev-chip is-${st.state}">${icon(st.state === 'live' ? 'zap' : st.state === 'scheduled' ? 'clock' : 'pause', 13)}${esc(chip)}</span>
+        </div>
+        <p class="adm-card-s">Nothing shows outside a live window — the event’s titles look like any other title. Turn it on again any time (a re-release) by adding a window.</p>
+        <div class="adm-ev-ctl">
+          <div class="adm-ev-sw"><span id="admEvM-${e.id}L" class="adm-ev-swl">Event: ${e.master ? 'On' : 'Off'}</span>${sw(`admEvM-${e.id}`, e.master, '', '', `admEvMaster('${e.id}')`)}</div>
+          <button type="button" class="adm-btn${preview ? ' on' : ''}" aria-pressed="${preview}" aria-describedby="admEvPv-${e.id}" onclick="admEvPreview('${e.slug}')">${icon('eye', 14)} ${preview ? 'Stop preview' : 'Preview as me'}</button>
+        </div>
+        <p class="adm-card-s" id="admEvPv-${e.id}">Preview shows everything to you only, on this device, right now — without a live window.</p>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><span class="adm-card-t">Windows</span><button type="button" class="adm-btn" onclick="admEvWindow('${e.id}')">${icon('plus', 14)} Add window</button></div>
+        ${e.windows.length ? `<div class="adm-list">${e.windows.map(w => { const ws = winState(w); return `<div class="adm-ev-win is-${ws}">
+            <div class="adm-ev-win-top"><b translate="no">${esc(w.label)}</b><span class="adm-ev-chip is-${ws}">${ADM_EV_STATE[ws]}</span></div>
+            <div class="adm-ev-dates">
+              <label class="adm-ev-date"><span>Starts</span><button type="button" class="field-input" onclick="admEvDate('${e.id}', '${w.id}', 'starts_on', this)">${icon('calendar', 14)} ${_admEvShort(w.starts_on, true)}</button></label>
+              <label class="adm-ev-date"><span>Ends</span><button type="button" class="field-input" onclick="admEvDate('${e.id}', '${w.id}', 'ends_on', this)">${icon('calendar', 14)} ${_admEvShort(w.ends_on, true)}</button></label>
+            </div>
+            <div class="adm-actions adm-ev-acts">
+              <button type="button" class="adm-btn" onclick="admEvExtend('${e.id}', '${w.id}')">+7 days</button>
+              ${ws === 'live' ? `<button type="button" class="adm-btn" onclick="admEvEnd('${e.id}', '${w.id}')">End now</button>` : ''}
+              <button type="button" class="adm-btn danger" onclick="admEvDelete('${e.id}', '${w.id}')">${icon('trash', 14)} Delete</button>
+            </div></div>`; }).join('')}</div>` : '<div class="adm-empty">No windows — the event can’t go live until it has one.</div>'}
+        <p class="adm-card-s adm-ev-note">Dates use each person’s own local midnight, so “${_admEvShort(e.windows[0]?.starts_on || today)}” starts at midnight wherever they are. A window can’t end before it starts; overlapping windows count as one.</p>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><span class="adm-card-t">What runs during a window</span></div>
+        <div class="adm-ev-feats">${ADM_EV_FEATURES.map(([k, l, d]) => `<div class="adm-ev-feat">
+            <span class="adm-ev-ft"><span id="admEvF-${e.id}-${k}L" class="adm-name">${l}</span><span id="admEvF-${e.id}-${k}D" class="adm-card-s">${d}</span></span>
+            ${sw(`admEvF-${e.id}-${k}`, e.features?.[k] !== false, l, d, `admEvFeature('${e.id}', '${k}')`)}</div>`).join('')}</div>
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><span class="adm-card-t">Titles</span>${skins.length ? `<button type="button" class="adm-btn" onclick="admEvTitle('${e.id}')">${icon('plus', 14)} Add title</button>` : ''}</div>
+        ${e.titles.length ? `<div class="adm-list">${e.titles.map(t => `<div class="adm-row">
+            <span class="adm-main"><span class="adm-name" translate="no">${esc(t.title)}</span><span class="adm-meta"><span>${t.type === 'movie' ? 'Movie' : 'TV Show'}</span><span>TMDB ${t.tmdb_id}</span><span>${esc((skins.find(s => s[0] === t.skin) || [, t.skin])[1])} skin</span></span></span>
+            <span class="adm-actions"><button type="button" class="adm-btn danger" onclick="admEvUntitle('${e.id}', '${t.type}', ${t.tmdb_id})" aria-label="Remove ${esc(t.title)}">${icon('trash', 14)}</button></span></div>`).join('')}</div>` : '<div class="adm-empty">No titles.</div>'}
+      </div>
+      <div class="adm-card">
+        <div class="adm-card-h"><span class="adm-card-t">History</span><span class="adm-card-s">Earned medals are never taken back when a window ends.</span></div>
+        ${(l => l.length ? `<ol class="adm-ev-log">${l.map(x => `<li><span><b translate="no">${esc(x.actor_name || 'someone')}</b> ${esc(x.what)}</span><time datetime="${esc(x.at)}">${_admAgo(x.at)}</time></li>`).join('')}</ol>` : '<div class="adm-empty">Nothing changed yet.</div>')(_admEvLog.filter(x => x.event_id === e.id))}
+      </div>
+    </section>`;
+  }).join('');
+}
+// a change: save it, then read everything again (the log line comes from the database) and tell the site
+async function _admEvSave(q, ok) {
+  const { error } = await q;
+  if (error) { console.error(error); showToast(/ends_on|check/i.test(error.message || '') ? 'A window can’t end before it starts.' : 'Couldn’t save — try again.', 'err'); return false; }
+  if (ok) showToast(ok);
+  await admEvents();
+  MSSEvents.refresh().catch(() => {});
+  return true;
+}
+async function admEvMaster(id) {
+  const e = _admEvOf(id); if (!e) return;
+  if (e.master && !(await showConfirm({ title: `Turn ${e.name} off?`, message: 'Everything it adds stops at once for everyone, even inside a window.', confirmText: 'Turn off', danger: true }))) return;
+  _admEvSave(sb.from('events').update({ master: !e.master }).eq('id', id), `${e.name} is ${e.master ? 'off' : 'on'}`);
+}
+function admEvFeature(id, k) {
+  const e = _admEvOf(id); if (!e) return;
+  const features = { ...e.features, [k]: e.features?.[k] === false };
+  _admEvSave(sb.from('events').update({ features }).eq('id', id));
+}
+async function admEvPreview(slug) {
+  const on = MSSEvents.state(slug).preview;
+  await MSSEvents.preview(on ? null : slug);
+  showToast(on ? 'Preview stopped' : 'Previewing — only you see it, on this device');
+  _admEvDraw();
+}
+function admEvDate(id, wid, field, btn) {
+  const w = _admEvOf(id)?.windows.find(x => x.id === wid); if (!w) return;
+  MSSDateRange.pickDate({ value: w[field], anchor: btn, label: field === 'starts_on' ? 'Starts' : 'Ends',
+    min: field === 'ends_on' ? w.starts_on : undefined, max: field === 'starts_on' ? w.ends_on : undefined,
+    onPick: d => { if (d && d !== w[field]) _admEvSave(sb.from('event_windows').update({ [field]: d }).eq('id', wid), 'Window saved'); } });
+}
+function admEvExtend(id, wid) {
+  const w = _admEvOf(id)?.windows.find(x => x.id === wid); if (!w) return;
+  _admEvSave(sb.from('event_windows').update({ ends_on: _admEvAdd(w.ends_on, 7) }).eq('id', wid), `Ends ${_admEvShort(_admEvAdd(w.ends_on, 7), true)}`);
+}
+// End now: it ended yesterday (a window that only started today has nothing left, so it's removed)
+async function admEvEnd(id, wid) {
+  const w = _admEvOf(id)?.windows.find(x => x.id === wid), today = MSSEvents.today(); if (!w) return;
+  const gone = w.starts_on >= today;
+  if (!(await showConfirm({ title: `End ${w.label} now?`, message: gone ? 'It started today, so ending it removes it. The event stops for everyone straight away.' : 'It stops for everyone straight away. Earned medals stay.', confirmText: 'End now', danger: true }))) return;
+  _admEvSave(gone ? sb.from('event_windows').delete().eq('id', wid) : sb.from('event_windows').update({ ends_on: _admEvAdd(today, -1) }).eq('id', wid), 'Window ended');
+}
+async function admEvDelete(id, wid) {
+  const w = _admEvOf(id)?.windows.find(x => x.id === wid); if (!w) return;
+  if (!(await showConfirm({ title: `Delete ${w.label}?`, message: `${_admEvRange(w.starts_on, w.ends_on)}. If it’s on now, the event stops for everyone straight away.`, confirmText: 'Delete', danger: true }))) return;
+  _admEvSave(sb.from('event_windows').delete().eq('id', wid), 'Window deleted');
+}
+// + Add window: a name and two dates, in a small panel
+async function admEvWindow(id) {
+  const e = _admEvOf(id); if (!e) return;
+  const today = MSSEvents.today(), w = { label: e.windows.length ? 'Re-release' : 'Theatrical release', starts_on: _admEvAdd(today, 7), ends_on: _admEvAdd(today, 14) };
+  await mssLoadScript('js/panel.js');
+  const body = () => `<div class="adm-ev-form">
+      <label class="adm-ev-date"><span>Name</span><input class="field-input" id="admEvWL" maxlength="60" value="${esc(w.label)}"></label>
+      <div class="adm-ev-dates">
+        <label class="adm-ev-date"><span>Starts</span><button type="button" class="field-input" id="admEvWS">${icon('calendar', 14)} ${_admEvShort(w.starts_on, true)}</button></label>
+        <label class="adm-ev-date"><span>Ends</span><button type="button" class="field-input" id="admEvWE">${icon('calendar', 14)} ${_admEvShort(w.ends_on, true)}</button></label>
+      </div>
+      <p class="adm-card-s">It goes live for everyone at their own midnight on the start date.</p></div>`;
+  const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Add a window', subtitle: e.name, body: body(),
+    footer: { secondary: [{ label: 'Cancel', onClick: x => x.close() }], primary: { label: 'Add window', onClick: async x => {
+      w.label = (document.getElementById('admEvWL').value || '').trim().slice(0, 60) || 'Window';
+      if (await _admEvSave(sb.from('event_windows').insert({ event_id: id, ...w }), 'Window added')) x.closeNow();
+    } } } });
+  const wire = () => {
+    document.getElementById('admEvWL').oninput = ev => { w.label = ev.target.value; };
+    [['admEvWS', 'starts_on'], ['admEvWE', 'ends_on']].forEach(([bid, f]) => { document.getElementById(bid).onclick = ev => MSSDateRange.pickDate({ value: w[f], anchor: ev.currentTarget, label: f === 'starts_on' ? 'Starts' : 'Ends',
+      min: f === 'ends_on' ? w.starts_on : undefined,
+      onPick: d => { if (!d) return; w[f] = d; if (w.ends_on < w.starts_on) w.ends_on = w.starts_on; h.body.innerHTML = body(); wire(); } }); });
+  };
+  wire();
+}
+// + Add title: search TMDB, then which skin it wears
+function admEvTitle(id) {
+  const e = _admEvOf(id), skins = ADM_EV_SKINS[e?.slug] || []; if (!skins.length) return;
+  _admOpenPicker({ kind: 'multi', label: 'titles', title: `${e.name} · add a title`, onTitle: async h => {
+    const skin = await showConfirm({ title: h.title, message: 'Which skin does it wear?', confirmText: 'Add title', danger: false, iconName: 'sparkles', choices: skins });
+    if (!skin) return;
+    _admEvSave(sb.from('event_titles').insert({ event_id: id, tmdb_id: h.id, type: h.type, skin, title: h.title }), `${h.title} added`);
+  } });
+}
+async function admEvUntitle(id, type, tmdb) {
+  const t = _admEvOf(id)?.titles.find(x => x.type === type && x.tmdb_id === tmdb); if (!t) return;
+  if (!(await showConfirm({ title: `Remove ${t.title}?`, message: 'It looks like any other title from now on.', confirmText: 'Remove', danger: true }))) return;
+  _admEvSave(sb.from('event_titles').delete().eq('event_id', id).eq('type', type).eq('tmdb_id', tmdb), 'Title removed');
+}
+
 function admError(err) {
   console.error(err);
   if (err?.code === '42501') { mssErrorPage('private', { eyebrow: 'Owners only', title: 'This page is for the site’s owners', text: 'You need an owner account to open the admin tools.', actions: ['home'] }); return; }
@@ -1562,6 +1772,7 @@ async function _admPickSearch(q) {
 }
 async function _admPickTitle(n) {
   const h = _admPick.hits[n], box = document.getElementById('admPickRes');
+  if (_admPick.onTitle) { admPickClose(); _admPick.onTitle(h); return; }   // just the title (Events)
   box.innerHTML = _admSpin();
   try {
     const res = await tmdbFetch(`${TMDB_BASE}/${h.type}/${h.id}/images?include_image_language=en,null`);

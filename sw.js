@@ -3,7 +3,7 @@
    Cache strategy: the site's own files from this version's cache (siteFirst); see each route below
 ══════════════════════════════════════════ */
 
-const CACHE_VERSION = 'msf-v153';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
+const CACHE_VERSION = 'msf-v157';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
 const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1-static" left on a device from the first v1 is never reused
 
 /* Long-lived caches — deliberately NOT tied to CACHE_VERSION. Every deploy
@@ -14,7 +14,8 @@ const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1
 const IMAGE_CACHE   = 'mss-images';
 const FONT_CACHE    = 'mss-fonts';
 const CONFIG_CACHE  = 'mss-config';   // the guest showcase + poster wall (public reads, the same for everyone)
-const KEEP_CACHES   = [STATIC_CACHE, IMAGE_CACHE, FONT_CACHE, CONFIG_CACHE];   // (the old CDN cache, mss-vendor, is cleared — libraries live in js/vendor now)
+const EVENT_CACHE   = `${CACHE_VERSION}-event`;   // a live event's own files (events/<slug>/) — emptied by js/events.js once nothing is live
+const KEEP_CACHES   = [STATIC_CACHE, IMAGE_CACHE, FONT_CACHE, CONFIG_CACHE, EVENT_CACHE];   // (the old CDN cache, mss-vendor, is cleared — libraries live in js/vendor now)
 const IMAGE_CACHE_MAX = 500;   // oldest posters dropped past this
 
 /* Static assets to pre-cache on install */
@@ -80,6 +81,7 @@ const STATIC_ASSETS = [
   'js/emoji-data.js',
   'js/db.js',
   'js/msf-store.js',
+  'js/events.js',
   'js/nav.js',
   'js/notif-settings.js',
   'js/settings-nav.js',
@@ -298,6 +300,13 @@ self.addEventListener('fetch', event => {
   // The site's own font files (fonts/, css/fonts.css) — they never change, so cache first
   if (url.origin === self.location.origin && /\/fonts\/[^/]+\.(woff2|ttf)$/.test(url.pathname)) {
     event.respondWith(cacheFirst(request, FONT_CACHE));
+    return;
+  }
+
+  // A live event's own files (events/<slug>/: its CSS, JS and art, sql/151) — asked for only while an event is live
+  // (or an admin previews it), never precached; kept in their own cache for this version
+  if (url.origin === self.location.origin && url.pathname.includes('/events/')) {
+    event.respondWith(cacheFirst(request, EVENT_CACHE));
     return;
   }
 

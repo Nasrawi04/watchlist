@@ -902,8 +902,11 @@ const MSSViews = (() => {
     const root = panel ? panelCard() : page, ta = root?.querySelector('#tvNote');
     return !!ta && ta.value.trim() !== (T.e.notes || '').trim();
   };
+  // an event's title skin (Dunesday: events/dunesday/) — the panel wears it; the full page wears it whole
+  const skinOf = t => mssSkin(t.it.media_type, t.it.tmdb_id);
   function paintPanel() {
     const card = panelCard(); if (!card) return;
+    const sk = skinOf(T); if (sk) card.dataset.skin = sk; else delete card.dataset.skin;
     const body = card.querySelector('.lyr-body'), y = body?.scrollTop || 0;
     const draft = card.querySelector('.tv-composer input')?.value || '';
     const m = paint.morph;
@@ -916,6 +919,7 @@ const MSSViews = (() => {
     card.setAttribute('aria-label', T.it.title || 'Title');
     if (body) body.scrollTop = y;
     paintBackdrop(card);
+    document.dispatchEvent(new CustomEvent('mss:title-shown', { detail: { root: card, type: T.it.media_type, id: T.it.tmdb_id } }));
   }
   function paintPage() {
     const phone = innerWidth < 768;
@@ -923,6 +927,7 @@ const MSSViews = (() => {
     const cy = page.querySelector('.tv-cm-scroll')?.scrollTop || 0;     // the full page's Comments box scrolls on its own
     const m = phone ? 'phone' : 'page';
     page.className = 'tv-page' + (phone ? ' is-phone' : '') + (ratingDesign(T) ? ' is-rating' : ' is-info');
+    mssSetPageSkin(T.it.media_type, T.it.tmdb_id);
     const foot = footHTML(T, phone ? 'phone' : 'page');
     const pageHTML = `${phone ? miniHTML(T) : ''}${heroHTML(T, m)}${phone ? tabBarHTML(T, 'phone') : tabBarHTML(T, 'page')}
       ${phone ? phoneBody(T) : `<div class="tv-pagebody"${tabsOf(T).length ? ` role="tabpanel" id="tvPanel" aria-labelledby="tvTab-${T.tab}"` : ''}>${pageBody(T)}</div>`}
@@ -933,6 +938,7 @@ const MSSViews = (() => {
     fitFoot(page.querySelector('.tv-dock'));
     const inp = page.querySelector('.tv-composer input'); if (inp && draft) inp.value = draft;
     document.title = `${T.it.title || 'Title'} · MyScreenFolio`;
+    document.dispatchEvent(new CustomEvent('mss:title-shown', { detail: { root: page, type: T.it.media_type, id: T.it.tmdb_id } }));
     scrollTo(0, y);
     const cs = page.querySelector('.tv-cm-scroll');
     if (cs) { cs.scrollTop = T.cmToEnd ? cs.scrollHeight : cy; T.cmToEnd = false; }
@@ -1409,6 +1415,7 @@ const MSSViews = (() => {
       const ratings = { ...(e.ratings || {}), _notes_spoiler: spoiler && !!notes };
       const note_visibility = root.querySelector('#tvNoteVis')?.value || e.note_visibility || 'anyone';
       const uid = window._navUser?.id || (await getCurrentUser()).id;
+      const before = { notes: e.notes || '', ratings: e.ratings || {}, note_visibility: e.note_visibility || 'anyone' };
       const { error } = await sb.from('entries').update({ notes, ratings, note_visibility }).eq('id', e.id).eq('user_id', uid);
       if (error) throw error;
       Object.assign(e, { notes, ratings, note_visibility });
@@ -1416,7 +1423,14 @@ const MSSViews = (() => {
       dropDraft(e);
       if (typeof MSSNote !== 'undefined') MSSNote.unpinIfGone(e);
       t.o.onNoteSaved?.(e);
-      showToast(typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!');
+      // Undo puts the review back as it was (and repaints wherever it's open)
+      mssEntrySaved(e, { kind: 'note', msg: typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!', undo: async () => {
+        const { error: err } = await sb.from('entries').update(before).eq('id', e.id).eq('user_id', uid);
+        if (err) throw err;
+        Object.assign(e, before);
+        t.o.onNoteSaved?.(e);
+        if (t === T) paint();
+      } });
       if (t === T) paint();
     } catch (err) {
       console.error('Review save:', err);

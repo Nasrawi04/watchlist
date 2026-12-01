@@ -32,7 +32,7 @@ const MSSConsent = (() => {
     [/^sb-.*-auth-token/, 'necessary'], [/^lswt-/, 'necessary'] /* Supabase's own can-I-store test */, ['mss_remember', 'necessary'], ['msf_accounts', 'necessary'], [KEY, 'necessary'],
     [/^msf_pub_/, 'necessary'], [/^mss_age_/, 'necessary'], ['msf_pending_deletes', 'necessary'], ['mss_data_at', 'necessary'],
     // necessary — settings you change on purpose
-    ['wl-theme', 'necessary'], ['mss_lang', 'necessary'], ['mss_notif_popups', 'necessary'], ['mss_wtw_region', 'necessary'],
+    ['wl-theme', 'necessary'], ['msf_events', 'necessary'], ['msf_event_mine', 'necessary'], ['msf_event_paint', 'necessary'], ['msf_event_preview', 'necessary'], ['msf_event_skins', 'necessary'], ['msf_secret_seen_both-sides', 'necessary'], ['mss_lang', 'necessary'], ['mss_notif_popups', 'necessary'], ['mss_wtw_region', 'necessary'],
     ['msf_ep_spoilers', 'necessary'], ['mss_screensaver', 'necessary'], [/^msf_not_interested_/, 'necessary'] /* until sql/136 runs */, [/^msf_rec_prefs_/, 'necessary'] /* until sql/148 runs */,
     [/^msf_watch_priority_/, 'necessary'] /* Watchlist priority, until sql/144 runs */,
     // necessary — one-time messages you've already seen, and checks that run at most every few minutes / once a day
@@ -122,7 +122,7 @@ const MSSConsent = (() => {
   const ROWS = [
     ['necessary', 'Necessary', 'Keeps you signed in, keeps your account and messages secure, checks your age group, and remembers settings you change on purpose (Light / Dark, language) and messages you’ve already closed. MSF can’t work without it.', 'lock'],
     ['prefs', 'Remember my choices', 'Recent searches, the views and sorts you pick, unsent note drafts, your Home layout and where you were in setup — on this device.', 'bookmark'],
-    ['speed', 'Faster pages', 'Copies of title details, posters and summaries — and of your own library — kept on this device, so pages open without asking again.', 'zap'],
+    ['speed', 'Faster pages', 'Copies of title details, posters and summaries — and of your own library and Diary — kept on this device, so pages open without asking again.', 'zap'],
     ['outside', 'Extra sources', 'Searching also asks AniList (an anime database) for more anime, and exported images can fetch posters through wsrv.nl. Your search words and IP address reach them.', 'globe'],
   ];
   let ov = null;

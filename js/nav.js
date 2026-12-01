@@ -990,17 +990,27 @@ function _navInitBackToTop() {
 /* ── Phones stay upright ──
    Tablets (iPad) turn both ways. A phone turned sideways gets a "turn it
    back" screen (style.css .mss-rotate — phone-sized landscape only); the
-   installed app on Android also locks itself upright where the browser allows. */
+   installed app on Android also locks itself upright where the browser allows.
+   It goes by how the phone itself is held (screen.orientation), not the page's
+   shape: an open keyboard makes the visible page wider than tall on an upright
+   phone, and that must never count as sideways. */
 function _navPortraitOnPhones() {
+  const phone = Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer:coarse)').matches;
+  if (!phone) return;
   const el = document.createElement('div');
   el.className = 'mss-rotate';
   el.setAttribute('role', 'status');
   el.innerHTML = `<div class="mss-rotate-ic" aria-hidden="true">${icon('refresh', 30)}</div>
     <b>Turn your phone upright</b><span>MyScreenFolio works in portrait on phones.</span>`;
   document.body.appendChild(el);
-  const phone = Math.min(screen.width, screen.height) < 600;
-  const app = matchMedia('(display-mode: standalone)').matches;
-  if (phone && app) screen.orientation?.lock?.('portrait').catch(() => {});
+  const sideways = () => screen.orientation?.type
+    ? screen.orientation.type.startsWith('landscape')
+    : Math.abs(window.orientation || 0) === 90;   // older iPhones (Safari before 16.4)
+  const update = () => document.documentElement.classList.toggle('mss-sideways', sideways());
+  update();
+  screen.orientation?.addEventListener?.('change', update);
+  window.addEventListener('orientationchange', update);
+  if (matchMedia('(display-mode: standalone)').matches) screen.orientation?.lock?.('portrait').catch(() => {});
 }
 
 /* Only one header panel at a time: opening a menu, search, notifications, the account menu
@@ -1276,7 +1286,7 @@ function _dmTotal(e) { const b = Array.isArray(e.ratings?._season_breakdown) ? e
 function _dmHero(e, eyebrow, body, acts) {
   const u = safeURL(e.poster_url);
   const bg = e.tmdb_id ? `<img class="dm-hero-bg is-bd" data-bd="${escHTML(MSSBackdrop.key(e))}" alt="">` : u ? `<img class="dm-hero-bg in" src="${u}" alt="" loading="lazy">` : '';
-  return `<div class="dm-card-in dm-hero">${bg}
+  return `<div class="dm-card-in dm-hero"${mssSkinAttr(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>${bg}
       <div class="dm-eyebrow">${eyebrow}</div>
       <div class="dm-hero-row">${u ? `<span class="dm-hero-poster" aria-hidden="true"><img src="${u}" alt="" loading="lazy"></span>` : ''}<div class="dm-hero-body">${body}</div></div>
       ${acts ? `<div class="dm-acts">${acts}</div>` : ''}</div>`;

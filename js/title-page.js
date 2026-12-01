@@ -104,6 +104,8 @@ async function loadTitle() {
   c.style.display = '';
   c.innerHTML = _tdBuildHTML(detail, _tdMss, ownEntry);
   _tpMount();
+  // an event's title skin adds its own blocks (events/<slug>/: the countdown, your history)
+  document.dispatchEvent(new CustomEvent('mss:title-shown', { detail: { root: c, type: _tdType, id: Number(_tdId) } }));
 
   getTmdbAvgScore(Number(_tdId), _tdType, titleForMatch, yearForMatch).then(s => { _tdMss = s; _tpPaintTiles(); }).catch(() => {});
   _tpLoadAud();

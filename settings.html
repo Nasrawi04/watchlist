@@ -280,6 +280,7 @@
             <button type="button" role="radio" class="set-theme" data-theme-v="system" onclick="setTheme('system')">
               <span class="set-theme-pic is-system" aria-hidden="true"><span class="is-light"><i></i><span><b></b><b></b></span><i></i></span><span class="is-dark"><i></i><span><b></b><b></b></span><i></i></span></span><span class="set-theme-name">System</span><span class="set-theme-tick" data-ic="check" aria-hidden="true"></span></button>
           </div>
+          <div id="setEventTheme" class="set-event" hidden></div>
         </section>
         <section class="set-pane" id="pane-preferences" aria-labelledby="paneT-preferences">
           <h2 class="set-sub" id="paneT-preferences">Preferences</h2>
@@ -607,6 +608,10 @@ function checkUsernameLive() {
   }, 400);
 }
 
+// Event theme (js/events.js, events/<slug>/): its block under Theme, only while an event is live
+function _setEventTheme() { const el = document.getElementById('setEventTheme'); if (el && typeof MSSEvents !== 'undefined') MSSEvents.settings(el); }
+document.addEventListener('mss:events', _setEventTheme);
+
 // The theme pictures follow the choice (setTheme calls this; the footer / account menu switches too)
 function syncThemeButtons() {
   const choice = mssThemeChoice();
@@ -625,6 +630,7 @@ document.addEventListener('keydown', ev => {
 });
 
 async function saveProfileDetails() {
+  const before = { display_name: _sProfile?.display_name || '', bio: _sProfile?.bio || '', quote: _sProfile?.quote || '' };
   try {
     _sProfile = await updateProfile(_sUser.id, {
       display_name: document.getElementById('setDisplayName').value.trim(),
@@ -635,7 +641,11 @@ async function saveProfileDetails() {
     // The word filter may have starred something out — show what was saved
     if (_sProfile) { _fillDetails(); _whoPaint(); _photoPaint(); }
     _editInput('details');
-    showToast('Saved');
+    showUndoToast('Saved', async () => {        // puts your name, bio and quote back
+      _sProfile = await updateProfile(_sUser.id, before);
+      window._navUserProfile = _sProfile;
+      if (_sProfile) { _fillDetails(); _whoPaint(); _photoPaint(); }
+    });
   } catch(e) {
     showToast('Couldn’t save your profile — try again.', 'err');
     console.error(e);

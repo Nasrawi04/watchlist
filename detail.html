@@ -1212,6 +1212,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e = (await mssWithPrivateNotes([data]))[0];
     }
     _detEntry = e;
+    if (e) mssSetPageSkin(e.tmdb_type || (e.cat === 'movies' ? 'movie' : 'tv'), e.tmdb_id);   // an event's title skin (Dunesday)
     _detFill(e);
 
     // Show layout
@@ -1440,9 +1441,12 @@ async function doSave() {
   // Just moved into Watched / To Be Continued, and not rated yet → the "Rate it" popup (already rated → straight back)
   const isNewlyCompleted = (status === 'completed' || status === 'ongoing') && _originalStatus !== 'completed' && _originalStatus !== 'ongoing';
   const needsRating = isNewlyCompleted && liveScore({ ratings: ratingsWithType, cat }) == null;
+  let stay = false;                                          // an event's character will answer: stay on this page
 
   try {
     const savedMsg = payload.notes ? MSSEgg.savedMsg(egg, 'Saved!') : 'Saved!';
+    // what it was before this save — Undo saves that back (a title you're adding for the first time has nothing to go back to)
+    const before = _detId && _detEntry ? { ..._detEntry } : null, scoreBefore = _deSavedScore, notesBefore = _detNotesSaved;
     const saved = await saveEntry(payload, _detUser.id, _detId);
     _detId = saved.id;
     _detEntry = { ..._detEntry, ...saved };
@@ -1455,7 +1459,11 @@ async function doSave() {
     _deSaveState(null);
     document.getElementById('dDeleteBox').hidden = false;
     _deScore(); _deChanged();
-    showToast(savedMsg);
+    const kind = _deSavedScore !== scoreBefore ? 'rating' : (payload.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
+    // an event's character answers this save → stay here to see it (board 15; "Reconsider my score" is the Ratings tab)
+    stay = !needsRating && typeof MSSEvents !== 'undefined' && MSSEvents.answers(mssSkin(_detEntry.tmdb_type || (cat === 'movies' ? 'movie' : 'tv'), _detEntry.tmdb_id), kind);
+    // the toast (Undo, and the reply) — here, or on the page you go back to when this one moves on
+    mssEntrySaved(_detEntry, { kind, msg: savedMsg, before, carry: !needsRating && !stay });
   } catch(e) {
     showToast('Error saving. Please try again.', 'err');
     _deSaveState(null);
@@ -1469,7 +1477,7 @@ async function doSave() {
       onRate: _detRateHere,                                  // the ratings are right here — just take you to them
       onLater: () => _deGo(_fromPage),
     });
-  } else {
+  } else if (!stay) {
     setTimeout(() => _deGo(_fromPage), 700);
   }
 }

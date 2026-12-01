@@ -3,13 +3,71 @@
    ✏️  EDIT the two lines marked CONFIGURE below
 ══════════════════════════════════════════ */
 
+/* An event's site theme (js/events.js): this device's note of the one that's on, applied before the page paints so
+   it never shows the usual look first. { slug, css, from, until, force, light, dark } — only between its dates. */
+window.mssEventPaint = (() => {
+  try {
+    const p = JSON.parse(localStorage.getItem('msf_event_paint') || 'null'), d = new Date();
+    const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (!p || t < p.from || t > p.until) return null;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.id = 'mssEventCss-' + p.slug; l.href = p.css;
+    document.head.appendChild(l);
+    return p;
+  } catch { return null; }
+})();
+/* …and the titles a live event dresses up (title skins): { slug, css, from, until, map: { 'movie:1003596': 'doom' } }.
+   Renderers put mssSkinAttr(type, id) on a title's root; the event's stylesheet styles [data-skin]. */
+window.mssEventSkins = (() => {
+  try {
+    const k = JSON.parse(localStorage.getItem('msf_event_skins') || 'null'), d = new Date();
+    const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (!k || t < k.from || t > k.until) return null;
+    if (!document.getElementById('mssEventCss-' + k.slug)) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.id = 'mssEventCss-' + k.slug; l.href = k.css;
+      document.head.appendChild(l);
+    }
+    return k;
+  } catch { return null; }
+})();
+function mssSkin(type, id) { return (id && window.mssEventSkins?.map?.[`${type === 'movie' ? 'movie' : 'tv'}:${id}`]) || null; }
+function mssSkinAttr(type, id) { const s = mssSkin(type, id); return s ? ` data-skin="${s}"` : ''; }
+/* A dressed-up title's own page (title.html, item.html, the Edit page) wears its skin whole — the art around
+   the page, the nav, in light and dark alike (the skin keeps the page on its own mode, as an event theme does).
+   title.html knows the title from its address before it paints; the others call mssSetPageSkin once they know. */
+window.mssPageSkin = (() => {
+  if (!/\/title\.html$/.test(location.pathname)) return null;
+  const q = new URLSearchParams(location.search);
+  return mssSkin(q.get('type'), q.get('id'));
+})();
+function mssSetPageSkin(type, id) {
+  const s = mssSkin(type, id);
+  if (s === window.mssPageSkin) return;
+  window.mssPageSkin = s;
+  document.documentElement.setAttribute('data-theme', mssPageTheme());
+  mssEventSkinSync(); mssThemeBar(); mssSyncThemeSwitches();
+}
 // Apply saved theme immediately to avoid flash of wrong mode
-document.documentElement.setAttribute('data-theme', mssThemeOf(mssThemeChoice()));
+document.documentElement.setAttribute('data-theme', mssPageTheme());
+mssEventSkinSync();
 mssThemeBar();
-// the browser's bar colour follows the page (mirrors --bg-app in css/theme.css)
+// the browser's bar colour follows the page (mirrors --bg-app in css/theme.css; an event theme's own when one is on)
 function mssThemeBar() {
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.content = document.documentElement.getAttribute('data-theme') === 'dark' ? '#04130A' : '#F3EEDC';
+  const m = document.querySelector('meta[name="theme-color"]'), el = document.documentElement;
+  if (!m) return;
+  const ev = el.dataset.eventTheme && getComputedStyle(el).getPropertyValue('--bg-app').trim();
+  m.content = ev || (el.getAttribute('data-theme') === 'dark' ? '#04130A' : '#F3EEDC');
+}
+// the page's light / dark: yours, unless an event theme keeps it on one (Doomsday dark, Dune light)
+function mssPageTheme() { return window.mssEventSkins?.modes?.[window.mssPageSkin] || window.mssEventPaint?.force || mssThemeOf(mssThemeChoice()); }
+// <html data-event="dunesday" data-event-theme="dune|doom"> — what the event's stylesheet keys on
+function mssEventSkinSync() {
+  const el = document.documentElement, p = window.mssEventPaint, ps = window.mssPageSkin;
+  const skin = ps || (p && p[el.getAttribute('data-theme')]), slug = ps ? window.mssEventSkins?.slug : p?.slug;
+  if (slug) el.dataset.event = slug; else delete el.dataset.event;
+  if (skin) el.dataset.eventTheme = skin; else delete el.dataset.eventTheme;
+  if (ps) el.dataset.titleSkin = ps; else delete el.dataset.titleSkin;
 }
 /* App icons (owner, 18 Nov 2026). The tab's icon is the rounded Forest tile (see-through corners, reads on light
    and dark tab bars): SVG where the browser takes it, a 32px PNG otherwise. Add to Home Screen (apple-touch-icon)
@@ -804,6 +862,7 @@ function _mssToastShow(msg, { type = 'ok', label = '', onClick = null, ms = 4000
   t.innerHTML = `${type === 'err' ? '<span class="toast-ic" aria-hidden="true">!</span>' : lead}<span class="toast-msg"></span>${label ? '<button type="button" class="toast-undo"></button><span class="toast-bar" aria-hidden="true"></span>' : ''}`;
   t.querySelector('.toast-msg').textContent = msg;
   t.className = 'toast visible' + (type === 'err' ? ' toast-err' : '') + (label ? ' toast-has-undo' : '');
+  delete t.dataset.skin;                                            // an event's title skin is only for its own save (mssEntrySaved)
   t.style.setProperty('--toast-ms', ms + 'ms');
   _mssToastRun(t, ms);
   const btn = t.querySelector('.toast-undo');
@@ -853,6 +912,27 @@ function showUndoToast(msg, undo, ms = 6000) {
     try { await undo(); showToast('Undone.'); }
     catch (err) { console.error('Undo failed:', err); showToast('Couldn’t undo that — please try again.', 'err'); }
   }, ms);
+}
+
+/* A title was just saved (the Edit page, a review / note): the toast — with Undo when there's something to put back
+   (undo: async () => …; owner, 2 Dec 2026: every save can be undone) — and 'mss:entry-saved' { entry, kind, skin } so
+   a live event can answer (events/<slug>/: character replies). kind: 'rating' (its score changed) · 'note' · 'entry'.
+   On an event's dressed-up title the toast wears its skin and the event's words.
+   before: the whole entry as it was → Undo saves it back and reloads (works after moving to another page too).
+   carry: the page is about to move on (the Edit page goes back) → shown on the next page instead (this tab only). */
+function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before = null, carry = false } = {}) {
+  if (carry) {
+    try { sessionStorage.setItem('mss_saved_carry', JSON.stringify({ e, kind, msg, before, at: Date.now() })); } catch {}
+    const skin = e ? mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id) : null;
+    document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin, carried: true } }));   // this page's save moment
+    return;
+  }
+  if (!undo && before) undo = async () => { await saveEntry(before, before.user_id, before.id); location.reload(); };
+  const skin = e ? mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id) : null;
+  const text = (skin && typeof MSSEvents !== 'undefined' && MSSEvents.savedLine(skin, kind)) || msg;
+  if (undo) showUndoToast(text, undo); else showToast(text);
+  if (skin) _mssToastEl().dataset.skin = skin;
+  document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin } }));
 }
 
 // "Delete entry?" — and, when the title has watches in your Diary (110), whether they go too.
@@ -2286,6 +2366,8 @@ function mssSetTier(el, v, o) {
 }
 // The top tier (Masterpiece, 9.90+) is gold — judged on the number as shown (2 decimals)
 function mssIsGold(v) { return v != null && v !== '' && !isNaN(v) && Number(Number(v).toFixed(2)) >= 9.9; }
+// 9.80+ — an event's title skin swaps MSF gold for its own special glow from here (events/<slug>/)
+const mssHiCls = v => v != null && v !== '' && !isNaN(v) && Number(Number(v).toFixed(2)) >= 9.8 ? ' is-hi' : '';
 // MSF's rating number: "★ 9.65" (yours, 2 decimals) · TMDB: already formatted (1 decimal). Coloured by its tier
 /* A title as the Library's list card (.lp-card): its backdrop on the right, poster (with the rank badge in a ranked list),
    type · year, title, runtime / seasons, and your score as the ring on the right — every list view (a list page, Ratings)
@@ -2325,7 +2407,7 @@ function mssScoreHTML(v, o = {}) {
   if (v == null || v === '' || isNaN(v)) return '';
   if (o.tmdb) return `<span class="msf-score is-tmdb${mssTierCls(v)}${mssIsGold(v) ? ' is-gold' : ''}${o.cls ? ' ' + o.cls : ''}" aria-label="TMDB score ${escHTML(String(v))}">★ ${escHTML(String(v))}</span>`;
   const s = Number(v).toFixed(2);
-  return `<span class="msf-score${o.off ? ' is-off' : mssTierCls(v) + (mssIsGold(v) ? ' is-gold' : '')}${o.cls ? ' ' + o.cls : ''}"${o.off ? ' title="Doesn’t count"' : ''}>★ ${s}</span>`;
+  return `<span class="msf-score${o.off ? ' is-off' : mssTierCls(v) + (mssIsGold(v) ? ' is-gold' : '') + mssHiCls(v)}${o.cls ? ' ' + o.cls : ''}"${o.off ? ' title="Doesn’t count"' : ''}>★ ${s}</span>`;
 }
 // Movie / TV Show / Anime / Cartoon, coloured by format (film brown, TV blue — .type-label)
 function mssTypeOf(cat, isMovie) {
@@ -2391,7 +2473,7 @@ function mssCommentsStripHTML(onclick) {
 function mssEntryCard(e, o = {}) {
   const movie = mssIsMovieEntry(e), st = e.status;
   const c = { title: e.title, year: e.year, posterHTML: posterHTML(e, 'big', MSF_CARD_SIZES), art: e.poster_url, bd: MSSBackdrop.key(e), bdStyle: MSSBackdrop.style(e, false, 'list'), type: mssTypeOf(e.cat, movie),
-    rewatch: mssRewatchCount(e), dropped: st === 'dropped' };
+    rewatch: mssRewatchCount(e), dropped: st === 'dropped', skin: mssSkin(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id) };
   if (st === 'up_next' || st === 'paused') c.status = st;
   if ((st === 'watching' || st === 'paused') && !movie && (e.total_eps || e.season != null || e.watched)) {
     const pct = e.total_eps ? Math.round(((e.watched ?? 0) / e.total_eps) * 100) : null;
@@ -2483,7 +2565,7 @@ const MSSCard = (() => {
     const controls = o.controls ? `<div class="msf-card__controls" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${o.controls}</div>` : '';
     const cls = 'msf-card' + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
     const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`;
-    const tk = o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '';
+    const tk = (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');   // o.skin: an event's title skin (mssSkin)
     // o.age: [type, id] → locked for 13–17 accounts when mature; [type, id, true] → left out (MSSAge)
     const age = o.age ? MSSAge.attr(o.age[0], o.age[1], o.age[2]) : '';
     if (o.decor) return `<div class="${cls} is-decor" aria-hidden="true">${body}</div>`;   // inside something that already says it all (a dialog, a link)
@@ -2515,7 +2597,7 @@ const MSSCard = (() => {
     const artEl = `${o.bd || art ? `<span class="msf-row__art${o.bd ? ' is-bd' : ''}"${o.bd ? ` data-bd="${escHTML(o.bd)}"` : ''}${art ? ` data-poster="${escHTML(art)}"` : ''}${!o.bd && art ? ` style="background-image:url('${art}')"` : o.bd && o.bdStyle ? ` style="${escHTML(o.bdStyle)}"` : ''} aria-hidden="true"></span>` : ''}`;
     const sc = `<div class="msf-row__score">${score}</div>`;   // on the cream side, next to the backdrop — never over it
     const cls = 'msf-row' + (o.bd || art ? ' has-art' : '') + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
-    const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`, tk = o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '';
+    const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`, tk = (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');
     const age = o.age ? MSSAge.attr(o.age[0], o.age[1], o.age[2]) : '';
     const click = o.attrs || (o.onclick ? `onclick="${o.onclick}"` : '');
     if (o.href) return `<a class="${cls}" href="${escHTML(o.href)}"${aria}${tk}${age}><div class="msf-row__main">${main}</div>${sc}${artEl}</a>`;
@@ -2541,6 +2623,7 @@ const MSSCard = (() => {
     } else c = { title: it.title, year: it.year, poster: it.poster_url, type: mssTypeOf(it.cat, type === 'movie'), tmdb: it.score != null ? it.score : undefined, meta: it.meta,
       bd: it.id != null && it.media_type ? `${type}:${Number(it.id)}` : '' };
     if (it.id != null && it.media_type) {
+      c.skin = mssSkin(type, it.id);
       const key = MSSMine.key(type, it.id);
       c.tk = key; c.tki = MSSMine.reg.push({ it, o }) - 1;
       MSSMine.load();
@@ -4353,11 +4436,13 @@ function mssThemeOf(choice) {
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 function setTheme(choice) {
-  const theme = mssThemeOf(choice);
+  try { localStorage.setItem('wl-theme', choice); } catch {}
+  const from = document.documentElement.getAttribute('data-theme'), theme = mssPageTheme();
   document.documentElement.classList.add('theme-transitioning');
   document.documentElement.setAttribute('data-theme', theme);
+  mssEventSkinSync();
   mssThemeBar();
-  try { localStorage.setItem('wl-theme', choice); } catch {}
+  if (theme !== from && typeof MSSEvents !== 'undefined') MSSEvents.modeChanged(theme, from);
   mssSyncThemeSwitches();
   if (typeof syncThemeButtons === 'function') syncThemeButtons();   // Settings
   setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 320);
@@ -4528,7 +4613,7 @@ function mssFavSpan(r, n) {
 function mssRingHTML(v, size, dropped) {
   const has = v != null, r = 44, c = 2 * Math.PI * r, f = has ? Math.max(0, Math.min(1, v / 10)) : 0;
   const gold = has && !dropped && mssIsGold(v), two = Number(v).toFixed(2);
-  return `<div class="tv-ring${has ? mssTierCls(v, { dropped }) : ''}${gold ? ' is-gold' : ''}${size ? ' is-' + size : ''}${has ? '' : ' is-empty'}" role="img" aria-label="${has ? `Score ${two} out of 10` : 'Not rated yet'}">
+  return `<div class="tv-ring${has ? mssTierCls(v, { dropped }) : ''}${gold ? ' is-gold' : ''}${has && !dropped ? mssHiCls(v) : ''}${size ? ' is-' + size : ''}${has ? '' : ' is-empty'}" role="img" aria-label="${has ? `Score ${two} out of 10` : 'Not rated yet'}">
       <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tv-ring-track" cx="50" cy="50" r="${r}"/><circle class="tv-ring-fill" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * f).toFixed(2)} ${c.toFixed(2)}"/></svg>
       <b aria-hidden="true">${has ? two : '—'}</b></div>`;
 }
@@ -4997,4 +5082,21 @@ const MSSAge = (() => {
   }
 
   return { restricted, allowed, guard, filter, attr, setGroup, ready, page, keyOf, load, badge, MSG, group: () => group, max, scan };
+})();
+
+// Site events (sql/151): what's on, and only then the event's own files (js/events.js). Titles shown before it
+// loads are remembered ('mss:title-shown' — title-page.js, title-view.js) so it can still add its countdown.
+window._mssTitlesShown = [];
+document.addEventListener('mss:title-shown', ev => { window._mssTitlesShown.push(ev.detail); if (window._mssTitlesShown.length > 6) window._mssTitlesShown.shift(); });
+if (typeof sb !== 'undefined' && sb) mssLoadScript('js/events.js');
+// A save carried over from the page before (mssEntrySaved carry): its toast and Undo here — once the events are known,
+// so a dressed-up title's toast and reply look right
+(() => {
+  let c = null;
+  try { c = JSON.parse(sessionStorage.getItem('mss_saved_carry') || 'null'); sessionStorage.removeItem('mss_saved_carry'); } catch {}
+  if (!c || Date.now() - c.at > 15000) return;
+  const go = () => mssEntrySaved(c.e, { kind: c.kind, msg: c.msg, before: c.before });
+  if (typeof sb === 'undefined' || !sb) return go();
+  const start = () => mssLoadScript('js/events.js').then(() => typeof MSSEvents !== 'undefined' ? MSSEvents.ready : null).then(go, go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
 })();

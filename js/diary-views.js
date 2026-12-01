@@ -25,6 +25,15 @@
    strip, On This Day or ‹ Today ›; just scrolling and jump-to-date (At a glance beside it on desktop). Your own
    profile reads your rows; someone else's reads 146 (get_profile_diary_page / _years / get_profile_diary:
    only titles you may see, as their Library). Until 146 runs their tab says so.
+
+   Kept on this device (1 Dec 2026, owner): with "Faster pages" every answer the Diary fetched (a month,
+   a Timeline page, the year counts, a search…) is kept in MSFStore's per-account database — 'diary' for
+   yours (the Diary page and your profile's tab share it), 'pd:<their id>' for the last 8 other profiles.
+   Each copy carries the diary's version (how many watches + the newest change; theirs through 150
+   get_profile_diary_version, only what you may see). Opening: checked in the last minute → shown at once
+   and checked again behind; older, or you changed something since (MSFStore.dirty → msf_diary_dirty) →
+   the one small check comes first. A different version drops the whole copy, so the Diary never shows
+   a watch from before a change. Without "Faster pages" answers are kept for this page only.
 ══════════════════════════════════════════ */
 const MSSDiaryPage = (() => {
   const VIEWS = ['timeline', 'day', 'week', 'month', 'year'];
@@ -90,8 +99,83 @@ const MSSDiaryPage = (() => {
   }
   const weekDays = () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 7 + ((jsDow(st.weekStart) + i) % 7), 12));   // 7 Jan 2024 was a Sunday
 
+  /* ── Kept on this device (see the top) ── */
+  const FRESH = 60e3, KEEP = 150;
+  const C = { key: null, me: null, ver: null, checked: 0, map: new Map(), stale: false, persist: false, timer: null };
+  const clone = v => { try { return structuredClone(v); } catch { return JSON.parse(JSON.stringify(v)); } };
+  const dirtyFlag = () => { try { return sessionStorage.getItem('msf_diary_dirty') === '1'; } catch { return false; } };
+  async function version() {
+    if (other()) {
+      const { data, error } = await sb.rpc('get_profile_diary_version', { p_user: st.tab.userId });
+      if (error) throw error;
+      return String(data);
+    }
+    const { data, count, error } = await sb.from('diary_watches').select('updated_at', { count: 'exact' }).eq('user_id', st.user.id)
+      .order('updated_at', { ascending: false }).limit(1);
+    if (error) throw error;
+    return `${count}|${data?.[0]?.updated_at || ''}`;
+  }
+  // → true when the diary changed since the copy (the copy is then dropped)
+  async function check() {
+    const key = C.key, ver = await version();
+    if (key !== C.key) return false;
+    if (!other()) try { sessionStorage.removeItem('msf_diary_dirty'); } catch {}
+    const changed = ver !== C.ver;
+    if (changed) C.map.clear();
+    C.ver = ver; C.checked = Date.now(); C.stale = false;
+    save();
+    return changed;
+  }
+  function save() {
+    if (!C.persist) return;
+    clearTimeout(C.timer);
+    const key = C.key, me = C.me;
+    C.timer = setTimeout(() => {
+      if (key !== C.key || C.ver == null) return;
+      MSFStore.putSide(me, key, { ver: C.ver, checked: C.checked, a: [...C.map.entries()].slice(-KEEP) }).catch(() => {});
+    }, 400);
+  }
+  // opening a diary (the page or a profile tab): the copy on this device, checked as above
+  async function cacheOpen() {
+    const me = window._navUser?.id || (typeof getCurrentUser === 'function' ? (await getCurrentUser().catch(() => null))?.id : null);
+    const key = other() ? 'pd:' + st.tab.userId : 'diary';
+    Object.assign(C, { key, me, ver: null, checked: 0, map: new Map(), stale: false });
+    C.persist = !!me && typeof MSFStore !== 'undefined' && typeof MSSConsent !== 'undefined' && MSSConsent.allows('speed');
+    if (!C.persist) return;
+    const kept = await MSFStore.side(me, key).catch(() => null);
+    if (key !== C.key) return;
+    if (kept?.ver != null && Array.isArray(kept.a)) { C.ver = kept.ver; C.checked = kept.checked || 0; C.map = new Map(kept.a); }
+    if (other()) {   // the last 8 profiles' diaries you opened
+      const recent = ((await MSFStore.side(me, 'pd-recent').catch(() => null)) || []).filter(k => k !== key);
+      recent.unshift(key);
+      recent.slice(8).forEach(k => MSFStore.putSide(me, k, null).catch(() => {}));
+      MSFStore.putSide(me, 'pd-recent', recent.slice(0, 8)).catch(() => {});
+    }
+    try {
+      if (C.map.size && !dirtyFlag() && Date.now() - C.checked < FRESH) {
+        if (typeof mssPerfMark === 'function') mssPerfMark('Diary from this device');
+        // checked again behind: a change (another device) → drawn again from the database
+        check().then(ch => { if (ch && key === C.key) { forget(true); tlReset(st.tl.from); if (!st.tab) loadNoDate().catch(() => {}).then(draw); else draw(); } }).catch(() => {});
+      } else await check();
+    } catch (err) {   // 150 not run yet (someone else's) or offline: no copy this time
+      console.warn('Diary copy:', err);
+      C.persist = false; C.map = new Map(); C.ver = null;
+    }
+  }
+  // an answer: from the copy, or fetched (and kept). fn throws on an error, so errors are never kept
+  async function kept(k, fn) {
+    if (C.persist && (C.stale || (!other() && dirtyFlag()))) await check().catch(() => { C.persist = false; C.map.clear(); });
+    if (C.map.has(k)) return clone(C.map.get(k));
+    const key = C.key, v = await fn();
+    if (key === C.key) { C.map.delete(k); C.map.set(k, clone(v)); if (C.map.size > KEEP * 2) C.map.delete(C.map.keys().next().value); save(); }
+    return v;
+  }
+  // the same for a { data, error } query
+  const keptQ = (k, q) => kept(k, async () => { const { data, error } = await q(); if (error) throw error; return data || []; }).then(data => ({ data }), error => ({ data: null, error }));
+
   /* ── Loading (only what's on screen) ── */
-  async function fetchRows(from, to) {
+  const fetchRows = (from, to) => kept(`r:${from}:${to}`, () => fetchRowsNow(from, to));
+  async function fetchRowsNow(from, to) {
     const out = [];
     if (other()) {
       // someone else's: a month per call (146 takes at most 62 days), only titles you may see
@@ -133,21 +217,27 @@ const MSSDiaryPage = (() => {
     if (other()) return;   // someone else's earlier scores aren't read (their diary table is private)
     const ids = [...new Set(rows.filter(r => r.completes_title && r.is_rewatch && r.entry_id && !st.prevRatings.has(r.entry_id)).map(r => r.entry_id))];
     if (!ids.length) return;
-    const { data } = await sb.from('diary_watches').select('entry_id,rewatch_no,rating_at_watch,watched_date').eq('completes_title', true).in('entry_id', ids.slice(0, 200));
+    const { data } = await keptQ('p:' + ids.slice(0, 200).sort().join(','), () => sb.from('diary_watches').select('entry_id,rewatch_no,rating_at_watch,watched_date').eq('completes_title', true).in('entry_id', ids.slice(0, 200)));
     ids.forEach(id => st.prevRatings.set(id, (data || []).filter(x => x.entry_id === id)));
   }
-  function forget() { st.byDay.clear(); st.loaded.clear(); st.prevRatings.clear(); st.years = null; st.monthN.clear(); }
+  // after a change on this page: the copy too (checked again before the next answer); fromCheck = the check already did
+  function forget(fromCheck) {
+    st.byDay.clear(); st.loaded.clear(); st.prevRatings.clear(); st.years = null; st.monthN.clear();
+    if (!fromCheck) { C.map.clear(); C.stale = C.persist; }
+  }
 
   // Watches per year (the Year chips, the Timeline's count): just the days, a page at a time
   async function loadYears() {
     if (st.years) return;
+    st.years = new Map(await kept('y', yearsNow));
+  }
+  async function yearsNow() {
     const years = new Map();
     if (other()) {
       const { data, error } = await sb.rpc('get_profile_diary_years', { p_user: st.tab.userId });
       if (error) throw error;
       (data || []).forEach(r => years.set(String(r.yr), Number(r.n)));
-      st.years = years;
-      return;
+      return [...years];
     }
     for (let off = 0; off < 100000; off += 1000) {
       const { data, error } = await sb.from('diary_watches').select('watched_date').not('watched_date', 'is', null).order('watched_date').range(off, off + 999);
@@ -155,10 +245,18 @@ const MSSDiaryPage = (() => {
       (data || []).forEach(r => { const y = r.watched_date.slice(0, 4); years.set(y, (years.get(y) || 0) + 1); });
       if (!data || data.length < 1000) break;
     }
-    st.years = years;
+    return [...years];
   }
   // Watches without a day; "I don't remember" ones (date_unknown, 125 — this device until it runs) don't ask
   async function loadNoDate() {
+    const { rows, full } = await kept('nd', noDateNow);
+    const kept_ = MSSDiary.unknownIds();
+    rows.forEach(r => { enrich(r); if (!full) r.date_unknown = kept_.has(r.id); });
+    st.nodate.rows = rows;
+    st.nodate.n = rows.length;
+    st.nodate.waiting = rows.filter(r => !r.date_unknown);
+  }
+  async function noDateNow() {
     const rows = [];
     let cols = COLS + ',date_unknown';
     for (let off = 0; off < 20000; off += 1000) {
@@ -168,11 +266,7 @@ const MSSDiaryPage = (() => {
       rows.push(...(data || []));
       if (!data || data.length < 1000) break;
     }
-    const kept = MSSDiary.unknownIds();
-    rows.forEach(r => { enrich(r); if (cols === COLS) r.date_unknown = kept.has(r.id); });
-    st.nodate.rows = rows;
-    st.nodate.n = rows.length;
-    st.nodate.waiting = rows.filter(r => !r.date_unknown);
+    return { rows, full: cols !== COLS };
   }
 
   /* ── The Timeline: newest first, a page at a time ── */
@@ -184,8 +278,9 @@ const MSSDiaryPage = (() => {
   }
   // a page of the Timeline, newest first: your rows, or someone else's through 146
   function tlPage(off, n) {
-    if (other()) return sb.rpc('get_profile_diary_page', { p_user: st.tab.userId, p_before: st.tl.from, p_offset: off, p_limit: n });
-    return tlQuery().range(off, off + n - 1);
+    const from = st.tl.from;
+    return keptQ(`tl:${from}:${off}:${n}`, () => other() ? sb.rpc('get_profile_diary_page', { p_user: st.tab.userId, p_before: from, p_offset: off, p_limit: n })
+      : tlQuery().range(off, off + n - 1));
   }
   function tlReset(from = null) { st.tl = { rows: [], off: 0, done: false, busy: false, from }; }
   async function tlMore() {
@@ -215,7 +310,7 @@ const MSSDiaryPage = (() => {
     tlReset(from);
     const rows = [];
     for (let off = 0; off < want; off += 1000) {
-      const { data, error } = await tlQuery().range(off, Math.min(off + 999, want - 1));
+      const { data, error } = await tlPage(off, Math.min(1000, want - off));
       if (error) throw error;
       rows.push(...(data || []));
       if (!data || data.length < Math.min(1000, want - off)) { st.tl.done = true; break; }
@@ -260,9 +355,9 @@ const MSSDiaryPage = (() => {
     q = (q || '').trim();
     const seq = ++searchSeq;
     if (!q) { st.search = null; return draw(); }
-    const { data } = await sb.from('diary_watches').select(COLS).ilike('title', `%${q.replace(/[%_\\]/g, '\\$&')}%`)
+    const { data } = await keptQ('s:' + q.toLowerCase(), () => sb.from('diary_watches').select(COLS).ilike('title', `%${q.replace(/[%_\\]/g, '\\$&')}%`)
       .order('watched_date', { ascending: false, nullsFirst: false }).order('watched_at', { ascending: false, nullsFirst: false })
-      .order('season', { ascending: false, nullsFirst: false }).order('episode', { ascending: false, nullsFirst: false }).limit(500);
+      .order('season', { ascending: false, nullsFirst: false }).order('episode', { ascending: false, nullsFirst: false }).limit(500));
     if (seq !== searchSeq) return;
     st.search = { q, rows: (data || []).map(enrich) };
     await prevRatingsFor(st.search.rows);
@@ -775,7 +870,7 @@ const MSSDiaryPage = (() => {
   }
   // Month and year totals before a save (the "What changes" box)
   async function monthCount(m) {
-    if (!st.monthN.has(m)) st.monthN.set(m, sb.from('diary_watches').select('id', { count: 'exact', head: true }).gte('watched_date', `${m}-01`).lte('watched_date', monthEnd(`${m}-01`)).then(x => x.count || 0));
+    if (!st.monthN.has(m)) st.monthN.set(m, kept('mc:' + m, () => sb.from('diary_watches').select('id', { count: 'exact', head: true }).gte('watched_date', `${m}-01`).lte('watched_date', monthEnd(`${m}-01`)).then(x => { if (x.error) throw x.error; return x.count || 0; })));
     return st.monthN.get(m);
   }
   let dateCtl = new Map();
@@ -1039,9 +1134,10 @@ const MSSDiaryPage = (() => {
     const [a, b] = st.view === 'day' ? [st.day, st.day] : st.view === 'week' ? [weekOf(st.day), addDays(weekOf(st.day), 6)] : [monthStart(st.day), monthEnd(st.day)];
     let from = dir > 0 ? b : a;
     for (let tries = 0; tries < 10; tries++) {
-      let q = sb.from('diary_watches').select(COLS);
-      q = dir > 0 ? q.gt('watched_date', from).order('watched_date') : q.lt('watched_date', from).order('watched_date', { ascending: false });
-      const { data } = await q.limit(300);
+      const { data } = await keptQ(`n:${dir}:${from}`, () => {
+        const q = sb.from('diary_watches').select(COLS);
+        return (dir > 0 ? q.gt('watched_date', from).order('watched_date') : q.lt('watched_date', from).order('watched_date', { ascending: false })).limit(300);
+      });
       if (!data?.length) return null;
       data.forEach(enrich);
       // the filters run over the rows on hand: put these in, ask, then take the first that passes
@@ -1202,6 +1298,7 @@ const MSSDiaryPage = (() => {
     // from a title's details page (diary.html?q=Title): every time you watched it
     const q = p.get('q');
     if (q) { $('dySearchRow').hidden = false; $('dySearchBtn').setAttribute('aria-expanded', 'true'); SF._search('diary', q.slice(0, 120), true); }
+    await cacheOpen();
     await loadNoDate().catch(err => console.warn('No date:', err));
     await Promise.all([draw(), onThisDay()]);
   }
@@ -1216,9 +1313,9 @@ const MSSDiaryPage = (() => {
     st.tab = { el, userId: o.userId, own: !!o.own, name: o.name || '' };
     st.user = { id: o.userId };
     st.view = 'timeline';
-    forget(); tlReset();
+    forget(true); tlReset();
     el.innerHTML = `<div class="page-loading"><div class="spinner"></div></div>`;
-    await Promise.all([mssLoadScript('js/date-range.js'), typeof MSSEp === 'undefined' ? mssLoadScript('js/episode-ratings.js') : null]);
+    await Promise.all([mssLoadScript('js/date-range.js'), typeof MSSEp === 'undefined' ? mssLoadScript('js/episode-ratings.js') : null, cacheOpen()]);
     tabShell();
     await draw();
   }

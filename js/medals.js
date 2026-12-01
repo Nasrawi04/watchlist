@@ -82,8 +82,8 @@ const MSSMedal = (() => {
   // Official artwork: colours + a scene on the face
   const OFF = {
     halloween:        { name: 'Halloween',      rim: '#F59A3A', rim2: '#7A3A0E', hi: '#4A2A78', lo: '#2B1748', em: '#F7A24A' },
-    arrakis:          { name: 'Arrakis · Dune', rim: '#F0BE5C', rim2: '#8A4E1C', hi: '#E28A3E', lo: '#A4501F', em: '#FFE7B8' },
-    'doomsday-clock': { name: 'Doomsday Clock', rim: '#C9D1D8', rim2: '#3E474F', hi: '#1F3A2C', lo: '#122219', em: '#7CFFB0' },
+    arrakis:          { name: 'Walked the Desert', rim: '#F0BE5C', rim2: '#8A4E1C', hi: '#E9A25A', lo: '#A0602C', em: '#FFE7B8' },   // Dunesday (152)
+    'doomsday-clock': { name: 'Survived Doomsday', rim: '#C9D1D8', rim2: '#3E474F', hi: '#22401F', lo: '#0E1A10', em: '#B8E07A' },   // Dunesday (152)
     'melting-mask':   { name: 'Melting Mask',   rim: '#D3925C', rim2: '#5E3620', hi: '#4A1418', lo: '#330D10', em: '#C9824F' },
   };
   const dune = (T, y) => `<path d="M18 ${y}c9-5 19-6 29-2 11 4 21 3 31-2 7-3 15-4 24-1v${124 - y}H18Z" fill="${T.lo}"/>
@@ -99,19 +99,25 @@ const MSSMedal = (() => {
       <path d="M58 61c-.6-5 1-9 5-11l1.6 2.4c-2.6 1.6-3.6 4.4-3.2 8.2Z" fill="#3E6B2A"/>
       <path d="M49 73l5-6 5 6Zm12 0 5-6 5 6Z" fill="#FFE27A"/><path d="M58 78l2-3.4 2 3.4Z" fill="#FFE27A"/>
       <path d="M47 82c4 3 8 4 13 4s9-1 13-4l-2 6-3-2-3 3-3-3-2 3-3-3-3 3-3-2-3 2Z" fill="#FFE27A"/>`,
-    // two moons over the dunes
+    // Walked the Desert (Dunesday, board 08): a sandstorm swirling round a sandworm's open mouth, its body ringed in segments
     arrakis: T => `<rect width="120" height="124" fill="${T.hi}"/>
-      <circle cx="73" cy="46" r="8" fill="${T.em}"/><circle cx="55" cy="40" r="3.6" fill="${T.em}" opacity=".9"/>
-      <path d="M18 74c10-7 20-9 31-5 9 3 17 2 26-4 9-5 18-6 27-2v40H18Z" fill="${T.em}" opacity=".35"/>${dune(T, 82)}`,
-    // one minute to midnight, a crack across the glass
-    'doomsday-clock': T => `<rect width="120" height="124" fill="${T.hi}"/>
-      <circle cx="60" cy="64" r="24" fill="${T.lo}" stroke="${T.em}" stroke-width="2.2"/>
-      ${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6, r2 = i % 3 ? 21 : 16.5;
-        return `<line x1="${(60 + 19 * Math.sin(a)).toFixed(1)}" y1="${(64 - 19 * Math.cos(a)).toFixed(1)}" x2="${(60 + r2 * Math.sin(a)).toFixed(1)}" y2="${(64 - r2 * Math.cos(a)).toFixed(1)}" stroke="${T.em}" stroke-width="${i % 3 ? 1.4 : 2.4}" stroke-linecap="round"/>`; }).join('')}
-      <line x1="60" y1="64" x2="58.9" y2="47" stroke="${T.em}" stroke-width="2.6" stroke-linecap="round"/>
-      <line x1="60" y1="64" x2="58.2" y2="52.5" stroke="${T.em}" stroke-width="3.4" stroke-linecap="round"/>
-      <circle cx="60" cy="64" r="2.6" fill="${T.em}"/>
-      <path d="M84 50 72 60l5 3-9 9 4 2-8 10" fill="none" stroke="#EAFBF0" stroke-width="1.4" stroke-linejoin="round" opacity=".9"/>`,
+      <path d="M18 30c18-8 40-9 62-3 10 3 18 3 24 1" fill="none" stroke="${T.em}" stroke-width="1.4" opacity=".45"/>
+      <path d="M16 44c22-7 48-6 70 2 8 3 14 3 20 2" fill="none" stroke="${T.em}" stroke-width="1.2" opacity=".35"/>
+      <g fill="none" stroke="${T.em}" stroke-linecap="round" opacity=".7">
+        <path d="M60 36a26 26 0 1 1-25 32" stroke-width="2"/><path d="M60 44a18 18 0 1 0 17 23" stroke-width="1.6"/><path d="M84 52a26 26 0 0 1-6 30" stroke-width="1.3"/></g>
+      ${[34, 28, 22, 16].map((r, i) => `<circle cx="60" cy="64" r="${r}" fill="none" stroke="${i % 2 ? T.lo : '#6E3A16'}" stroke-width="${i ? 3 : 4}" opacity="${.55 + i * .1}"/>`).join('')}
+      <circle cx="60" cy="64" r="12" fill="#2B1408"/>
+      ${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${(60 + 12 * Math.cos(a)).toFixed(1)} ${(64 + 12 * Math.sin(a)).toFixed(1)}L${(60 + 7.5 * Math.cos(a + .26)).toFixed(1)} ${(64 + 7.5 * Math.sin(a + .26)).toFixed(1)}" stroke="${T.em}" stroke-width="1.4" stroke-linecap="round"/>`; }).join('')}
+      <path d="M18 100c12-6 26-7 40-3 14 4 30 3 44-3v30H18Z" fill="${T.lo}"/>`,
+    // Survived Doomsday (Dunesday, board 08): a riveted steel frame round a pane of lit green glass, a glowing heart in it
+    'doomsday-clock': T => `<rect width="120" height="124" fill="#2E3733"/>
+      <rect x="30" y="30" width="60" height="70" rx="4" fill="#1A201D" stroke="#9AA49F" stroke-width="2.4"/>
+      ${[[34, 34], [86, 34], [34, 96], [86, 96], [60, 34], [60, 96]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#C9D1D8"/>`).join('')}
+      <path d="M38 96V58q0-16 22-20 22 4 22 20v38Z" fill="${T.hi}"/>
+      <path d="M38 96V58q0-16 22-20 22 4 22 20v38Z" fill="${T.em}" opacity=".28"/>
+      <g fill="none" stroke="#040805" stroke-width="2"><path d="M60 38v58M38 70h44M38 84h44"/><path d="M44 58q16-10 32 0"/></g>
+      <circle cx="60" cy="66" r="13" fill="${T.em}" opacity=".22"/><circle cx="60" cy="66" r="8.5" fill="${T.em}" opacity=".45"/>
+      <circle cx="60" cy="66" r="5" fill="#F2FBD8"/>`,
     // a sad theatre mask melting into clay under a stage spotlight, red curtain behind
     'melting-mask': T => `<rect width="120" height="124" fill="${T.hi}"/>
       <g fill="${T.lo}">${[22, 34, 46, 70, 82, 94].map(x => `<path d="M${x} 0h5v124h-5Z"/>`).join('')}</g>
@@ -211,6 +217,7 @@ const MSSMedal = (() => {
   // a night-dark face, and a scene; "SECRET" on the plate.
   const SECRET = {
     'perfect-corner': { name: 'Perfect Corner', about: 'The screensaver’s bouncing logo hit a corner of the screen — exactly. Some people wait years for that.' },
+    'both-sides':     { name: 'Both Sides of the Screen', about: 'You walked the desert and survived Doomsday — both Dunesday medals. Sand on one side, lit glass on the other.' },
   };
   const SCENE_S = {
     // a screen; the site's own logo (turned gold) tucked perfectly into its bottom-right corner; its trail; a burst from the corner
@@ -220,6 +227,14 @@ const MSSMedal = (() => {
       <path d="M33 34 L43 41 M49 45 L54 48.5" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5"/>
       <svg x="55" y="56" width="31" height="13.2" viewBox="20 61 467 198" filter="url(#${id}g)"><image href="icons/logo-nav.png" width="507" height="320"/></svg>
       <g stroke="#FFF4D2" stroke-width="2.2" stroke-linecap="round"><path d="M91 75l5 5M88 78l2 6M94 72l6 2"/></g>`,
+    // Both Sides of the Screen (Dunesday, board 08): sand on one side, lit glass on the other, cut down the middle by a lime crack
+    'both-sides': () => `<rect x="10" y="8" width="100" height="100" fill="#060A07"/>
+      <path d="M10 8h56l-14 100H10Z" fill="#E9A25A"/>
+      <path d="M10 62c10-6 22-7 32-3 6 2 10 2 14 0L50 108H10Z" fill="#C4561F"/><path d="M10 80c8-4 18-4 26-1 4 1 8 1 11 0l-3 29H10Z" fill="#8A3C18"/>
+      <circle cx="34" cy="38" r="8" fill="#FFF8E6" opacity=".9"/>
+      <g fill="none" stroke="#2C4A28" stroke-width="2.2"><path d="M74 108V60q0-14 14-18 14 4 14 18v48"/><path d="M88 42v66M74 76h28"/></g>
+      <circle cx="88" cy="60" r="6" fill="#B8E07A" opacity=".45"/><circle cx="88" cy="60" r="3" fill="#F2FBD8"/>
+      <path d="M67 6 52 110" stroke="#B8E07A" stroke-width="3"/><path d="M67 6 52 110" stroke="#F9D49A" stroke-width="1" opacity=".85"/>`,
   };
   function secret(key, o = {}) {
     const size = o.size || 120, id = 'mds' + (++uid);

@@ -387,7 +387,7 @@ const MSSListStudio = (() => {
     S.busy = true; drawFoot();
     const sortMode = S.auto && S.mode !== 'picked' ? S.mode : 'picked';
     try {
-      let saved, isNew = S.isNew;
+      let saved, prev = null, isNew = S.isNew;
       if (isNew) {
         saved = await C.save({ cat: 'custom', genre: '', title, description: S.desc.trim(), items: S.ids.slice(), ranked: S.official ? null : S.ranked, sort_mode: sortMode, visibility: S.official ? 'anyone' : S.vis });
       } else if (S.shared) {
@@ -398,7 +398,8 @@ const MSSListStudio = (() => {
         if (error) throw error;
         saved = l;
       } else {
-        const l = S.list, prev = { title: l.title, description: l.description, items: l.items, ranked: l.ranked, sort_mode: l.sort_mode, visibility: l.visibility };
+        const l = S.list;
+        prev = { title: l.title, description: l.description, items: l.items, ranked: l.ranked, sort_mode: l.sort_mode, visibility: l.visibility };
         Object.assign(l, { title, description: S.desc.trim(), items: S.ids.slice(), sort_mode: sortMode });
         if (!S.official) l.visibility = S.vis;
         if (!S.official && S.ranked != null) l.ranked = S.ranked;
@@ -407,7 +408,9 @@ const MSSListStudio = (() => {
       }
       const collab = S.collab;
       S.busy = false; S.done = true;
-      showToast(isNew ? `“${title}” created!` : 'Saved!');
+      // an edited list's Undo puts its name, note, titles and order back (a new one is just made — delete it to undo)
+      if (!prev) showToast(isNew ? `“${title}” created!` : 'Saved!');
+      else showUndoToast('Saved!', async () => { Object.assign(saved, prev); await C.save(saved); C.afterSave(saved, false, collab); });
       C.afterSave(saved, isNew, collab);
     } catch (e) {
       console.error('List Studio save:', e);

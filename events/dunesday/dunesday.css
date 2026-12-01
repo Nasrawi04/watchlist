@@ -1,0 +1,462 @@
+/* ════════════════════════════════════════════════════════════════
+   events/dunesday/dunesday.css — the Dunesday event (sql/151; first window Dec 17–24, 2026)
+   Loaded only while the event is live (or an admin previews it): js/events.js, config.js mssEventPaint.
+
+   Two skins, keyed on <html data-event-theme>:
+     dune  — Arrakis (light): cream, sand, burnt-orange actions, deep-teal brand
+     doom  — Doom (dark): void, dark glass, lime-glass actions, cloak-green brand
+   They swap the VALUES of the site's own tokens (css/theme.css) — no component is restyled by name.
+   Every text / background pair is measured: 4.5:1 or more (reading text 7:1+), controls 3:1+
+   (docs/palette/dunesday-contrast.md). Status colours (error, warning, success) stay MSF's.
+   Event-only exception (owner, 2 Dec 2026): these palettes, the lime primary in Doom, and art.
+   Borders, not shadows — as everywhere on MSF.
+   Original art only (no logos, official fonts, stills or character art): art/*.webp, pre-rendered
+   from docs/events/dunesday-art/. Reduced motion: every effect becomes a 120ms fade.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Arrakis (light) — the site theme, a dressed-up title's whole page, or one card / panel ([data-skin]) ── */
+:root[data-event-theme="dune"], [data-skin="dune"] {
+  --bg-app: #F4D7A8; --bg-content: #F6E1BE; --bg-alt: #F2D9AE; --bg-nav: #FCEFD8;
+  --surface-section: #F6E1BE; --surface-card: #FCEFD8; --surface-panel: #F6E1BE; --surface-dropdown: #FFF8EA;
+  --surface-modal: #FCEFD8; --surface-chat: #F6E1BE; --surface-elevated: #FFF8EA; --fill-subtle: #EFD3A6;
+  --brand: #1D3B47; --brand-hover: #244B58;
+  --action-primary-bg: #B8501E; --action-primary-hover: #A3461A; --action-primary-pressed: #8A3C16;
+  --action-secondary-bg: #FCEFD8; --action-secondary-border: #9A5A28; --action-secondary-hover: #F6E1BE;
+  --action-tertiary-fg: #1D3B47; --action-tertiary-hover-bg: #F6E1BE;
+  --selected-bg: #F0D9B0; --selected-fg: #1D3B47;
+  --nav-active-bg: #1D3B47; --nav-active-fg: #F4D7A8; --nav-indicator: #B8501E;
+  --state-hover: rgba(122,52,16,.06); --state-pressed: rgba(122,52,16,.11);
+  --toggle-track-off: #8F6A44; --toggle-track-on: #B8501E; --toggle-thumb: #FFF8EE;
+  --segment-track: #EFD3A6; --segment-selected-bg: #1D3B47; --segment-selected-fg: #FFF1D2;
+  --text-heading: #1D2F36; --text-heading-2: #1D3B47; --text-body: #1D2F36; --text-supporting: #4A3524;
+  --text-muted: #5A3A22; --text-link: #8A3E12; --text-on-primary: #FFF8EE; --text-on-brand: #FFF1D2;
+  --logo-m: #B8501E; --logo-s: #7A3410; --logo-f: #1D3B47;
+  --border-default: #D9A66A; --border-subtle: #E8C690; --border-strong: #9A5A28; --border-input: #9A5A28;
+  --border-brand: #1D3B47; --border-selected: #1D3B47; --focus-ring: #1D3B47;
+  --dd-veil: rgba(246,225,190,.86);
+}
+
+/* ── Doom (dark) ── */
+:root[data-event-theme="doom"], [data-skin="doom"] {
+  --bg-app: #060A07; --bg-content: #08100A; --bg-alt: #0A140C; --bg-nav: #0E1A10;
+  --surface-section: #0B150D; --surface-card: #0E1A10; --surface-panel: #0C170E; --surface-dropdown: #16261A;
+  --surface-modal: #12201A; --surface-chat: #0A140C; --surface-elevated: #16261A; --fill-subtle: #16261A;
+  --brand: #2F4A2E; --brand-hover: #3A5A38;
+  --action-primary-bg: #9BD45A; --action-primary-hover: #B8E07A; --action-primary-pressed: #86BE48;
+  --action-secondary-bg: #16261A; --action-secondary-border: #6B7570; --action-secondary-hover: #1C2E20;
+  --action-tertiary-fg: #B8E07A; --action-tertiary-hover-bg: #16261A;
+  --selected-bg: #1E3320; --selected-fg: #C9EA8C;
+  --nav-active-bg: #2F4A2E; --nav-active-fg: #EEF5E6; --nav-indicator: #9BD45A;
+  --state-hover: rgba(184,224,122,.06); --state-pressed: rgba(184,224,122,.11);
+  --toggle-track-off: #6B7570; --toggle-track-on: #9BD45A; --toggle-thumb: #EEF5E6;
+  --segment-track: #16261A; --segment-selected-bg: #2F4A2E; --segment-selected-fg: #EEF5E6;
+  --text-heading: #EEF5E6; --text-heading-2: #DDF2B8; --text-body: #EEF5E6; --text-supporting: #C9D4C4;
+  --text-muted: #A9B8A4; --text-link: #B8E07A; --text-on-primary: #0A140C; --text-on-brand: #EEF5E6;
+  --logo-m: #C3CBC6; --logo-s: #9BD45A; --logo-f: #DDF2B8;
+  --border-default: #2C4A28; --border-subtle: #1B2E1A; --border-strong: #6B7570; --border-input: #6B7570;
+  --border-brand: #9BD45A; --border-selected: #9BD45A; --focus-ring: #B8E07A;
+  --dd-veil: rgba(6,10,7,.79);
+}
+
+/* ── The art behind every page: a fixed layer under the content, the skin's veil over it so text on the page
+   always reads; content sits on its own solid cards. Phone / tablet / desktop sizes. ── */
+:root[data-event-theme] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-art) center / cover no-repeat, var(--bg-app);
+}
+:root[data-event-theme="dune"], [data-skin="dune"] { --dd-art: url(art/dune-desktop.webp); }
+:root[data-event-theme="doom"], [data-skin="doom"] { --dd-art: url(art/doom-desktop.webp); }
+@media (max-width: 1199px) {
+  :root[data-event-theme="dune"], [data-skin="dune"] { --dd-art: url(art/dune-tablet.webp); }
+  :root[data-event-theme="doom"], [data-skin="doom"] { --dd-art: url(art/doom-tablet.webp); }
+}
+@media (max-width: 767px) {
+  :root[data-event-theme="dune"], [data-skin="dune"] { --dd-art: url(art/dune-phone.webp); }
+  :root[data-event-theme="doom"], [data-skin="doom"] { --dd-art: url(art/doom-phone.webp); }
+}
+.dd-wipe[data-skin="dune"] { --dd-veil: rgba(246,225,190,.86); --bg-app: #F4D7A8; }
+.dd-wipe[data-skin="doom"] { --dd-veil: rgba(6,10,7,.79); --bg-app: #060A07; }
+
+/* Light motion on top: Arrakis — a slow sandstorm gust drifting across; Doom — dust floating in the light,
+   the window's glow slowly brightening and dimming. Transforms and opacity only. */
+:root[data-event-theme] body::after {
+  content: ""; position: fixed; top: 0; bottom: 0; left: 0; width: calc(100% + var(--dd-loop)); z-index: -1; pointer-events: none;
+  animation: ddDrift var(--dd-drift) linear infinite;
+}
+:root[data-event-theme="dune"] body::after {
+  --dd-loop: 1200px; --dd-drift: 30s;
+  background: linear-gradient(100deg, rgba(249,212,154,0) 30%, rgba(249,212,154,.34) 46%, rgba(249,212,154,0) 62%) 0 0 / 1200px 100% repeat-x;
+}
+:root[data-event-theme="doom"] body::after {
+  --dd-loop: 1870px; --dd-drift: 90s;   /* 1870 = 11 × 170 = 17 × 110: both dust layers line up again */
+  background:
+    radial-gradient(rgba(230,247,184,.34) 1px, transparent 1.6px) 0 0 / 170px 210px,
+    radial-gradient(rgba(230,247,184,.22) 1px, transparent 1.4px) 40px 60px / 110px 140px;
+  animation: ddDrift var(--dd-drift) linear infinite, ddBreathe 6s ease-in-out infinite;
+}
+@keyframes ddDrift { to { transform: translateX(calc(-1 * var(--dd-loop))); } }
+@keyframes ddBreathe { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+
+/* ── The top bar (computer and phone): Arrakis — sand-coloured with drifting dust and a dune-ridge edge;
+   Doom — a riveted, brushed-steel plate with a lime seam that slowly brightens and dims ── */
+:root[data-event-theme] nav#mainNav { isolation: isolate; }
+:root[data-event-theme] nav#mainNav::before, :root[data-event-theme] nav#mainNav::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+:root[data-event-theme="dune"] nav#mainNav { background: #FCEFD8; border-bottom: 1px solid #D9A66A; }
+:root[data-event-theme="dune"] nav#mainNav::before {
+  inset: 0; background-image: radial-gradient(rgba(184,80,30,.16) 1px, transparent 1.3px); background-size: 11px 9px;
+  animation: ddDust 14s linear infinite;
+}
+:root[data-event-theme="dune"] nav#mainNav::after {
+  left: 0; right: 0; bottom: -1px; height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10 C180 2 360 2 540 7 S900 10 1080 4 S1350 1 1440 6 V10 Z' fill='%23E9A25A' opacity='.55'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+@keyframes ddDust { to { background-position: -180px 18px; } }
+:root[data-event-theme="doom"] nav#mainNav {
+  background:
+    radial-gradient(circle at 10px 10px, #6B7570 3px, transparent 3.5px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #6B7570 3px, transparent 3.5px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, rgba(0,0,0,0) 1px 4px),
+    linear-gradient(180deg, #2E3733, #1A201D 55%, #0E1A10);
+  border-bottom: 1px solid #060A07;
+}
+:root[data-event-theme="doom"] nav#mainNav::after {
+  left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, rgba(184,224,122,0), #B8E07A 30%, #2F4A2E 70%, rgba(184,224,122,0));
+  animation: ddBreathe 3s ease-in-out infinite;
+}
+:root[data-event-theme="doom"] .dnav-tab.active { border-color: #9BD45A; }
+/* the countdown chip beside search (computers): "Dunesday · 4 days left" */
+.dd-chip { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+  font: 800 11px/1 'Manrope', var(--sans); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+/* the footer's Appearance column: "Event theme: Dunesday" */
+.dd-foot { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0 0 10px; box-sizing: border-box; padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--ft-line); background: rgba(0,0,0,.18); color: var(--ft-text-2); font: 600 13px/1.2 'Manrope', var(--sans); }
+.dd-foot b { color: #fff; font-weight: 800; }
+.dd-foot:hover { color: #fff; }
+.dd-foot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ft-quick-row .dd-foot { margin: 0; }
+:root[data-event-theme="dune"] .dd-chip { background: #1D3B47; color: #F9D49A; }
+:root[data-event-theme="doom"] .dd-chip { background: #0E1A10; border: 1px solid #3C6A2C; color: #B8E07A; }
+:root:not([data-event-theme]) .dd-chip { display: none; }
+@media (max-width: 1399px) { .dd-chip { display: none; } }
+
+/* ── The footer: a solid deep band (white text 11:1+) ── */
+:root[data-event-theme="dune"] .site-footer { --ft-bg: #1D3B47; }
+:root[data-event-theme="doom"] .site-footer { --ft-bg: #0B150D; --ft-line: rgba(184,224,122,.24); }
+
+/* ── Phone bottom bar ── */
+:root[data-event-theme="dune"] { --bnav-surface: #FCEFD8; }
+:root[data-event-theme="dune"] .bnav-ring { border: 1px solid #D9A66A; }
+:root[data-event-theme="doom"] { --bnav-surface: linear-gradient(180deg, #16261A, #0A140C); }
+:root[data-event-theme="doom"] .bnav-ring { border: 1px solid #1E3320; border-top-color: #B8E07A; }
+:root[data-event-theme="doom"] .bnav-orb { background: #2F4A2E; border: 1px solid #9BD45A; }
+:root[data-event-theme="dune"] .bnav-orb { background: #1D3B47; }
+
+/* ── The Dunesday wipe: switching light / dark repaints the art layer only (never the content) —
+   the old art is cut away on a diagonal, a sand front one way, a lime crack the other (700ms) ── */
+.dd-wipe { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-art) center / cover no-repeat, var(--bg-app); }
+.dd-wipe.to-dark { animation: ddWipeToDark 700ms cubic-bezier(.6,0,.2,1) both; }
+.dd-wipe.to-light { animation: ddWipeToLight 700ms cubic-bezier(.6,0,.2,1) both; }
+.dd-edge { position: fixed; top: -10%; height: 120%; width: 26px; z-index: -1; pointer-events: none; transform: rotate(18deg);
+  background: linear-gradient(90deg, rgba(232,163,61,0), #F9D49A 40%, #B8E07A 60%, rgba(184,224,122,0)); }
+.dd-edge.to-dark { animation: ddEdgeToDark 700ms cubic-bezier(.6,0,.2,1) both; }
+.dd-edge.to-light { animation: ddEdgeToLight 700ms cubic-bezier(.6,0,.2,1) both; }
+@keyframes ddWipeToDark { from { clip-path: polygon(0 0, 170% 0, 110% 100%, 0 100%); } to { clip-path: polygon(0 0, -10% 0, -70% 100%, 0 100%); } }
+@keyframes ddWipeToLight { from { clip-path: polygon(-70% 0, 100% 0, 100% 100%, -10% 100%); } to { clip-path: polygon(110% 0, 100% 0, 100% 100%, 170% 100%); } }
+@keyframes ddEdgeToDark { from { left: 120%; } to { left: -60%; } }
+@keyframes ddEdgeToLight { from { left: -60%; } to { left: 120%; } }
+
+/* ── The choice pop-up (Home, once per window) and Settings › Appearance › Event theme ── */
+.dd-pick-ov { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); }
+.dd-pick-ov.open { display: flex; animation: fadeIn .2s var(--ease); }
+.dd-pick { position: relative; width: 100%; max-width: 440px; max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: var(--surface-modal); border: 1px solid var(--border-default); color: var(--text-body); }
+.dd-pick-grab { display: none; align-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); }
+.dd-pick-hero { position: relative; height: 120px; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: #060A07; }
+.dd-pick-hero::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 62% 0, 40% 100%, 0 100%); background: linear-gradient(180deg, #F6D9A8, #C88650); }
+.dd-pick-hero::after { content: ""; position: absolute; left: 51%; top: -10%; width: 3px; height: 120%; background: #B8E07A; transform: rotate(12deg); }
+.dd-pick-hero span { position: absolute; bottom: 12px; font: 700 26px/1 'Oswald', var(--sans); text-transform: uppercase; }
+.dd-pick-hero span:first-child { left: 14px; letter-spacing: .08em; color: #1D2F36; }
+.dd-pick-hero span:last-child { right: 14px; letter-spacing: .04em; color: #DDF2B8; }
+.dd-pick-t { margin: 0; font: 700 22px/1.15 'Oswald', var(--sans); color: var(--text-heading); }
+.dd-pick-m { margin: 0; font: 500 13.5px/1.5 'Manrope', var(--sans); color: var(--text-supporting); }
+.dd-pick-x { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 1; }
+.dd-pick .dd-opts { display: flex; flex-direction: column; gap: 8px; }
+.dd-pick-go { min-height: 48px; }
+@media (max-width: 767px) {
+  .dd-pick-ov { align-items: flex-end; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); }
+  .dd-pick { max-height: calc(100dvh - 24px); padding-top: 10px; animation: ddSheetUp 320ms cubic-bezier(.2,.8,.2,1) both; }
+  .dd-pick-grab { display: block; }
+}
+@keyframes ddSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the four options — a radiogroup (the pop-up and Settings share it) */
+.dd-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; box-sizing: border-box; text-align: start; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-body); font: inherit; }
+.dd-opt:hover { background: var(--state-hover); }
+.dd-opt[aria-checked="true"] { border: 2px solid var(--border-selected); padding: 9px 11px; background: var(--selected-bg); }
+.dd-sw { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border-subtle); }
+.dd-sw[data-o="dunesday"] { background: linear-gradient(120deg, #E2B27A 0 50%, #060A07 50%); }
+.dd-sw[data-o="doom"] { background: linear-gradient(160deg, #1E2A1C, #060A07); }
+.dd-sw[data-o="dune"] { background: linear-gradient(180deg, #F6D9A8, #C88650); }
+.dd-sw[data-o="normal"] { background: linear-gradient(135deg, #F3EEDC 0 50%, #1F4D33 50%); }
+.dd-opt-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.dd-opt-txt b { font: 700 14.5px/1.3 'Manrope', var(--sans); color: var(--text-heading); }
+.dd-opt-txt small { font: 500 12px/1.4 'Manrope', var(--sans); color: var(--text-muted); }
+.dd-radio { flex: none; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--toggle-track-off); }
+.dd-opt[aria-checked="true"] .dd-radio { border: 5px solid var(--border-selected); }
+
+/* Settings › Appearance › Event theme */
+.dd-set { display: flex; flex-direction: column; gap: 10px; }
+.dd-set-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.dd-until { font: 700 12px/1.3 'Manrope', var(--sans); color: var(--text-supporting); white-space: nowrap; }
+.dd-set .dd-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dd-set .dd-sw { width: 52px; height: 52px; }
+.dd-note { margin: 0; font: 500 12.5px/1.5 'Manrope', var(--sans); color: var(--text-muted); }
+@media (max-width: 767px) { .dd-set .dd-opts { grid-template-columns: 1fr; } }
+
+/* ── Reduced motion: no drift, dust, breathing or wipe — the change is a 120ms fade ── */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-event-theme] body::after, :root[data-event-theme="dune"] nav#mainNav::before { display: none; }   /* no dust, no gust */
+  :root[data-event-theme] nav#mainNav::after { animation: none; }
+  .dd-edge { display: none; }
+  .dd-wipe.to-dark, .dd-wipe.to-light { animation: ddFadeOut 120ms linear both; }
+  .dd-pick { animation: none; }
+}
+@keyframes ddFadeOut { to { opacity: 0; } }
+
+/* ════════════════════════════════════════════════════════════════
+   Session 2 — the title skins (Avengers: Doomsday → doom, Dune: Part Three → dune; event_titles)
+   Wherever one of them appears, in light AND dark, whatever site theme you picked: its whole page
+   (<html data-title-skin>, config.js mssSetPageSkin) or just its card / panel ([data-skin]).
+   ════════════════════════════════════════════════════════════════ */
+
+/* a skinned card or panel re-points style.css's short names (they're worked out on :root otherwise) */
+[data-skin] {
+  --bg: var(--bg-app); --bg-2: var(--surface-panel); --bg-3: var(--fill-subtle); --card: var(--surface-card); --card-solid: var(--surface-card);
+  --card-2: var(--fill-subtle); --card-2-solid: var(--fill-subtle); --card-3: var(--action-secondary-hover);
+  --olive: var(--brand); --olive-2: var(--brand-hover); --olive-light: var(--text-link); --olive-glow: var(--selected-bg); --olive-faint: var(--selected-bg);
+  --border-olive: var(--border-brand); --border: var(--border-default); --border-2: var(--border-strong);
+  --text: var(--text-body); --text-2: var(--text-supporting); --text-3: var(--text-muted);
+  --panel: var(--surface-panel); --raised: var(--surface-card); --dnav-bg-2: var(--surface-dropdown); --dnav-line: var(--border);
+  --mc-bg: var(--surface-card); --mc-bd: var(--border-default); --mc-bdh: var(--border-brand); --mc-po: var(--fill-subtle);
+  --mc-t: var(--text-heading-2); --mc-y: var(--text-muted); --mc-m: var(--text-supporting); --mc-tr: var(--fill-subtle); --mc-focus: var(--focus-ring);
+  color-scheme: light;
+}
+[data-skin="doom"] { color-scheme: dark; }
+.lyr-card[data-skin] { background: var(--panel); color: var(--text); }
+
+/* the skin's colours for its own things: the score ring, the score, the rating bars, the loading sweep */
+:root[data-title-skin="dune"], [data-skin="dune"] {
+  --dd-ring: #E9A25A; --dd-ring-track: #2C5462; --dd-ring-in: #1D3B47; --dd-ring-num: #F9D49A; --dd-hi: #FFF1D2;
+  --dd-score: #1D3B47; --dd-frame: #1D3B47; --dd-dark-veil: rgba(29,59,71,.8); --dd-rate: #9A3E14;
+  --skel-bg: #EFD3A6; --aw-sweep: linear-gradient(100deg, rgba(249,212,154,0) 40%, rgba(255,241,210,.75) 50%, rgba(249,212,154,0) 60%);
+}
+:root[data-title-skin="doom"], [data-skin="doom"] {
+  --dd-ring: #B8E07A; --dd-ring-track: #1B2E1A; --dd-ring-in: #060A07; --dd-ring-num: #DDF2B8; --dd-hi: #F2FBD8;
+  --dd-score: #9BD45A; --dd-frame: rgba(155,212,90,.45); --dd-dark-veil: rgba(6,10,7,.8); --dd-rate: #B8E07A;
+  --skel-bg: #16261A; --aw-sweep: linear-gradient(90deg, rgba(155,212,90,0) 46%, rgba(155,212,90,.28) 50%, rgba(155,212,90,0) 54%);
+}
+
+/* Score ring: Dune — orange spice on deep teal; Doom — lime light on deep glass. 9.80+: each skin's own glow (not MSF gold) */
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring { --ring: var(--dd-ring); }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: var(--dd-ring-in); }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring-track { stroke: var(--dd-ring-track); }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring b { color: var(--dd-ring-num); }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring.is-hi { --ring: var(--dd-hi); }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring.is-hi .tv-ring-fill { animation: ddShimmer 3.2s ease-in-out infinite; }
+:is([data-skin], :root[data-title-skin] :is(.tv-hero, .de-hero)) .tv-ring.is-hi b { color: var(--dd-hi); }
+@keyframes ddShimmer { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+
+/* the score on cards and rows: Dune deep teal, Doom lime; 9.80+ a lit pill in the skin's glow */
+[data-skin] .msf-score:not(.is-tmdb):not(.is-off) { color: var(--dd-score); }
+[data-skin] .msf-score.is-hi:not(.is-tmdb):not(.is-off) { color: var(--dd-hi); background: var(--dd-ring-in); border: 1px solid var(--dd-ring); padding: 2px 6px; border-radius: 6px; }
+
+/* Cards and rows (board 12): the standard card, on the skin's surface and border */
+.msf-card[data-skin], .msf-row[data-skin], .lp-card[data-skin] { border-color: var(--border-strong); }
+
+/* Half-backdrop cards (board 13): the plain half wears the skin's art — the backdrop half is never touched */
+.msf-row[data-skin], .lp-card[data-skin] {
+  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-art) left center / cover no-repeat, var(--surface-card);
+}
+.mh-hero[data-skin] .mh-hero-shade, .dm-hero[data-skin]::before {
+  background: linear-gradient(90deg, var(--dd-dark-veil) 0 40%, transparent 78%), var(--dd-art) left center / 60% 100% no-repeat;
+  -webkit-mask: linear-gradient(90deg, #000 0 48%, transparent 82%); mask: linear-gradient(90deg, #000 0 48%, transparent 82%);
+}
+.dm-hero[data-skin] { position: relative; isolation: isolate; }
+.dm-hero[data-skin]::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.dm-hero[data-skin] > :not(.dm-hero-bg) { position: relative; z-index: 1; }
+
+/* A dressed-up title's own page (boards 02 / 03, 09): the backdrop and poster sit in a framed box on the art */
+:root[data-title-skin] :is(.tv-page, #tdContent) > .tv-hero { border-radius: 18px; overflow: hidden; border: 2px solid var(--dd-frame); }
+:root[data-title-skin] .tv-page.is-phone > .tv-hero { border-radius: 16px; border-width: 1.5px; }
+:root[data-title-skin] :is(.tv-tabs, .tp-tabs) { background: var(--surface-card); border-bottom: 2px solid var(--dd-frame); }
+
+/* Panel and page entrances (board 04): Dune — slides in behind a sand haze that settles; Doom — a lime seam lights its edge */
+.lyr-card[data-skin="dune"]::before, :root[data-title-skin="dune"] .tv-page::before {
+  content: ""; position: absolute; inset: 0; z-index: 50; pointer-events: none;
+  background: linear-gradient(100deg, rgba(244,215,168,.95), rgba(233,162,90,.6) 60%, rgba(244,215,168,.2));
+  animation: ddHaze 420ms ease-out 80ms both;
+}
+.lyr-card[data-skin="doom"]::after, :root[data-title-skin="doom"] .tv-page::after {
+  content: ""; position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 3px; z-index: 50; pointer-events: none;
+  background: linear-gradient(180deg, rgba(184,224,122,0), #B8E07A 30%, #F2FBD8 50%, #B8E07A 70%, rgba(184,224,122,0));
+  transform-origin: top; animation: ddSeam 320ms cubic-bezier(.3,.7,.2,1) 120ms both;
+}
+:root[data-title-skin] .tv-page { position: relative; }
+@keyframes ddHaze { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes ddSeam { 0% { transform: scaleY(0); opacity: 1; } 60% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: .55; } }
+:root[data-title-skin="doom"] .tv-page::after { animation-name: ddSeamPage; animation-duration: 900ms; }   /* a whole page: it lights up, then fades */
+@keyframes ddSeamPage { 0% { transform: scaleY(0); opacity: 1; } 40% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+/* The Edit page's ratings (board 05). Dune: SANDWORM bars — a ringed, segmented body with a round mouth at its tip,
+   growing and shrinking with the score. Doom: segmented lime glass. − / + / hints / logic are the site's own. */
+:is([data-skin], :root[data-title-skin]) .rf-row { --st: var(--dd-rate); }   /* the value beside each bar */
+/* the bar's buttons and value, as board 05: 36px squares in the skin, the value in Bebas between them */
+:is([data-skin], :root[data-title-skin]) .rf-step.ep-step { width: 36px; height: 36px; border-radius: 10px; border-color: var(--border-default); background: var(--fill-subtle); color: var(--text-heading); }
+:is([data-skin], :root[data-title-skin]) .rf-step.ep-step:hover { border-color: var(--border-strong); background: var(--selected-bg); }
+:is([data-skin], :root[data-title-skin]) .rf-val { font-family: var(--bebas); font-size: 24px; }
+
+/* Dune — the sandworm: one ringed body (rings every 10px straight across the ten click zones), rounded ends, a mouth at its tip */
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs { gap: 0; height: 14px; border-radius: 999px; background: #EFD3A6; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i {
+  position: relative; height: 14px; border-radius: 0;
+  background:
+    linear-gradient(90deg, transparent calc(var(--f, 0) * 100%), #EFD3A6 0) 0 0 / 100% 100%,
+    linear-gradient(180deg, rgba(255,232,196,.45), rgba(255,232,196,0) 45%, rgba(43,29,16,.25)) 0 0 / 100% 100%,
+    repeating-linear-gradient(90deg, #A0602C 0 10px, #6E3A16 10px 12px) var(--dd-ring-x, 0) 0 / 1000% 100%;
+}
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:first-child { border-radius: 999px 0 0 999px; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:last-child { border-radius: 0 999px 999px 0; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(2) { --dd-ring-x: 11.111%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(3) { --dd-ring-x: 22.222%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(4) { --dd-ring-x: 33.333%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(5) { --dd-ring-x: 44.444%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(6) { --dd-ring-x: 55.556%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(7) { --dd-ring-x: 66.667%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(8) { --dd-ring-x: 77.778%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(9) { --dd-ring-x: 88.889%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(10) { --dd-ring-x: 100.0%; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:is(:not([style="--f:0"]):has(+ i[style="--f:0"]), :last-child:not([style="--f:0"]))::after {
+  content: ""; position: absolute; z-index: 1; top: 50%; left: calc(var(--f, 0) * 100% - 12px); width: 20px; height: 20px; margin-top: -10px; border-radius: 50%;
+  background: radial-gradient(circle, #1D2F36 0 30%, #EBCFA6 32% 46%, #7A4218 48%);
+}
+/* Doom — segmented lime glass, lit from inside */
+:is([data-skin="doom"], :root[data-title-skin="doom"]) .rf-segs { gap: 3px; }
+:is([data-skin="doom"], :root[data-title-skin="doom"]) .rf-segs i {
+  height: 14px; border-radius: 4px; border: 1px solid #040805; border-top-color: #3C6A2C; box-sizing: border-box;
+  background:
+    linear-gradient(90deg, transparent calc(var(--f, 0) * 100%), #16261A 0),
+    linear-gradient(180deg, #F2FBD8 0 16%, #B8E07A 30%, #9BD45A 62%, #6FA83A);
+}
+
+/* Save moments: Dune — a ripple of sand grains across the button and the ring; Doom — a heavy clamp and a flash round the ring */
+:root[data-title-skin="dune"].dd-saved :is(.de-save, .tv-btn.is-main) {
+  background-image: radial-gradient(rgba(255,241,210,.7) 1px, transparent 1.6px); background-size: 7px 6px; animation: ddGrains 800ms ease-out both;
+}
+:root[data-title-skin="dune"].dd-saved .de-hero .tv-ring::after {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px dotted #E9A25A; animation: ddRipple 800ms ease-out both;
+}
+:root[data-title-skin="doom"].dd-saved :is(.de-save, .tv-btn.is-main) { animation: ddClamp 360ms cubic-bezier(.3,1.4,.4,1) both; }
+:root[data-title-skin="doom"].dd-saved .de-hero .tv-ring-fill { animation: ddFlash 700ms ease-out both; }
+@keyframes ddGrains { from { background-position: -40px 0; } to { background-position: 40px 0; background-image: none; } }
+@keyframes ddRipple { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes ddClamp { 0% { transform: none; } 40% { transform: translateY(3px) scale(.96); } 100% { transform: none; } }
+@keyframes ddFlash { 0% { stroke: #F2FBD8; } 100% { stroke: var(--ring); } }
+
+/* Notes (board 06): Dune — parchment ruling and a spice-orange caret; Doom — terminal glass, a green caret and a reactor line */
+:is([data-skin="dune"], :root[data-title-skin="dune"]) :is(#tvNote, #dNotes) {
+  background: repeating-linear-gradient(180deg, #FFF8EA 0 27px, rgba(184,80,30,.16) 27px 28px); caret-color: #B8501E;
+}
+:is([data-skin="doom"], :root[data-title-skin="doom"]) :is(#tvNote, #dNotes) { background: #0A140C; caret-color: #9BD45A; }
+:is([data-skin="doom"], :root[data-title-skin="doom"]) :is(#tvNote, #dNotes):focus { border-inline-start: 3px solid #9BD45A; }
+
+/* Save toasts for these two titles (dunesday.js puts the skin on the toast) */
+.toast[data-skin="dune"] { background: #1D3B47; color: #FFF1D2; border: 1px solid #E9A25A; }
+.toast[data-skin="doom"] { background: #0E1A10; color: #EEF5E6; border: 1px solid #9BD45A; }
+.toast[data-skin] :is(button, a) { color: inherit; border-color: currentColor; }
+
+/* The history box and the countdown (title pages and panels) */
+.dd-hist { margin: 16px 0 0; padding: 18px 20px; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--dd-frame); }
+.dd-hist[data-skin="dune"] { background: linear-gradient(160deg, #21434F, #16303A); color: #FFF1D2; }
+.dd-hist[data-skin="doom"] { background: linear-gradient(180deg, #0E1A10, #060C08); color: #EEF5E6; }
+.dd-hist-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.dd-hist-k { font: 800 11px/1.3 'Manrope', var(--sans); letter-spacing: .16em; text-transform: uppercase; }
+.dd-hist[data-skin="dune"] .dd-hist-k { color: #E9A25A; } .dd-hist[data-skin="doom"] .dd-hist-k { color: #9BD45A; }
+.dd-hist-m { font: 700 12px/1.3 'Manrope', var(--sans); opacity: .9; }
+.dd-hist-t { margin: 0; font: 600 22px/1.15 'Oswald', var(--sans); letter-spacing: .02em; }
+.dd-hist-films { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.dd-film { border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 64px; box-sizing: border-box; }
+.dd-hist[data-skin="dune"] .dd-film { background: #244B58; } .dd-hist[data-skin="doom"] .dd-film { background: #0E1A10; border: 1px solid #22401F; }
+.dd-film.is-new { background: transparent !important; border: 1px dashed currentColor; grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 14px; }
+.dd-film.is-new .dd-film-t { flex-basis: 100%; }
+.lyr-card .dd-hist { margin: 16px 20px 4px; padding: 16px; }
+.lyr-card .dd-hist-t { font-size: 20px; }
+.dd-film-t { font: 700 10.5px/1.3 'Manrope', var(--sans); letter-spacing: .08em; text-transform: uppercase; opacity: .92; }
+.dd-film-s { font: 400 28px/1 'Bebas Neue', var(--sans); }
+.dd-hist[data-skin="dune"] .dd-film-s { color: #F9D49A; } .dd-hist[data-skin="doom"] .dd-film-s { color: #DDF2B8; }
+.dd-film-w { font: 600 11px/1.3 'Manrope', var(--sans); opacity: .9; }
+.dd-count { display: inline-flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--dd-frame); }
+.dd-count[data-skin="dune"] { background: #1D3B47; color: #FFF1D2; } .dd-count[data-skin="doom"] { background: rgba(6,10,7,.92); color: #DDF2B8; }
+.dd-count b { font: 800 11px/1 'Manrope', var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+.dd-count[data-skin="dune"] b { color: #E9A25A; } .dd-count[data-skin="doom"] b { color: #9BD45A; }
+.dd-count time { font: 400 34px/1 'Bebas Neue', var(--sans); letter-spacing: .02em; }
+.tv-hero .dd-count { margin-top: 10px; align-self: flex-start; }
+
+/* ── Character replies (boards 12, 15): one card per save, bottom-right above the toasts; a bottom card on phones ── */
+.dd-reply { position: fixed; z-index: 2100; right: 24px; bottom: 96px; width: min(380px, calc(100vw - 32px)); box-sizing: border-box;
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: start; padding: 14px 14px 14px 16px; border-radius: 14px; }
+.dd-reply[data-who="doom"] { background: linear-gradient(180deg, #2E3733, #151B18); border: 1px solid #9BD45A; color: #EEF5E6; }
+.dd-reply[data-who="paul"] { background: #1D3B47; border: 1px solid #E9A25A; color: #FFF1D2; }
+.dd-mono { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font: 700 22px/1 'Oswald', var(--sans); }
+.dd-reply[data-who="doom"] .dd-mono { background: #0E1A10; border: 1px solid #B8E07A; color: #DDF2B8; }
+.dd-reply[data-who="paul"] .dd-mono { background: #E9A25A; color: #1D2F36; border-radius: 50%; }
+.dd-who { font: 800 10.5px/1.3 'Manrope', var(--sans); letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
+.dd-reply[data-who="doom"] .dd-who { color: #B8E07A; } .dd-reply[data-who="paul"] .dd-who { color: #F9D49A; }
+.dd-line { margin: 0; }
+.dd-reply[data-who="doom"] .dd-line { font: 600 17px/1.3 'Oswald', var(--sans); letter-spacing: .01em; }
+.dd-reply[data-who="paul"] .dd-line { font: italic 500 15.5px/1.5 'Manrope', var(--sans); }
+.dd-acts { grid-column: 2 / -1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.dd-acts button { min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); font: 700 13px 'Manrope', var(--sans); cursor: pointer; }
+.dd-reply[data-who="doom"] .dd-acts button { background: transparent; color: #EEF5E6; border: 1px solid #6B7570; }
+.dd-reply[data-who="doom"] .dd-acts button.is-main { background: #9BD45A; color: #0A140C; border-color: #9BD45A; }
+.dd-x { width: 40px; height: 40px; margin: -6px -6px 0 0; border-radius: 10px; border: 0; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; }
+.dd-x:focus-visible, .dd-acts button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dd-reply[data-who="doom"] { animation: ddLock 280ms cubic-bezier(.3,1.3,.5,1) both; }
+.dd-reply[data-who="doom"].is-low { animation: ddLock 280ms cubic-bezier(.3,1.3,.5,1) both, ddShake 420ms ease-in-out 300ms 1; }
+.dd-reply[data-who="paul"] { animation: ddSettle 700ms ease-out both; }
+.dd-reply.is-out { animation: ddOut 220ms ease-in both; }
+@keyframes ddLock { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ddShake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes ddSettle { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes ddOut { to { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 767px) {
+  .dd-reply { left: 12px; right: 12px; width: auto; bottom: calc(var(--bnav-top, 82px) + 12px); touch-action: pan-x; }
+}
+
+/* ── Medals (board 08): the secret's split-screen reveal ── */
+.dd-reveal { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.dd-reveal-art { position: relative; width: 200px; height: 200px; border-radius: 20px; overflow: hidden; display: grid; place-items: center; background: #060A07; }
+.dd-reveal-art::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); background: linear-gradient(180deg, #F6D9A8, #C88650); animation: ddSplit 900ms cubic-bezier(.6,0,.2,1) both; }
+.dd-reveal-art::after { content: ""; position: absolute; left: 49%; top: -10%; width: 3px; height: 120%; background: #B8E07A; transform: rotate(10deg); }
+.dd-reveal-art > * { position: relative; z-index: 1; }
+@keyframes ddSplit { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); } }
+
+/* Home (board 07): "Dunesday week · N days left — Watch both for the medals · 1/2" */
+.dd-banner { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--border-strong);
+  background: var(--brand); color: var(--text-on-brand); text-decoration: none; }
+.dd-banner-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.dd-banner-k { font: 800 10.5px/1.3 'Manrope', var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .92; }
+.dd-banner-h { font: 600 17px/1.2 'Oswald', var(--sans); }
+.dd-banner-n { font: 400 30px/1 'Bebas Neue', var(--sans); }
+.dd-banner:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lyr-card[data-skin]::before, .lyr-card[data-skin]::after, :root[data-title-skin] .tv-page::before, :root[data-title-skin] .tv-page::after { animation: ddFadeOut 120ms linear both; }
+  :is([data-skin], :root[data-title-skin]) .tv-ring.is-hi .tv-ring-fill, .dd-saved *, .dd-saved *::after { animation: none !important; }
+  .dd-reply[data-who], .dd-reply[data-who].is-low { animation: ddFade 120ms linear both; }   /* no slide, no shake */
+  .dd-reply[data-who].is-out { animation: ddFadeOut 120ms linear both; }
+  .dd-reveal-art::before { animation: none; }
+}
+@keyframes ddFade { from { opacity: 0; } to { opacity: 1; } }

@@ -27,6 +27,7 @@
      await MSFStore.side(userId, key) / MSFStore.putSide(userId, key, value)
                                       → other copies kept in the same database (null / nothing without "Faster pages"):
                                         'friends' — your friends' titles you can see (social-core.js _frLibrary)
+                                        'diary' / 'pd:<id>' — your Diary's answers / another profile's (diary-views.js)
    Requires config.js (sb, MSSConsent, mssPerfMark), db.js (mssWithPrivateNotes).
 ══════════════════════════════════════════════════════════════════════ */
 const MSFStore = (() => {
@@ -158,6 +159,7 @@ const MSFStore = (() => {
   // something was written: catch up soon (so the next page has it), and tell the other tabs
   function dirty() {
     dirtyHere = true; setDirtyFlag(true);
+    try { sessionStorage.setItem('msf_diary_dirty', '1'); } catch {}   // the Diary's copy checks first too (diary-views.js)
     if (!uid) return;                                   // this page hasn't used the copy: the next one catches up
     chan?.postMessage({ dirty: true, uid });
     clearTimeout(timer);

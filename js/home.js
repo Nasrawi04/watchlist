@@ -211,7 +211,7 @@ const MSSHome = (() => {
       + btn('', 'Edit', 'Edit ' + e.title, `MSSHome.act.edit(${id})`, 'edit');
     else acts = ctrls(e).replace(/^<div class="lc-row">|<\/div>$/g, '') + btn('', 'Edit', 'Edit ' + e.title, `MSSHome.act.edit(${id})`, 'edit');
     const bdKey = MSSBackdrop.key(e);
-    return `<article class="mh-hero" data-id="${esc(e.id)}"${bdKey ? ` data-bd="${esc(bdKey)}"` : ''}>
+    return `<article class="mh-hero" data-id="${esc(e.id)}"${bdKey ? ` data-bd="${esc(bdKey)}"` : ''}${mssSkinAttr(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
       <span class="mh-hero-bd" aria-hidden="true"></span><span class="mh-hero-shade" aria-hidden="true"></span>
       <header class="mh-hero-top"><div class="mh-hero-tl"><h2 class="mh-hero-k" id="mhwt-continue">Continue watching</h2>${badge}</div>
         <button type="button" class="mh-hero-open" onclick="MSSHome.act.open(${id})">Open title ${ARROW}</button></header>
