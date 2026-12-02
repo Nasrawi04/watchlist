@@ -227,14 +227,15 @@ const MSSEvents = (() => {
       if (!(ev.titles || []).some(t => t.type === type && Number(t.tmdb_id) === Number(id))) continue;
       const start = new Date(s.next[0] + 'T00:00:00');
       if (start - Date.now() > 30 * 864e5) continue;
-      const host = root.querySelector('.tv-hero-txt, .tv-hero-main'); if (!host) return;
+      // the title page: on top of the scores, over Will you like it? · your own title's page / panel: under its text
+      const scores = root.querySelector('.tp-scores'), host = scores || root.querySelector('.tv-hero-txt'); if (!host) return;
       const el = document.createElement('div');
       el.className = 'mss-ev-count';
       const draw = () => {
         const ms = Math.max(0, start - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
         el.innerHTML = `<b>${escHTML(ev.name)} in</b><time datetime="${s.next[0]}" aria-label="${d} days, ${h} hours and ${m} minutes">${d}D : ${pad2(h)}H : ${pad2(m)}M</time>`;
       };
-      draw(); host.appendChild(el);
+      draw(); scores ? host.prepend(el) : host.append(el);
       const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); if (Date.now() >= start) { clearInterval(iv); el.remove(); apply(); } else draw(); }, 30000);
       return;
     }

@@ -240,16 +240,16 @@ function _tpQuickHTML(d) {
 function _tpBarHTML(e) {
   return `<div class="tp-bar" role="toolbar" aria-label="Actions">${_tpMainHTML(e, 'bar')}${e ? _IB('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`) : ''}${_IB('More actions', 'moreV', `onclick="_tpMore(this)" aria-haspopup="menu" data-top-more`)}</div>`;
 }
-// How many members have it (owner, 25 Nov 2026): watched · rated · on watchlists · watching now (shows) — get_title_audience, sql/141.
+// How many members have it (owner, 25 Nov 2026): watched · rated · watchlist · watching (shows) — get_title_audience, sql/141.
 // Counts people, never who; the line stays hidden until it arrives (or if the database doesn't have it yet).
 let _tdAud = null;
 function _tpAudHTML() {
   const a = _tdAud;
   if (!a) return '';
   const n = v => { v = Number(v) || 0; return v >= 10000 ? new Intl.NumberFormat(MSSI18n.locale, { notation: 'compact', maximumFractionDigits: 1 }).format(v) : v.toLocaleString(MSSI18n.locale); };
-  const items = [[a.watched, 'watched', 'eye'], [a.rated, 'rated', 'star'], [a.watchlist, Number(a.watchlist) === 1 ? 'on a watchlist' : 'on watchlists', 'bookmark']];
-  if (!_tpMovie()) items.push([a.watching, 'watching now', 'play']);
-  return items.map(([v, l, ic]) => `<span class="tp-aud-i">${icon(ic, 13)}<b>${n(v)}</b> ${l}</span>`).join('');
+  const items = [[a.watched, 'Watched', 'eye'], [a.rated, 'Rated', 'star'], [a.watchlist, 'Watchlist', 'bookmark']];
+  if (!_tpMovie()) items.push([a.watching, 'Watching', 'play']);
+  return items.map(([v, l, ic]) => `<span class="tp-aud-i"><b>${icon(ic, 13)}${n(v)}</b> <small>${l}</small></span>`).join('');
 }
 function _tpPaintAud() {
   document.querySelectorAll('#tdContent .tp-aud').forEach(el => { el.innerHTML = _tpAudHTML(); el.hidden = !_tdAud; });
