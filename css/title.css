@@ -532,12 +532,13 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .tp-rt-graph .rc-axis-10 span { font-size:11.5px; }
 .tp-rt-priv { display:flex; align-items:flex-start; gap:6px; margin:8px 0 0; font:500 12px/1.45 'Manrope',var(--sans); color:var(--text-3); }
 .tp-rt-priv svg { flex-shrink:0; margin-top:2px; }
-/* one column (≤1100px): the ratings, then the score box — its ring + tiles beside the graph while there's room */
+/* one column (≤1100px): the ratings, then the score box — its ring + tiles beside the graph while there's room.
+   Community only (.tp-rt): on the Ratings page the box is half as wide, so its graph stays under the ring */
 @media (max-width:1100px) {
   .tp-rt { grid-template-columns:minmax(0, 1fr); }
-  .tp-page:not(.is-phone) .tp-rt-sum { display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); column-gap:24px; align-content:start; }
-  .tp-page:not(.is-phone) .tp-rt-sum > :not(.tp-rt-top):not(.tp-rt-graph) { grid-column:1 / -1; }
-  .tp-page:not(.is-phone) .tp-rt-sum > .tp-rt-graph { grid-column:2; grid-row:2; margin-top:0; padding:0 0 0 24px; border-top:0; border-left:1px solid var(--border); }
+  .tp-page:not(.is-phone) .tp-rt > .tp-rt-sum { display:grid; grid-template-columns:minmax(0, 400px) minmax(0, 1fr); column-gap:24px; align-content:start; }
+  .tp-page:not(.is-phone) .tp-rt > .tp-rt-sum > :not(.tp-rt-top):not(.tp-rt-graph) { grid-column:1 / -1; }
+  .tp-page:not(.is-phone) .tp-rt > .tp-rt-sum > .tp-rt-graph { grid-column:2; grid-row:2; margin-top:0; padding:0 0 0 24px; border-top:0; border-left:1px solid var(--border); }
 }
 .tp-page.is-phone .tp-rt { gap:14px; }
 .tp-page.is-phone .tp-rt-top { grid-template-columns:100px minmax(0, 1fr); gap:14px; }
