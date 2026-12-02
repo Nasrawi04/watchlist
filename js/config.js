@@ -2511,8 +2511,8 @@ const MSSMine = (() => {
     });
   }
   function load() {
-    if (map || loading || typeof getEntries !== 'function') return;
-    loading = (async () => {
+    if (map || loading || typeof getEntries !== 'function') return loading;
+    return loading = (async () => {
       for (let i = 0; i < 40 && !window._navUser; i++) await new Promise(r => setTimeout(r, 250));   // signed in? (nav.js)
       if (window._navUser && !map) set(await getEntries(window._navUser.id));
     })().catch(() => {});
@@ -2754,6 +2754,54 @@ function mssRail(id, cards, cls = '') {
     <button type="button" class="grid-nav-btn arr-left" onclick="event.stopPropagation();mssRailGo('${id}',-1)" aria-label="Scroll left" aria-disabled="true">${icon('chevleft', 14)}</button>
     <button type="button" class="grid-nav-btn arr-right" onclick="event.stopPropagation();mssRailGo('${id}',1)" aria-label="Scroll right">${icon('chevright', 14)}</button>
     <div class="msf-rail${cls ? ' ' + cls : ''}" id="${id}">${cards}</div></div>`;
+}
+/* A title's two columns, on a computer (.tv-cols.is-fit: the title page's Overview, your copy's Title Info): no empty space beside
+   them (owner, 2 Dec 2026). The sections on the left stay beside the right column only while there's something there; from then on
+   they take the full width. Friends, fan favourites and details make the right column tall (Interstellar) or short (a title none of
+   your friends has), so it's measured: of every place to stop, the one that leaves the smallest blank area. Measured again when
+   something arrives or the window changes. Phones and one-column windows: the page as written. */
+function mssFitCols(cols) {
+  if (!cols) return;
+  if (!cols._fit) {
+    let raf = 0;
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => cols.isConnected && mssFitCols(cols)); };
+    cols._fit = { w: new ResizeObserver(again), m: new MutationObserver(again) };
+    cols._fit.w.observe(cols);
+    cols._fit.m.observe(cols, { childList: true, subtree: true });
+  }
+  const main = cols.querySelector(':scope > .tv-main'), side = cols.querySelector(':scope > .tv-side');
+  if (!main || !side) return;
+  const kids = [...main.children];
+  // as written: two columns, each its own height
+  cols.classList.remove('is-laid', 'is-level'); cols.style.gridTemplateRows = ''; kids.forEach(x => x.classList.remove('is-full'));
+  if (innerWidth <= 1100 || cols.closest('.is-phone') || !cols.offsetHeight) return;
+  const gap = parseFloat(getComputedStyle(cols).rowGap) || 0, shown = kids.filter(x => x.offsetHeight), S = side.offsetHeight;
+  if (!shown.length || !S) return;
+  const mw = main.offsetWidth, sw = side.offsetWidth;
+  let best = null, h = -gap;
+  shown.forEach((x, i) => {
+    h += x.offsetHeight + gap;
+    const blank = h < S ? (S - h) * mw : (h - S) * sw;
+    if (!best || blank < best.blank) best = { k: i + 1, blank, off: Math.abs(h - S) };
+  });
+  shown.slice(best.k).forEach(x => x.classList.add('is-full'));
+  cols.style.setProperty('--k', best.k);
+  cols.style.gridTemplateRows = 'auto '.repeat(best.k - 1) + '1fr';
+  cols.classList.add('is-laid');
+  cols.classList.toggle('is-level', best.off <= 160);       // nearly level: the shorter column's last box grows to match
+}
+// Few films in a full-width box: up to 4 as the Library's list cards (mssListCard: the score ring on the right),
+// side by side, so they fill it; more → the usual rail. draw(wide) → the films' HTML, one each
+function mssWideRail(id, n, draw) {
+  if (n > 4) return mssRail(id, draw(false).join(''));
+  // your library arrives a moment later: drawn again, with your scores
+  MSSMine.load()?.then(() => { const el = document.getElementById(id); if (el?.classList.contains('is-fill')) el.innerHTML = draw(true).join(''); });
+  return `<div class="msf-rows is-fill" id="${id}" style="--n:${n === 4 ? 2 : n}">${draw(true).join('')}</div>`;
+}
+// A TMDB film ({ id, title, year, poster_url, score }) as that card: your own copy when it's in your library — your score, else TMDB's
+function mssWideCard(it, onclick) {
+  const e = MSSMine.get('movie', it.id);
+  return mssListCard(e || { tmdb_id: it.id, tmdb_type: 'movie', title: it.title, year: it.year, poster_url: it.poster_url }, { real: !!e, type: 'Movie', tmdb: it.score, onclick });
 }
 function mssRailEdges(rail) {
   const w = rail && rail.closest('.msf-rail-wrap');

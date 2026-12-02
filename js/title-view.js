@@ -412,10 +412,10 @@ const MSSViews = (() => {
       <ul>${rows.map(([v, l, sub]) => `<li><b>${v}</b><span>${l}<small>${sub}</small></span></li>`).join('')}</ul></section>`;
   }
   // More from the director in your library: the standard card, your scores, best first
-  function moreDirHTML(t) {
+  function moreDirHTML(t, wide) {
     const d = t.dir; if (!d) return '';
-    const cards = d.items.map(({ x }) => MSSCard.poster(mssEntryCard(x, { attrs: `onclick="MSSViews._openEntry(this.dataset.id)" data-id="${esc(x.id)}"` }))).join('');
-    return sec(`More from ${esc(d.name)} in your library`, mssRail('tvDir', cards), 'is-coll');
+    const draw = row => d.items.map(({ x }) => row ? mssListCard(x, { type: mssTypeOf(x.cat, mssIsMovieEntry(x)).label, onclick: `MSSViews._openEntry(${attrJSON(x.id)})` }) : MSSCard.poster(mssEntryCard(x, { attrs: `onclick="MSSViews._openEntry(this.dataset.id)" data-id="${esc(x.id)}"` })));
+    return sec(`More from ${esc(d.name)} in your library`, wide ? mssWideRail('tvDir', d.items.length, draw) : mssRail('tvDir', draw(false).join('')), 'is-coll');
   }
   // Who can see this title: under Details (full page, phone), the last thing in the side panel's Title Info.
   // On your Watchlist, its Priority just above it — the one place to change it (owner, 26 Nov 2026); tap the chosen one again to clear it
@@ -585,11 +585,13 @@ const MSSViews = (() => {
     return overviewHTML(t) + castRowHTML(t, 6) + crewHTML(t) + detailsHTML(t);   // the side panel: no collection / "If you like this"
   }
   // Part of a collection (TMDB, movies): every film in it, in release order — the standard card
-  function collectionHTML(t) {
+  function collectionHTML(t, wide) {
     const c = t.coll; if (!c?.parts?.length) return '';
-    const cards = c.parts.map(p => MSSCard.tmdb({ id: p.id, media_type: 'movie', title: p.title, year: (p.release_date || '').slice(0, 4),
-      poster_url: TMDB_IMG + p.poster_path, score: p.vote_average || null }, { onclick: `MSSViews._openTmdb(${Number(p.id)})` })).join('');
-    return sec(`Part of the collection`, `<p class="tv-muted tv-coll-name" translate="no">${esc(c.name)}</p>${mssRail('tvColl', cards)}`, 'is-coll');
+    const draw = row => c.parts.map(p => {
+      const it = { id: p.id, media_type: 'movie', title: p.title, year: (p.release_date || '').slice(0, 4), poster_url: TMDB_IMG + p.poster_path, score: p.vote_average || null }, onclick = `MSSViews._openTmdb(${Number(p.id)})`;
+      return row ? mssWideCard(it, onclick) : MSSCard.tmdb(it, { onclick });
+    });
+    return sec(`Part of the collection`, `<p class="tv-muted tv-coll-name" translate="no">${esc(c.name)}</p>${wide ? mssWideRail('tvColl', c.parts.length, draw) : mssRail('tvColl', draw(false).join(''))}`, 'is-coll');
   }
   // If you like this: TMDB's recommendations, a row's worth (not a wall of them)
   function recsHTML(t) {
@@ -721,14 +723,15 @@ const MSSViews = (() => {
   function pageBody(t) {
     const x = t.tab;
     if (x === 'comments') return `<div class="tv-box tv-cm-box"><div class="tv-cm-scroll" tabindex="0" aria-label="Comments">${commentsHTML(t)}</div><div class="tv-cm-dock">${composerHTML(t)}</div></div>`;
-    if (!ratingDesign(t)) return `<div class="tv-cols">
-        <div class="tv-main">${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${collectionHTML(t)}${recsHTML(t)}${crewHTML(t)}${moreDirHTML(t)}</div>
-        <aside class="tv-side">${detailsHTML(t)}${visHTML(t)}${castRowHTML(t, 6)}${listsBoxHTML(t)}</aside></div>`;
+    const full = html => html.trim() ? `<div class="tp-full">${html}</div>` : '';   // the rows of posters: the full width, under both columns
+    if (!ratingDesign(t)) return `<div class="tv-cols is-fit">
+        <div class="tv-main">${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 8)}${crewHTML(t)}</div>
+        <aside class="tv-side">${detailsHTML(t)}${visHTML(t)}${listsBoxHTML(t)}</aside></div>${full(collectionHTML(t, true) + recsHTML(t) + moreDirHTML(t, true))}`;
     if (x === 'ratings') return `<div class="tv-cols"><div class="tv-main">${ratingsHTML(t, 'page')}</div><aside class="tv-side">${reviewBoxHTML(t)}${favsHTML(t)}${castRowHTML(t, 5)}</aside></div>`;
     if (x === 'review') return `<div class="tv-cols"><div class="tv-main">${reviewHTML(t, 'page')}</div><aside class="tv-side">${myGlanceHTML(t)}${noteVisHTML(t)}${favsHTML(t)}</aside></div>`;
     // Title Info, like the title page's Overview: the overview with its key facts (a movie: its runtime), a row of cast with
     // Full cast & crew top right, If you like this, the collection, more from the director; Details and who can see it beside
-    return `<div class="tv-cols"><div class="tv-main">${infoOverviewHTML(t)}${castOnlyHTML(t)}${recsHTML(t)}${collectionHTML(t)}${moreDirHTML(t)}</div><aside class="tv-side">${detailsHTML(t)}${visHTML(t)}</aside></div>`;
+    return `<div class="tv-cols is-fit"><div class="tv-main">${infoOverviewHTML(t)}${castOnlyHTML(t)}</div><aside class="tv-side">${detailsHTML(t)}${visHTML(t)}</aside></div>${full(recsHTML(t) + collectionHTML(t, true) + moreDirHTML(t, true))}`;
   }
   function phoneBody(t) {
     // phones, a title you haven't rated: overview, details, Will you like it?, director & cast, At a glance, collection,
@@ -940,6 +943,7 @@ const MSSViews = (() => {
     if (paint.morph && page.dataset.m === m) mssMorph(page, pageHTML); else page.innerHTML = pageHTML;
     page.dataset.m = m;
     page.classList.toggle('has-bar', !!foot);
+    mssFitCols(page.querySelector('.tv-cols.is-fit'));
     fitFoot(page.querySelector('.tv-dock'));
     const inp = page.querySelector('.tv-composer input'); if (inp && draft) inp.value = draft;
     document.title = `${T.it.title || 'Title'} · MyScreenFolio`;

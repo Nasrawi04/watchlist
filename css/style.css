@@ -8431,6 +8431,24 @@ a.tv-favc:focus-visible { outline:2px solid var(--olive-light); outline-offset:2
 .tv-page:not(.tp-page):not(.is-phone) .tv-side .tv-person b { font-size:13px; }
 .tv-page:not(.tp-page):not(.is-phone) .tv-side .tv-person small { font-size:12px; }
 .tv-page:not(.tp-page):not(.is-phone) .tv-side .tv-review-pre p, .tv-page:not(.tp-page):not(.is-phone) .tv-side .tv-review-snip { font-size:15px; }
+/* A title's two columns with nothing blank beside them (mssFitCols, config.js): its sections are placed one by one — the first --k
+   beside the right column, the rest (.is-full) across. is-level: the shorter side's last box grows so both end together. */
+@media (min-width:1101px) {
+  .tv-cols.is-laid > .tv-main { display:contents; }
+  .tv-cols.is-laid > .tv-main > * { grid-column:1; }
+  .tv-cols.is-laid > .tv-main > .is-full { grid-column:1 / -1; }
+  .tv-cols.is-laid > .tv-side { grid-column:2; grid-row:1 / span var(--k); }
+  .tv-cols.is-fit > :is(.tv-main, .tv-side) > :empty { display:none; }
+  .tv-cols.is-level { align-items:stretch; }
+  .tv-cols.is-level > .tv-side > .tv-sec:last-child { flex:1 0 auto; }
+  .tv-cols.is-level > .tv-side > .tv-sec:last-child:has(> .tv-dl) { display:flex; flex-direction:column; }
+  .tv-cols.is-level > .tv-side > .tv-sec:last-child > .tv-dl { flex:1; justify-content:space-between; }
+  .tv-cols.is-fit .tp-cast { grid-template-columns:repeat(auto-fit, minmax(64px, 1fr)); }   /* fewer than 8 people: spread over the row */
+  .tv-cols.is-fit .tv-glance { grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); }
+  .tv-cols.is-fit .tv-crew > :last-child:nth-child(odd) { grid-column:1 / -1; }
+  .msf-rows.is-fill > .lp-card { cursor:pointer; }
+  .msf-rows.is-fill { display:grid; grid-template-columns:repeat(var(--n, 2), minmax(0, 1fr)); }
+}
 @media (max-width:1100px) { .tv-cols, .tv-page:not(.is-phone) .tv-cols { grid-template-columns:minmax(0, 1fr); } .tv-page .tv-title { font-size:52px; } }
 /* the title's logo (TMDB artwork) instead of the written name, like the title page */
 .tv-title.mss-logo-title:not(.mss-logo-failed) { line-height:0; }

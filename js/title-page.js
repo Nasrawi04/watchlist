@@ -402,7 +402,7 @@ function _tpOverviewHTML(d, e) {
     <div id="tdRecs"></div>
 `;
   const side = `<div id="tdFriends"></div><div id="tdFans"></div>${_tpDetailsHTML(d)}`;
-  return `<div class="tv-cols"><div class="tv-main">${main}</div><aside class="tv-side">${side}</aside></div>
+  return `<div class="tv-cols is-fit"><div class="tv-main">${main}</div><aside class="tv-side">${side}</aside></div>
     <div class="tp-full"><div id="tdCollection"></div></div>`;
 }
 
@@ -513,6 +513,7 @@ function _tpMount() {
       if (_tpEps.on && _tpEps.season != null) _tpEpsPaint();
     });
   }
+  mssFitCols(page.querySelector('.tv-cols.is-fit'));
   _tpScroll();
 }
 async function _tpBackdrop(root) {
@@ -848,13 +849,14 @@ function _tpFanHTML(kind, label, g) {
 
 /* ══ Related: the movie's collection (in release order) and If you like this (TMDB recommendations, else
    similar titles) — the standard title card; tapping one opens the title panel / page. ══ */
-function _tdRowHTML(id, eyebrow, title, items) {
+function _tdRowHTML(id, eyebrow, title, items, wide) {
   return `<section class="tv-sec td-related"><div class="tv-sec-h"><h3>${esc(eyebrow)}</h3></div>
       ${title ? `<p class="tv-muted" style="margin:-6px 0 4px;font-size:13px" translate="no">${esc(title)}</p>` : ''}
-      ${mssRail(id, items.map(_tdRelCardHTML).join(''))}</section>`;
+      ${wide && !_tpPhone() ? mssWideRail(id, items.length, wide => items.map(r => _tdRelCardHTML(r, wide))) : mssRail(id, items.map(r => _tdRelCardHTML(r)).join(''))}</section>`;
 }
-function _tdRelCardHTML(r) {
+function _tdRelCardHTML(r, wide) {
   const it = _discNormalize(r, r.media_type || _tdType);
+  if (wide) { const key = `${it.media_type}:${it.id}`; window._discItemMap[key] = it; return mssWideCard(it, `MSSInfo.fromDiscover(window._discItemMap['${key}'])`); }
   return MSSCard.tmdb(_discCardItem(it), { attrs: _discClickAttr(it) });
 }
 async function _tdLoadRelated(d) {
@@ -866,7 +868,7 @@ async function _tdLoadRelated(d) {
       const data = res.ok ? await res.json() : null;
       const parts = (data?.parts || []).filter(withPoster).map(p => ({ ...p, media_type: 'movie' }))
         .sort((a, b) => (a.release_date || '9999').localeCompare(b.release_date || '9999'));
-      if (parts.length && _tpEl('tdCollection')) _tpEl('tdCollection').innerHTML = _tdRowHTML('tdCollectionRow', 'Part of the collection', data.name || col.name, parts);
+      if (parts.length && _tpEl('tdCollection')) _tpEl('tdCollection').innerHTML = _tdRowHTML('tdCollectionRow', 'Part of the collection', data.name || col.name, parts, true);
     } catch {}
   }
   let recs = (d.recommendations?.results || []).filter(withPoster);
