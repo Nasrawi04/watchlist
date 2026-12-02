@@ -33,6 +33,7 @@ var LIB_READONLY = !!window.LIB_READONLY;
 var LIB_ENTRIES  = window.LIB_ENTRIES || function(){ return _pEntries; };
 var LIB_CAT      = window.LIB_CAT || '';
 var LIB_OWN_PAGE = LIB_SCOPE === 'lib' || LIB_SCOPE === 'cat';     // the five pages: header tools, At a glance, Pick for me
+function _libPro(){ return MSSPeople.pro(window.LIB_PROFILE && window.LIB_PROFILE()); }   // their / her / his (153)
 var LIB_CTRL     = LIB_OWN_PAGE && !LIB_READONLY;                    // card buttons (progress, Start, Resume, ⋯)
 var LIB_TYPES    = !LIB_CAT;                                         // the Type filter: the Library and both profile tabs (not a category page)
 var LIB_FULL     = LIB_OWN_PAGE;                                     // + permanent buttons on Watchlist / Dropped cards (Library and category pages)
@@ -494,13 +495,13 @@ function _libFingerHTML(f){
   var head = '<header class="lf-head"><h2 class="lg-kicker" id="libFingerH">Rating fingerprint</h2><span class="lf-sub">avg by category group</span></header>';
   if (!f) return '<section class="lib-finger is-empty" aria-labelledby="libFingerH">'+head
     + '<div class="lf-empty"><svg viewBox="0 0 120 110" aria-hidden="true"><polygon class="lf-ring is-outer" points="60,8 112,46 92,104 28,104 8,46"/><polygon class="lf-ring" points="60,34 87,54 77,84 43,84 33,54"/></svg>'
-    + '<p>'+((LIB_READONLY && !LIB_GUEST) ? 'Not enough ratings yet to show where their scores lean.' : 'Rate a few more titles to see where your scores lean — which parts of a story you appreciate, and where you’re toughest.')+'</p></div></section>';
+    + '<p>'+((LIB_READONLY && !LIB_GUEST) ? 'Not enough ratings yet to show where '+_libPro().their+' scores lean.' : 'Rate a few more titles to see where your scores lean — which parts of a story you appreciate, and where you’re toughest.')+'</p></div></section>';
   var tile = function(k, a){ return '<div class="lf-tile"><small>'+k+'</small><b>'+_libEsc(a.name)+'</b><span>'+a.avg.toFixed(2)+' average · '+a.n+' titles</span></div>'; };
   return '<section class="lib-finger" aria-labelledby="libFingerH">'+head
     + '<div class="lf-body"><div class="lf-chart">'+_libRadar(f.axes)+'</div>'
     + '<div class="lf-tiles">'+(f.best.avg - f.worst.avg < 0.01
         ? '<div class="lf-tile"><small>Your spread</small><b>Even</b><span>every group at '+f.best.avg.toFixed(2)+'</span></div><div class="lf-tile"><small>Groups</small><b>'+f.axes.length+'</b><span>rated on 2+ titles</span></div>'
-        : tile((LIB_READONLY && !LIB_GUEST) ? 'They appreciate' : 'You appreciate', f.best)+tile('Toughest on', f.worst))+'</div></div></section>';
+        : tile((LIB_READONLY && !LIB_GUEST) ? _libPro().They+' '+_libPro().v('appreciate','appreciates') : 'You appreciate', f.best)+tile('Toughest on', f.worst))+'</div></div></section>';
 }
 
 function _libRing(avg, size){
@@ -524,7 +525,7 @@ function _libGlanceBody(g){
   return '<dl class="lg-kpis">'+avgTile+tiles+'</dl>'
     + '<div class="lg-cols">'
     + '<div class="lg-col">'
-      + '<h3 class="lg-h">'+((LIB_READONLY && !LIB_GUEST) ? 'Their scores' : 'Your scores')+' <span>'+g.rated+' rated</span></h3>'
+      + '<h3 class="lg-h">'+((LIB_READONLY && !LIB_GUEST) ? _libPro().Their+' scores' : 'Your scores')+' <span>'+g.rated+' rated</span></h3>'
       + '<ul class="lg-bands">'+g.bands.map(function(b){ var pct = g.rated ? Math.round(b[1] / g.rated * 100) : 0;
           return '<li><span>'+b[0]+'</span><span class="lg-band-bar" aria-hidden="true"><i class="'+b[2]+'" style="width:'+Math.round(b[1]/maxB*100)+'%"></i></span><b>'+b[1]+'</b><small>'+pct+'%</small></li>'; }).join('')+'</ul>'
     + (g.types && typeTotal ? '</div><div class="lg-col">' : '')
@@ -658,7 +659,7 @@ function _libEmptyHTML(key){
   if (_libTypes && _libBaseEntries(key, LIB_ENTRIES()).length) return mssEmpty({ compact:true, art:'filter', title:'No ' + _libTypeLabel() + ' in ' + _libTabOf(key).name,
     text:'Your other types are still here. Show them all, or pick another type.', actions:[{ label:'All types', icon:'x', onclick:"_libSetTypes('')", primary:true }, { label:'Change type', icon:'layers', onclick:'_libTypePanel()' }] });
   if (LIB_READONLY) return mssEmpty({ compact:true, art:{ watching:'watching', queue:'watchlist', completed:'watched', dropped:'dropped' }[key],
-    title:{ watching:'Not watching anything right now', queue:'Nothing on their watchlist', completed:'Nothing watched yet', dropped:'Nothing dropped' }[key] });
+    title:{ watching:'Not watching anything right now', queue:'Nothing on '+_libPro().their+' watchlist', completed:'Nothing watched yet', dropped:'Nothing dropped' }[key] });
   var starter = LIB_OWN_PAGE ? (cat || 'all') : '';
   var o = {
     watching: { art:'watching', title:'Nothing on screen right now', text: _libBaseEntries('queue').length ? 'The couch is warm and the remote is ready. Start something from your watchlist.' : 'The couch is warm and the remote is ready.', actions:[add, browse] },
@@ -857,7 +858,7 @@ function _libRender(){
   // A brand-new library: one welcome (with a few popular titles) instead of four empty tabs
   if (!q && !LIB_ENTRIES().length) {
     top = '';
-    body = LIB_READONLY ? mssEmpty({ art:'watchlist', title:'Nothing here yet', text:'Their folio is still a blank page.' })
+    body = LIB_READONLY ? mssEmpty({ art:'watchlist', title:'Nothing here yet', text:_libPro().Their+' folio is still a blank page.' })
       : mssEmpty({ art:'watchlist', title: LIB_CAT ? 'No ' + { tv:'TV shows', movies:'movies', anime:'anime', cartoons:'cartoons' }[LIB_CAT] + ' yet' : 'Your folio starts here',
           text:'Every great collection starts with one title. No pressure — but it does look a little lonely in here.',
           actions:[{ label:'Add a title', icon:'plus', onclick:"openAddModal("+(LIB_CAT?"'"+LIB_CAT+"'":'')+")", primary:true }, { label:'Browse Discover', icon:'compass', href:'discover.html' }],

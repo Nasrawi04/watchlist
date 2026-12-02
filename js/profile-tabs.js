@@ -104,7 +104,7 @@ const MSSTabs = (() => {
     render: () => renderLists(),
     defaultSort: 'rank',
     presets: {
-      rank:  { header: 'Order',   opts: [['rank', 'Their order'], ['rankRev', 'Reversed']] },
+      rank:  { header: 'Order',   opts: [['rank', `${MSSPeople.pro(L.userId).Their} order`], ['rankRev', 'Reversed']] },
       added: { header: 'Created', opts: [['newest', 'Newest'], ['oldest', 'Oldest']] },
     },
     sorts: () => ['rank', 'alpha', 'added'],
@@ -161,6 +161,7 @@ const MSSTabs = (() => {
     const shared = sharedListsRes.data || [];
     const peopleIds = [...new Set([...(collabRes.data || []).map(r => r.user_id), ...shared.map(l => l.user_id)])];
     const people = peopleIds.length ? (await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', peopleIds)).data || [] : [];
+    await MSSPeople.load([L.userId, ...shared.map(l => l.user_id)]);   // "Her order" (153)
     const P = Object.fromEntries(people.map(p => [p.id, p]));
     L.collab = {};
     (collabRes.data || []).forEach(r => { (L.collab[r.list_id] ||= []).push({ ...r, profile: P[r.user_id] || null }); });

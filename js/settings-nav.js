@@ -14,10 +14,10 @@
 const MSSSettingsNav = (() => {
   // id · name · line on the phone list · icon · its page
   const SECTIONS = [
-    ['profile', 'My Profile', 'Photo, name, bio, share link', 'user', 'profile'],
+    ['profile', 'My Profile', 'Photo, name, location, pronouns, share link', 'user', 'profile'],
     ['account', 'Account', 'Username, email, delete account', 'idCard', 'account'],
     ['data', 'Data', 'Import, export, your uploads', 'download', 'data'],
-    ['privacy', 'Privacy', 'Private account, blocked people', 'eye', 'safety'],
+    ['privacy', 'Privacy', 'Private account, followers, replies, blocked people', 'eye', 'safety'],
     ['security', 'Security', 'Password, devices, message lock', 'lock', 'safety'],
     ['notifications', 'Notifications', 'What you get and what you share', 'bell', 'notifications'],
     ['preferences', 'Preferences', 'Language, episodes, region, recommendations', 'settings', 'look'],
@@ -32,10 +32,11 @@ const MSSSettingsNav = (() => {
     'notifications/nsShareT': 'notifications/hear' };
   // more words people might search for, per setting
   const WORDS = {
-    setPhoto: 'photo picture avatar image backdrop banner poster circle', setDetails: 'display name bio quote tagline about',
+    setPhoto: 'photo picture avatar image backdrop banner poster circle', setDetails: 'display name bio location place city about',
     setShare: 'link copy url qr code', setUsernameCard: 'handle name change', setEmailCard: 'address mail', setDelete: 'remove close erase delete account',
     setImport: 'letterboxd imdb trakt anilist myanimelist tv time file history', setExport: 'download pdf image spreadsheet csv backup',
-    setUploads: 'pictures images photos posters copyright remove', setPrivate: 'public followers requests', setConnections: 'followers following friends lists who can see view hide', setOnline: 'last seen active',
+    setUploads: 'pictures images photos posters copyright remove', setPrivate: 'public followers requests', setFollowers: 'follow requests stop turn off', setReplies: 'replies comments who can comment friends no one nobody', setPronouns: 'he she they him her them custom gender', setShowPronouns: 'show he she they public',
+    setConnections: 'followers following friends lists who can see view hide', setOnline: 'last seen active',
     setBlocked: 'block unblock users', setPassword: 'change new reset', setSessions: 'devices sessions logins sign out log out everywhere others',
     setMessages: 'passcode pin chats messages recovery code', setLang: 'translate english', setEpisodes: 'rate prompt ask always never',
     setWeekStart: 'diary calendar monday sunday saturday first day', setRegion: 'country where to watch streaming release dates',
@@ -156,7 +157,7 @@ const MSSSettingsNav = (() => {
       });
     });
     // inside My Profile's card, the theme pictures and the Notifications switches
-    [['Display name', 'setDisplayName', 'name'], ['Quote', 'setQuote', 'tagline'], ['Bio', 'setBio', 'about'], ['Profile photo', 'pfNew', 'avatar picture poster circle'], ['Backdrop', 'setBackdrop', 'banner header']]
+    [['Display name', 'setDisplayName', 'name'], ['Location', 'setLocation', 'place city where from'], ['Bio', 'setBio', 'about'], ['Profile photo', 'pfNew', 'avatar picture poster circle'], ['Backdrop', 'setBackdrop', 'banner header']]
       .forEach(([name, id, more]) => out.push({ name, desc: '', more, href: `#profile/${id}`, where: pathOf('profile') }));
     [['Light', 'light'], ['Dark', 'dark'], ['System', 'system']].forEach(([name]) => out.push({ name: name + ' theme', desc: '', more: 'theme mode', href: '#appearance/setTheme', where: pathOf('appearance') }));
     out.push({ name: 'Pop-up alerts', desc: 'A banner when something new arrives while MSF is open.', more: WORDS.nsAlerts, href: '#notifications/get/nsAlerts', where: pathOf('notifications') });

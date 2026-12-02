@@ -112,6 +112,11 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
 .set-row-wrap > .set-txt { flex:1 1 220px; }
 .set-ctl-dd { width:min(240px, 100%); }
 .set-ctl-dd > div { width:100%; }
+/* your own pronouns: three words under the dropdown */
+.set-pro-own { flex:1 1 100%; margin-inline-start:46px; }
+.set-pro-own .set-edit { justify-content:flex-start; }
+.set-pro-words { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; max-width:520px; }
+.set-pro-own > .set-desc { margin:8px 0 0; }
 
 /* Found by search: the row lights up for a moment */
 .set-flash { animation:setFlash 1.8s var(--ease); }
@@ -418,7 +423,7 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
   .set-row-wrap > .set-ctl .set-seg { width:100%; }
   .set-seg .pn-toggle-btn { flex:1; min-height:44px; padding:0 6px; }
   .set-ctl-dd { width:100%; }
-  .lang-req { margin-inline-start:0; }
+  .lang-req, .set-pro-own { margin-inline-start:0; }
   .set-btn, .set-link, .sess-out { min-height:44px; }
   .set-dev-list { padding-inline-start:14px; padding-inline-end:14px; }
 

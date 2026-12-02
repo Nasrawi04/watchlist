@@ -171,6 +171,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       getPublicEntries(_pvUserId),
       sb.from('favorite_lists').select('*').eq('user_id', _pvUserId).order('created_at', { ascending: true }).then(r => r.data || [], () => []),
     ]),
+    MSSPeople.load([_pvUserId]),
   ]);
   _pvFollow = follow || { i_follow: 'none', follows_me: 'none', is_private: !!_pvProfile.is_private, can_see: !_pvProfile.is_private, followers: null, following: null, friends: null };
   _pvRel = _pvMe ? followRelation(_pvFollow) : 'none';
@@ -192,6 +193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+const _pvPro = () => MSSPeople.pro(_pvUserId);   // their / her / his (153)
+const _pvNotTold = () => `${_pvPro().They} ${_pvPro().v('aren’t', 'isn’t')} told`;
 /* Blocking (098): the Block row sits with Report; a blocked person's page offers Unblock instead of Follow */
 let _pvBlocked = false;
 async function _pvLoadBlocked() {
@@ -203,14 +206,14 @@ async function _pvLoadBlocked() {
 }
 async function pvBlock() {
   const un = (_pvProfile && _pvProfile.username) || 'them';
-  const ok = await showConfirm({ title: `Block @${un}?`, message: 'You’ll stop following each other, and neither of you can follow or message the other. They aren’t told.', confirmText: 'Block', iconName: 'x' });
+  const ok = await showConfirm({ title: `Block @${un}?`, message: 'You’ll stop following each other, and neither of you can follow or message the other. ' + _pvNotTold() + '.', confirmText: 'Block', iconName: 'x' });
   if (!ok) return;
   try { await blockUser(_pvUserId); showToast(`@${un} blocked`); location.reload(); }
-  catch (err) { showToast(err?.hint || 'Couldn’t block them — try again.', 'err'); }
+  catch (err) { showToast(err?.hint || `Couldn’t block ${_pvPro().them} — try again.`, 'err'); }
 }
 async function pvUnblock() {
   try { await unblockUser(_pvUserId); showToast('Unblocked'); location.reload(); }
-  catch (err) { showToast(err?.hint || 'Couldn’t unblock them — try again.', 'err'); }
+  catch (err) { showToast(err?.hint || `Couldn’t unblock ${_pvPro().them} — try again.`, 'err'); }
 }
 /* The actions (Profiles V2): they change with who's looking, the layout doesn't (profile-v2.js).
    Visitor (signed out): Follow (asks them to sign up first) · Share. Signed in: Follow / Following · Share · ⋯.
@@ -223,14 +226,15 @@ function _friendBtnHTML() {
   if (_pvBlocked) return '<button type="button" class="tv-btn" onclick="pvUnblock()">Unblock</button>' + more;
   var rel = _pvRel;
   if (rel === 'friends') {
-    var bell = _pvCanBell() ? '<button type="button" class="tv-btn is-icon' + (_pvNotifyOn ? ' is-on' : '') + '" onclick="pvToggleNotify()" aria-pressed="' + _pvNotifyOn + '" aria-label="' + (_pvNotifyOn ? 'Notifications on — turn off' : 'Get notified about what they watch') + '" title="' + (_pvNotifyOn ? 'Notifications on' : 'Notify me') + '">' + icon('bell', 16) + '</button>' : '';
+    var bell = _pvCanBell() ? '<button type="button" class="tv-btn is-icon' + (_pvNotifyOn ? ' is-on' : '') + '" onclick="pvToggleNotify()" aria-pressed="' + _pvNotifyOn + '" aria-label="' + (_pvNotifyOn ? 'Notifications on — turn off' : 'Get notified about what ' + _pvPro().they + ' ' + _pvPro().v('watch', 'watches')) + '" title="' + (_pvNotifyOn ? 'Notifications on' : 'Notify me') + '">' + icon('bell', 16) + '</button>' : '';
     return '<button type="button" class="tv-btn is-main" onclick="pvFriendMenu(this)" aria-haspopup="menu">' + icon('users', 15) + ' Friends ' + icon('chevdown', 13) + '</button>'
       + bell + '<a class="tv-btn is-icon" href="messages.html?with=' + encodeURIComponent(_pvUserId) + '" aria-label="Message @' + escHTML(un) + '" title="Message">' + icon('send', 16) + '</a>' + more;
   }
+  if (MSSFollow.shut(_pvUserId, rel)) return '<span class="pf-shut">' + icon('ban', 15) + ' Not taking followers</span>' + share + more;   // Allow followers is off (153)
   var main = '<button type="button" class="tv-btn' + (rel === 'none' || rel === 'follows_you' ? ' is-main' : '') + '" onclick="pvFollowTap()"'
     + (rel === 'following' ? ' title="Tap to unfollow"' : rel === 'requested' ? ' title="Tap to cancel your request"' : '') + '>'
     + (rel === 'none' || rel === 'follows_you' ? icon('plus', 15) + ' ' : '') + MSSFollow.btnLabel(rel) + (rel === 'requested' ? ' ✕' : '') + '</button>';
-  var bell2 = _pvCanBell() ? '<button type="button" class="tv-btn is-icon' + (_pvNotifyOn ? ' is-on' : '') + '" onclick="pvToggleNotify()" aria-pressed="' + _pvNotifyOn + '" aria-label="Notifications for them">' + icon('bell', 16) + '</button>' : '';
+  var bell2 = _pvCanBell() ? '<button type="button" class="tv-btn is-icon' + (_pvNotifyOn ? ' is-on' : '') + '" onclick="pvToggleNotify()" aria-pressed="' + _pvNotifyOn + '" aria-label="Notifications for ' + _pvPro().them + '">' + icon('bell', 16) + '</button>' : '';
   return main + bell2 + share + more;
 }
 // They asked to follow you (your account is private): let them in, or not — a strip under the banner
@@ -256,7 +260,7 @@ function pvFriendMenu(btn) {
   mssLoadScript('js/panel.js').then(function() {
     var items = [{ label: 'Compare your tastes', icon: 'compare', onSelect: function(){ location.href = 'compare.html?with=' + encodeURIComponent(_pvUserId); } },
       { label: 'Unfollow @' + un, sub: 'You stop being friends', icon: 'x', onSelect: pvFollowTap }];
-    if (f.follows_me === 'accepted') items.push({ label: 'Remove from your followers', sub: 'They aren’t told', icon: 'users', onSelect: pvRemoveFollower });
+    if (f.follows_me === 'accepted') items.push({ label: 'Remove from your followers', sub: _pvNotTold(), icon: 'users', onSelect: pvRemoveFollower });
     MSSPopover.open(btn, { title: 'Friends', subtitle: 'You follow each other', label: 'Friend options', align: 'start', items: items });
   });
 }
@@ -265,7 +269,7 @@ function pvMore(btn) {
   var un = (_pvProfile && _pvProfile.username) || '', f = _pvFollow || {};
   mssLoadScript('js/panel.js').then(function() {
     var items = [{ label: 'Share profile', icon: 'share', onSelect: pvShare }];
-    if (f.follows_me === 'accepted' && _pvRel !== 'friends') items.push({ label: 'Remove from your followers', sub: 'They aren’t told', icon: 'users', onSelect: pvRemoveFollower });
+    if (f.follows_me === 'accepted' && _pvRel !== 'friends') items.push({ label: 'Remove from your followers', sub: _pvNotTold(), icon: 'users', onSelect: pvRemoveFollower });
     items.push({ divider: true });
     items.push({ label: 'Report @' + un, icon: 'flag', danger: true, onSelect: function(){ mssReport('user', _pvUserId, { what: '@' + un }); } });
     if (!_pvBlocked) items.push({ label: 'Block @' + un, sub: 'Neither of you can follow or message the other', icon: 'ban', danger: true, onSelect: pvBlock });
@@ -355,8 +359,9 @@ function renderProfile() {
     document.getElementById('pfHeadBox').insertAdjacentHTML('beforeend', '<div class="pv-locked pf-locked fade-up">'
       + '<span class="pv-locked-ic">' + icon('lock', 26) + '</span>'
       + '<div class="pv-locked-title">This account is private</div>'
-      + '<div class="pv-locked-text">' + (_pvRel === 'requested' ? 'Your request is waiting — once @' + escHTML(un) + ' accepts, their titles, ratings, lists and notes show here.'
-          : 'Follow @' + escHTML(un) + ' to see their titles, ratings, lists and notes. They’ll get a request to let you in.') + '</div></div>');
+      + '<div class="pv-locked-text">' + (_pvRel === 'requested' ? 'Your request is waiting — once @' + escHTML(un) + ' accepts, ' + _pvPro().their + ' titles, ratings, lists and notes show here.'
+          : MSSFollow.shut(_pvUserId, _pvRel) ? '@' + escHTML(un) + ' isn’t taking new followers right now.'
+          : 'Follow @' + escHTML(un) + ' to see ' + _pvPro().their + ' titles, ratings, lists and notes. ' + _pvPro().They + '’ll get a request to let you in.') + '</div></div>');
     return;
   }
   // Diary watches: only the number (127 get_profile_diary_count), when you can see them
@@ -389,7 +394,7 @@ function renderPvOverview() {
   var el = document.getElementById('pvOverviewContent');
   if (!el) return;
   if (!_pvEntries || !_pvEntries.length) {
-    el.innerHTML = mssEmpty({ art: 'person', title: 'Nothing here yet', text: 'Their folio is still a blank page. Give it time.' });
+    el.innerHTML = mssEmpty({ art: 'person', title: 'Nothing here yet', text: _pvPro().Their + ' folio is still a blank page. Give it time.' });
     return;
   }
   MSSProfile.overview(el, {
@@ -416,7 +421,7 @@ async function pvFollowTap() {
 }
 async function pvRemoveFollower() {
   var un = (_pvProfile && _pvProfile.username) || '';
-  var ok = await showConfirm({ title: 'Remove this follower?', message: '@' + un + ' won’t be told. They stop following you' + (_pvRel === 'friends' ? ' — and you stop being friends (you still follow them).' : '.'), confirmText: 'Remove', iconName: 'users' });
+  var ok = await showConfirm({ title: 'Remove this follower?', message: '@' + un + ' won’t be told. ' + _pvPro().They + ' ' + _pvPro().v('stop', 'stops') + ' following you' + (_pvRel === 'friends' ? ' — and you stop being friends (you still follow ' + _pvPro().them + ').' : '.'), confirmText: 'Remove', iconName: 'users' });
   if (!ok) return;
   try { await removeFollower(_pvUserId); showToast('Removed from your followers'); await pvRefreshFollow(); }
   catch (e) { showToast('Something went wrong — try again.', 'err'); }

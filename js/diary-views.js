@@ -80,8 +80,9 @@ const MSSDiaryPage = (() => {
   const $ = id => document.getElementById(id);
   const ro = () => !!st.tab;                       // view-only (a profile's Diary tab)
   const other = () => !!st.tab && !st.tab.own;     // someone else's diary (get_profile_diary, 146)
-  const scoreWho = () => other() ? 'Their score' : 'Your score';
-  const whose = () => other() ? 'their' : 'your';
+  const pro = () => MSSPeople.pro(st.tab?.userId);
+  const scoreWho = () => other() ? `${pro().Their} score` : 'Your score';
+  const whose = () => other() ? pro().their : 'your';
 
   /* ── The week ── */
   function regionWeekStart() {
@@ -633,7 +634,7 @@ const MSSDiaryPage = (() => {
   function timelineHTML() {
     const rows = st.tl.rows.filter(passes);
     if (!rows.length && st.tl.done) {
-      if (other()) return mssEmpty({ art: 'episodes', title: 'Nothing to show yet', text: 'Watches they log show up here — only titles they share with you.' });
+      if (other()) return mssEmpty({ art: 'episodes', title: 'Nothing to show yet', text: `Watches ${pro().they} ${pro().v('log', 'logs')} show up here — only titles ${pro().they} ${pro().v('share', 'shares')} with you.` });
       if (ro()) return mssEmpty({ art: 'episodes', title: 'Nothing in your Diary yet', text: 'Watch something, or log a past watch, and it shows up here.', actions: [{ label: 'Open your Diary', icon: 'calendar', href: 'diary.html' }] });
       return mssEmpty({ art: 'episodes', title: passing ? 'Nothing matches your filters' : 'Nothing in your Diary yet', text: passing ? 'Try a different filter.' : 'Watch something, or log a past watch, and it shows up here.',
         actions: passing ? [] : [{ label: 'Log a watch', icon: 'plus', primary: true, onclick: 'MSSDiaryPage.add()' }] });
@@ -806,7 +807,7 @@ const MSSDiaryPage = (() => {
       const missing = other() && (err?.code === 'PGRST202' || err?.code === '42883' || /get_profile_diary/.test(err?.message || ''));
       if (missing) console.warn('Profile diary: sql/146 not run yet'); else console.error(err);
       $('dyTitle').textContent = titleText(); $('dyCount').textContent = '';
-      $('dyMain').innerHTML = missing ? mssEmpty({ compact: true, art: 'episodes', title: 'Their Diary isn’t available yet', text: 'Diaries on profiles are on their way. Check back soon.' })
+      $('dyMain').innerHTML = missing ? mssEmpty({ compact: true, art: 'episodes', title: `${pro().Their} Diary isn’t available yet`, text: 'Diaries on profiles are on their way. Check back soon.' })
         : mssEmpty({ compact: true, art: 'episodes', title: ro() && !st.tab.own ? 'Couldn’t load this Diary' : 'Couldn’t load your Diary', text: 'Check your connection and try again.', actions: [{ label: 'Try again', icon: 'refresh', onclick: 'MSSDiaryPage.reload()' }] });
       return;
     }
@@ -1162,7 +1163,7 @@ const MSSDiaryPage = (() => {
     if (k >= list.length && !st.tl.done) { await tlMore(); list = days(); }
     if (k < 0 && cur <= 0 && scrollY > 0 && list[0]) k = 0;
     const to = list[k];
-    if (!to) { showToast(dir > 0 ? `That’s the start of ${whose()} Diary.` : other() ? 'These are their newest watches.' : 'You’re at your newest watches.'); return; }
+    if (!to) { showToast(dir > 0 ? `That’s the start of ${whose()} Diary.` : other() ? `These are ${pro().their} newest watches.` : 'You’re at your newest watches.'); return; }
     scrollTo({ top: Math.max(0, scrollY + to.getBoundingClientRect().top - off), behavior: reduced() ? 'auto' : 'smooth' });
   }
   function setView(v) { st.view = v; put('view2', v); }
@@ -1315,7 +1316,7 @@ const MSSDiaryPage = (() => {
     st.view = 'timeline';
     forget(true); tlReset();
     el.innerHTML = `<div class="page-loading"><div class="spinner"></div></div>`;
-    await Promise.all([mssLoadScript('js/date-range.js'), typeof MSSEp === 'undefined' ? mssLoadScript('js/episode-ratings.js') : null, cacheOpen()]);
+    await Promise.all([mssLoadScript('js/date-range.js'), typeof MSSEp === 'undefined' ? mssLoadScript('js/episode-ratings.js') : null, cacheOpen(), o.own ? null : MSSPeople.load([o.userId])]);
     tabShell();
     await draw();
   }

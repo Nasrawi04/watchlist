@@ -140,7 +140,7 @@ mssSkeleton.define('rt-page', function() {
   var fake = [];
   [0, 1, 2, 3, 6, 9, 12, 10, 7, 4].forEach(function(n, i){ for (var k = 0; k < n; k++) fake.push({ status: 'completed', final_score: 5.25 + i / 2 }); });
   $('rtCurve').innerHTML = MSSCurve.html(fake, { current: _rtRange.key }).replace(/class="rc-bar"/g, 'class="rc-bar skel"').replace(/class="(rc-title|rc-axis)"/g, 'class="$1" data-skel-keep');
-  $('rtSearch').innerHTML = SF.searchHTML('rt', _rtOwner ? 'Search their ratings…' : 'Search your ratings…'); keep($('rtSearch'));
+  $('rtSearch').innerHTML = SF.searchHTML('rt', _rtOwner ? 'Search '+MSSPeople.pro(_rtOwner).their+' ratings…' : 'Search your ratings…'); keep($('rtSearch'));
   var n = (mssSkeleton.shape('rt') || {}).n || 6;
   $('rtCount').textContent = String(n);
   $('rtSfBar').innerHTML = SF.bar('rt', 'all'); keep($('rtSfBar'));
@@ -202,14 +202,14 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
     if (_rtOwner) {
-      var r = await Promise.all([getProfile(_rtOwner).catch(function(){ return null; }), getPublicEntries(_rtOwner).catch(function(){ return []; })]);
+      var r = await Promise.all([getProfile(_rtOwner).catch(function(){ return null; }), getPublicEntries(_rtOwner).catch(function(){ return []; }), MSSPeople.load([_rtOwner])]);
       _rtProfile = r[0]; _rtAll = r[1] || [];
       if (!_rtProfile) { mssErrorPage('user'); return; }
     } else {
       _rtProfile = profile;
       _rtAll = await getEntries(user.id);
     }
-    document.getElementById('rtSearch').innerHTML = SF.searchHTML('rt', _rtOwner ? 'Search their ratings…' : 'Search your ratings…');
+    document.getElementById('rtSearch').innerHTML = SF.searchHTML('rt', _rtOwner ? 'Search '+MSSPeople.pro(_rtOwner).their+' ratings…' : 'Search your ratings…');
     document.getElementById('rtLoading').style.display = 'none';
     document.getElementById('rtContent').style.display = '';
     _rtRender();

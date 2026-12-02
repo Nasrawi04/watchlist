@@ -83,8 +83,8 @@
                   <input class="field-input" id="setDisplayName" placeholder="Your name" maxlength="60" oninput="_editInput('details')">
                 </div>
                 <div class="set-field">
-                  <label class="set-label" for="setQuote"><span>Quote</span><span class="set-count" id="quoteCount">0 / 200</span></label>
-                  <input class="field-input" id="setQuote" placeholder="I watch too much TV and I have no regrets." maxlength="200" oninput="_editInput('details')">
+                  <label class="set-label" for="setLocation"><span>Location</span><span class="set-count" id="locCount">0 / 50</span></label>
+                  <input class="field-input" id="setLocation" placeholder="Gotham City, Arrakis, The Shire…" maxlength="50" autocomplete="off" oninput="_editInput('details')">
                 </div>
                 <div class="set-field set-field-wide">
                   <label class="set-label" for="setBio"><span>Bio</span><span class="set-count" id="bioCount">0 / 150</span></label>
@@ -95,6 +95,29 @@
                   <button type="button" class="set-btn is-primary" onclick="saveProfileDetails()">Save</button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <h2 class="set-sub" id="proH">Pronouns</h2>
+          <div class="set-card" role="group" aria-labelledby="proH">
+            <div class="set-row set-row-wrap" id="setPronouns">
+              <span class="set-ic" data-ic="user"></span>
+              <div class="set-txt"><div class="set-name">Your pronouns</div><div class="set-desc" id="proHint" aria-live="polite"></div></div>
+              <div class="set-ctl set-ctl-dd"><div id="setPronounsPick"></div></div>
+              <form class="set-pro-own" id="proOwn" hidden onsubmit="event.preventDefault(); savePronouns()">
+                <div class="set-pro-words">
+                  <div class="set-field"><label class="set-label" for="proThey">They</label><input class="field-input" id="proThey" maxlength="12" placeholder="fae" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" oninput="_proTyping()"></div>
+                  <div class="set-field"><label class="set-label" for="proThem">Them</label><input class="field-input" id="proThem" maxlength="12" placeholder="faer" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" oninput="_proTyping()"></div>
+                  <div class="set-field"><label class="set-label" for="proTheir">Their</label><input class="field-input" id="proTheir" maxlength="12" placeholder="faer" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no" oninput="_proTyping()"></div>
+                </div>
+                <p class="set-desc" id="proOwnHint" aria-live="polite"></p>
+                <div class="set-edit"><button type="button" class="set-btn" onclick="_paintPronouns()">Cancel</button><button type="submit" class="set-btn is-primary" id="proSave">Save</button></div>
+              </form>
+            </div>
+            <div class="set-row" id="setShowPronouns">
+              <span class="set-ic" data-ic="eye"></span>
+              <div class="set-txt"><div class="set-name" id="proShowL">Display pronouns on profile</div><div class="set-desc" id="proShowD">Beside your username. Off, MSF still uses them when it talks about you.</div></div>
+              <div class="set-ctl"><button type="button" class="push-switch" id="proShowSw" role="switch" aria-checked="false" aria-labelledby="proShowL" aria-describedby="proShowD" onclick="toggleShowPronouns()"><span aria-hidden="true"></span></button></div>
             </div>
           </div>
 
@@ -195,6 +218,23 @@
               <div class="set-txt"><div class="set-name" id="privLabel">Private account</div>
                 <div class="set-desc" id="privDesc">Only people you approve can follow you and see your library, lists and notes. Friends stay friends.</div></div>
               <div class="set-ctl"><button type="button" class="push-switch" id="privSwitch" role="switch" aria-checked="false" aria-labelledby="privLabel" aria-describedby="privDesc" onclick="togglePrivateAccount()"><span aria-hidden="true"></span></button></div>
+            </div>
+            <div class="set-row" id="setFollowers">
+              <span class="set-ic" data-ic="plus"></span>
+              <div class="set-txt"><div class="set-name" id="folL">Allow followers</div>
+                <div class="set-desc" id="folD">Off, nobody new can follow you or ask to. The followers you have stay, and so do your friends.</div></div>
+              <div class="set-ctl"><button type="button" class="push-switch" id="folSwitch" role="switch" aria-checked="true" aria-labelledby="folL" aria-describedby="folD" onclick="toggleAllowFollowers()"><span aria-hidden="true"></span></button></div>
+            </div>
+            <div class="set-row set-row-wrap" id="setReplies">
+              <span class="set-ic" data-ic="reply"></span>
+              <div class="set-txt"><div class="set-name" id="repL">Who can reply to your content?</div><div class="set-desc" id="repDesc">Your titles, notes, lists, polls and comments. Replies already there stay.</div></div>
+              <div class="set-ctl">
+                <div class="pn-toggle set-seg rep-toggle" role="radiogroup" aria-labelledby="repL" aria-describedby="repDesc">
+                  <button type="button" class="pn-toggle-btn" role="radio" aria-checked="true" data-rp="anyone" onclick="setReplies('anyone')">Anyone</button>
+                  <button type="button" class="pn-toggle-btn" role="radio" aria-checked="false" data-rp="friends" onclick="setReplies('friends')">Friends</button>
+                  <button type="button" class="pn-toggle-btn" role="radio" aria-checked="false" data-rp="nobody" onclick="setReplies('nobody')">No one</button>
+                </div>
+              </div>
             </div>
             <div class="set-row set-row-wrap" id="setConnections">
               <span class="set-ic" data-ic="users"></span>
@@ -474,6 +514,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('avatarRule').innerHTML = mssUploadRuleHTML();
     document.getElementById('privSwitch')?.setAttribute('aria-checked', String(!!profile?.is_private));
     _paintConnections(profile?.connections_visible || 'everyone');
+    _paintReplies(profile?.reply_permission || 'anyone');
+    document.getElementById('folSwitch').setAttribute('aria-checked', String(profile?.allow_followers !== false));
     document.getElementById('blockEmpty').innerHTML = mssEmpty({ compact: true, art: 'friends', title: 'Nobody’s blocked', text: 'To block someone, open their profile and choose Block from ⋯.' });
     document.getElementById('uploadsEmpty').innerHTML = mssEmpty({ compact: true, art: 'search', title: 'No uploads', text: 'Titles use their normal posters until you upload your own.' });
     document.getElementById('notIntEmpty').innerHTML = mssEmpty({ compact: true, art: 'watchlist', title: 'Nothing hidden', text: 'On Discover, open ⋯ on a title in Picked for your taste and choose Not interested — it shows up here.' });
@@ -510,10 +552,10 @@ function _fillDetails() {
   const p = _sProfile;
   document.getElementById('setDisplayName').value = p?.display_name || '';
   document.getElementById('setBio').value         = p?.bio          || '';
-  document.getElementById('setQuote').value       = p?.quote        || '';
+  document.getElementById('setLocation').value    = p?.location     || '';
   _counts();
 }
-const _COUNTS = [['setDisplayName', 'nameCount'], ['setQuote', 'quoteCount'], ['setBio', 'bioCount']];
+const _COUNTS = [['setDisplayName', 'nameCount'], ['setLocation', 'locCount'], ['setBio', 'bioCount']];
 function _counts() {
   _COUNTS.forEach(([f, c]) => {
     const el = document.getElementById(f), n = el.value.length, max = el.maxLength, out = document.getElementById(c);
@@ -536,6 +578,7 @@ function populateSettings() {
   const url = _profileURL();
   document.getElementById('shareProfileUrl').value = url;
   try { document.getElementById('shareQr').innerHTML = MSSQR.svg(url); } catch (err) { console.error(err); }
+  _paintPronouns();
   document.getElementById('shareNativeBtn').hidden = !navigator.share;
 }
 
@@ -556,7 +599,8 @@ function saveProfileQR() {
 /* ── Text fields: Save / Cancel show only once you've typed (details: My Profile · username: Account) ── */
 function _editDirty(g) {
   const v = id => document.getElementById(id).value, p = _sProfile || {};
-  if (g === 'details') return v('setDisplayName').trim() !== (p.display_name || '') || v('setBio').trim() !== (p.bio || '') || v('setQuote').trim() !== (p.quote || '');
+  if (g === 'details') return v('setDisplayName').trim() !== (p.display_name || '') || v('setBio').trim() !== (p.bio || '') || v('setLocation').trim() !== (p.location || '');
+  if (g === 'pronouns') { const own = _proOwnNow(); return !document.getElementById('proOwn').hidden && _PRO_IN.some((id, i) => v(id).trim().toLowerCase() !== (own[i] || '')); }
   if (g === 'username') return !!_sProfile && v('setUsername').trim() !== (p.username || '');
   return false;
 }
@@ -571,13 +615,13 @@ function _editCancel(g) {
 }
 // a page with unsaved text (settings-nav.js asks before you leave it)
 function settingsDirty(page) {
-  if (page === 'profile') return _editDirty('details');
+  if (page === 'profile') return _editDirty('details') || _editDirty('pronouns');
   if (page === 'account') return _editDirty('username');
   if (page === 'data') return MSSImport.dirty();
   return false;
 }
 function settingsReset(page) {
-  if (page === 'profile') _editCancel('details');
+  if (page === 'profile') { _editCancel('details'); _paintPronouns(); }
   if (page === 'account') _editCancel('username');
   if (page === 'data') MSSImport.reset();
 }
@@ -630,26 +674,79 @@ document.addEventListener('keydown', ev => {
 });
 
 async function saveProfileDetails() {
-  const before = { display_name: _sProfile?.display_name || '', bio: _sProfile?.bio || '', quote: _sProfile?.quote || '' };
+  const before = { display_name: _sProfile?.display_name || '', bio: _sProfile?.bio || '', location: _sProfile?.location || '' };
   try {
     _sProfile = await updateProfile(_sUser.id, {
       display_name: document.getElementById('setDisplayName').value.trim(),
       bio:          document.getElementById('setBio').value.trim(),
-      quote:        document.getElementById('setQuote').value.trim(),
+      location:     document.getElementById('setLocation').value.trim(),
     });
     window._navUserProfile = _sProfile;
     // The word filter may have starred something out — show what was saved
     if (_sProfile) { _fillDetails(); _whoPaint(); _photoPaint(); }
     _editInput('details');
-    showUndoToast('Saved', async () => {        // puts your name, bio and quote back
+    showUndoToast('Saved', async () => {        // puts your name, bio and location back
       _sProfile = await updateProfile(_sUser.id, before);
       window._navUserProfile = _sProfile;
       if (_sProfile) { _fillDetails(); _whoPaint(); _photoPaint(); }
     });
   } catch(e) {
-    showToast('Couldn’t save your profile — try again.', 'err');
+    showToast(_need153(e) || 'Couldn’t save your profile — try again.', 'err');
     console.error(e);
   }
+}
+const _need153 = e => /location|pronouns|reply_permission|allow_followers/.test(e?.message || '') && /column/i.test(e.message) ? 'This needs the 153 database update — run sql/153_location_pronouns_replies.sql first.' : '';
+// one choice, saved straight away → did it work? (_sProfile is what the database kept)
+async function _saveChoice(patch) {
+  try { _sProfile = await updateProfile(_sUser.id, patch); window._navUserProfile = _sProfile; return true; }
+  catch (e) { console.error(e); showToast(_need153(e) || 'Couldn’t save that — try again.', 'err'); return false; }
+}
+
+/* ── Pronouns (153; MSSPeople, db.js): a preset saves straight away, Other / Custom opens three words to fill in ── */
+const _PRO_IN = ['proThey', 'proThem', 'proTheir'];
+const _proNow = () => { const v = _sProfile?.pronouns; return MSSPeople.valid(v) ? v : 'they/them'; };
+const _proOwnNow = () => { const v = _proNow(); return MSSPeople.PRESETS.some(([k]) => k === v) ? [] : v.split('/'); };
+const _proSay = v => { const p = MSSPeople.forms(v), n = _sProfile?.display_name || _sProfile?.username || 'You'; return `${n} added a movie to ${p.their} watchlist`; };
+function _paintPronouns() {
+  const v = _proNow(), own = _proOwnNow();
+  MSSPicker.mount(document.getElementById('setPronounsPick'), {
+    id: 'setPronounsSel', label: 'Your pronouns', describedBy: 'proHint', value: own.length ? 'custom' : v, search: 'Search pronouns…',
+    groups: [{ items: [...MSSPeople.PRESETS.map(([value, l]) => ({ value, label: value === 'they/them' ? l + ' (default)' : l, keys: [value] })),
+      { value: 'custom', label: own.length ? `${MSSPeople.label(v)} (yours)` : 'Other / Custom', keys: ['other', 'custom', 'own'] }] }],
+    onChange: async x => {
+      if (x === 'custom') { _proOwnOpen(); return; }
+      if (await _saveChoice({ pronouns: x })) showToast('Saved');
+      _paintPronouns();
+    },
+  });
+  document.getElementById('proHint').textContent = `How MSF talks about you: “${_proSay(v)}”.`;
+  document.getElementById('proShowSw').setAttribute('aria-checked', String(!!_sProfile?.show_pronouns));
+  if (own.length) _proOwnOpen(true); else document.getElementById('proOwn').hidden = true;
+}
+function _proOwnOpen(quiet) {
+  const own = _proOwnNow();
+  _PRO_IN.forEach((id, i) => { document.getElementById(id).value = own[i] || ''; });
+  document.getElementById('proOwn').hidden = false;
+  _proTyping();
+  if (!quiet) document.getElementById('proThey').focus();
+}
+function _proTyping() {
+  const w = _PRO_IN.map(id => document.getElementById(id).value), v = MSSPeople.custom(...w), own = _proOwnNow().join('/');
+  document.getElementById('proOwnHint').textContent = v ? `“${_proSay(v)}”` : w.every(x => x.trim()) ? 'Letters only, up to 12 in each.' : 'Type your own in place of they, them and their.';
+  document.getElementById('proSave').disabled = !v;
+  document.querySelector('#proOwn .set-edit').hidden = !!own && own === v;      // saved as it is: nothing to save or cancel
+}
+async function savePronouns() {
+  const v = MSSPeople.custom(..._PRO_IN.map(id => document.getElementById(id).value));
+  if (!v || !(await _saveChoice({ pronouns: v }))) return;
+  _paintPronouns();
+  showToast(_sProfile.pronouns === v ? 'Saved' : 'Those can’t be used, so it’s They/Them for now.', _sProfile.pronouns === v ? undefined : 'err');
+}
+async function toggleShowPronouns() {
+  const sw = document.getElementById('proShowSw'), on = sw.getAttribute('aria-checked') !== 'true';
+  sw.disabled = true;
+  if (await _saveChoice({ show_pronouns: on })) { sw.setAttribute('aria-checked', String(on)); showToast(on ? `Saved — your profile says ${MSSPeople.label(_proNow())}.` : 'Saved — not on your profile.'); }
+  sw.disabled = false;
 }
 
 async function saveUsername() {
@@ -1132,6 +1229,31 @@ async function togglePrivateAccount() {
     showToast(on ? 'Saved — new followers need your OK.' : 'Saved — your account is public.');
   } catch (e) { showToast('Couldn’t change that — try again.', 'err'); }
   sw.disabled = false;
+}
+
+/* ── Allow followers (153): off stops new follows and requests; the ones you have stay ── */
+async function toggleAllowFollowers() {
+  const sw = document.getElementById('folSwitch'), on = sw.getAttribute('aria-checked') !== 'true';
+  sw.disabled = true;
+  if (await _saveChoice({ allow_followers: on })) {
+    sw.setAttribute('aria-checked', String(on));
+    showToast(on ? 'Saved — people can follow you.' : 'Saved — nobody new can follow you.');
+  }
+  sw.disabled = false;
+}
+
+/* ── Who can reply (153): Anyone · Friends · No one ── */
+function _paintReplies(v) {
+  document.querySelectorAll('.rep-toggle .pn-toggle-btn').forEach(b => {
+    const on = b.dataset.rp === v;
+    b.classList.toggle('active', on); b.setAttribute('aria-checked', on);
+  });
+}
+async function setReplies(v) {
+  const was = _sProfile?.reply_permission || 'anyone';
+  if (v === was) return;
+  _paintReplies(v);
+  if (await _saveChoice({ reply_permission: v })) showToast('Saved'); else _paintReplies(was);
 }
 
 /* ── Who can see your followers, following and friends (130): Everyone · Friends · Only me ── */

@@ -143,7 +143,7 @@ const MSSList = (() => {
     const items = list.items || [], n = items.length, resolve = o.resolve || (() => null);
     const top = list.ranked === true ? resolve(items[0]) : null, topScore = top ? liveScore(top) : null;
     const avg = average(list, resolve);
-    const orderChip = list.official ? '' : `<span class="lc-chip">${esc(MSSOrder.byLabel(list.sort_mode, o.own))}</span>`;
+    const orderChip = list.official ? '' : `<span class="lc-chip">${esc(MSSOrder.byLabel(list.sort_mode, o.own, list.user_id))}</span>`;
     return `${coverHTML(items, resolve)}
     <div class="lc-body">
       ${o.ownerHTML || ''}

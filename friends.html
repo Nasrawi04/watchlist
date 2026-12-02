@@ -281,7 +281,9 @@ async function _frLoadPeople(more) {
     const [ents, profs] = ids.length ? await Promise.all([
       sb.from('entries').select('*').in('user_id', ids).order('updated_at', { ascending: false }).limit(3000).then(r => r.data || [], () => []),
       sb.from('profiles').select('id, top_picks, profile_layout').in('id', ids).then(r => r.data || [], () => []),
+      MSSPeople.load([...ids, _frOf]),
     ]) : [[], []];
+    if (!ids.length) await MSSPeople.load([_frOf]);
     const tp = Object.fromEntries(profs.map(x => [x.id, x.top_picks]));
     const extras = await _frStatExtras(profs), profOf = Object.fromEntries(profs.map(x => [x.id, x]));
     got.forEach(p => {
@@ -315,7 +317,7 @@ function _frRenderPeople() {
   if (d.hidden) {   // they keep this list to themselves (Settings › Privacy, 130)
     const who = _frOfName ? '@' + _frOfName : 'This person';
     c.innerHTML = _frPeopleHead() + _frEmptyHTML('users', `You can’t view ${who}’s ${label.toLowerCase()}`,
-      d.hidden === 'friends' ? `${who} only shows their followers, following and friends to their friends.` : `${who} keeps their followers, following and friends private.`);
+      (p => d.hidden === 'friends' ? `${who} only shows ${p.their} followers, following and friends to ${p.their} friends.` : `${who} keeps ${p.their} followers, following and friends private.`)(MSSPeople.pro(_frOf)));
     return;
   }
   c.innerHTML = _frPeopleHead()
@@ -345,7 +347,7 @@ function _frPersonCard(p, st, own) {
         : last ? `<button type="button" class="fm-now" onclick="event.stopPropagation();_frOpenEvent(${attrJSON(last.id)}, 'logged')">${_frPosterHTML(last, 'fm-now-poster')}<span><small>Latest</small>${escHTML(last.title)}</span></button>`
         : `<div class="fm-now fm-now-idle"><span><small>Latest</small>No activity yet</span></div>`}`}
       <div class="fm-actions" onclick="event.stopPropagation()">
-        ${me ? `<button class="fm-btn" onclick="location.href='profile.html'">Your profile</button>` : `<button class="fm-btn ${rel === 'none' || rel === 'follows_you' ? 'fm-btn-primary' : ''}" onclick="_frPeopleTap(${id}, this)">${MSSFollow.btnLabel(rel)}</button>`}
+        ${me ? `<button class="fm-btn" onclick="location.href='profile.html'">Your profile</button>` : MSSFollow.shut(p, rel) ? MSSFollow.shutHTML() : `<button class="fm-btn ${rel === 'none' || rel === 'follows_you' ? 'fm-btn-primary' : ''}" onclick="_frPeopleTap(${id}, this)">${MSSFollow.btnLabel(rel)}</button>`}
         <button class="fm-btn" onclick="viewFriend(${id}, ${attrJSON(un)})">Profile</button>
         ${own && _frPeople === 'followers' ? `<button class="fm-icon-btn fm-danger" title="Remove follower" aria-label="Remove @${escHTML(un)} from your followers" onclick="_frPeopleRemove(${id})">${icon('x', 13)}</button>` : ''}
       </div>
@@ -363,7 +365,7 @@ async function _frPeopleTap(uid, btn) {
 }
 async function _frPeopleRemove(uid) {
   const d = _frPeopleData[_frPKey()], p = d?.items.find(x => x.id === uid);
-  const ok = await showConfirm({ title: 'Remove this follower?', message: `@${p?.username || ''} won’t be told. They stop following you${p?.i_follow === 'accepted' ? ' — and you stop being friends' : ''}.`, confirmText: 'Remove', iconName: 'users' });
+  const ok = await showConfirm({ title: 'Remove this follower?', message: `@${p?.username || ''} won’t be told. ${(x => `${x.They} ${x.v('stop', 'stops')}`)(MSSPeople.pro(uid))} following you${p?.i_follow === 'accepted' ? ' — and you stop being friends' : ''}.`, confirmText: 'Remove', iconName: 'users' });
   if (!ok) return;
   try { await removeFollower(uid); showToast('Removed from your followers'); document.dispatchEvent(new CustomEvent('mss:follows-changed', { detail: { id: uid } })); }
   catch { showToast('Something went wrong — try again.', 'err'); }

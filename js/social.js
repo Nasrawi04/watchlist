@@ -73,6 +73,7 @@ const MSSPolls = (() => {
   }
   const open = {};      // poll id → comments shown
   const comments = {};  // poll id → loaded comments
+  const shut = {};      // poll id → why you can't comment ('friends' | 'nobody'), when its author limits replies (153)
 
   /* ── Feed ── */
   async function mount(target, u, o = {}) {
@@ -104,6 +105,7 @@ const MSSPolls = (() => {
       ]);
       if (reset) focused = one || null;
       if (reset && focusId && !one) showToast('That poll has ended and is no longer available.');
+      await MSSPeople.load([...(page || []), one].map(p => p?.author?.id));
       polls = polls.concat(page || []);
       more = (page || []).length === 20; offset += (page || []).length;
       await Promise.all(Object.keys(open).filter(id => open[id] && !comments[id]).map(loadComments));
@@ -174,7 +176,7 @@ const MSSPolls = (() => {
     return `<article class="poll-card${p.is_open ? '' : ' ended'}" id="poll-${p.id}">
       <header class="poll-by">
         <a href="profile-view.html?id=${encodeURIComponent(a.id || '')}" class="poll-who">${_socAv(a, 36)}<span><b translate="no">${_socEsc(p.is_mine ? 'You' : _socName(a))}</b>
-          <small>asked ${p.visibility === 'public' ? 'everyone' : 'their followers'} · ${p.total_votes || 0} ${p.total_votes === 1 ? 'vote' : 'votes'} · ${_notifTimeAgo(p.created_at)}${p.edited_at ? ' · edited' : ''}</small></span></a>
+          <small>asked ${p.visibility === 'public' ? 'everyone' : `${MSSPeople.pro(a.id).their} followers`} · ${p.total_votes || 0} ${p.total_votes === 1 ? 'vote' : 'votes'} · ${_notifTimeAgo(p.created_at)}${p.edited_at ? ' · edited' : ''}</small></span></a>
         <span class="poll-status${p.is_open ? ' live' : ''}">${p.is_open ? `${icon('clock', 11)} ${left(p)}` : `<span title="Stays in Completed for ${KEEP_DAYS} days after it ends">${icon('lock', 11)} ${ended(p)}</span>`}</span>
         ${own}
       </header>
@@ -237,7 +239,9 @@ const MSSPolls = (() => {
 
   /* ── Comments ── */
   async function loadComments(id) {
-    try { comments[id] = await _socRpc('get_poll_comments', { p_poll: id }) || []; } catch { comments[id] = []; }
+    const a = find(id)?.author?.id;
+    const [list, lim] = await Promise.all([_socRpc('get_poll_comments', { p_poll: id }).catch(() => null), mssReplyLimits([a])]);
+    comments[id] = list || []; shut[id] = lim[a];
   }
   function commentsHTML(p) {
     const list = comments[p.id];
@@ -250,11 +254,11 @@ const MSSPolls = (() => {
             <div class="poll-c-text" translate="no">${_socEsc(c.content)}</div>
             ${c.can_edit || c.can_delete || user ? `<div class="poll-c-acts">${c.can_edit ? `<button type="button" class="poll-link" onclick="MSSPolls.editComment(${attrJSON(p.id)}, ${attrJSON(c.id)})">Edit</button>` : ''}${c.can_delete ? `<button type="button" class="poll-link poll-danger" onclick="MSSPolls.deleteComment(${attrJSON(p.id)}, ${attrJSON(c.id)})">Delete</button>` : ''}${!c.can_edit && user ? `<button type="button" class="poll-link poll-danger" onclick="mssReport('poll_comment', ${attrJSON(c.id)}, { what: 'this comment' })">Report</button>` : ''}</div>` : ''}
           </div>
-        </div>`).join('') || `<div class="poll-c-none">No comments yet — start the conversation.</div>`}
-      <form class="poll-c-new" onsubmit="event.preventDefault();MSSPolls.addComment(${attrJSON(p.id)})">
+        </div>`).join('') || `<div class="poll-c-none">No comments yet${shut[p.id] ? '.' : ' — start the conversation.'}</div>`}
+      ${shut[p.id] ? mssReplyOffHTML(shut[p.id], p.author?.username) : `<form class="poll-c-new" onsubmit="event.preventDefault();MSSPolls.addComment(${attrJSON(p.id)})">
         <textarea id="pcIn-${p.id}" maxlength="500" rows="1" placeholder="Add a comment…" aria-label="Add a comment" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
         <button type="submit" class="btn-add-entry">Post</button>
-      </form>
+      </form>`}
     </div>`;
   }
   async function toggleComments(id) {
@@ -275,7 +279,10 @@ const MSSPolls = (() => {
       await _socRpc('add_poll_comment', { p_poll: id, p_content: t });
       await loadComments(id);
       const p = find(id); if (p) { p.comment_count = comments[id].length; replace(p); }
-    } catch (err) { showToast(_socErr(err, 'Couldn’t post that — try again.'), 'err'); ta.disabled = false; }
+    } catch (err) {
+      showToast(_socErr(err, 'Couldn’t post that — try again.'), 'err'); ta.disabled = false;
+      if (mssReplyRefused(err)) { await loadComments(id); replace(find(id)); }
+    }
   }
   function editComment(pid, cid) {
     const c = (comments[pid] || []).find(x => x.id === cid); if (!c) return;

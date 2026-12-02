@@ -531,6 +531,7 @@ const MSSShowPage = (() => {
       const { data, error } = await sb.rpc('get_episode_notes', { p_tmdb_id: P.show.id, p_season: P.s, p_episode: P.e ?? 0, p_upto: P.e == null ? P.season.episodes.length || 1 : null });
       if (error) throw error;
       P.notes = data || [];
+      await MSSPeople.load(P.notes.map(n => n.user_id));
     } catch (err) { console.error('Episode notes:', err); P.notes = null; }
     paintNotes();
     noteLink();
@@ -555,7 +556,7 @@ const MSSShowPage = (() => {
       <div class="nc-main">
         <div class="nc-top">
           <a class="nc-author" href="${mine ? 'profile.html' : `profile-view.html?id=${encodeURIComponent(n.user_id)}`}"><span class="snote-avatar">${av}</span><span translate="no">${esc(mine ? 'You' : who)}</span></a>
-          <span class="sp-note-score ${band(Number(n.score))}" title="${mine ? 'Your' : 'Their'} rating">${mssR1(Number(n.score))}</span>
+          <span class="sp-note-score ${band(Number(n.score))}" title="${mine ? 'Your' : MSSPeople.pro(n.user_id).Their} rating">${mssR1(Number(n.score))}</span>
         </div>
         <div class="nc-tags"><span class="w-ep-badge">${esc(date(String(n.updated_at || n.created_at).slice(0, 10)))}</span>${vis}${n.spoiler ? mssSpoilerTag() : ''}</div>
         ${blur ? mssSpoilerHTML(text, { compact: true, id: 'ep:' + n.rating_id }) : text}
@@ -634,10 +635,10 @@ const MSSShowPage = (() => {
   async function openReplies(id) {
     const n = P.notes.find(x => x.rating_id === id); if (!n) return;
     RP = { id, list: null };
-    await mssLoadScript('js/panel.js');
+    const [lim] = await Promise.all([mssReplyLimits([n.user_id]), mssLoadScript('js/panel.js')]), why = lim[n.user_id];   // they may limit replies (153)
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Replies', subtitle: `${n.user_id === P.user?.id ? 'Your' : '@' + (n.username || 'user') + '’s'} ${what()}`,
       body: `<div id="spRpList" aria-live="polite"></div>`,
-      footer: { dock: P.user
+      footer: { dock: why ? mssReplyOffHTML(why, n.username) : P.user
         ? `<div class="lyr-dock"><label class="sr-only" for="spRpText">Write a reply</label><textarea class="lyr-field" id="spRpText" rows="1" maxlength="500" placeholder="Write a reply…"></textarea>
             <button type="button" class="lyr-btn is-primary" id="spRpSend" onclick="MSSShowPage._send()">Reply</button></div>`
         : `<a class="lyr-btn is-primary sp-rp-join" href="login.html">Sign in to reply</a>` },
@@ -684,7 +685,7 @@ const MSSShowPage = (() => {
       await loadReplies();
     } catch (err) {
       console.error('Reply:', err);
-      showToast(isRateLimitError?.(err) ? RATE_LIMIT_MESSAGE : /SUSPENDED/.test(err?.message || '') ? 'Your account can’t post right now.' : 'Couldn’t send that reply — try again.', 'err');
+      showToast(isRateLimitError?.(err) ? RATE_LIMIT_MESSAGE : /SUSPENDED/.test(err?.message || '') ? 'Your account can’t post right now.' : mssReplyRefused(err) ? 'You can’t reply here any more.' : 'Couldn’t send that reply — try again.', 'err');
     } finally { btn.disabled = false; }
   }
   async function reactReply(id, like) {

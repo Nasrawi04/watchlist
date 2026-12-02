@@ -584,7 +584,7 @@ const MSSOnboarding = (() => {
         const el = box.querySelector('.ob-fr');
         if (!list.length) { el.innerHTML = `<div class="ob-empty">${box.querySelector('#obFrQ').value.trim().length >= 2 ? 'No one by that @username yet.' : 'Search for a friend by their @username.'}</div>`; return; }
         await mssLoadScript('js/follows.js'); await mssLoadScript('js/title-view.js');
-        const st = await Promise.all(list.map(p => getFollowState(p.id).catch(() => null)));
+        const [st] = await Promise.all([Promise.all(list.map(p => getFollowState(p.id).catch(() => null))), MSSPeople.load(list.map(p => p.id))]);
         el.innerHTML = list.map((p, i) => MSSFollow.rowHTML({ ...p, i_follow: st[i]?.i_follow || 'none', follows_me: st[i]?.follows_me || 'none' })
           .replace('<div class="fl-acts">', `<div class="fl-acts"><span class="ob-match" data-match="${esc(p.id)}" title="Taste match"></span>`)).join('');
         // the taste match: how closely your scores line up on titles you've both rated (needs a few in common)

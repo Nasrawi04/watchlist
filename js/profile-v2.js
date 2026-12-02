@@ -8,7 +8,7 @@
                         following · friends), match ({ pct, rated, href } — someone else's profile), diary (count | null),
                         locked (a private account you can't see: no stats), ask (HTML under the header) }
               The backdrop (their chosen one, framed for computer and phone; else their #1 Top Favorite's; else the MSF
-              backdrop), the photo where a title's poster goes (2:3), the name, @username · Member since, the quote as
+              backdrop), the photo where a title's poster goes (2:3), the name, @username · Member since, the location as
               the tagline, Followers · Following · Friends, the bio, the actions; on the right Taste match (the score
               ring) and the 3–6 stats they chose (profile_layout.stats) as the title page's tiles. The slim bar once it
               scrolls away. MSSProfile.refreshStats({ diary, lists, match }) redraws the right side.
@@ -105,7 +105,6 @@ const MSSProfile = (() => {
         <span class="pf-ph-match-t"><b>${m.pct == null ? 'Taste match' : `${m.pct}% taste match`}</b><small>${m.pct == null ? `Not enough yet · ${bothRated(m.rated)}` : bothRated(m.rated)}</small></span>${icon('chevright', 16)}</a>` : ''}
       ${h.locked ? '' : tilesHTML(h)}`;
   }
-  const WELCOME = 'Welcome to your folio — everything you watch, rate and rank lives here.';
   // the header at a fixed size, for the backdrop editor and Adjust framing (scaled down there): the photo, the name, the backdrop
   const HERO_PV = { desk: { w: 1440, h: 700 }, phone: { w: 370, h: 560, ph: true } };
   function heroPv(p, s, url) {
@@ -120,9 +119,9 @@ const MSSProfile = (() => {
     P.head = { el, ...ctx };
     const h = P.head, p = ctx.profile || {}, since = memberSince(p), own = !!ctx.own;
     if (ctx.counts == null) h.counts = el.querySelector('#pfCounts')?.innerHTML || '';   // redrawn after an edit: the counts stay
-    const quote = (p.quote || '').trim(), bio = (p.bio || '').trim();
-    // @username when there's a display name (otherwise the name already is the username)
-    const facts = [(p.display_name || '').trim() && p.username ? `<span translate="no">@${esc(p.username)}</span>` : '', since ? `<span>Member since ${esc(since)}</span>` : ''].filter(Boolean);
+    const loc = (p.location || '').trim(), bio = (p.bio || '').trim();
+    // @username when there's a display name (otherwise the name already is the username) · pronouns, if they chose to show them (153)
+    const facts = [(p.display_name || '').trim() && p.username ? `<span translate="no">@${esc(p.username)}</span>` : '', p.pronouns_public ? `<span translate="no">${esc(MSSPeople.label(p.pronouns_public))}</span>` : '', since ? `<span>Member since ${esc(since)}</span>` : ''].filter(Boolean);
     el.innerHTML = `<div class="tv-mini de-mini tp-mini pf-mini" id="pfMini" inert>
         <span class="tv-hero-bg" aria-hidden="true"></span><span class="tv-hero-shade" aria-hidden="true"></span>
         ${safeURL(p.avatar_url) ? `<img class="tv-mini-poster${photoShape(p) === 'circle' ? ' pf-mini-circle' : ''}" src="${photoShape(p) === 'circle' ? safeURL(p.avatar_url) : mssPhotoPoster(p)}" alt="">` : `<span class="tv-mini-poster pf-mini-mono${photoShape(p) === 'circle' ? ' pf-mini-circle' : ''}" aria-hidden="true">${esc(initialOf(p))}</span>`}
@@ -137,7 +136,7 @@ const MSSProfile = (() => {
           <div class="tv-hero-txt">
             <h1 class="tv-title pf-name" translate="no">${esc(nameOf(p))}</h1>
             ${facts.length ? `<p class="tv-facts pf-facts">${facts.join('<span class="tv-sep" aria-hidden="true">·</span>')}</p>` : ''}
-            ${quote ? `<p class="tv-tagline pf-quote" translate="no">${esc(quote)}</p>` : own ? `<p class="tv-tagline pf-quote is-default">${WELCOME}</p>` : ''}
+            ${loc ? `<p class="pf-loc">${icon('mapPin', 15)}<span class="sr-only">Location: </span><span class="pf-loc-t" translate="no">${esc(loc)}</span></p>` : ''}
             <div class="pf-social" id="pfCounts">${h.counts || ''}</div>
             ${bio ? `<p class="pf-bio" translate="no">${esc(bio)}</p>` : ''}
             ${ctx.actions ? `<div class="tv-acts tp-acts pf-acts" id="pfActs">${ctx.actions}</div>` : ''}
@@ -275,7 +274,7 @@ const MSSProfile = (() => {
     const items = [
       ['photo', 'Add a photo', 'image', !!safeURL(p.avatar_url)],
       ['banner', 'Choose a backdrop', 'film', !!lay.banner],
-      ['quote', 'Add a quote', 'edit', !!(p.quote || '').trim()],
+      ['location', 'Add a location', 'mapPin', !!(p.location || '').trim()],
       ['favs', 'Pick your favourites', 'heart', Array.isArray(p.top_picks) && p.top_picks.length > 0],
       ['stats', 'Choose your stats', 'chart', Array.isArray(lay.stats) && lay.stats.length >= 3],
     ];
@@ -298,7 +297,7 @@ const MSSProfile = (() => {
       const k = b.dataset.pfmake;
       if (k === 'hide') { try { localStorage.setItem(promptKey(P.head?.profile?.id), '1'); } catch {} box.innerHTML = ''; return; }
       if (k === 'banner') editBanner();
-      else if (k === 'quote') editProfile();
+      else if (k === 'location') editProfile();
       else if (k === 'stats') editStats();
       else if (k === 'favs') { if (O()) rank('top_picks'); else if (typeof openAddModal === 'function') openAddModal(); }
     });
@@ -311,7 +310,7 @@ const MSSProfile = (() => {
       <header class="tv-hero tp-hero pf-hero"><div class="tv-hero-main">
         <div class="tv-poster pf-poster"></div>
         <div class="tv-hero-txt"><h1 class="tv-title pf-name">Display name</h1><p class="tv-facts pf-facts"><span>@username · Member since 2026</span></p>
-          <p class="tv-tagline pf-quote">A line or two about what they love to watch</p>
+          <p class="pf-loc"><span>Somewhere nice</span></p>
           <div class="pf-social"><span>11 followers · 11 following · 11 friends</span></div>
           ${actions ? `<div class="tv-acts tp-acts pf-acts">${actions}</div>` : ''}</div>
         <div class="tp-scores pf-scores">${own ? '' : `<span class="tp-mine pf-match">${ringPct(80, 'l')}<small data-skel-keep>Taste match</small></span>`}${tilesHTML(h).replace(/<small>/g, '<small data-skel-keep>')}</div>
@@ -575,7 +574,7 @@ const MSSProfile = (() => {
     if (w.length < ID_MIN) return { n: w.length };
     const sc = e => { const v = liveScore(e); return v == null || e.status === 'dropped' ? null : Number(v); };
     const all = w.map(sc).filter(v => v != null), avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
-    const you = me ? 'you' : 'they';
+    const pr = MSSPeople.pro(O()?.user), you = me ? 'you watch' : `${pr.they} ${pr.v('watch', 'watches')}`;
     const mv = w.filter(isMovie).length / w.length;
     const out = { n: w.length, avg, tags: [],
       lean: mv >= 0.65 ? 'Mostly films' : mv <= 0.35 ? 'Mostly series' : 'Films and series',
@@ -595,11 +594,11 @@ const MSSProfile = (() => {
       const weight = x => x.share * (1 + Math.max(-0.5, Math.min(1, lift(x))) * 0.5);
       out.tags = list.slice(0, 3).map(x => ({ g: x.g === 'Science Fiction' ? 'Sci-Fi' : x.g, pct: Math.round(x.share * 100) }));
       const ok = list.filter(x => IDENTITY[x.g] && (x.share >= (ID_BAR[x.g] || 0.25) || (x.share >= 0.15 && lift(x) >= 0.5))).sort((a, b) => weight(b) - weight(a));
-      if (!ok.length) return { ...out, name: 'All-Rounder', icon: 'layers', why: `${list.length} genres in what ${you} watch — none takes over` };
+      if (!ok.length) return { ...out, name: 'All-Rounder', icon: 'layers', why: `${list.length} genres in what ${you} — none takes over` };
       // close behind: another genre with nearly as big a share (within 5 points)
       const top = ok[0], [name, ic] = IDENTITY[top.g], next = list.find(x => x !== top && IDENTITY[x.g] && x.share >= top.share - 0.05);
       const word = g => g === 'Science Fiction' ? 'sci-fi' : g.toLowerCase();
-      const why = `${Math.round(top.share * 100)}% of what ${you} watch is ${word(top.g)}`
+      const why = `${Math.round(top.share * 100)}% of what ${you} is ${word(top.g)}`
         + (lift(top) >= 0.3 ? ` · scored ${top.a.toFixed(2)} against ${avg.toFixed(2)} overall` : '')
         + (next ? ` · ${word(next.g)} close behind` : '');
       return { ...out, name, icon: ic, why };
@@ -608,7 +607,7 @@ const MSSProfile = (() => {
     const cats = Object.keys(CAT_ID).map(c => ({ c, n: w.filter(e => e.cat === c).length })).sort((a, b) => b.n - a.n);
     const top = cats[0];
     if (top.n / w.length < 0.5) return { ...out, name: 'All-Rounder', icon: 'layers', why: `A bit of everything — no kind of title takes over` };
-    return { ...out, name: CAT_ID[top.c][0], icon: CAT_ID[top.c][1], why: `${Math.round(top.n / w.length * 100)}% of what ${you} watch is ${CAT_ID[top.c][2]}` };
+    return { ...out, name: CAT_ID[top.c][0], icon: CAT_ID[top.c][1], why: `${Math.round(top.n / w.length * 100)}% of what ${you} is ${CAT_ID[top.c][2]}` };
   }
   function identityHTML() {
     const o = O(), me = !!o.editable, id = identityOf(o.entries, me);
@@ -616,7 +615,7 @@ const MSSProfile = (() => {
     if (!id.name) {
       return `<section class="pf-card pf-idn is-wait" aria-label="Entertainment identity">${head}
         <div class="pf-idn-main"><span class="pf-idn-emb" aria-hidden="true">${icon('sparkles', 24)}</span>
-          <div class="pf-idn-tx"><b class="pf-idn-name">Taking shape</b><p class="pf-idn-why">${me ? 'Yours' : 'Theirs'} appears after ${ID_MIN} watched titles — ${id.n} so far.</p></div></div>
+          <div class="pf-idn-tx"><b class="pf-idn-name">Taking shape</b><p class="pf-idn-why">${me ? 'Yours' : MSSPeople.pro(o.user).Theirs} appears after ${ID_MIN} watched titles — ${id.n} so far.</p></div></div>
         <span class="pf-idn-prog" role="img" aria-label="${id.n} of ${ID_MIN} watched titles"><i style="width:${Math.round(id.n / ID_MIN * 100)}%"></i></span></section>`;
     }
     const traits = [id.tone, id.lean].filter(Boolean);
@@ -1004,7 +1003,7 @@ const MSSProfile = (() => {
   async function editProfile() {
     const p = P.head?.profile; if (!p) return;
     await mssLoadScript('js/panel.js');
-    E = { start: JSON.stringify([p.display_name || '', p.quote || '', p.bio || '']) };
+    E = { start: JSON.stringify([p.display_name || '', p.location || '', p.bio || '']) };
     const lay = layoutOf(p), b = lay.banner;
     const field = (id, lbl, val, max, area, hint) => `<div class="pf-field"><label class="pf-field-l" for="${id}"><span>${lbl}</span><span class="pf-count" id="${id}N">${(val || '').length}/${max}</span></label>
       ${area ? `<textarea class="lyr-field pf-input" id="${id}" rows="${area}" maxlength="${max}">${esc(val)}</textarea>` : `<input class="lyr-field pf-input" id="${id}" maxlength="${max}" value="${esc(val)}" autocomplete="off">`}
@@ -1022,8 +1021,11 @@ const MSSProfile = (() => {
         <div class="pf-field"><span class="pf-field-l"><span>Username</span></span>
           <div class="pf-edit-user"><span translate="no">@${esc(p.username || '')}</span><a class="pf-link" href="settings.html#account">Change</a></div>
           <small class="pf-field-hint">You can change it once every 14 days, in Settings.</small></div>
-        ${field('pfEdQuote', 'Quote', p.quote || '', 200, 2, 'Shown under your name.')}
+        ${field('pfEdLoc', 'Location', p.location || '', 50, 0, 'Anywhere you like, real or not. Shown under your name.')}
         ${field('pfEdBio', 'Bio', p.bio || '', 150, 3, 'Shown under your followers.')}
+        <div class="pf-field"><span class="pf-field-l"><span>Pronouns</span></span>
+          <div class="pf-edit-user"><span translate="no">${esc(MSSPeople.label(p.pronouns || 'they/them'))}</span><a class="pf-link" href="settings.html#profile/setPronouns">Change</a></div>
+          <small class="pf-field-hint">${p.show_pronouns ? 'Shown on your profile.' : 'Not shown on your profile.'} Choose both in Settings.</small></div>
         <div class="pf-edit-go">
           <button type="button" class="pf-go" data-go="banner"><span class="pf-go-thumb"${b && b.path ? ` style="background-image:url('${IMG}w300${esc(b.path)}')"` : ''}>${b && b.path ? '' : icon('image', 16)}</span>
             <span><b>Profile backdrop</b><small>${b && b.title ? esc(b.title) : 'Your #1 favourite’s backdrop'}</small></span>${icon('chevright', 16)}</button>
@@ -1031,7 +1033,7 @@ const MSSProfile = (() => {
             <span><b>Profile stats</b><small>${statKeys(p).map(label).join(' · ')}</small></span>${icon('chevright', 16)}</button>
         </div></div>`,
       footer: { secondary: [{ label: 'Cancel', onClick: x => x.close() }], primary: { label: 'Save', onClick: saveDetails } },
-      dirty: () => !!E && JSON.stringify(['pfEdName', 'pfEdQuote', 'pfEdBio'].map(id => document.getElementById(id)?.value || '')) !== E.start,
+      dirty: () => !!E && JSON.stringify(['pfEdName', 'pfEdLoc', 'pfEdBio'].map(id => document.getElementById(id)?.value || '')) !== E.start,
       onClose: () => { E = null; } });
     E.h = h;
     h.body.addEventListener('input', ev => { const n = document.getElementById(ev.target.id + 'N'); if (n) n.textContent = `${ev.target.value.length}/${ev.target.maxLength}`; });
@@ -1067,8 +1069,8 @@ const MSSProfile = (() => {
   async function saveDetails(h) {
     const p = P.head.profile, uid = window._navUser?.id || p.id;
     const v = id => document.getElementById(id).value.trim();
-    const saved = await updateProfile(uid, { display_name: v('pfEdName'), quote: v('pfEdQuote'), bio: v('pfEdBio') });
-    Object.assign(p, { display_name: saved.display_name, quote: saved.quote, bio: saved.bio });   // the word filter may have starred something
+    const saved = await updateProfile(uid, { display_name: v('pfEdName'), location: v('pfEdLoc'), bio: v('pfEdBio') });
+    Object.assign(p, { display_name: saved.display_name, location: saved.location, bio: saved.bio });   // the word filter may have starred something
     if (window._navUserProfile) Object.assign(window._navUserProfile, { display_name: saved.display_name });
     E = null; h.closeNow();
     header(P.head.el, P.head);

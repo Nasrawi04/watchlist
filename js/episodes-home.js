@@ -23,6 +23,8 @@ const MSSEpHome = (() => {
   const se = r => `S${r.season_number} E${r.episode_number}`;
   const H = { o: null, rated: [], left: [], eps: [], byTmdb: {}, shown: { rated: PAGE, left: PAGE }, names: {} };
 
+  const pro = () => MSSPeople.pro(H.o?.userId);   // their / her / his (153)
+
   /* ── data ── */
   // Episodes per season: the entry's saved breakdown (filled from TMDB when the show was added / refreshed)
   const sizesOf = e => Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(Number).filter(n => n > 0) : [];
@@ -38,6 +40,7 @@ const MSSEpHome = (() => {
   }
   async function load(o) {
     const own = o.owner;
+    if (!own) await MSSPeople.load([o.userId]);
     const { data: rs, error } = await sb.from('episode_ratings').select('entry_id,season_number,episode_number,score,updated_at').eq('user_id', o.userId);
     if (error) throw error;
     const by = {};
@@ -76,7 +79,7 @@ const MSSEpHome = (() => {
       sorts: () => ['recent', 'avg', 'toRate', 'alpha', 'release'],
       presets: {
         recent: { header: 'Recently rated', opts: [['epRecent', 'Newest'], ['epOldest', 'Oldest']] },
-        avg:    { header: own ? 'Your average' : 'Their average', opts: [['epHigh', 'Highest'], ['epLow', 'Lowest']] },
+        avg:    { header: own ? 'Your average' : `${pro().Their} average`, opts: [['epHigh', 'Highest'], ['epLow', 'Lowest']] },
         toRate: { header: 'Episodes to go', opts: [['epMost', 'Most'], ['epFewest', 'Fewest']] },
       },
       compare: {
@@ -86,7 +89,7 @@ const MSSEpHome = (() => {
       },
       defaultSort: 'epRecent', sortState: sortRated,
       filters: () => ['genre', 'year', 'score'],
-      scoreOf: e => e._ep?.avg ?? null, scoreLabel: own ? 'Your episode average' : 'Their episode average',
+      scoreOf: e => e._ep?.avg ?? null, scoreLabel: own ? 'Your episode average' : `${pro().Their} episode average`,
     });
     SF.register('ephL', { ...common(H.left), sorts: () => ['alpha', 'added', 'release'], defaultSort: 'newest', sortState: sortLeft, filters: () => ['genre', 'year'] });
   }
@@ -125,7 +128,7 @@ const MSSEpHome = (() => {
         <span class="egh-sub">${sub}</span>
         ${x.total || x.n ? stripHTML(e) : ''}
       </span>
-      ${x.avg != null ? `<span class="egh-avg ep-band-${band(x.avg)}" title="${H.o.owner ? 'Your' : 'Their'} average">${mssR1(x.avg)}</span>` : ''}
+      ${x.avg != null ? `<span class="egh-avg ep-band-${band(x.avg)}" title="${H.o.owner ? 'Your' : pro().Their} average">${mssR1(x.avg)}</span>` : ''}
       <span class="egh-go" aria-hidden="true">${icon('chevright', 18)}</span>
     </a>`;
   }
@@ -151,7 +154,7 @@ const MSSEpHome = (() => {
     const cell = (v, l, cls = '') => `<div class="egh-sum-c${cls}"><b>${v}</b><span>${l}</span></div>`;
     return `<section class="egh-sum" aria-label="Summary">
       ${cell(eps.length, 'Episodes rated')}${cell(H.rated.length, 'Shows')}
-      ${cell(avg != null ? avg.toFixed(2) : '—', H.o.owner ? 'Your average' : 'Their average', avg != null ? ' is-avg' + mssTierCls(avg) : '')}
+      ${cell(avg != null ? avg.toFixed(2) : '—', H.o.owner ? 'Your average' : `${pro().Their} average`, avg != null ? ' is-avg' + mssTierCls(avg) : '')}
       ${cell(tens, 'Perfect 10s')}
       ${last ? `<a class="egh-sum-c is-last" href="${showHref(last.e)}&s=${last.season_number}&e=${last.episode_number}">
           <b class="egh-name" data-ep="${last.e.tmdb_id}:${last.season_number}:${last.episode_number}" translate="no">${esc(last.e.title)} ${se(last)}</b>
@@ -171,7 +174,7 @@ const MSSEpHome = (() => {
   function bestHTML() {
     const list = bestList().slice(0, 6);
     return `<section class="egh-card egh-best" aria-labelledby="ephBestH">
-      <header class="egh-head"><h2 class="lg-kicker" id="ephBestH">${H.o.owner ? 'Your' : 'Their'} best episodes</h2>
+      <header class="egh-head"><h2 class="lg-kicker" id="ephBestH">${H.o.owner ? 'Your' : pro().Their} best episodes</h2>
         ${H.eps.length > 6 ? `<button type="button" class="egh-link" onclick="MSSEpHome._all()" aria-haspopup="dialog">All</button>` : ''}</header>
       <ol class="egh-eps">${list.map(epRowHTML).join('')}</ol></section>`;
   }
@@ -186,10 +189,10 @@ const MSSEpHome = (() => {
     const low = B[4].rows, shows = [...new Set(low.map(r => r.e.id))], seasons = [...new Set(low.map(r => r.e.id + ':' + r.season_number))];
     const from = !low.length ? '' : seasons.length === 1 ? `, all from <span translate="no">${esc(low[0].e.title)}</span> season ${low[0].season_number}` : shows.length === 1 ? `, all from <span translate="no">${esc(low[0].e.title)}</span>` : '';
     const lowTxt = top.l === 'Under 7' ? '' : !low.length ? ' None are under 7.' : ` ${low.length <= eps.length / 10 ? 'Only ' : ''}${low.length} ${low.length === 1 ? 'is' : 'are'} under 7${from}.`;
-    const who = H.o.owner ? 'your' : 'their';
+    const who = H.o.owner ? 'your' : pro().their;
     const insight = eps.length >= 5 && top.rows.length > eps.length / 3 ? `Most of ${who} episodes ${where}.${lowTxt}` : eps.length >= 5 ? lowTxt.trim() : '';
     return `<section class="egh-card egh-score" aria-labelledby="ephScoreH">
-      <header class="egh-head"><h2 class="lg-kicker" id="ephScoreH">How ${H.o.owner ? 'you score' : 'they score'} episodes</h2></header>
+      <header class="egh-head"><h2 class="lg-kicker" id="ephScoreH">How ${H.o.owner ? 'you score' : `${pro().they} ${pro().v('score', 'scores')}`} episodes</h2></header>
       <ul class="egh-bars">${B.map(b => `<li><span class="egh-bar-l">${b.l}</span><span class="egh-bar" role="img" aria-label="${b.l}: ${b.rows.length} episode${b.rows.length === 1 ? '' : 's'}"><i class="ep-band-${b.k}" style="width:${b.rows.length ? Math.max(2, Math.round(100 * b.rows.length / max)) : 0}%"></i></span><b>${b.rows.length}</b></li>`).join('')}</ul>
       ${insight ? `<p class="egh-insight">${insight}</p>` : ''}</section>`;
   }
@@ -232,7 +235,7 @@ const MSSEpHome = (() => {
   async function openAll() {
     await mssLoadScript('js/panel.js');
     allShown = PAGE;
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: `${H.o.owner ? 'Your' : H.o.name ? H.o.name + '’s' : 'Their'} best episodes`, subtitle: `${H.eps.length} episodes rated, best first`, body: allBody(),
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: `${H.o.owner ? 'Your' : H.o.name ? H.o.name + '’s' : pro().Their} best episodes`, subtitle: `${H.eps.length} episodes rated, best first`, body: allBody(),
       onClose: () => { if (allPanel === h) allPanel = null; } });
     allPanel = h;
     fillNames(h.body);

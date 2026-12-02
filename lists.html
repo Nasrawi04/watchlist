@@ -293,6 +293,7 @@ async function _loadLikedLists() {
     const known = new Set(_listsAll.map(l => l.id)), ids = [..._listsLikedIds].filter(id => !known.has(id));
     const lists = ids.length ? ((await sb.from('favorite_lists').select('*').in('id', ids)).data || []).filter(l => l.cat === 'custom') : [];
     const people = lists.length ? (await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', [...new Set(lists.map(l => l.user_id))])).data || [] : [];
+    await MSSPeople.load(lists.map(l => l.user_id));   // "Her order" on their cards (153)
     const P = Object.fromEntries(people.map(p => [p.id, p]));
     _listsLikedOther = lists.map(l => ({ ...l, _likedOther: true, _owner: P[l.user_id] || null }));
     const need = [...new Set(lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !_listsEntryMap[id]);
@@ -327,6 +328,7 @@ async function _loadCollabData() {
     const sharedLists = sharedIds.length ? (await sb.from('favorite_lists').select('*').in('id', sharedIds)).data || [] : [];
     const peopleIds = [...new Set([...(mineRes.data || []).map(r => r.user_id), ...sharedLists.map(l => l.user_id)])];
     const people = peopleIds.length ? (await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', peopleIds)).data || [] : [];
+    await MSSPeople.load(sharedLists.map(l => l.user_id));
     const P = Object.fromEntries(people.map(p => [p.id, p]));
     (mineRes.data || []).forEach(r => { (_listsCollab[r.list_id] ||= []).push({ ...r, profile: P[r.user_id] || null }); });
     // A shared list sits where *I* put it (my own sort_order on the collaborator

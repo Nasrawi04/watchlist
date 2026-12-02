@@ -155,7 +155,7 @@ async function _profGuest() {
   _pEntries = mssGuestLibrary();
   // Top Favorites: the five highest scores
   var top = _pEntries.filter(function(e){ return e.final_score != null; }).sort(function(a, b){ return b.final_score - a.final_score; }).slice(0, 5).map(function(e){ return e.id; });
-  _pProfile = { username: '', display_name: 'Your name here', quote: 'Your favourite quote, right under your name.', bio: 'A line or two about you and what you love to watch.', top_picks: top };
+  _pProfile = { username: '', display_name: 'Your name here', location: 'Anywhere you like', bio: 'A line or two about you and what you love to watch.', top_picks: top };
   _profFavLists = [];
   _pEntriesLoaded();
   MSSProfile.header(document.getElementById('profHeader'), { profile: _pProfile, entries: _pEntries, own: false, lists: 0, diary: null,
@@ -190,7 +190,7 @@ function _renderPersonalTab(n) {
   });
 }
 
-/* ── Header: the shared Profiles V2 header (profile-v2.js) — banner, name, quote, social line, bio, your stats ── */
+/* ── Header: the shared Profiles V2 header (profile-v2.js) — banner, name, location, social line, bio, your stats ── */
 // Until it's filled: the same header with sample text, masked into placeholders
 mssSkeleton.define('profhead', function() { return MSSProfile.headSkel(_profActions(), true); });
 function _profActions() {

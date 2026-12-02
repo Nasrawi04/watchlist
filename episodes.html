@@ -473,7 +473,7 @@ async function renderShow() {
   // a guest (owner, 19 Nov 2026): every episode with TMDB's and the community's scores, view only; rating asks them to join
   if (!_egUser && !_egUserQ) { X.readOnly = X.guest = true; X.whoName = 'Your'; X.source = Object.keys(X.comm).length ? 'community' : 'tmdb'; }
   else if (X.readOnly) {
-    const { data: p } = await sb.from('profiles').select('username,display_name').eq('id', userId).maybeSingle();
+    const [{ data: p }] = await Promise.all([sb.from('profiles').select('username,display_name').eq('id', userId).maybeSingle(), MSSPeople.load([userId])]);
     X.whoName = p?.display_name || p?.username || 'Their';
     X.source = Object.keys(X.mine).length ? 'mine' : 'tmdb';
   }
@@ -754,7 +754,7 @@ function sideHTML() {
       <span class="egs-ep-still">${x.ep.still ? `<img src="https://image.tmdb.org/t/p/w300${x.ep.still}" alt="" loading="lazy">` : ''}</span>
       <span class="egs-ep-txt"><b translate="no">${esc(x.ep.name || 'Episode ' + x.ep.n)}</b><small>${_egSE(x.s, x.ep.n)}${sub}</small></span>
       <span class="egh-chip ${bandCls(x.v)}">${x.v >= 10 ? '10' : mssR1(x.v)}</span></button></li>`;
-  const lowWord = S.source === 'mine' ? (S.readOnly ? ' · their lowest' : ' · your lowest') : ' · lowest';
+  const lowWord = S.source === 'mine' ? (S.readOnly ? ` · ${MSSPeople.pro(_egUserQ).their} lowest` : ' · your lowest') : ' · lowest';
   const hl = `<ol class="egs-eps">${highs.map(x => row(x, '', `egOpen(${x.s},${x.ep.n})`)).join('')}
       ${low ? `<li class="egs-ep-low">${row(low, lowWord + (top.lo.length > 1 ? ` · 1 of ${top.lo.length}` : ''), top.lo.length > 1 ? `egTie('lo')` : `egOpen(${low.s},${low.ep.n})`).replace(/^<li>|<\/li>$/g, '')}</li>` : ''}</ol>`;
   // stats kept from before: the average, how many are great, how steady, the best well-covered season

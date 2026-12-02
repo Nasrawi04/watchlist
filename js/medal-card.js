@@ -68,6 +68,7 @@ const MSSMedalCard = (() => {
   }
   async function open(b, ctx = {}) {
     if (C) close();
+    if (!ctx.own) await MSSPeople.load([ctx.ownerId]);
     const S = MSSShowcase, look = S.cleanLook(ctx.look), own = !!ctx.own;
     const ov = document.createElement('div');
     ov.className = 'mc-ov';
@@ -110,12 +111,13 @@ const MSSMedalCard = (() => {
     const r = pct == null || b.kind === 'member' ? '' : `<span class="mc-chip">${icon('users', 12)} ${pct < 10 ? 'Rare · ' : ''}${pct < 1 ? '<1' : typeof mssR1 === 'function' ? mssR1(pct) : pct}% of members</span>`;
     return `<span class="mc-chip is-lv lv-${b.kind === 'achievement' ? b.ach_level : b.kind}">${esc(lv)}</span>${r}`;
   }
+  const pro = ctx => MSSPeople.pro(ctx.ownerId);   // they / she / he (153)
   const who = ctx => ctx.own ? 'You' : `<span translate="no">${esc(ctx.ownerName || 'They')}</span>`;
 
   async function mainHTML(b, ctx) {
     if (b.kind === 'achievement') return ladderHTML(b, ctx);
     if (b.kind === 'member') return `<p class="mc-date">${who(ctx)} joined on ${day(b.earned_at)}.</p>
-      <p class="mc-about">Everyone on MyScreenFolio has one — it counts every day since ${ctx.own ? 'you' : 'they'} joined. ${ctx.own ? 'You’ve' : 'They’ve'} been here <b>${esc(MSSMedal.memberFor(b.earned_at))}</b>.</p>`;
+      <p class="mc-about">Everyone on MyScreenFolio has one — it counts every day since ${ctx.own ? 'you' : pro(ctx).they} joined. ${ctx.own ? 'You’ve' : pro(ctx).They + pro(ctx).v('’ve', '’s')} been here <b>${esc(MSSMedal.memberFor(b.earned_at))}</b>.</p>`;
     if (b.kind === 'secret') return `<p class="mc-date">${who(ctx)} found it on ${day(b.earned_at)}.</p><p class="mc-about">${esc(MSSMedal.SECRET[b.medal]?.about || 'A medal nobody is told about until they find it.')}</p>`;
     const c = b.challenge_id ? await challenge(b.challenge_id) : null;
     const done = `<p class="mc-date">${who(ctx)} finished it on ${day(b.earned_at)}.</p>`;

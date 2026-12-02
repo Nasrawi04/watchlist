@@ -40,10 +40,12 @@ a.pf-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3p
 .pf-poster.is-circle .pf-poster-edit { inset:auto 0 14%; width:max-content; max-width:80%; margin-inline:auto; }
 .pf-poster.is-circle .pf-poster-mono b { font-size:clamp(48px, 4.2vw, 84px); }
 
-/* the text: name, @username · Member since, the quote as the tagline, Followers · Following · Friends, the bio */
+/* the text: name, @username · Member since, the location, Followers · Following · Friends, the bio */
 .pf-hero .pf-name { overflow-wrap:anywhere; }
-.pf-hero .pf-quote { max-width:680px; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-.pf-hero .pf-quote.is-default { color:rgba(255,255,255,.7); }
+.pf-loc { display:flex; align-items:center; gap:6px; margin:-4px 0 0; max-width:680px; font:500 16px/1.45 'Manrope',var(--sans); color:var(--tv-on-2); }
+.pf-loc svg { flex:none; }
+.pf-loc-t { min-width:0; overflow-wrap:anywhere; unicode-bidi:plaintext; }
+.pf-shut { display:inline-flex; align-items:center; gap:7px; min-height:40px; font:600 13.5px 'Manrope',var(--sans); color:rgba(255,255,255,.85); }
 .pf-social { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .pf-social:empty { display:none; }
 .pf-social .fl-counts { justify-content:flex-start; gap:6px; margin:0; }
@@ -87,7 +89,7 @@ a.pf-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3p
 .pf-ph-match-t small { font:500 12px 'Manrope',var(--sans); color:rgba(255,255,255,.75); }
 .pf-ph-match > svg { flex:none; color:rgba(255,255,255,.7); }
 
-/* phones: the poster beside the name, then the quote, people, bio and buttons the full width, then the match and the stats */
+/* phones: the poster beside the name, then the location, people, bio and buttons the full width, then the match and the stats */
 .pf-tp.is-phone .pf-hero { min-height:0; padding:14px 14px 16px; gap:12px; }
 .pf-tp.is-phone .pf-hero .tv-hero-main { display:grid; grid-template-columns:96px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr) auto; column-gap:14px; row-gap:8px;
   align-items:end; margin-top:132px; }
@@ -103,7 +105,9 @@ a.pf-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3p
 .pf-tp.is-phone .pf-hero .pf-facts { grid-column:2; grid-row:2; align-self:start; flex-direction:column; align-items:flex-start; font-size:12.5px; }
 .pf-tp.is-phone .pf-hero .pf-facts .tv-sep { display:none; }
 .pf-tp.is-phone .pf-hero .tv-hero-txt > :not(.pf-name):not(.pf-facts) { grid-column:1 / -1; }
-.pf-tp.is-phone .pf-hero .tv-tagline.pf-quote { display:-webkit-box; margin:4px 0 0; font-size:14px; }
+.pf-tp.is-phone .pf-hero .pf-loc { margin:4px 0 0; font-size:14px; }
+.pf-tp.is-phone .pf-hero .pf-shut { flex:1 1 100%; min-height:0; }
+.pf-tp.is-phone .pf-hero .pf-acts:has(.pf-shut) { flex-wrap:wrap; }
 .pf-tp.is-phone .pf-hero .tp-acts.pf-acts { display:flex; flex-wrap:nowrap; gap:8px; margin-top:4px; }
 .pf-tp.is-phone .pf-hero .pf-acts .tv-btn { flex:1 1 auto; min-width:0; min-height:44px; padding:0 10px; }
 .pf-tp.is-phone .pf-hero .pf-acts .tv-btn.is-icon { flex:none; width:44px; padding:0; }

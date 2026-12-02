@@ -115,6 +115,7 @@ async function loadFriends() {
       _frLibrary(ids).catch(err => { console.warn('Friends’ titles:', err); return []; }),
       sb.from('favorite_lists').select('*').in('user_id', ids).eq('cat', 'custom').order('created_at', { ascending: false }).then(r => r.data || [], () => []),
       sb.from('episode_ratings').select('id,user_id,entry_id,season_number,episode_number,score,updated_at').in('user_id', ids).order('updated_at', { ascending: false }).limit(150).then(r => r.data || [], () => []),
+      MSSPeople.load([...ids, ..._frBack.map(p => p.id)]),   // "added to her watchlist" (153)
     ]);
     _frEntries = ents; _frLists = lists; _frEpRatings = eps;
   } else { _frEntries = []; _frLists = []; _frEpRatings = []; }
@@ -226,12 +227,13 @@ const _FR_ACT = {
   started:   { verb: 'started watching',         color: '#2f7a3a', ic: 'play',    label: 'Started' },
   episode:   { verb: 'watched',                  color: '#2a6f6a', ic: 'tv',      label: 'Episode' },
   up_next:   { verb: 'lined up',                 color: '#264e78', ic: 'skipForward', label: 'Up Next' },
-  watchlist: { verb: 'added to their watchlist', color: '#6b6b6b', ic: 'bookmark', label: 'Watchlist' },
+  watchlist: { verb: uid => `added to ${MSSPeople.pro(uid).their} watchlist`, color: '#6b6b6b', ic: 'bookmark', label: 'Watchlist' },
   note:      { verb: 'wrote a note on',          color: '#7a3e78', ic: 'notebook', label: 'Note' },
   list:      { verb: 'made a list',              color: '#3d5a80', ic: 'layers',  label: 'New List' },
   rated_ep:  { verb: 'rated',                    color: '#1f4d2b', ic: 'ratingStar', label: 'Episode Rating' },
   dropped:   { verb: 'dropped',                  color: '#6e5a55', ic: 'drop',    label: 'Dropped' },   // 071
 };
+const _frVerb = x => { const v = _FR_ACT[x._ev].verb; return typeof v === 'function' ? v(x.user_id) : v; };
 // A show they're part-way through → its last watched episode, else null
 function _frEpOf(e) {
   const movie = e.cat === 'movies' || e.tmdb_type === 'movie' || e.ratings?._media_type === 'movie';

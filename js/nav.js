@@ -3425,11 +3425,12 @@ async function _notifLoad(limit) {
       listIds.length   ? sb.from('list_collaborators').select('list_id, status').eq('user_id', _notifUser.id).in('list_id', listIds) : { data: [] },
       folIds.length    ? sb.from('follows').select('follower_id, status').eq('followee_id', _notifUser.id).in('follower_id', folIds) : { data: [] },
       folIds.length    ? sb.from('follows').select('followee_id, status').eq('follower_id', _notifUser.id).in('followee_id', folIds) : { data: [] },
+      MSSPeople.load(actorIds),
     ]);
     // who follows you / who you follow, among these people — for Accept / Follow back (083)
     const FT = Object.fromEntries((toMe.data || []).map(f => [f.follower_id, f.status]));
     const FF = Object.fromEntries((fromMe.data || []).map(f => [f.followee_id, f.status]));
-    const P = Object.fromEntries((profiles.data || []).map(p => [p.id, p]));
+    const P = Object.fromEntries((profiles.data || []).map(p => [p.id, { ...p, pronouns: MSSPeople.raw(p.id), closed: MSSPeople.closed(p.id) }]));   // kept with the copy on this device
     const L = Object.fromEntries((lists.data || []).map(l => [l.id, l]));
     const F = Object.fromEntries((friendships.data || []).map(f => [f.id, f.status]));
     const I = Object.fromEntries((invites.data || []).map(c => [c.list_id, c.status]));
@@ -3607,7 +3608,7 @@ function _nfParts(n) {
     text = n.type === 'follow_request' ? `${who} wants to follow you` : n.type === 'follow_accepted' ? `${who} accepted your follow request`
       : `${who} ${m.back ? 'followed you back' : 'started following you'}`;
     ic = 'users';
-    const backBtn = `<button type="button" class="notif-act notif-act-yes" onclick="_notifFollow(event, ${aid}, 'follow')">Follow back</button>`;
+    const backBtn = MSSPeople.closed(n.actor) ? '' : `<button type="button" class="notif-act notif-act-yes" onclick="_notifFollow(event, ${aid}, 'follow')">Follow back</button>`;   // not taking followers (153)
     if (n.type === 'follow_request' && n.followsMe === 'pending')
       actions = `<button type="button" class="notif-act notif-act-yes" onclick="_notifFollow(event, ${aid}, 'accept')">Accept</button>
                  <button type="button" class="notif-act" onclick="_notifFollow(event, ${aid}, 'decline')">Decline</button>`;
@@ -3642,7 +3643,7 @@ function _nfParts(n) {
     }
     // 072: rated · added to watchlist · dropped
     if (n.type === 'friend_rated') { text = `${who} rated ${t} ★ ${Number(m.score).toFixed(2)}${m.dropped ? ' (dropped)' : ''}`; ic = 'ratingStar'; }
-    if (n.type === 'friend_watchlist') { text = `${who} added ${t} to their watchlist`; ic = 'bookmark'; }
+    if (n.type === 'friend_watchlist') { text = `${who} added ${t} to ${MSSPeople.pro(n.actor).their} watchlist`; ic = 'bookmark'; }
     if (n.type === 'friend_dropped') { text = `${who} dropped ${t}${_notifDroppedAt(m)}`; ic = 'drop'; }
     if (n.type === 'friend_episode') {
       text = `${who} ${_notifFriendEpText(m, t)}`; ic = 'tv';
@@ -3732,7 +3733,7 @@ function _nfParts(n) {
            <button type="button" class="notif-act" onclick="_notifSignIn(event, ${id}, false)">Not me</button>`;
     }
   } else if (n.type === 'friend_queued') {
-    text = `${who} added something from your library to their watchlist`; ic = 'plus';
+    text = `${who} added something from your library to ${MSSPeople.pro(n.actor).their} watchlist`; ic = 'plus';
     poster();
     href = n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}` : '';
   }
@@ -3743,7 +3744,7 @@ function _nfGroupParts(items) {
   const n = items[0], p = _nfParts(n), t = items.map(x => x.meta?.title).filter(Boolean), more = items.length - Math.min(t.length, 2);
   const name = n.actor ? escHTML(n.actor.display_name || n.actor.username) : 'Someone';
   return { ...p, posters: items.slice(0, 3).map(x => _nfPoster(x.meta?.poster_url, x.meta?.title)),
-    text: `<b translate="no">${name}</b> added <b>${items.length} titles</b> to their watchlist — <span translate="no">${t.slice(0, 2).map(escHTML).join(', ')}</span>${more > 0 ? ` and ${more} more` : ''}`,
+    text: `<b translate="no">${name}</b> added <b>${items.length} titles</b> to ${MSSPeople.pro(n.actor).their} watchlist — <span translate="no">${t.slice(0, 2).map(escHTML).join(', ')}</span>${more > 0 ? ` and ${more} more` : ''}`,
     href: n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}${n.actor?.username ? `&u=${encodeURIComponent(n.actor.username)}` : ''}&tab=1&sec=watchlist` : p.href };
 }
 // opts.page: the delete × (and the phone's swipe) · opts.fresh: ids still shown as new (the panel)
@@ -3970,7 +3971,7 @@ async function _notifFollow(ev, userId, what) {
   btns.forEach(b => b.disabled = true);
   try {
     if (what === 'follow') { const r = await followUser(userId); showToast(r === 'requested' ? 'Request sent' : 'Following back — you’re friends now!'); }
-    else { await respondFollowRequest(userId, what === 'accept'); showToast(what === 'accept' ? 'Accepted — they follow you now' : 'Request declined'); }
+    else { await respondFollowRequest(userId, what === 'accept'); const p = MSSPeople.pro(userId); showToast(what === 'accept' ? `Accepted — ${p.they} ${p.v('follow', 'follows')} you now` : 'Request declined'); }
     await _notifLoad();
     document.dispatchEvent(new CustomEvent('mss:follows-changed', { detail: { id: userId } }));
     if (_notifUser) {
@@ -4080,7 +4081,7 @@ function _notifShortText(n) {
     case 'friend_finished':      return (n.meta?.kind === 'ongoing' ? `${who} is caught up on ${t}` : `${who} finished ${t}`) + (n.meta?.score != null ? ` · ★ ${Number(n.meta.score).toFixed(2)}` : '');
     case 'friend_note':          return `${who} wrote a note on ${t}`;
     case 'friend_rated':         return `${who} rated ${t} ★ ${Number(n.meta?.score).toFixed(2)}`;
-    case 'friend_watchlist':     return `${who} added ${t} to their watchlist`;
+    case 'friend_watchlist':     return `${who} added ${t} to ${MSSPeople.pro(n.actor).their} watchlist`;
     case 'friend_dropped':       return `${who} dropped ${t}${_notifDroppedAt(n.meta || {})}`;
     case 'friend_list':          return `${who} made a new list “${escHTML(n.meta?.title || '')}”`;
     case 'friend_queued':        return `${who} added ${t} from your library`;

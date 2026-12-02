@@ -295,7 +295,7 @@ const MSSChat = (() => {
 
   /* ── The list ── */
   async function loadChats() {
-    try { chats = await rpc('msg_conversations') || []; }
+    try { chats = await rpc('msg_conversations') || []; MSSPeople.load(chats.map(c => c.other.id)); }
     catch (err) { console.error(err); showToast('Couldn’t load your chats — try again.', 'err'); chats = []; }
     chats.forEach(c => { c._last = c.last ? MSSKeys.decrypt(c.last) : null; });
     drawList();
@@ -415,7 +415,7 @@ const MSSChat = (() => {
       ${c.changed ? `<div class="chat-notice" role="status">${icon('lock', 13)} <span>${esc(name(c.other))}’s security key changed, usually because they reset their password.</span></div>` : ''}
       <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
       ${blocked ? `<div class="chat-bar-off">You can’t message ${esc(name(c.other))} right now. You can only message friends who follow you back.</div>`
-        : noKey ? `<div class="chat-bar-off">${esc(name(c.other))} hasn’t set up Messages yet. You can message them once they next sign in.</div>`
+        : noKey ? `<div class="chat-bar-off">${esc(name(c.other))} hasn’t set up Messages yet. You can message ${(p => `${p.them} once ${p.they} next ${p.v('sign', 'signs')} in`)(MSSPeople.pro(c.other))}.</div>`
         : `<div id="chatReply"></div><form class="chat-compose" id="chatForm" novalidate>
             <textarea id="chatInput" rows="1" maxlength="${MAX}" placeholder="Message" aria-label="Message" autocomplete="off"></textarea>
             <button type="submit" class="chat-send" id="chatSend" aria-label="Send" disabled>${icon('send', 18)}</button>
@@ -878,17 +878,17 @@ const MSSChat = (() => {
   }
   async function deleteChat() {
     const c = cur; if (!c) return;
-    const ok = await showConfirm({ title: 'Delete this chat?', message: `It disappears from your side, as if it was never there. ${name(c.other)} keeps their copy until it expires.`, confirmText: 'Delete', iconName: 'x' });
+    const ok = await showConfirm({ title: 'Delete this chat?', message: `It disappears from your side, as if it was never there. ${name(c.other)} keeps ${MSSPeople.pro(c.other).their} copy until it expires.`, confirmText: 'Delete', iconName: 'x' });
     if (!ok) return;
     try { await rpc('msg_delete_chat', { p_other: c.other.id }); closeChat(); await loadChats(); showToast('Chat deleted'); }
     catch (err) { showToast(err?.hint || 'Couldn’t delete it — try again.', 'err'); }
   }
   async function block() {
     const c = cur; if (!c) return;
-    const ok = await showConfirm({ title: `Block ${name(c.other)}?`, message: 'You’ll stop following each other, and neither of you can follow or message the other. They aren’t told.', confirmText: 'Block', iconName: 'x' });
+    const ok = await showConfirm({ title: `Block ${name(c.other)}?`, message: 'You’ll stop following each other, and neither of you can follow or message the other. ' + (p => `${p.They} ${p.v('aren’t', 'isn’t')} told.`)(MSSPeople.pro(c.other)), confirmText: 'Block', iconName: 'x' });
     if (!ok) return;
     try { await blockUser(c.other.id); showToast('Blocked'); leaveRoom(); await loadThread(); await loadChats(); }
-    catch (err) { showToast(err?.hint || 'Couldn’t block them — try again.', 'err'); }
+    catch (err) { showToast(err?.hint || `Couldn’t block ${MSSPeople.pro(c.other).them} — try again.`, 'err'); }
   }
   // New chat: a side panel S (full page on phones) — search your friends, tap one
   async function newChat() {

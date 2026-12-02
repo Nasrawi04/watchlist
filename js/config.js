@@ -290,7 +290,7 @@ try {
    writer is told — without ever showing which words are on the list. */
 const MSS_FILTERED = {
   entries: ['notes'], comments: ['content'], note_replies: ['content'], list_replies: ['content'],
-  favorite_lists: ['title', 'description'], profiles: ['display_name', 'bio', 'quote'], episode_ratings: ['note'],
+  favorite_lists: ['title', 'description'], profiles: ['display_name', 'bio', 'location'], episode_ratings: ['note'],
 };
 if (sb) {
   const from = sb.from.bind(sb);
@@ -419,6 +419,7 @@ const ICONS = {
   share:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>`,
   inbox:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>`,
   send:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
+  mapPin:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5.5-8 12-8 12s-8-6.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
   pin:      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`,
   animeFace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="currentColor" stroke="none"/><path d="M9 15c1 1 5 1 6 0"/></svg>`,
   grip:     `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`,
@@ -3343,10 +3344,10 @@ const MSSOrder = (() => {
     return '';
   }
   // The short chip on a list card ("By your score", "Your order") — own: the viewer's list
-  function byLabel(mode, own) {
+  function byLabel(mode, own, owner) {
     const S = { highest: own ? 'By your score' : 'By score', lowest: 'Lowest score first', watched_new: 'Latest watched', watched_old: 'First watched',
       release_new: 'Newest first', release_old: 'Oldest first', az: 'A–Z', za: 'Z–A', enjoyment: 'By enjoyment', story: 'By story', acting: 'By acting', ending: 'By ending' };
-    return S[mode] || (own ? 'Your order' : 'Their order');
+    return S[mode] || (own ? 'Your order' : `${MSSPeople.pro(owner).Their} order`);
   }
   return { ORDER_GROUPS, orderLabel, byLabel, orderValue, sortBy, reorder, orderHint };
 })();

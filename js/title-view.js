@@ -64,6 +64,7 @@ const MSSViews = (() => {
   const ratingDesign = t => !!t.e && (rated(t.e) || t.e.status === 'completed' || t.e.status === 'ongoing');
   const mineOf = t => t.own;
   const who = t => t.profile?.username ? '@' + t.profile.username + '’s' : t.profile?.display_name ? t.profile.display_name + '’s' : 'Their';
+  const pro = t => MSSPeople.pro(t.e?.user_id);   // their / her / his (153)
   const hasReview = e => !!(e?.notes && e.notes.trim());
   // a note opened as a note (Notes page, profile Notes tabs, a title page's notes — o.note / item.html?note=1):
   // Title Info · Review · Comments, opening on the Review (owner, 14 Nov 2026)
@@ -122,7 +123,7 @@ const MSSViews = (() => {
   function statusLabel(t) {
     const e = t.e, show = !isMovie(t);
     if (!e) return t.mine ? 'In your library' : '';
-    const your = t.own ? 'your' : 'their';
+    const your = t.own ? 'your' : pro(t).their;
     switch (e.status) {
       case 'queue': return `On ${your} watchlist`;
       case 'up_next': return 'Up next';
@@ -432,7 +433,7 @@ const MSSViews = (() => {
     const groups = mssRatedGroups(e.ratings, e.cat, isMovie(t));
     if (!groups.length) {
       return mssEmpty({ art: 'watched', compact: true, title: t.own ? 'Not rated yet' : 'Not rated yet',
-        text: t.own ? 'Rate it to see your scores here, category by category.' : 'They haven’t rated it yet.',
+        text: t.own ? 'Rate it to see your scores here, category by category.' : `${pro(t).They} ${pro(t).v('haven’t', 'hasn’t')} rated it yet.`,
         actions: t.own ? [{ label: 'Rate it', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'edit\')' }] : [] });
     }
     const card = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${avg(g.avg)}">
@@ -454,8 +455,8 @@ const MSSViews = (() => {
     const [most, n] = Object.entries(freq).sort((a, b) => b[1] - a[1] || b[0] - a[0])[0] || [];
     const kind = (CAT_META[t.e.cat]?.label || 'titles').toLowerCase(), tmdb = tmdbScore(t);
     const tiles = [
-      ['Rank', `#${st.rank}`, `of ${st.count} ${kind} ${t.own ? 'you’ve' : 'they’ve'} rated`, true],
-      [t.own ? 'Vs your average' : 'Vs their average', sign(v - st.avg), `${t.own ? 'your' : 'their'} average is ${two(st.avg)}`, true],
+      ['Rank', `#${st.rank}`, `of ${st.count} ${kind} ${t.own ? 'you’ve' : pro(t).they + pro(t).v('’ve', '’s')} rated`, true],
+      [t.own ? 'Vs your average' : `Vs ${pro(t).their} average`, sign(v - st.avg), `${t.own ? 'your' : pro(t).their} average is ${two(st.avg)}`, true],
       tmdb ? ['Vs TMDB', sign(v - tmdb), `community ${mssR1(Number(tmdb))}`] : null,
       // 10 is what you gave most → Perfect 10s; anything else (a lot of 8s) → Most given
       most == null ? null : Number(most) === 10 ? ['Perfect 10s', String(tens), `of ${items.length} categories`] : ['Most given', mssR1(Number(most)), `${n} of ${items.length} categories`],
@@ -628,7 +629,9 @@ const MSSViews = (() => {
     if (!list) return '<p class="tv-muted tv-pad">Loading comments…</p>';
     const me = window._navUser?.id;
     const top = list.filter(c => !c.parent);
-    if (!top.length) return mssEmpty({ art: 'chat', compact: true, title: 'No comments yet', text: 'People who can see this title can comment and reply here.' });
+    if (!top.length) return mssEmpty({ art: 'chat', compact: true, title: 'No comments yet', text: t.own && { friends: 1, nobody: 1 }[window._navUserProfile?.reply_permission] ? `${window._navUserProfile.reply_permission === 'nobody' ? 'You’ve turned replies off, so only you can comment here.' : 'Only your friends can comment and reply here.'} Change it in Settings › Privacy.`
+      : t.cmOff?.[t.e.user_id] ? '' : 'People who can see this title can comment and reply here.' });
+    const off = t.cmOff || {}, canReply = (c, root) => me && !off[t.e.user_id] && !off[root.author_id] && !off[c.author_id];
     const one = (c, root) => {
       const u = c.username || 'user', av = safeURL(c.avatar_url), mine = c.author_id === me, [, rk, rp] = CM_SRC[c.src];
       const react = c.likes == null ? '' : ['like', 'dislike'].map(k => { const on = c.mine === k, n = k === 'like' ? c.likes : c.dislikes;
@@ -638,7 +641,7 @@ const MSSViews = (() => {
         <div class="tv-cm-b">
           <div class="tv-cm-h">${mssProfileLinkHTML({ id: c.author_id, username: u }, '@' + esc(u))}<small>${fmtDate(c.created_at)}</small>${root === c ? cmTag(t, c) : ''}</div>
           <p translate="no">${esc(c.content).replace(/(@\w+)/g, '<span class="tv-mention">$1</span>')}</p>
-          <div class="tv-cm-a">${react}${me ? `<button type="button" data-a="reply" data-id="${esc(root.id)}" data-src="${root.src}" data-user="${esc(u)}">Reply</button>` : ''}
+          <div class="tv-cm-a">${react}${canReply(c, root) ? `<button type="button" data-a="reply" data-id="${esc(root.id)}" data-src="${root.src}" data-user="${esc(u)}">Reply</button>` : ''}
             ${mine ? `<button type="button" data-a="delComment" data-id="${esc(c.id)}">Delete</button>` : me ? `<button type="button" data-a="reportComment" data-id="${esc(c.id)}" data-kind="${rp}">Report</button>` : ''}</div>
         </div></article>`;
     };
@@ -650,6 +653,8 @@ const MSSViews = (() => {
   }
   function composerHTML(t) {
     if (!window._navUser) return `<div class="tv-composer is-guest"><button type="button" class="tv-btn" onclick="mssJoin('comment')">Sign in to comment</button></div>`;
+    const why = t.cmOff?.[t.e?.user_id];
+    if (why) return `<div class="tv-composer is-guest">${mssReplyOffHTML(why, t.profile?.username)}</div>`;
     const p = me(t), av = safeURL(p.avatar_url);
     return `<form class="tv-composer" data-form="comment">
       <span class="tv-av">${av ? `<img src="${av}" alt="">` : esc((p.username || '?')[0].toUpperCase())}</span>
@@ -1005,6 +1010,7 @@ const MSSViews = (() => {
     if (t.e && !t.own && !t.profile?.avatar_url) sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', t.e.user_id).maybeSingle().then(({ data }) => { if (data) { t.profile = { ...(t.profile || {}), ...data }; repaint(t); } });
     if (uid && !t.own) tasks.push(getOwnEntryByTmdb(uid, t.it.tmdb_id ? Number(t.it.tmdb_id) : null, t.it.media_type, t.it.title).catch(() => null).then(x => { t.mine = x || null; repaint(t); }));
     if (t.e) loadComments(t);
+    if (t.e && !t.own) MSSPeople.load([t.e.user_id]).then(() => repaint(t));
     if (t.e && ratingDesign(t)) loadStats(t);
     if (t.e && hasReview(t.e)) {
       if (t.own && typeof MSSNote !== 'undefined') MSSNote.pinnedId(uid).then(id => { t.pinned = id === t.e.id; repaint(t); });
@@ -1020,7 +1026,8 @@ const MSSViews = (() => {
       const { data, error } = await sb.rpc('get_title_comments', { p_entry: t.e.id });
       if (error) throw error;
       t.comments = data || [];
-    } catch (err) { console.error('Comments:', err); t.comments = []; }
+      t.cmOff = await mssReplyLimits([t.e.user_id, ...t.comments.map(c => c.author_id)]);   // who limits replies (153)
+    } catch (err) { console.error('Comments:', err); t.comments = t.comments || []; }
     repaint(t);
   }
   // Your titles by the same director (films) / creator (TV), matched by TMDB id AND type → "Will you like it?",
@@ -1402,7 +1409,8 @@ const MSSViews = (() => {
       announce(parent ? 'Reply posted.' : 'Comment posted.');
       (panel ? panelCard() : page)?.querySelector('.tv-composer:not(.is-reply) input')?.focus();
     } catch (err) {
-      showToast(typeof isRateLimitError === 'function' && isRateLimitError(err) ? RATE_LIMIT_MESSAGE : 'Could not post that.', 'err');
+      showToast(typeof isRateLimitError === 'function' && isRateLimitError(err) ? RATE_LIMIT_MESSAGE : mssReplyRefused(err) ? 'You can’t reply here any more.' : 'Could not post that.', 'err');
+      if (mssReplyRefused(err)) loadComments(t);
     } finally { inp.disabled = false; }
   }
   async function saveNote(t, btn) {

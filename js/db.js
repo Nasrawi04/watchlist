@@ -690,13 +690,18 @@ function compressImage(file, maxWidth = 800, quality = 0.85) {
 /* ── Profile helpers ── */
 // What anyone may read of someone's profile — the columns a profile page shows. Signed out, it's all there is (131:
 // account settings like time zone, language and notification choices are private to signed-out visitors).
-const MSS_PUBLIC_PROFILE_BASE = 'id, username, display_name, bio, avatar_url, quote, is_public, is_private, is_official, created_at, updated_at, '
+const MSS_PUBLIC_PROFILE_BASE = 'id, username, display_name, bio, avatar_url, is_public, is_private, is_official, created_at, updated_at, '
   + 'top_picks, recommended, fav_tv, fav_movies, fav_anime, fav_cartoons, fav_actors, fav_directors, showcase, profile_layout, pinned_note_id';
-const MSS_PUBLIC_PROFILE = MSS_PUBLIC_PROFILE_BASE + ', fav_seasons, fav_episodes, fav_characters';   // 149
-// run(cols) → a profiles query. Until sql/149 runs its three columns don't exist: asked again without them.
+const MSS_PUBLIC_PROFILE_MORE = [', fav_seasons, fav_episodes, fav_characters', ', location, pronouns_public'];   // 149 · 153
+// run(cols) → a profiles query. Columns whose migration hasn't run don't exist yet: asked again without them.
 async function mssPublicProfileQuery(run) {
-  const r = await run(MSS_PUBLIC_PROFILE);
-  return r.error && /fav_(seasons|episodes|characters)/.test(r.error.message || '') ? run(MSS_PUBLIC_PROFILE_BASE) : r;
+  let more = MSS_PUBLIC_PROFILE_MORE, r;
+  for (;;) {
+    r = await run(MSS_PUBLIC_PROFILE_BASE + more.join(''));
+    const gone = r.error && more.find(cols => cols.split(', ').some(c => c && (r.error.message || '').includes(c)));
+    if (!gone) return r;
+    more = more.filter(x => x !== gone);
+  }
 }
 // every column when signed in (your own settings), the public ones when signed out
 const _profileSignedIn = async () => !!(await sb.auth.getSession()).data?.session;
@@ -713,6 +718,71 @@ async function getProfile(userId) {
   if (error) return null;
   return data;
 }
+
+/* ── Pronouns, and who takes followers (153) ──
+   The one place MSF's sentences get "their / her / his" from. Never write they / their about one person by hand:
+     const p = MSSPeople.pro(person or id)
+     `added it to ${p.their} watchlist`   `${p.They} ${p.v('haven’t', 'hasn’t')} rated it yet`
+   p = { they, them, their, theirs, They, Them, Their, Theirs, v(plural verb, singular verb) } — safe to put in HTML.
+   Know them first: await MSSPeople.load([ids]) beside the page's other requests (one small request; never fails).
+   Unknown, missing or broken → they / them / their. In the other languages the site always says "they": their
+   translations are written for it, and swapping an English word can't make them agree.
+
+     MSSPeople.PRESETS        [['they/them', 'They/Them'], …]        MSSPeople.custom(they, them, their) → 'fae/faer/faer' | null
+     MSSPeople.label(v)       'She/Her', 'Fae/Faer'                  MSSPeople.closed(person or id) → true: takes no new followers */
+const MSSPeople = (() => {
+  // value → [they, them, their, theirs]. Two sets (she/they): the first is the one sentences use.
+  const THEY = ['they', 'them', 'their', 'theirs'], HE = ['he', 'him', 'his', 'his'], SHE = ['she', 'her', 'her', 'hers'];
+  const FORMS = { 'they/them': THEY, 'he/him': HE, 'he/his': HE, 'he/her': ['he', 'her', 'her', 'hers'], 'she/her': SHE, 'she/they': SHE, 'they/he': THEY, 'they/she': THEY,
+    'it/its': ['it', 'it', 'its', 'its'], 'ze/zir': ['ze', 'zir', 'zir', 'zirs'], 'xe/xem': ['xe', 'xem', 'xyr', 'xyrs'] };
+  const WORD = /^[\p{L}\p{M}’-]{1,12}$/u;                    // letters only: these words go straight into the page
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const label = v => String(v || '').split('/').slice(0, 2).map(cap).join('/');
+  const PRESETS = Object.keys(FORMS).map(v => [v, label(v)]);
+  const clean = w => String(w || '').trim().toLowerCase().replace(/['‘]/g, '’');
+  function custom(...words) { const w = words.map(clean); return w.length === 3 && w.every(x => WORD.test(x)) ? w.join('/') : null; }
+  const valid = v => !!v && (Object.hasOwn(FORMS, v) || custom(...String(v).split('/')) === v);
+  function forms(v) {
+    let f = THEY;
+    if ((typeof MSSI18n === 'undefined' || MSSI18n.lang === 'en') && valid(v)) f = FORMS[v] || (w => [...w, /s$/.test(w[2]) ? w[2] : w[2] + 's'])(v.split('/'));
+    const [they, them, their, theirs] = f, many = they === 'they';
+    return { they, them, their, theirs, They: cap(they), Them: cap(them), Their: cap(their), Theirs: cap(theirs), v: (plural, one) => many ? plural : one };
+  }
+
+  const know = new Map(), asked = new Map();   // id → { pronouns, closed } · id → the request it's in
+  let off = false;                             // 153 hasn't run
+  async function ask(ids) {
+    const inn = await _profileSignedIn();      // signed out: only pronouns people show on their profile
+    const { data, error } = await sb.from('profiles').select(inn ? 'id, pronouns, allow_followers' : 'id, pronouns_public').in('id', ids);
+    if (error) { off = /pronouns|allow_followers/.test(error.message || ''); ids.forEach(id => asked.delete(id)); return; }
+    data.forEach(p => know.set(p.id, { pronouns: p.pronouns || p.pronouns_public || null, closed: p.allow_followers === false }));
+  }
+  async function load(ids) {
+    if (off) return;
+    const want = [...new Set(ids)].filter(Boolean), fresh = want.filter(id => !asked.has(id));
+    for (let i = 0; i < fresh.length; i += 100) {
+      const part = fresh.slice(i, i + 100), p = ask(part).catch(() => part.forEach(id => asked.delete(id)));
+      part.forEach(id => asked.set(id, p));
+    }
+    await Promise.all(want.map(id => asked.get(id)));
+  }
+  const of = (who, key) => (who && typeof who === 'object' ? who[key] ?? know.get(who.id)?.[key] : know.get(who)?.[key]);
+  return { PRESETS, label, custom, valid, forms, load, pro: who => forms(of(who, 'pronouns')), raw: id => know.get(id)?.pronouns || null, closed: who => of(who, 'closed') === true };
+})();
+
+/* Who you can't reply to (153): reply_limits → { id: 'friends' | 'nobody' } — nobody in it: you may. The database checks
+   again when you post. Until sql/153 runs, everyone may. */
+async function mssReplyLimits(ids) {
+  const want = [...new Set(ids)].filter(Boolean);
+  if (!want.length || !(await _profileSignedIn())) return {};
+  const { data, error } = await sb.rpc('reply_limits', { p_users: want });
+  return error ? {} : (data || {});
+}
+// why: 'friends' | 'nobody' → the line shown instead of the box to write in
+const mssReplyLimitText = (why, username) => why === 'nobody' ? `@${username || 'user'} has turned replies off.` : `Only @${username || 'user'}’s friends can reply.`;
+const mssReplyOffHTML = (why, username) => `<p class="mss-reply-off">${icon('lock', 14)}<span>${escHTML(mssReplyLimitText(why, username))}</span></p>`;
+// refused when posting (they changed the setting while the page was open)
+const mssReplyRefused = err => /REPLIES_LIMITED|row-level security/i.test(err?.message || '');
 
 async function updateProfile(userId, updates) {
   const { data, error } = await sb.from('profiles')
