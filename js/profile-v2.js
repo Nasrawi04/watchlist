@@ -1081,7 +1081,7 @@ const MSSProfile = (() => {
      Adjust framing → Save; the header behind follows as you pick ── */
   async function editBanner() {
     const p = P.head?.profile; if (!p) return;
-    await mssLoadScript('js/backdrop-picker.js');
+    await Promise.all([mssLoadScript('js/backdrop-picker.js'), mssLoadScript('js/share-card.js')]);   // Adjust framing has the share card's place too
     const cur = layoutOf(p).banner || null;
     const follow = sel => { const page = P.head?.el; if (!page) return; if (sel) paintBanner(page, p, null, { url: `${IMG}w1280${sel.path}`, pos: sel.pos }); else paintBanner(page, p, P.head.entries); };
     MSSBackdropPicker.open({ title: 'Profile backdrop', subtitle: 'Edit profile · any movie or show’s backdrop',
@@ -1097,7 +1097,8 @@ const MSSProfile = (() => {
       framing: {
         targets: sel => { const url = `${IMG}w1280${sel.path}`, D = HERO_PV.desk, M = HERO_PV.phone;
           return { desk: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a computer or tablet', device: 'desk', aspect: D.w / D.h, preview: () => heroPv(p, D, url) },
-            phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: M.w / M.h, preview: () => heroPv(p, M, url) } }; },
+            phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: M.w / M.h, preview: () => heroPv(p, M, url) },
+            card: MSSShareCard.frameTarget(sel.path) }; },
         live: all => { const bg = P.head?.el.querySelector('.pf-hero .tv-hero-bg'); if (bg) MSSBdTools.paint(bg, all[phoneMQ.matches ? 'phone' : 'desk']); },
       },
       onSave: async sel => {

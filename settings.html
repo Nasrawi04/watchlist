@@ -123,13 +123,17 @@
 
           <h2 class="set-sub" id="shareH">Share your profile</h2>
           <div class="set-card set-share" id="setShare" role="group" aria-labelledby="shareH">
-            <div class="set-qr" id="shareQr" role="img" aria-label="QR code for your profile link"></div>
+            <div class="set-share-card" id="shareCard"></div>
             <div class="set-share-main">
-              <input class="field-input set-share-url" id="shareProfileUrl" readonly onclick="this.select()" aria-label="Your profile link" translate="no">
+              <p class="set-desc">Your share card. Scanning the code, or tapping your name, opens your profile.</p>
               <div class="set-share-btns">
-                <button type="button" class="set-btn is-primary" onclick="copyProfileLink()"><span data-ic="copy"></span><span>Copy<span class="set-hide-s"> link</span></span></button>
-                <button type="button" class="set-btn" id="shareNativeBtn" onclick="shareProfileNative()"><span data-ic="share"></span>Share</button>
-                <button type="button" class="set-btn" onclick="saveProfileQR()"><span data-ic="download"></span><span><span class="set-hide-s">Save </span>QR</span></button>
+                <button type="button" class="set-btn is-primary" id="shareBtn" onclick="MSSShareCard.share(_sProfile)"><span data-ic="share"></span>Share</button>
+                <button type="button" class="set-btn" id="shareSaveBtn" onclick="MSSShareCard.save(_sProfile)"><span data-ic="download"></span>Save image</button>
+                <button type="button" class="set-btn" onclick="MSSShareCard.open({ profile: _sProfile, onChange: _sharePaint })" aria-haspopup="dialog"><span data-ic="edit"></span>Customise</button>
+              </div>
+              <div class="set-share-link">
+                <input class="field-input set-share-url" id="shareProfileUrl" readonly onclick="this.select()" aria-label="Your profile link" translate="no">
+                <button type="button" class="set-btn" onclick="copyProfileLink()"><span data-ic="copy"></span>Copy</button>
               </div>
             </div>
           </div>
@@ -498,7 +502,7 @@
 <script src="js/rate-form.js"></script>
 <script src="js/settings-import.js"></script>
 <script src="js/settings-nav.js"></script>
-<script src="js/qr.js"></script>
+<script src="js/share-card.js"></script>
 <script>
 let _sUser = null, _sProfile = null;
 let _usernameCheckTimer = null;
@@ -564,10 +568,15 @@ function _counts() {
   });
 }
 
-function _profileURL() {
-  const un = _sProfile?.username || _sUser.email?.split('@')[0] || '';
-  const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-  return base + 'profile-view.html?u=' + encodeURIComponent(un);
+// the share card (js/share-card.js), drawn again whenever something on it changes: your name, photo, backdrop, choices
+let _shareT = 0;
+function _sharePaint() {
+  clearTimeout(_shareT);
+  _shareT = setTimeout(() => {
+    if (!_sProfile?.username) return;
+    document.getElementById('shareProfileUrl').value = MSSShareCard.url(_sProfile);
+    MSSShareCard.mount(document.getElementById('shareCard'), { profile: _sProfile })?.then(() => MSSShareCard.prepare(_sProfile));
+  }, 60);
 }
 function populateSettings() {
   document.getElementById('setUsername').value    = _sProfile?.username || '';
@@ -575,25 +584,15 @@ function populateSettings() {
   _fillDetails();
   _whoPaint();
   _photoPaint();
-  const url = _profileURL();
-  document.getElementById('shareProfileUrl').value = url;
-  try { document.getElementById('shareQr').innerHTML = MSSQR.svg(url); } catch (err) { console.error(err); }
   _paintPronouns();
-  document.getElementById('shareNativeBtn').hidden = !navigator.share;
+  const sh = MSSShareCard.canShare();            // no share sheet for pictures here: Save image is the main button
+  document.getElementById('shareBtn').hidden = !sh;
+  document.getElementById('shareSaveBtn').classList.toggle('is-primary', !sh);
 }
 
 function copyProfileLink() {
   const input = document.getElementById('shareProfileUrl');
   navigator.clipboard?.writeText(input.value).then(() => showToast('Link copied'), () => { input.select(); showToast('Select the link and copy it.', 'err'); });
-}
-function shareProfileNative() {
-  const un = _sProfile?.username || '';
-  if (navigator.share) navigator.share({ title: 'MyScreenFolio — @' + un, url: _profileURL() }).catch(() => {});
-  else copyProfileLink();
-}
-// Save QR: a PNG of the code (share sheet on phones, a download on computers)
-function saveProfileQR() {
-  mssSaveImage(MSSQR.canvas(_profileURL()), `myscreenfolio-${_sProfile?.username || 'profile'}-qr.png`);
 }
 
 /* ── Text fields: Save / Cancel show only once you've typed (details: My Profile · username: Account) ── */
@@ -846,6 +845,7 @@ function _photoPaint(preview) {
   document.getElementById('phRemove').hidden = !safeURL(p.avatar_url);
   document.getElementById('phAdjust').hidden = !MSSAvatarUpload.canAdjust(p);
   document.getElementById('setAcctAv').innerHTML = _avatarHTML({ ...p, avatar_url: preview || p.avatar_url });
+  if (!preview) _sharePaint();
 }
 // New photo: Upload a photo · Choose a poster (the site's ⋯ menu; a page on phones)
 async function _photoMenu(btn) {
@@ -872,7 +872,7 @@ function _bannerShow(el, b) {
   el.style.setProperty('--pf-bd', b ? cssURL(b.url) : 'none');
   el.style.setProperty('--pf-bd-pos', b?.pos ? `${b.pos.x}% ${b.pos.y}%` : 'center');
 }
-async function _bannerPaint() { _bannerShow(document.getElementById('pfBanner'), await _bannerOf(_sProfile)); }
+async function _bannerPaint() { _sharePaint(); _bannerShow(document.getElementById('pfBanner'), await _bannerOf(_sProfile)); }
 async function _bannerPick() {
   const p = _sProfile; if (!p) return;
   await mssLoadScript('js/backdrop-picker.js');

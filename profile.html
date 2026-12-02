@@ -273,26 +273,9 @@ function renderTab0() {
 // Lists / Notes tabs wait for your library before drawing
 var _pEntriesLoaded; var _pEntriesReady = new Promise(function(res){ _pEntriesLoaded = res; });
 
-/* ── Share Profile ── */
+/* ── Share: your share card (js/share-card.js) — customise it, share or save it, copy your link ── */
 function openShareProfile() {
-  var un = (_pProfile && _pProfile.username) || (_pUser && _pUser.email && _pUser.email.split('@')[0]) || '';
-  var base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-  var url = base + 'profile-view.html?u=' + encodeURIComponent(un);
-  // Use navigator.share if available
-  if (navigator.share) {
-    navigator.share({ title: 'MyScreenFolio — @'+un, url: url }).catch(function(){});
-    return;
-  }
-  // Otherwise the shared ⋯ popover under the button (a page of rows on phones): Copy Link
-  var btn = document.activeElement && document.activeElement.closest && document.activeElement.closest('button') || document.querySelector('#pfActs [aria-label="Share your profile"]');
-  mssLoadScript('js/panel.js').then(function () {
-    MSSPopover.open(btn, { title: 'Share Profile', subtitle: 'Anyone with this link can view your profile and follow you.', label: 'Share Profile',
-      items: [{ label: 'Copy Link', sub: url, icon: 'link', onSelect: function () { profCopyLink(url); } }] });
-  });
-}
-function profCopyLink(url) {
-  if (!url) return;
-  navigator.clipboard && navigator.clipboard.writeText(url).then(function(){ showToast('Link copied!'); });
+  mssLoadScript('js/share-card.js').then(function () { MSSShareCard.open({ profile: _pProfile }); });
 }
 
 // After a delete from either popup: drop it from this page and re-render

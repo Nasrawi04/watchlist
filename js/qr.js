@@ -1,9 +1,7 @@
 /* ══════════════════════════════════════════
-   qr.js — a small QR code maker (MSSQR), for Settings › Share your profile. No outside library or service.
+   qr.js — a small QR code maker (MSSQR), for your share card (js/share-card.js). No outside library or service.
    Byte mode, error correction M (15%), versions 1–10 (up to 213 bytes — a profile link is ~50).
      MSSQR.matrix(text)        → rows of booleans (true = dark), no quiet zone
-     MSSQR.svg(text, quiet=2)  → an <svg> string (black on transparent; put it on white)
-     MSSQR.canvas(text, px)    → a canvas, black on white with a 4-module quiet zone (for Save QR)
 ══════════════════════════════════════════ */
 const MSSQR = (() => {
   // per version: [data blocks as [count, data codewords], EC codewords per block] — level M
@@ -113,21 +111,5 @@ const MSSQR = (() => {
     return m;
   }
 
-  function svg(text, quiet = 2) {
-    const m = matrix(text), n = m.length + quiet * 2;
-    let d = '';
-    m.forEach((r, y) => r.forEach((c, x) => { if (c) d += `M${x + quiet} ${y + quiet}h1v1h-1z`; }));
-    return `<svg viewBox="0 0 ${n} ${n}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}" fill="#000"/></svg>`;
-  }
-
-  function canvas(text, px = 1024) {
-    const m = matrix(text), n = m.length + 8, cell = Math.floor(px / n), c = document.createElement('canvas');
-    c.width = c.height = cell * n;
-    const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = '#000';
-    m.forEach((r, y) => r.forEach((on, x) => { if (on) g.fillRect((x + 4) * cell, (y + 4) * cell, cell, cell); }));
-    return c;
-  }
-  return { matrix, svg, canvas };
+  return { matrix };
 })();

@@ -6137,6 +6137,21 @@ button.acc-sw-row:hover { border-color:var(--border-olive); }
 .mss-hidden-badge svg { display:block; position:absolute; top:50%; left:50%; width:12px; height:12px; transform:translate(-50%, -54%); }
 .lp-poster .mss-hidden-badge { display:none; }   /* the tiny Library posters */
 
+/* ── Share card (js/share-card.js): the drawn card, its name a link laid over it; the panel ── */
+.sc-card { position:relative; width:100%; }
+.sc-card canvas { display:block; width:100%; height:auto; }
+.sc-link { position:absolute; border-radius:6px; }
+.sc-link:hover { outline:1.5px solid var(--border-strong); outline-offset:3px; }
+.sc-link:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; }
+.sc-ed { display:flex; flex-direction:column; gap:22px; }
+.sc-pv { width:min(290px, 78%, calc(50vh * 9 / 16)); min-width:170px; margin-inline:auto; }
+.sc-ctl { display:flex; flex-direction:column; gap:16px; }
+@media (max-width:767px) { .sc-pv { width:min(60%, calc(40vh * 9 / 16)); min-width:150px; } .sc-ed { gap:16px; } .sc-ctl { gap:14px; } }
+.sc-lab { margin:0 0 8px; font:700 13.5px 'Manrope',var(--sans); color:var(--text); }
+.sc-frame { align-self:flex-start; margin-top:-6px; }
+.sc-note { margin:-6px 0 0; font:500 13px/1.5 'Manrope',var(--sans); color:var(--text-muted); } .sc-note a { color:var(--text-link); text-decoration:underline; }
+.sc-fr { width:370px; height:300px; border-radius:18px; background:center 25% / cover no-repeat; }
+
 /* ── An event's countdown on its titles before a window starts (js/events.js countdown) ── */
 /* the glass of Will you like it? (.tp-like, title.css), in the header's own colours */
 .mss-ev-count { display:flex; flex-direction:column; align-items:center; gap:6px; align-self:flex-start; padding:12px 16px; border-radius:var(--radius); text-align:center;

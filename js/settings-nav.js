@@ -33,7 +33,7 @@ const MSSSettingsNav = (() => {
   // more words people might search for, per setting
   const WORDS = {
     setPhoto: 'photo picture avatar image backdrop banner poster circle', setDetails: 'display name bio location place city about',
-    setShare: 'link copy url qr code', setUsernameCard: 'handle name change', setEmailCard: 'address mail', setDelete: 'remove close erase delete account',
+    setShare: 'share card link copy url qr code image save customise ticket film strip', setUsernameCard: 'handle name change', setEmailCard: 'address mail', setDelete: 'remove close erase delete account',
     setImport: 'letterboxd imdb trakt anilist myanimelist tv time file history', setExport: 'download pdf image spreadsheet csv backup',
     setUploads: 'pictures images photos posters copyright remove', setPrivate: 'public followers requests', setFollowers: 'follow requests stop turn off', setReplies: 'replies comments who can comment friends no one nobody', setPronouns: 'he she they him her them custom gender', setShowPronouns: 'show he she they public',
     setConnections: 'followers following friends lists who can see view hide', setOnline: 'last seen active',

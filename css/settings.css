@@ -190,12 +190,13 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
 .set-pf-shape #avatarRule .mss-upload-rule { margin:10px 0 0; padding:0; border:0; }   /* a note under the photo choices, where it belongs */
 .set-pf-body { margin-top:12px; }
 
-/* Share your profile */
-.set-share { display:flex; align-items:center; gap:16px; padding:14px 16px; }
-.set-qr { flex:none; width:72px; height:72px; padding:5px; border-radius:var(--radius-xs); background:#fff; border:1px solid var(--border); }
-.set-qr svg { display:block; width:100%; height:100%; }
-.set-share-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
-.set-share-url { color:var(--text-2); cursor:pointer; font-size:12.5px; padding-block:8px; }
+/* Share your profile: the share card (style.css .sc-card), what to do with it, the link */
+.set-share { display:flex; align-items:center; gap:24px; padding:18px; }
+.set-card.set-share > * { border:0; } .set-share-btns [hidden] { display:none; }
+.set-share-card { flex:none; width:210px; }
+.set-share-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; }
+.set-share-link { display:flex; gap:8px; } .set-share-link .set-btn { flex:none; }
+.set-share-url { flex:1; min-width:0; color:var(--text-2); cursor:pointer; font-size:12.5px; padding-block:8px; text-overflow:ellipsis; }
 .set-share-btns { display:flex; flex-wrap:wrap; gap:8px; }
 
 /* Danger zone */
@@ -443,13 +444,15 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
   .set-pf-acts { flex-basis:100%; padding:0; }
   .set-pf-body { padding:14px; }
   .set-fields { grid-template-columns:minmax(0, 1fr); }
-  .set-share { padding:12px 14px; }
+  .set-share { flex-direction:column; align-items:stretch; gap:16px; padding:16px 14px; }
+  .set-share-card { align-self:center; width:min(230px, 70%); }
+  .set-share-btns { display:grid; grid-template-columns:1fr 1fr; }
+  .set-share-btns .is-primary { grid-column:1 / -1; }
+  .set-share-main .set-btn { min-height:44px; justify-content:center; }
 }
 @media (max-width:560px) {
   .set-hide-s, .set-pf-bd-l, .set-pf-new-l { display:none; }
   .set-pf-bd-s, .set-pf-new-s { display:inline; }
-  .set-qr { width:64px; height:64px; }
-  .set-share { align-items:flex-start; }
   .set-themes { gap:8px; }
   .set-theme { padding:6px 6px 8px; }
   .set-theme[aria-checked="true"] { padding:5.5px 5.5px 7.5px; }
