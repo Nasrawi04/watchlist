@@ -4,7 +4,7 @@
    Sits at the top of a title page's Community tab, above Notes and Lists (owner), and is the whole of
    title-ratings.html ("See all ratings"). Notes themselves live in Community's Notes, not here.
      MSF score     two boxes side by side: the score (ring, tier, how many rated; you + friends tiles
-                   side by side) · how it's spread (MSSCurve.fromCounts) + how many rated privately.
+                   side by side) · how it's spread (MSSCurve.fromCounts) (private ratings count, unnamed).
      Ratings       score cards: photo + name (a link to their profile), when they watched it, their score
                    as a tier-filled badge. The rest of the card opens their rating in the side panel
                    (MSSViews, o.profileButton → "View @x's profile" in its footer). You and friends stand out.
@@ -16,9 +16,10 @@
    Privacy: the people come straight from `entries`, so the database's own rules decide (073 / 083 / 103):
    an Only me title, a Friends title you're not friends on, or a private account you don't follow never
    comes back. Friends / Only me notes stay in entry_private_notes and only reach people allowed to read
-   them (mssWithPrivateNotes). Everyone else is only counted (get_rating_breakdown / get_tmdb_avg_score).
+   them (mssWithPrivateNotes). Their scores still count in the average, total and graph (get_rating_breakdown /
+   get_tmdb_avg_score), and nothing on the page says that, or how many, were private (owner, 2 Dec 2026).
 
-     MSSRaters.load(q)            → { me, friends, rows, total, hidden, avg, buckets } — q = { tmdbId, type, title, poster }
+     MSSRaters.load(q)            → { me, friends, rank, rows, total, avg, buckets } — q = { tmdbId, type, title, poster }
      MSSRaters.mount(el, q, o)    draws it into el; o.full (the page), o.sort/who/band, o.onCount(total)
    No inline handlers with underscores (ad blockers): buttons carry data-rt="…", one listener.
    Requires config.js, db.js, rating-curve.js, note-popup.js. MSSViews (title-view.js) when present.
@@ -85,7 +86,7 @@ const MSSRaters = (() => {
     }
     // rank by score, ties sharing a place (the Ratings page's "#3")
     const rank = {}; [...rows].sort((a, b) => score(b) - score(a)).forEach((e, i, a) => { rank[e.id] = i && score(a[i - 1]) === score(e) ? rank[a[i - 1].id] : i + 1; });
-    return { me, friends, rank, rows, total, hidden: Math.max(0, total - rows.length), avg: avg != null ? Number(avg) : null, buckets };
+    return { me, friends, rank, rows, total, avg: avg != null ? Number(avg) : null, buckets };
   }
 
   /* ── order + filters. "For you" (the default): you, then your friends, then everyone — each by score ── */
@@ -126,7 +127,6 @@ const MSSRaters = (() => {
         </div>
       </div>
       <div class="tp-rt-graph"><p class="tp-rt-gh">How it’s spread</p>${graph}</div>
-      ${d.hidden ? `<p class="tp-rt-priv">${icon('lock', 13)}<span>${d.hidden.toLocaleString()} more rated privately — counted, never named.</span></p>` : ''}
       <p class="tp-rt-src">MyScreenFolio members only · TMDB isn’t part of it</p>
     </section>`;
   }
@@ -141,7 +141,7 @@ const MSSRaters = (() => {
     const tier = d.avg != null && d.total ? mssScoreTier(d.avg) : null;
     return `<section class="tp-rtp-stats" aria-label="The ratings in numbers">
       ${st1('MSF average', d.total ? d.avg : null, tier ? tier.name : 'No ratings yet', true)}
-      <div class="tp-rtp-stat"><small>Ratings</small><b>${d.total.toLocaleString()}</b><span>${d.hidden ? `${d.hidden} private` : 'All shown'}</span></div>
+      <div class="tp-rtp-stat"><small>Ratings</small><b>${d.total.toLocaleString()}</b><span>On MyScreenFolio</span></div>
       ${st1('You', mine ? score(mine) : null, mine ? 'Your score' : 'Not rated yet')}
       ${st1('Friends', fr.avg, fr.n ? `${fr.n} friend${fr.n === 1 ? '' : 's'}` : 'None yet')}
       ${st1('Highest', sc.length ? sc[sc.length - 1] : null, 'Top score')}
@@ -266,8 +266,8 @@ const MSSRaters = (() => {
     if (st.full) { const u = new URL(location.href); u.searchParams.set(f, v); history.replaceState(history.state, '', u.pathname + u.search); }
   }
   function allHTML(d) {
-    if (!d.rows.length) return `<section class="tv-sec tp-rt-all">${d.hidden
-      ? mssEmpty({ compact: true, art: 'watched', title: 'Ratings are private', text: 'Everyone who rated this keeps it to themselves or their friends, so only the counts show.' })
+    if (!d.rows.length) return `<section class="tv-sec tp-rt-all">${d.total
+      ? mssEmpty({ compact: true, art: 'watched', title: 'No ratings to show', text: 'The MSF score counts every rating. Nobody’s is listed here for you yet.' })
       : mssEmpty({ compact: true, art: 'watched', title: 'No MSF ratings yet', text: 'Nobody on MyScreenFolio has scored this one. Rate it and be the first.' })}</section>`;
     const search = st.full && d.rows.length > 1 ? `<label class="tp-rtp-search">${icon('search', 15)}<span class="sr-only">Find a member</span>
       <input type="search" placeholder="Find a member" autocomplete="off" value="${esc(st.qs || '')}" data-rt-search></label>` : '';
