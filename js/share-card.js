@@ -262,7 +262,13 @@ const MSSShareCard = (() => {
     cv.setAttribute('aria-label', `Your share card: ${what === 'photo' ? 'your profile picture' : what === 'backdrop' ? 'your backdrop' : 'your QR code'}, ${name}, @${p.username}, ${ADD}${what === 'code' ? '' : ', and your QR code'}`);
     a.href = url(p); a.firstElementChild.textContent = `Open @${p.username}’s profile`;
     const place = l => Object.assign(a.style, l), first = !el._scDrawn, off = document.createElement('canvas');
-    const show = (from, l) => { cv.width = from.width; cv.height = from.height; cv.getContext('2d').drawImage(from, 0, 0); place(l); el._scDrawn = true; };
+    // shrunk here, smoothly, to about twice the size it shows at: left to the browser, small text comes out rough
+    const show = (from, l) => {
+      const w = Math.min(from.width, Math.round((el.clientWidth || from.width) * Math.max(2, devicePixelRatio || 1)));
+      cv.width = w; cv.height = Math.round(from.height * w / from.width);
+      const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, cv.width, cv.height);
+      place(l); el._scDrawn = true;
+    };
     // the first time: the card's bottom at once, the picture when it's there; later: the new card replaces the old one in one go
     return render(p, c, { cv: off, alive, step: l => first && show(off, l) }).then(r => { if (r) show(off, r.link); }).catch(err => console.error('Share card:', err));
   }
