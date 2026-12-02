@@ -112,6 +112,8 @@ const MSSStudio = (() => {
   const has = list => isTaste() ? !!taste() : isYear() ? !!yearData() : isEps() ? !!epData() : isCard() ? !!cardEntry() : isAll() ? S.all.length > 0 : list.length > 0;   // anything to export?
   const isTaste = () => S.what === 'taste';
   const taste = () => (S.tasteData ??= MSSTaste.compute(S.all));   // worked out once per opening
+  // the Cinematic look (Create Card's backdrop style): images and the episode chart only — S.epLook, over a Dark S.theme
+  const cine = () => (fmt('image') || isEps()) && !isCard() && S.epLook === 'backdrop';
   const isYear = () => S.what === 'year';
   const isEps = () => S.what === 'episodes';
   const isCard = () => S.what === 'title';
@@ -171,8 +173,8 @@ const MSSStudio = (() => {
   }
   const epSt = () => S.epSt?.id === S.epShow ? S.epSt.st : null;
   // the chart (ep-chart.js) into a canvas: the image sizes, or 'a4' for the PDF's first page
-  // the episode chart's style: Dark / Light (the Studio's look) or Backdrop (S.epLook — the chart only; every other file stays dark)
-  const epChart = (cv, size) => MSSEpChart.draw(cv, epSt(), { size, theme: S.epLook || S.theme, source: S.epSrc, label: 'All seasons', userId: S.privacy.anon ? null : window._navUser?.id });
+  // the episode chart's style: Dark / Light (the Studio's look) or Cinematic (cine() — the chart's PDF page too)
+  const epChart = (cv, size) => MSSEpChart.draw(cv, epSt(), { size, theme: cine() ? 'backdrop' : S.theme, source: S.epSrc, label: 'All seasons', userId: S.privacy.anon ? null : window._navUser?.id });
   function epData() {
     const e = epEntry();
     if (!e) return null;
@@ -349,7 +351,7 @@ const MSSStudio = (() => {
       if (fmt('pdf') && S.include.notes) out.push('with notes');
     }
     if (fmt('ai')) out.push(S.ai.length === 'short' ? 'short' : 'full');
-    if ((fmt('pdf') || fmt('image')) && !isCard()) out.push(isEps() && S.epLook ? S.epLook : S.theme);
+    if ((fmt('pdf') || fmt('image')) && !isCard()) out.push(cine() ? 'cinematic' : S.theme);
     if (S.privacy.anon && (fmt('pdf') || fmt('image'))) out.push('no name');
     return out.join(' · ');
   }
@@ -395,8 +397,8 @@ const MSSStudio = (() => {
       return chip(S.cat === c, `MSSStudio._set('cat','${c}')`, `${l}<span>${n}</span>`, n || !c ? '' : ' disabled'); }).join('')}</div>`);
     const order = () => single() ? '' : sec('Order', seg('Order', SORTS[k].map(([s, l]) => [s, s === 'manual' && S.what === 'list' ? 'List order' : l]), S.sort, v => `MSSStudio._set('sort','${v}')`));
     const many = () => mixed() ? '' : sec('How many', seg('How many', LIMITS.map(([n, l]) => [n, n ? (S.sort === 'score' ? `Top ${l}` : `First ${l}`) : l]), S.limit, v => `MSSStudio._set('limit',${v})`));
-    // Episode ratings: Create Card's three styles (ep-chart.js), Backdrop included; everything else Dark / Light
-    const look = () => sec('Look', seg('Look', [['dark', 'Dark'], ['light', 'Light'], ...(isEps() ? [['backdrop', 'Cinematic']] : [])], isEps() && S.epLook ? S.epLook : S.theme, v => `MSSStudio._set('theme','${v}')`));
+    // Images (episode charts and export-image.js): Create Card's three styles, Cinematic included; PDFs Dark / Light
+    const look = () => sec('Look', seg('Look', [['dark', 'Dark'], ['light', 'Light'], ...(fmt('image') || isEps() ? [['backdrop', 'Cinematic']] : [])], cine() ? 'backdrop' : S.theme, v => `MSSStudio._set('theme','${v}')`));
     const anon = () => sw(S.privacy.anon, "MSSStudio._tog('privacy','anon')", 'Leave my name off', 'No name or @username anywhere in the file');
     const spoil = () => sw(S.privacy.hideSpoilers, "MSSStudio._tog('privacy','hideSpoilers')", 'Hide spoiler notes', 'Notes you marked as spoilers say “hidden” instead');
     const cover = l => sec(l, `<input class="xs-input" id="xsTitle" maxlength="60" placeholder="${esc(title())}" value="${esc(S.title)}" aria-label="${l}" oninput="MSSStudio._title(this.value)">`, 'optional');
@@ -696,9 +698,9 @@ const MSSStudio = (() => {
   }
 
   /* ── Image: drawn at its real size, shown to fit (zoom → real size) ── */
-  const imgJob = list => ({ size: S.img.size, theme: S.theme, title: title(), kicker: kicker(), entries: isYear() ? (yearData()?.top || []).map(x => x.e) : list, who: S.o.who, anon: S.privacy.anon,
-    taste: isTaste() ? taste() : null, year: isYear() ? yearData() : null, slide: S.ySlide });
-  const imgSig = list => JSON.stringify([S.what, isEps() ? [S.epShow, S.epSize, S.epSrc, S.epLook, !!epSt()] : [S.img.size, S.ySlide, S.year, list.map(e => e.id)], S.theme, S.privacy.anon, title(), kicker()]);
+  const imgJob = list => ({ size: S.img.size, theme: cine() ? 'backdrop' : S.theme, title: title(), kicker: kicker(), entries: isYear() ? (yearData()?.top || []).map(x => x.e) : list, who: S.o.who, anon: S.privacy.anon,
+    taste: isTaste() ? taste() : null, identity: isTaste() ? (S.idData ??= mssIdentity(S.all)) : null, year: isYear() ? yearData() : null, slide: S.ySlide });
+  const imgSig = list => JSON.stringify([S.what, isEps() ? [S.epShow, S.epSize, S.epSrc, S.epLook, !!epSt()] : [S.img.size, S.ySlide, S.year, list.map(e => e.id), S.epLook], S.theme, S.privacy.anon, title(), kicker()]);
   function imgDims() { return isEps() ? null : isYear() || S.img.size === 'story' ? [1080, 1920] : [1080, 1080]; }
   function deskImage(list) {
     const st = $('esStage'), d = imgDims();
@@ -1169,7 +1171,7 @@ const MSSStudio = (() => {
   function set(key, v) {
     if (!S || S.busy || S.loading) return;
     if (key === 'what' && S.what === v) { if (!['picked', 'list', 'year', 'episodes', 'title'].includes(v)) step('format'); return; }
-    // Backdrop is the episode chart's own style: kept in S.epLook, the Studio's look stays Dark underneath (PDF pages, other files)
+    // Cinematic (backdrop) is for images only: kept in S.epLook, the Studio's look stays Dark underneath (PDF pages, other files)
     if (key === 'theme') { S.epLook = v === 'backdrop' ? 'backdrop' : null; if (v === 'backdrop') v = 'dark'; }
     S[key] = v;
     if (key === 'what') { S.cat = ''; S.sort = SORTS[kindOf()][0][0]; S.numbered = v === 'list' ? !!S.list?.ranked : true; S.page = 1; fitFormat(); }

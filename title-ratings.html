@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="js/consent.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/i18n.js"></script>
+<title>MyScreenFolio</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/title.css">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#F3EEDC">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyScreenFolio">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<body>
+<!-- Every MyScreenFolio rating of one title (title-raters.js, full). Reached from a title page's Community tab → "See all ratings".
+     title-ratings.html?type=tv|movie&id=<tmdb id>&t=<title>[&sort=for|high|low|new&who=all|friends|notes|going&band=any|top|mid|low] -->
+<div class="page-wrap">
+  <div class="td-wrap">
+    <div class="tv-page tp-page tp-rt-page" id="tpPage">
+      <div id="rtCrumb"></div>
+      <!-- the header: the title's backdrop (faded), its poster, the name, and the way back -->
+      <header class="tp-rtp-hero">
+        <div class="tp-rtp-bg" id="rtBg" aria-hidden="true"></div>
+        <a class="tp-rt-poster" id="rtPoster" href="#" hidden aria-hidden="true" tabindex="-1"></a>
+        <div class="tp-rtp-hd"><p class="tp-rt-kick">MyScreenFolio ratings</p><h1 id="rtTitle">Ratings</h1><p class="tp-rtp-sub" id="rtSub">Everyone who rated it that you’re allowed to see</p></div>
+        <a class="tv-btn tp-rtp-back" id="rtBack" href="discover.html"><span aria-hidden="true">←</span> <span id="rtBackL">Back to the title</span></a>
+      </header>
+      <div id="rtBody"><div class="td-notes-loading">Loading ratings…</div></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/vendor/supabase-2.118.0.js"></script>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/msf-store.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/title-view.js"></script>
+<script src="js/note-popup.js"></script>
+<script src="js/info-popup.js"></script>
+<script src="js/list-popup.js"></script>
+<script src="js/episode-ratings.js"></script>
+<script src="js/rating-curve.js"></script>
+<script src="js/title-raters.js"></script>
+<script>
+initPageGuest(async () => {   // the site bar + auth, as on title.html
+  const p = new URLSearchParams(location.search), type = p.get('type') === 'movie' ? 'movie' : 'tv', id = (p.get('id') || '').replace(/\D/g, '');
+  const page = document.getElementById('tpPage'), mq = matchMedia('(max-width: 767px)');
+  const phone = () => page.classList.toggle('is-phone', mq.matches); phone(); mq.addEventListener('change', phone);
+  const body = document.getElementById('rtBody');
+  if (!id) { body.innerHTML = mssEmpty({ compact: true, art: 'watched', title: 'Nothing to show', text: 'This link is missing its title.' }); return; }
+  const back = `title.html?type=${type}&id=${id}`;
+  let title = p.get('t') || '', poster = null, d = {};
+  try {
+    d = await (await tmdbFetch(`${TMDB_BASE}/${type}/${id}?language=en-US`)).json();
+    title = (type === 'movie' ? d.title : d.name) || title; poster = d.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : null;
+  } catch {}
+  const $ = x => document.getElementById(x);
+  document.title = `${title ? title + ' — ' : ''}Ratings — MyScreenFolio`;
+  $('rtTitle').textContent = title || 'Ratings';
+  $('rtCrumb').innerHTML = mssCrumbHTML('Ratings', { href: back, label: title || 'Title' });
+  const year = (d.release_date || d.first_air_date || '').slice(0, 4);
+  $('rtSub').textContent = [year, type === 'movie' ? 'Movie' : 'TV show', 'Every rating you’re allowed to see'].filter(Boolean).join(' · ');
+  $('rtBack').href = back; if (title) $('rtBackL').textContent = `Back to ${title}`;
+  if (d.backdrop_path) $('rtBg').style.backgroundImage = `url("https://image.tmdb.org/t/p/w1280${d.backdrop_path}")`;
+  const pa = $('rtPoster');
+  if (poster) { pa.href = back; pa.innerHTML = `<img src="${escHTML(poster)}" alt="">`; pa.hidden = false; }
+  MSSRaters.mount(body, { tmdbId: id, type, title: p.get('t') || title, poster }, { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band') });
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });
+}
+</script>
+</body>
+</html>

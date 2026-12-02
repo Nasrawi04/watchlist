@@ -173,9 +173,13 @@ const MSSViews = (() => {
   // that's what it's opened for — then Add to library (or In your library) and Recommend
   function offLibraryButtons(t, S) {
     const user = window._navUser;
+    // o.profileButton (someone's rating opened from a title page's Ratings): Discover stays the main button, their
+    // profile sits beside it, then your library; Recommend moves into ⋯ (owner — the important ones in the bar)
+    const who = t.o?.profileButton && t.e?.user_id && !t.own;
     return B('discover', 'Discover', 'compass', 'is-main')
+      + (who ? S('profile', 'View profile', 'user') : '')
       + (t.mine ? S('mine', 'In your library', 'check') : S('add', 'Add to library', 'plus'))
-      + (user && t.it.tmdb_id ? S('recommend', 'Recommend', 'send') : '');
+      + (user && t.it.tmdb_id && !who ? S('recommend', 'Recommend', 'send') : '');
   }
   // RATING design, still watching (rated mid-way): the one progress button, beside Edit ratings in the
   // footer — Taking a break and Rate episodes are in ⋯
@@ -215,6 +219,7 @@ const MSSViews = (() => {
       return items;
     }
     if (e && !t.own) {
+      if (t.o?.profileButton && user && it.tmdb_id) add('Recommend', 'send', () => act('recommend'));   // out of the bar (offLibraryButtons)
       if (!isMovie(t) && it.tmdb_id) add('Episode chart', 'episodes', () => { location.href = `episodes.html?show=${Number(it.tmdb_id)}`; });
       if (user && e.user_id && e.user_id !== user.id && hasReview(e)) add('Report review', 'flag', () => mssReport('note', e.id));
       if (user && e.user_id && e.user_id !== user.id) add('Report pictures', 'flag', () => mssReport('entry', e.id, { what: 'this entry' }));
@@ -283,13 +288,19 @@ const MSSViews = (() => {
         <div class="tv-poster">${poster ? `<img src="${poster}" alt="" onerror="mssImgError(this)" data-letter="${esc((t.it.title || '?')[0])}">` : `<span>${esc((t.it.title || '?')[0].toUpperCase())}</span>`}</div>
         <div class="tv-hero-txt">
           ${otd ? `<span class="tv-status is-otd">On This Day · ${otd.years === 1 ? '1 year ago' : `${otd.years} years ago`}</span>` : label && prio ? `<span class="tv-status-row"><span class="tv-status">${esc(label)}</span>${MSSPriority.pillHTML(t.e)}</span>` : label ? `<span class="tv-status">${esc(label)}</span>` : ''}
-          ${tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H)}
+          ${m === 'panel' ? titleLinkHTML(t, H) : tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H)}
           ${tagline}${chips}${otd ? otdLineHTML(otd) : favChip}
           ${m === 'page' && !t.editing ? heroActsHTML(t) : ''}
         </div>
         ${rd ? ringHTML(t, m === 'phone' ? 's' : m === 'page' ? 'l' : '') : m === 'page' ? likeHTML(t) : ''}
       </div>
     </div>`;
+  }
+  // the side panel's title (its logo or name) is a link to the title's Discover page (owner, 2 Dec 2026)
+  function titleLinkHTML(t, H) {
+    const id = Number(t.it.tmdb_id), type = t.it.tmdb_type || t.it.media_type || (isMovie(t) ? 'movie' : 'tv');
+    const href = id && (type === 'movie' || type === 'tv') ? `title.html?type=${type}&id=${id}` : 'discover.html';
+    return `<a class="tv-title-link" href="${esc(href)}" data-a="discoverTitle" aria-label="${esc((t.it.title || 'This title') + ' on Discover')}">${tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H)}</a>`;
   }
   // On This Day: when you watched it (owner, 14 Nov 2026: no score here — the ring has yours)
   const otdLineHTML = o => `<p class="tv-otd"><span>${icon('calendar', 13)}Watched ${esc(fmtDate(o.date, { day: 'numeric', month: 'long', year: 'numeric' }))}${o.rewatchNo > 1 ? ` · Rewatch #${o.rewatchNo}` : ''}</span></p>`;
@@ -1318,8 +1329,10 @@ const MSSViews = (() => {
       case 'recMore': return recPref(t, 'more');
       case 'recLess': return recPref(t, 'less');
       case 'seedLess': return seedLess(t);
+      case 'profile': if (e?.user_id) location.href = 'profile-view.html?id=' + encodeURIComponent(e.user_id); return;
       case 'recommend': return mssRecommend({ tmdb_id: it.tmdb_id, media_type: it.media_type, title: it.title, poster_url: posterURL(t), year: it.year });
       case 'discover': return MSSInfo.discover(e || it, el);
+      case 'discoverTitle': return MSSInfo.discover(e || it, null);   // the panel's title (titleLinkHTML): no "Searching…" over the name
       case 'list': return e && MSSList.addTo(e);
       case 'edit': return goToDetail(e.id, t.o.from || here(), el?.dataset.tab);      // "Edit ratings" / "Rate it" open its Ratings tab
       case 'start': return MSSProgress.start(e, after(t));

@@ -3,7 +3,7 @@
    Cache strategy: the site's own files from this version's cache (siteFirst); see each route below
 ══════════════════════════════════════════ */
 
-const CACHE_VERSION = 'msf-v163';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
+const CACHE_VERSION = 'msf-v199';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
 const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1-static" left on a device from the first v1 is never reused
 
 /* Long-lived caches — deliberately NOT tied to CACHE_VERSION. Every deploy
@@ -55,6 +55,7 @@ const STATIC_ASSETS = [
   'ratings.html',
   'detail.html',
   'title.html',
+  'title-ratings.html',
   'person.html',
   'settings.html',
   'admin.html',
@@ -111,6 +112,7 @@ const STATIC_ASSETS = [
   'js/taste-profile.js',
   'js/year-review.js',
   'js/rating-curve.js',
+  'js/title-raters.js',
   'fonts/Oswald-500.ttf',
   'fonts/Oswald-600.ttf',
   'fonts/Manrope-400.ttf',

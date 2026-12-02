@@ -565,7 +565,7 @@ function _ccScoreRow(ctx, e, Z, S, y, d) {
   let iy = y + (h - infoH) / 2;
   const iw = W - M * 2 - (v != null ? d + 48 * T : 0);
   info.forEach(([label, value]) => {
-    _ccTxt(ctx, label.toUpperCase(), M, iy + 14 * T, lf, S.muted, 'left', 2.4 * T);
+    _ccLabel(ctx, label, M, iy + 14 * T, S, T);
     _ccTxt(ctx, _ccFitText(ctx, value, vf, iw), M, iy + 14 * T + 12 * T + 24 * T, vf, S.text);
     iy += itemH + gap;
   });
@@ -592,11 +592,12 @@ function _ccWatchInfo(e) {
 }
 
 // The footer: your photo and @username (My name) on the left, the MSF mark on the right → the y above it
-function _ccFooter_draw(ctx, A, Z, S) {
+// who: '@name' or '' to say whose it is (the Export Studio's images, export-image.js); left out = this panel's own choice
+function _ccFooter_draw(ctx, A, Z, S, who) {
   const { W, H, M, T } = Z, d = 54 * T, cy = H - Z.bottom - d / 2, lineY = cy - d / 2 - 30 * T;
   ctx.save(); ctx.strokeStyle = S.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(M, lineY); ctx.lineTo(W - M, lineY); ctx.stroke(); ctx.restore();
-  const user = _cardUsername();
-  if (_ccPrefs.name && user) {
+  const user = who !== undefined ? who : _ccPrefs.name ? _cardUsername() : '';
+  if (user) {
     ctx.save(); ctx.beginPath(); ctx.arc(M + d / 2, cy, d / 2, 0, Math.PI * 2); ctx.clip();
     if (A.avatar) _ccCover(ctx, A.avatar, M, cy - d / 2, d, d, { x: 50, y: 50, z: 1 });
     else { ctx.fillStyle = S.brand; ctx.fillRect(M, cy - d / 2, d, d); _ccTxt(ctx, (user.replace('@', '')[0] || '?').toUpperCase(), M + d / 2, cy + 1, `700 ${22 * T}px ${CC_MAN}`, S.onBrand, 'center', 0, 'middle'); }
@@ -609,6 +610,28 @@ function _ccFooter_draw(ctx, A, Z, S) {
   return lineY;
 }
 
+/* ── One frame for all three cards (C.R.A.P.: the same header, gaps, section heads and labels on every card, so only
+   what's under them — ratings, the note, the title's details — differs). Per size: the poster's width, the title's
+   biggest size, how far the header sits below the top over a backdrop, how far the backdrop runs on under it, the
+   ring's diameter (Ratings and Notes; Discover is about the title, so it has none). */
+const _CC_HEAD = { wall: { poster: 220, titleMax: 76, lead: 60, band: 200, ring: 160 }, a4: { poster: 180, titleMax: 68, lead: 10, band: 200, ring: 124 } };
+const _CC_GAP = { head: 44, row: 48, sec: 46 };   // under the header · under the watch details · between sections (× T)
+const _ccHeadOpts = (Z, eyebrow, ring) => ({ ..._CC_HEAD[Z.key], eyebrow, ring: ring ? _CC_HEAD[Z.key].ring : 0 });
+// a section head, the same on every card: LABEL (green, spaced) · a rule · what's in it (muted) → its height.
+// after: room to leave after the label (e.g. the spoiler tag)
+function _ccSecHead(ctx, label, right, x, y, w, S, T, after = 0) {
+  const lf = `700 ${15 * T}px ${CC_MAN}`, cf = `600 ${15 * T}px ${CC_MAN}`, L = String(label).toUpperCase();
+  const lw = _ccW(ctx, L, lf, 3 * T), cw = right ? _ccW(ctx, right, cf) : 0;
+  _ccTxt(ctx, L, x, y + 15 * T, lf, S.link, 'left', 3 * T);
+  if (right) _ccTxt(ctx, right, x + w, y + 15 * T, cf, S.muted, 'right');
+  const a = x + lw + 18 * T + after, b = x + w - (right ? cw + 18 * T : 0);
+  if (b > a) { ctx.save(); ctx.strokeStyle = S.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a, y + 15 * T * 0.62); ctx.lineTo(b, y + 15 * T * 0.62); ctx.stroke(); ctx.restore(); }
+  return 15 * T + 34 * T;
+}
+// a small field label (watch details, favourites, credits): the same size and spacing everywhere
+const _ccLabelF = T => `700 ${14 * T}px ${CC_MAN}`;
+const _ccLabel = (ctx, t, x, y, S, T, maxW) => _ccTxt(ctx, maxW ? _ccFitText(ctx, String(t).toUpperCase(), _ccLabelF(T), maxW, 2.4 * T) : String(t).toUpperCase(), x, y, _ccLabelF(T), S.muted, 'left', 2.4 * T);
+
 const _ccTypeLabel = e => (typeof mssTypeOf === 'function' ? mssTypeOf(e.cat, _ccIsMovie(e)).label : _ccIsMovie(e) ? 'Movie' : 'TV Show').toUpperCase();
 
 /* ══════════════════════════════════════════════════════════════
@@ -617,14 +640,11 @@ const _ccTypeLabel = e => (typeof mssTypeOf === 'function' ? mssTypeOf(e.cat, _c
 function _ccRatings(ctx, e, A, Z, S) {
   const { W, M, T } = Z;
   const groups = mssRatedGroups(e.ratings, e.cat, e.cat === 'movies' || e.ratings?._media_type === 'movie');
-  // A4 is a shorter page for its width than a wallpaper: a smaller header and ring leave the ratings their room
-  const count = groups.reduce((n, g) => n + g.items.length, 0), dense = count > 16, a4 = Z.key === 'a4';
-  const ring = a4 ? (dense ? 130 : 150) : dense ? 170 : 200;
-  const hb = _ccHeader(ctx, e, A, Z, S, { poster: dense || a4 ? 180 : 220, eyebrow: `MY RATINGS · ${_ccTypeLabel(e)}`, titleMax: dense || a4 ? 70 : 80,
-    lead: a4 ? 10 : dense ? 30 : 60, band: 200, ring: ring * 0.85 });
-  let y = hb + (a4 ? 34 : 44) * T;
+  // the shared header (_CC_HEAD) — the same on all three cards; many ratings get smaller type below it, never a smaller header
+  const hb = _ccHeader(ctx, e, A, Z, S, _ccHeadOpts(Z, `MY RATINGS · ${_ccTypeLabel(e)}`, true));
+  let y = hb + _CC_GAP.head * T;
   const rowH = _ccScoreRow(ctx, e, Z, S, y, 0);
-  y += rowH + (rowH ? (a4 ? 36 : 48) * T : 0);
+  y += rowH + (rowH ? _CC_GAP.row * T : 0);
   const footY = _ccFooter_draw(ctx, A, Z, S);
   // favourites, anchored above the footer
   const favH = _ccFavs(ctx, e, Z, S, 0, false);
@@ -648,13 +668,13 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
   const m = { sec: 15 * k, secAfter: 32 * k, name: 15 * k, avg: 36 * k, row: 19 * k, val: 30 * k, rowH: 42 * k, gGap: 30 * k, secGap: 50 * k + extra, colGap: 56 * T, bar: 6 * k };
   const colW = (w - m.colGap) / 2;
   const nameF = `700 ${m.name}px ${CC_MAN}`, avgF = `400 ${m.avg}px ${CC_BEB}`, rowF = `600 ${m.row}px ${CC_MAN}`, valF = `400 ${m.val}px ${CC_BEB}`;
-  const avgW = _ccW(ctx, '10.00', avgF), valW = _ccW(ctx, '10.0', valF);
+  const valW = _ccW(ctx, '10.0', valF);
   // one bar width for every row, so the bars line up: 20% of the column, 17% when a name would otherwise be cut short
   const longest = Math.max(0, ...groups.flatMap(g => g.items.map(it => _ccW(ctx, it.label, rowF))));
   const barW = longest > colW * 0.8 - valW - 34 * k ? colW * 0.17 : colW * 0.2;
   const enjoy = groups.find(g => g.id === 'overall');
   const core = groups.filter(g => g.kind === 'core' && g.id !== 'overall'), bonus = groups.filter(g => g.kind === 'bonus');
-  const nameLines = g => _ccWrapWords(ctx, g.name.toUpperCase(), nameF, colW - avgW - 16 * k, 1.5 * k).slice(0, 2);
+  const nameLines = g => _ccWrapWords(ctx, g.name.toUpperCase(), nameF, colW, 1.5 * k).slice(0, 2);
   const gH = g => (nameLines(g).length > 1 ? m.name * 1.35 : 0) + 40 * k + g.items.length * m.rowH;
   // split the groups in order so both columns end at about the same height
   const split = list => {
@@ -679,8 +699,8 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
   }
   function group(g, x, y) {
     const lines = nameLines(g);
+    // the group's name only — no average for the whole category (owner, 2 Dec 2026): each rating shows its own score
     lines.forEach((ln, i) => _ccTxt(ctx, ln, x, y + m.name + i * m.name * 1.35 + 6 * k, nameF, S.text2, 'left', 1.5 * k));
-    _ccTxt(ctx, _ccTwo(g.avg), x + colW, y + m.avg * 0.86, avgF, colour(g.avg), 'right');
     let ry = y + (lines.length > 1 ? m.name * 1.35 : 0) + 40 * k;
     g.items.forEach(it => {
       const bw = barW, lmax = colW - valW - 16 * k - bw - 18 * k, mid = ry + m.rowH / 2;
@@ -727,12 +747,12 @@ function _ccFavs(ctx, e, Z, S, y, draw) {
   let h = 0;
   rows.forEach((row, ri) => {
     const vals = row.items.map(([, v]) => { const ls = _ccWrapWords(ctx, v, vf, colW - 20 * T); return ls.length > 2 ? [ls[0], _ccFitText(ctx, ls.slice(1).join(' '), vf, colW - 20 * T)] : ls; });
-    const rh = 13 * T + 14 * T + Math.max(...vals.map(v => v.length)) * vlh;
+    const rh = 14 * T + 14 * T + Math.max(...vals.map(v => v.length)) * vlh;
     if (draw) row.items.forEach(([label], i) => {
       const x = M + i * (colW + 28 * T), ry = y + h;
       ctx.fillStyle = row.rule; ctx.fillRect(x, ry, 3 * T, rh);
-      _ccTxt(ctx, _ccFitText(ctx, label.toUpperCase(), lf, colW - 20 * T, 1.8 * T), x + 18 * T, ry + 13 * T, lf, S.muted, 'left', 1.8 * T);
-      vals[i].forEach((ln, li) => _ccTxt(ctx, ln, x + 18 * T, ry + 13 * T + 14 * T + li * vlh + 21 * T, vf, ri === 0 && row.rule === S.green ? S.text : S.text2));
+      _ccLabel(ctx, label, x + 18 * T, ry + 14 * T, S, T, colW - 20 * T);
+      vals[i].forEach((ln, li) => _ccTxt(ctx, ln, x + 18 * T, ry + 14 * T + 14 * T + li * vlh + 21 * T, vf, ri === 0 && row.rule === S.green ? S.text : S.text2));
     });
     h += rh + (ri < rows.length - 1 ? 26 * T : 0);
   });
@@ -854,18 +874,22 @@ function _ccBuildNotes(e, A, Z, S) {
   // one card, always: the note gets smaller (down to min) to fit, and is only shortened when even that isn't enough
   const sizes = Z.key === 'a4' ? { max: 30, min: 16 } : { max: 32, min: 18 };
   const first = _ccCanvas(Z);
-  const hb = _ccHeader(first.ctx, e, A, Z, S, { poster: 180, eyebrow: `MY NOTE · ${_ccTypeLabel(e)}`, titleMax: 72, lead: Z.key === 'a4' ? 10 : 40, band: 200, ring: 130 });
-  let y = hb + 40 * T;
+  const hb = _ccHeader(first.ctx, e, A, Z, S, _ccHeadOpts(Z, `MY NOTE · ${_ccTypeLabel(e)}`, true));
+  let y = hb + _CC_GAP.head * T;
   const rowH = _ccScoreRow(first.ctx, e, Z, S, y, 0);
-  y += rowH + (rowH ? 46 * T : 0);
+  y += rowH + (rowH ? _CC_GAP.row * T : 0);
   const footY = _ccFooter_draw(first.ctx, A, Z, S);
   const headY = y, textTop = y + 15 * T + 34 * T, bottom = footY - 44 * T;
   const textX = M + 30 * T, textW = W - M - textX, capFirst = bottom - textTop;
 
   const ctx = first.ctx;
+  const words = typeof MSSNote !== 'undefined' ? MSSNote.words(e.notes || '') : String(e.notes || '').trim().split(/\s+/).filter(Boolean).length;
+  const spoilTag = () => (typeof MSSEgg !== 'undefined' && MSSEgg.spoiler(e) ? MSSEgg.spoiler(e).tag : 'Spoilers').toUpperCase();
   const noteHead = (c, num) => {
     const lf = `700 ${15 * T}px ${CC_MAN}`, lw = _ccW(c, 'MY NOTE', lf, 3 * T);
-    _ccTxt(c, 'MY NOTE', M, headY + 15 * T, lf, S.link, 'left', 3 * T);
+    const tagW = spoil && !covered && !priv ? _ccW(c, spoilTag(), `700 ${12 * T}px ${CC_MAN}`, 1.6 * T) + 20 * T + 16 * T : 0;
+    // the same section head as every card: label · rule · how long it is (not for a hidden note)
+    _ccSecHead(c, 'My note', num || (priv || covered ? '' : `${words} ${words === 1 ? 'word' : 'words'}`), M, headY, W - M * 2, S, T, tagW);
     if (spoil && !covered && !priv) {   // shown: the SPOILERS tag (warning colours, like the site's spoiler tag)
       const egg = typeof MSSEgg !== 'undefined' ? MSSEgg.spoiler(e) : null, tf = `700 ${12 * T}px ${CC_MAN}`, tag = (egg ? egg.tag : 'Spoilers').toUpperCase();
       const tw = _ccW(c, tag, tf, 1.6 * T) + 20 * T, tx = M + lw + 16 * T, th = 26 * T, ty = headY + 15 * T / 2 - th / 2 + 1;
@@ -873,7 +897,6 @@ function _ccBuildNotes(e, A, Z, S) {
       c.strokeStyle = S.warnLine; c.lineWidth = 1; _rrect(c, tx, ty, tw, th, 6 * T); c.stroke();
       _ccTxt(c, tag, tx + 10 * T, ty + th / 2 + 1, tf, S.warn, 'left', 1.6 * T, 'middle');
     }
-    if (num) _ccTxt(c, num, W - M, headY + 15 * T, `600 ${15 * T}px ${CC_MAN}`, S.muted, 'right');
   };
   // the note's olive line down its side (.tv-read)
   const sideLine = (c, top, bot) => {
@@ -936,10 +959,9 @@ function _ccBuildNotes(e, A, Z, S) {
 function _ccDiscover(ctx, e, A, Z, S) {
   const { W, M, T } = Z, d = A.data;
   // about the title, not you: no score ring or watch details on this one (owner, 17 Nov 2026)
-  const hb = _ccHeader(ctx, e, A, Z, S, { poster: 220, eyebrow: `DISCOVER · ${_ccTypeLabel(e)}`, titleMax: 80, lead: Z.key === 'a4' ? 30 : 140, band: 120 });
-  let y = hb + 60 * T;
+  const hb = _ccHeader(ctx, e, A, Z, S, _ccHeadOpts(Z, `DISCOVER · ${_ccTypeLabel(e)}`, false));
+  let y = hb + _CC_GAP.head * T;
   const footY = _ccFooter_draw(ctx, A, Z, S), bottom = footY - 44 * T, w = W - M * 2;
-  const label = (t, yy) => _ccTxt(ctx, t.toUpperCase(), M, yy + 15 * T, `700 ${15 * T}px ${CC_MAN}`, S.link, 'left', 3 * T);
   // the director(s) / creator(s) with their photos, the other credits, then the cast as photos — measured first,
   // so the synopsis gets the room that's left
   const movie = _ccIsMovie(e), faces = A.faceImg || {};
@@ -950,14 +972,16 @@ function _ccDiscover(ctx, e, A, Z, S) {
     [movie ? 'Released' : 'First aired', d?.releaseDate ? _ccDate(d.releaseDate) : ''],
   ].filter(([, v]) => v);
   const cast = (d?.castRaw || []).filter(c => c.actor).slice(0, 8);
-  const cf = `700 ${13 * T}px ${CC_MAN}`, vf = `600 ${22 * T}px ${CC_MAN}`, gapX = 28 * T;
-  const pd = 96 * T, peopleH = people.length ? 13 * T + 16 * T + pd : 0;
-  const credH = credits.length ? 13 * T + 12 * T + 30 * T : 0;
+  const vf = `600 ${22 * T}px ${CC_MAN}`, gapX = 28 * T, SH = 15 * T + 34 * T, SG = _CC_GAP.sec * T;
+  const pd = 96 * T, peopleH = people.length ? 14 * T + 16 * T + pd : 0;
+  const credH = credits.length ? 14 * T + 12 * T + 30 * T : 0;
+  const credBlock = peopleH + credH + (peopleH && credH ? 34 * T : 0), credSec = credBlock ? SH + credBlock : 0;
   const per = Math.max(1, Math.min(5, cast.length)), cellW = (w - gapX * (per - 1)) / per, cd = Math.min(cellW * 0.8, 150 * T), castRows = Math.ceil(cast.length / per);
-  const cellH = cd + 18 * T + 24 * T + 22 * T, castH = cast.length ? 15 * T + 34 * T + castRows * cellH + (castRows - 1) * 26 * T : 0;
+  const cellH = cd + 18 * T + 24 * T + 22 * T, castH = cast.length ? SH + castRows * cellH + (castRows - 1) * 26 * T : 0;
   const tagline = (d?.tagline || '').trim(), synopsis = (d?.overview || e.description || '').trim();
   const tf = `italic 600 ${28 * T}px ${CC_MAN}`, sf = `500 ${24 * T}px ${CC_MAN}`, slh = 24 * T * 1.7;
-  let room = bottom - y - peopleH - credH - castH - [peopleH, credH, castH].filter(Boolean).length * 46 * T;
+  const hasStory = !!(tagline || synopsis);
+  let room = bottom - y - credSec - castH - [credSec, castH].filter(Boolean).length * SG - (hasStory ? SH : 0);
   // a round photo (or the initial on a quiet circle when TMDB has none)
   const face = (cx, cy, dd, url, name) => {
     const im = url ? faces[url] : null;
@@ -967,38 +991,39 @@ function _ccDiscover(ctx, e, A, Z, S) {
     ctx.restore();
     ctx.save(); ctx.strokeStyle = S.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, dd / 2, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   };
+  if (hasStory) y += _ccSecHead(ctx, 'The story', '', M, y, w, S, T);
   if (tagline) { const tl = _ccWrapWords(ctx, `“${tagline}”`, tf, w).slice(0, 2); tl.forEach((ln, i) => _ccTxt(ctx, ln, M, y + 28 * T + i * 40 * T, tf, S.head)); y += tl.length * 40 * T + 26 * T; room -= tl.length * 40 * T + 26 * T; }
   if (synopsis && room > slh) {
     let ls = _ccWrapWords(ctx, synopsis, sf, w);
     const max = Math.max(1, Math.floor(room / slh));
     if (ls.length > max) ls = [...ls.slice(0, max - 1), _ccFitText(ctx, ls.slice(max - 1).join(' '), sf, w)];
     ls.forEach((ln, i) => _ccTxt(ctx, ln, M, y + i * slh + 24 * T, sf, S.text2));
-    y += ls.length * slh + 44 * T;
+    y += ls.length * slh;
   }
+  if (hasStory) y += SG;
+  if (credBlock) y += _ccSecHead(ctx, 'Credits', '', M, y, w, S, T);
   if (people.length) {   // Directed by / Created by: photo + name, up to two side by side
-    _ccTxt(ctx, (movie ? 'Directed by' : 'Created by').toUpperCase(), M, y + 13 * T, cf, S.muted, 'left', 2 * T);
-    const py = y + 13 * T + 16 * T, colW = (w - gapX) / 2, nf = `700 ${24 * T}px ${CC_MAN}`;
+    _ccLabel(ctx, movie ? 'Directed by' : 'Created by', M, y + 14 * T, S, T);
+    const py = y + 14 * T + 16 * T, colW = (w - gapX) / 2, nf = `700 ${24 * T}px ${CC_MAN}`;
     people.forEach((p, i) => {
       const x = M + i * (colW + gapX);
       face(x + pd / 2, py + pd / 2, pd, p.photo, p.name);
       _ccTxt(ctx, _ccFitText(ctx, p.name, nf, colW - pd - 22 * T), x + pd + 22 * T, py + pd / 2 + 8 * T, nf, S.text);
     });
-    y += peopleH + 46 * T;
+    y += peopleH + (credH ? 34 * T : 0);
   }
   if (credits.length) {   // the other credits, one row of columns
     const colW = (w - gapX * (credits.length - 1)) / credits.length;
     credits.forEach(([l, v], i) => {
       const x = M + i * (colW + gapX);
-      _ccTxt(ctx, l.toUpperCase(), x, y + 13 * T, cf, S.muted, 'left', 2 * T);
-      _ccTxt(ctx, _ccFitText(ctx, v, vf, colW), x, y + 13 * T + 12 * T + 22 * T, vf, S.text);
+      _ccLabel(ctx, l, x, y + 14 * T, S, T, colW);
+      _ccTxt(ctx, _ccFitText(ctx, v, vf, colW), x, y + 14 * T + 12 * T + 22 * T, vf, S.text);
     });
-    y += credH + 46 * T;
+    y += credH;
   }
+  if (credBlock) y += SG;
   if (cast.length) {   // Starring: round photos, up to five to a row, name and character under each
-    label('Starring', y);
-    ctx.save(); ctx.strokeStyle = S.line; ctx.lineWidth = 1; const lw = _ccW(ctx, 'STARRING', `700 ${15 * T}px ${CC_MAN}`, 3 * T);
-    ctx.beginPath(); ctx.moveTo(M + lw + 18 * T, y + 9 * T); ctx.lineTo(W - M, y + 9 * T); ctx.stroke(); ctx.restore();
-    y += 15 * T + 34 * T;
+    y += _ccSecHead(ctx, 'Starring', '', M, y, w, S, T);
     const nf = `700 ${19 * T}px ${CC_MAN}`, rf = `500 ${16 * T}px ${CC_MAN}`;
     cast.forEach((c, i) => {
       const cx = M + (i % per) * (cellW + gapX) + cellW / 2, top = y + Math.floor(i / per) * (cellH + 26 * T);
