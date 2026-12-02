@@ -918,6 +918,7 @@ function injectChrome() {
   document.body.insertBefore(navEl,      first);
   if (atabsEl) document.body.insertBefore(atabsEl, first);
   _navInitBackToTop();
+  _navInitFab();
   document.body.appendChild(_shellFooterEl());
 
   _ntopInit();
@@ -954,6 +955,21 @@ function _shellTabsHTML(w) {
     return `<li><button type="button" class="dnav-tab${on ? ' active' : ''}" id="dnavTab-${t.k}" data-tab="${t.k}" aria-expanded="false" aria-controls="dnavMega"${on ? ' aria-current="true"' : ''}>
       <span>${t.label}</span><span class="dnav-chev" aria-hidden="true">${icon('chevdown', 12)}</span></button></li>`;
   }).join('');
+}
+
+/* ── The round + (phones / tablets) steps aside while you scroll down, so it never sits on what you're reading;
+   scrolling up or being at the top brings it back ── */
+function _navInitFab() {
+  const b = document.getElementById('shellFab'); if (!b) return;
+  let last = Math.max(0, window.scrollY), run = 0;
+  window.addEventListener('scroll', () => {
+    const y = Math.max(0, window.scrollY), dy = y - last;
+    last = y;
+    if (!dy) return;
+    run = Math.sign(run) === Math.sign(dy) ? run + dy : dy;
+    if (y < 60 || run < -24) b.classList.remove('is-away');
+    else if (run > 24) b.classList.add('is-away');
+  }, { passive: true });
 }
 
 /* ── Back to top: a round olive button bottom-right once you've scrolled a good way and start back up ── */

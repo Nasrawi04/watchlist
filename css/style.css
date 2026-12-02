@@ -972,8 +972,9 @@ nav.bnav, [data-theme="light"] nav.bnav { top:auto; background:none; border:0; -
 /* The round Create button, bottom-right above the bar (hidden wherever it would cover something) */
 .shell-fab { position:fixed; z-index:395; inset-inline-end:calc(16px + env(safe-area-inset-right)); bottom:calc(var(--bnav-top) + 46px);
   width:56px; height:56px; border-radius:50%; place-items:center; cursor:pointer; color:var(--text-on-primary);
-  background:var(--action-primary-bg); border:1.5px solid var(--action-primary-hover); transition:transform .15s; }
+  background:var(--action-primary-bg); border:1.5px solid var(--action-primary-hover); transition:transform .18s, opacity .18s; }
 .shell-fab:active { transform:scale(.94); }
+.shell-fab.is-away:not(:focus-visible) { opacity:0; transform:translateY(14px) scale(.9); pointer-events:none; }   /* scrolling down: out of the way (nav.js _navInitFab) */
 .shell-fab:focus-visible { outline:2px solid var(--olive-light); outline-offset:3px; }
 @media (prefers-reduced-motion: reduce) {
   .shell-fab, .bnav.sheet-anim :is(.bnav-orb, .bnav-ic, .bnav-lb) { transition:none; }
@@ -6618,15 +6619,19 @@ body.mss-ss-running .toast { z-index:3100; bottom:calc(112px + env(safe-area-ins
       .qp-trigger, .input-clear-btn, .push-switch, .dp-close, .sf-close,
       .genre-opt, .pn-toggle-btn, .td-notes-sort-btn, .mss-vis-opt, .prof-edit-btn, .prof-share-btn, .td-refresh, .sel-dd-trigger,
       .btn-add-entry, .fm-btn, .td-trailer-link, .disc-see-all, .push-link, .settings-back-link, .td-ep-graph-link,
-      .xp-all, .cc-strip, .sec-left, .td-in-lib-go, .export-btn) { position:relative; }
+      .xp-all, .cc-strip, .sec-left, .td-in-lib-go, .export-btn,
+      .apage, .fr-tab, .fl-count, .fl-req-chip, .mh-more, .dz-see, .df-btn, .dx-add) { position:relative; }
   :is(.ep-btn, .sf-icon-btn, .vt-btn, .chevron-btn, .fm-icon-btn, .mss-rt-btn,
       .qp-trigger, .input-clear-btn, .push-switch, .dp-close, .sf-close,
       .genre-opt, .pn-toggle-btn, .td-notes-sort-btn, .mss-vis-opt, .prof-edit-btn, .prof-share-btn, .td-refresh, .sel-dd-trigger,
       .btn-add-entry, .fm-btn, .td-trailer-link, .disc-see-all, .push-link, .settings-back-link, .td-ep-graph-link,
       .xp-all, .cc-strip, .sec-left, .td-in-lib-go, .export-btn,
+      .apage, .fr-tab, .fl-count, .fl-req-chip, .mh-more, .dz-see, .df-btn, .dx-add,
       .fm-pin, .back-to-top)::after {
     content:''; position:absolute; inset:min(0px, calc((100% - 44px) / 2)); border-radius:inherit;
   }
+  .df-dot { position:relative; }
+  .df-dot::after { content:''; position:absolute; inset:-18px -3px; }   /* the Discover slider's dots: tall, but never over the next dot */
 }
 
 /* Posters that used to float on a shadow sit on a hairline border instead */
@@ -8557,7 +8562,7 @@ a.tv-favc:focus-visible { outline:2px solid var(--olive-light); outline-offset:2
 .tv-page.is-phone .tv-group li > .tv-segs { grid-column:1 / -1; grid-row:2; }
 .tv-page.is-phone .tv-people { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 
-body:has(.tv-page.is-phone:not(.de-page)) #mainNav, body:has(.tv-page.is-phone:not(.de-page)) .bnav { display:none; }   /* a real page of its own: no site header or bottom bar around it */
+body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { display:none; }   /* a real page of its own: no site header or bottom bar around it */
 @media (prefers-reduced-motion:reduce) { .tv-hero-bg { transition:none; } }
 
 /* ══════════════════════════════════════════
@@ -9940,7 +9945,7 @@ html.mh-dragging, html.mh-dragging * { cursor:grabbing !important; user-select:n
   .mh-search-host .shs-keys { display:none; }
   .sf-search.mh-search { flex:1; width:auto; }
   .lib-tool.mh-custom { width:44px; padding:0; justify-content:center; }
-  .mh-custom .lib-tool-l { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+  .mh-custom .lib-tool-l { display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
   .mh-bar { padding:12px; }
   .mh-bar-r, .mh-bar-btns { width:100%; }
   .pn-toggle.mh-presets { width:100%; display:grid; grid-template-columns:repeat(2, 1fr); }

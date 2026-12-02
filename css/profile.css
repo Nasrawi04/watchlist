@@ -122,10 +122,10 @@ a.pf-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3p
 
 /* phones: every tab fits on one line, spread evenly — no sideways scrolling, so the counts are left out here
    (computers keep them) (owner, 18 Nov 2026) */
-.pf-tp.is-phone .pf-tabs { overflow:visible; justify-content:space-between; gap:0; }
-.pf-tp.is-phone .pf-tabs .tv-tab { flex:0 1 auto; min-width:0; padding:0 4px; }
+.pf-tp.is-phone .pf-tabs { overflow:visible; gap:0; }
+.pf-tp.is-phone .pf-tabs .tv-tab { flex:1 1 auto; min-width:0; padding:0; font:600 clamp(12.5px, 3.7vw, 15px)/1 var(--serif); }   /* seven tabs: the narrow title font (like the Library's status tabs), so there's a clear gap between them */
+.pf-tp.is-phone .pf-tabs .tv-tab.is-on::after { inset-inline:4px; }
 .pf-tp.is-phone .pf-tabs .tv-tab-n, .pf-tp.is-phone .pf-tabs .tv-tabs-vis { display:none; }
-@media (max-width:359px) { .pf-tp.is-phone .pf-tabs .tv-tab { padding:0 2px; font-size:12px; } }
 
 /* the slim bar: no photo → your initial */
 .pf-mini .pf-mini-circle { width:36px; height:36px; border-radius:50%; }

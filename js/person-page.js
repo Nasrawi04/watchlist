@@ -20,7 +20,7 @@
    Requires config.js, db.js, nav.js, panel.js, sort-filter.js, episode-ratings.js (MSSEp.band), rating-curve.js.
    Styles: person.html (.pp-*) over style.css's hero pages (.tp-*) and title view (.tv-*).
 ═══════════════════════════════════════════════════════════════ */
-function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function esc(s) { return escHTML(s); }   // config.js
 
 const _ppParams = new URLSearchParams(location.search);
 const _ppId = (_ppParams.get('id') || '').replace(/\D/g, '');

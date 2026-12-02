@@ -17,7 +17,7 @@
    episode-ratings.js, episode-chat.js, discover-categories.js, rating-curve.js, note-popup.js; panel.js on demand.
    Styles: title.html (.tp-*) over style.css's title view (.tv-*) and Edit page (.de-*).
 ═══════════════════════════════════════════════════════════════ */
-function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function esc(s) { return escHTML(s); }   // config.js
 
 let _tdUser = null, _tdType = null, _tdId = null, _tdDetail = null, _tdOwnEntry = null, _tdMss = { avg: null, count: 0 };
 let _tdTab = 'overview', _tdFriendAvg = null;

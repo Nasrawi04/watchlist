@@ -1295,8 +1295,8 @@ function mssSpoilerHTML(innerHTML, opts = {}) {
     </button>
   </div>`;
 }
-// a title's own spoiler wording (easter-egg.js — every page that shows spoilers loads it)
-const _mssEggSpoiler = e => (e ? MSSEgg.spoiler(e) : null);
+// a title's own spoiler wording (easter-egg.js); a page without that file shows the normal wording
+const _mssEggSpoiler = e => (e && typeof MSSEgg !== 'undefined' ? MSSEgg.spoiler(e) : null);
 function mssRevealSpoiler(ev, btn) {
   ev.stopPropagation(); ev.preventDefault();
   const wrap = btn.closest('.spoiler');

@@ -11,6 +11,13 @@
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
 <title>Notes — MyScreenFolio</title>
+<meta name="description" content="Notes and reviews by you, your friends and the MyScreenFolio community.">
+<meta property="og:site_name" content="MyScreenFolio">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Notes — MyScreenFolio">
+<meta property="og:description" content="Notes and reviews by you, your friends and the MyScreenFolio community.">
+<meta property="og:image" content="https://nasrawi04.github.io/watchlist/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
@@ -69,7 +76,7 @@
 <script src="js/note-popup.js"></script>
 <script src="js/list-popup.js"></script>
 <script>
-function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s) { return escHTML(s); }   // config.js
 let _notesUser = null;
 let _notesEntries = [];
 let _notesMode = mssViewOf();   // mine | friends | community
@@ -474,7 +481,7 @@ async function _nuSearch(val) {
         if (r.type === 'user') {
           const initial = (r.username[0] || '?').toUpperCase();
           const avatarHTML = safeURL(r.avatar_url)
-            ? '<div class="ud-avatar"><img src="'+safeURL(r.avatar_url)+'" loading="lazy"></div>'
+            ? '<div class="ud-avatar"><img src="'+safeURL(r.avatar_url)+'" alt="" loading="lazy"></div>'
             : '<div class="ud-avatar">' + initial + '</div>';
           const highlighted = r.username.replace(reg, '<em>$1</em>');
           const display = r.display_name && r.display_name !== r.username ? r.display_name : '';
@@ -486,7 +493,7 @@ async function _nuSearch(val) {
         }
         // title
         const avatarHTML = safeURL(r.poster_url)
-          ? '<div class="ud-avatar"><img src="'+safeURL(r.poster_url)+'" loading="lazy"></div>'
+          ? '<div class="ud-avatar"><img src="'+safeURL(r.poster_url)+'" alt="" loading="lazy"></div>'
           : '<div class="ud-avatar">' + ((r.title || '?')[0] || '?').toUpperCase() + '</div>';
         const highlighted = esc(r.title).replace(reg, '<em>$1</em>');
         return '<div class="ud-item" data-i="' + i + '" onmousedown="_nuSelectResult(' + i + ')">'
