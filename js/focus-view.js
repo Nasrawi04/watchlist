@@ -60,7 +60,7 @@ const MSSFocus = (() => {
     return { tmdb: it.tmdb !== undefined ? it.tmdb : got?.score, msf: it.msf !== undefined ? it.msf : msfMem.get(tkey(it)), overview: (it.overview || got?.overview || '').trim() };
   }
 
-  /* ── The poster's picture: only as big as it's shown on this screen; w92 is the soft glow behind it ── */
+  /* ── The poster's picture: only as big as it's shown on this screen; w92 stands in while it loads ── */
   const TMDB_IMAGE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/;
   function src(it, width) {
     const u = safeURL(it.poster), m = u && TMDB_IMAGE.exec(u);
@@ -84,8 +84,7 @@ const MSSFocus = (() => {
     const root = document.createElement('section'), n = Object.keys(views).length;
     root.className = 'mfv';
     root.setAttribute('aria-label', 'Focus view');
-    root.innerHTML = `<div class="mfv-glow" aria-hidden="true"></div>
-      <div class="mfv-track" aria-hidden="true"></div>
+    root.innerHTML = `<div class="mfv-track" aria-hidden="true"></div>
       <button type="button" class="mfv-side is-prev" aria-label="Previous title"></button>
       <div class="mfv-stage"><button type="button" class="mfv-card" aria-describedby="mfvOv${n}"><span class="mfv-info st-dark"><span class="mfv-t" translate="no"></span>
         <span class="mfv-sub" translate="no"></span><span class="mfv-meta"></span><span class="mfv-ov" id="mfvOv${n}" translate="no"></span></span></button></div>
@@ -93,7 +92,7 @@ const MSSFocus = (() => {
       <div class="mfv-pos" aria-hidden="true"><span></span><i><u></u></i></div>
       <span class="sr-only" aria-live="polite"></span>`;
     const $ = s => root.querySelector(s);
-    const V = { id, root, i: 0, at: 0, vel: 0, gap: 600, key: null, items: [], slides: new Map(), card: $('.mfv-card'), track: $('.mfv-track'), glow: $('.mfv-glow'), stage: $('.mfv-stage'), prev: $('.mfv-side.is-prev'), next: $('.mfv-side.is-next'),
+    const V = { id, root, i: 0, at: 0, vel: 0, gap: 600, key: null, items: [], slides: new Map(), card: $('.mfv-card'), track: $('.mfv-track'), stage: $('.mfv-stage'), prev: $('.mfv-side.is-prev'), next: $('.mfv-side.is-next'),
       pos: $('.mfv-pos'), live: $('.sr-only'), hold: document.createElement('div') };
     V.hold.className = 'mfv-hold';
     [[V.prev, -1], [V.next, 1]].forEach(([b, d]) => { b.onclick = () => { if (V.swiped) V.swiped = false; else step(V, d); }; });
@@ -209,16 +208,15 @@ const MSSFocus = (() => {
     const x = V.items[i], it = x && V.o.item(x, i); if (!it) return null;
     const k = it.key + '|' + (it.poster || ''), had = V.slides.get(k);
     if (had) { had.i = i; return k; }
-    const p = src(it, widthOf(V)), letter = esc((it.title || '?')[0].toUpperCase()), el = document.createElement('div'), glow = document.createElement('i');
+    const p = src(it, widthOf(V)), letter = esc((it.title || '?')[0].toUpperCase()), el = document.createElement('div');
     el.className = 'mfv-slide';
     el.innerHTML = `<span class="mfv-art">${p ? `<img src="${esc(p.src)}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="${p.sizes}"` : ''} alt="" decoding="async" data-letter="${letter}" onerror="mssImgError(this)">` : `<span class="img-fallback">${letter}</span>`}</span>`;
     const art = el.firstElementChild, im = art.querySelector('img');
     ageOf(art, it);
     if (p && p.small !== p.src) art.style.backgroundImage = `url("${p.small}")`;   // the tiny picture fills in until the big one is here
-    if (p) glow.style.backgroundImage = `url("${p.small}")`;
     if (im) { const on = () => im.classList.add('in'); if (im.complete && im.naturalWidth) on(); else im.addEventListener('load', on); }
-    V.track.appendChild(el); V.glow.appendChild(glow);
-    V.slides.set(k, { i, el, glow });
+    V.track.appendChild(el);
+    V.slides.set(k, { i, el });
     return k;
   }
   function place(V) {
@@ -226,14 +224,13 @@ const MSSFocus = (() => {
     if (V.mid !== mid || V.drawn !== V.items) {                 // which five are needed (not asked again on every frame)
       const keep = new Set(); V.mid = mid; V.drawn = V.items;
       for (let i = mid - 2; i <= mid + 2; i++) { const k = slide(V, i); if (k) keep.add(k); }
-      V.slides.forEach((s, k) => { if (!keep.has(k)) { s.el.remove(); s.glow.remove(); V.slides.delete(k); } });
+      V.slides.forEach((s, k) => { if (!keep.has(k)) { s.el.remove(); V.slides.delete(k); } });
     }
     V.slides.forEach(s => {
       const d = s.i - V.at, far = Math.min(1, Math.abs(d));
       s.el.style.transform = `translate3d(${(d * way * V.gap).toFixed(2)}px,0,0) scale(${(1 - (1 - V.small) * far).toFixed(4)})`;
       s.el.style.setProperty('--far', far.toFixed(3));
       s.el.className = `mfv-slide${s.i === V.i ? ' is-cur' : s.i < V.i ? ' is-prev' : ' is-next'}`;
-      s.glow.style.setProperty('--near', (1 - far).toFixed(3));
     });
     const d = V.i - V.at, rest = Math.abs(d) < .001;            // the info rides in with its poster
     V.card.style.transform = rest ? '' : `translate3d(${(d * way * V.gap).toFixed(2)}px,0,0)`;
