@@ -82,21 +82,15 @@ const MSSCurve = (() => {
       : `<div class="rc-none">${o.user ? 'No scores yet.' : 'No scores yet — rate a watched title and it shows up here.'}</div>`);
   }
   /* The MSF breakdown (get_rating_breakdown, 107): b = { total, avg_score, buckets: [20 counts] } or null (under 2 ratings).
-     (2 Dec 2026) It read as an empty grey box with one sliver: now the tallest bar always fills the plot, each bar
-     wears its tier's colour (mssScoreTier) with its count on top, the axis is numbered 0–10 and the average is a
-     dashed line with its own tag under the axis. o.few: the number of ratings when b is null (0 → none yet). */
-  const short = c => c >= 1000 ? (c / 1000).toFixed(c >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(c);
-  function msfPlotHTML(counts, avg) {
+     The profile's curve with the MSF scale's colours (owner, 3 Dec 2026 — no dashed average line, no numbers on the
+     bars): the tallest bar nearly fills the plot, each wears its tier's colour (mssScoreTier) and grows a little on
+     hover / focus / tap while the header reads it out. o.few: the number of ratings when b is null (0 → none yet). */
+  function msfPlotHTML(counts) {
     const max = Math.max(1, ...counts);
-    const cols = RANGES.map((r, i) => {
-      const c = counts[i] || 0, k = c ? Math.max(0.04, c / max) : 0, tier = mssScoreTier(r.lo);
-      return `<button type="button" class="rc-col${c ? '' : ' rc-empty'}" style="--k:${k.toFixed(3)}" data-say="${r.label} · ★ ${c.toLocaleString()}" aria-label="${r.label}: ${plural(c, 'rating')}" ${events} onclick="MSSCurve._show(this)"><span class="rc-bar${c && tier ? ' ' + tier.cls : ''}"></span>${c ? `<span class="rc-n">${short(c)}</span>` : ''}</button>`;
-    }).join('');
-    const a = avg != null && isFinite(avg) ? Math.max(0, Math.min(10, Number(avg))) : null;
-    const axis = Array.from({ length: 11 }, (_, k) => `<span style="--x:${k * 10}%">${k}</span>`).join('');
-    return `<div class="rc-plotwrap"><div class="rc-plot rc-plot-msf">${cols}</div>${a != null ? `<span class="rc-avg" style="--x:${a * 10}%" aria-hidden="true"></span>` : ''}</div>
-      <div class="rc-axis rc-axis-10" aria-hidden="true">${axis}</div>
-      ${a != null ? `<div class="rc-avgrow"><span class="rc-avg-tag" style="--x:${a * 10}%"><span class="rc-avg-dash" aria-hidden="true"></span>Average ${a.toFixed(2)}</span></div>` : ''}`;
+    return `<div class="rc-plot rc-plot-msf">${RANGES.map((r, i) => {
+      const c = counts[i] || 0, k = c ? Math.max(0.07, 0.92 * c / max) : 0, tier = mssScoreTier(r.lo);
+      return `<button type="button" class="rc-col${c ? '' : ' rc-empty'}"${c ? '' : ' tabindex="-1"'} style="--k:${k.toFixed(3)}" data-say="${r.label} · ★ ${c.toLocaleString()}" aria-label="${r.label}: ${plural(c, 'rating')}" ${events} onclick="MSSCurve._show(this)"><span class="rc-bar${c && tier ? ' ' + tier.cls : ''}"></span></button>`;
+    }).join('')}</div>${AXIS}`;
   }
   function fromCounts(b, o = {}) {
     const title = o.title || 'MSF ratings';
@@ -106,9 +100,7 @@ const MSSCurve = (() => {
       return boxHTML(' rc-msf', title, few === 1 ? '1 rating' : '', `<div class="rc-none">${msg}</div>`);
     }
     const counts = RANGES.map((r, i) => Number(b.buckets?.[i]) || 0);
-    // o.quiet: the box around it already says the average and count — the header only reads out a bar you're on
-    const rest = o.quiet ? '' : `★ ${Number(b.avg_score).toFixed(2)} · ${plural(Number(b.total), 'rating')}`;
-    return boxHTML(' rc-msf', title, rest, msfPlotHTML(counts, Number(b.avg_score)));
+    return boxHTML(' rc-msf', title, `★ ${Number(b.avg_score).toFixed(2)} · ${plural(Number(b.total), 'rating')}`, msfPlotHTML(counts));
   }
 
   // A season, episode by episode: a bar per episode (its score out of 10); `on` (the peak) stands out

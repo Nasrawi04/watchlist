@@ -28,6 +28,8 @@
                                       → other copies kept in the same database (null / nothing without "Faster pages"):
                                         'friends' — your friends' titles you can see (social-core.js _frLibrary)
                                         'diary' / 'pd:<id>' — your Diary's answers / another profile's (diary-views.js)
+                                        'tr:<type>:<id>' — who rated a title, the last 20 ('tr-recent'); 'changed' — when this
+                                        device last changed your library (title-raters.js)
    Requires config.js (sb, MSSConsent, mssPerfMark), db.js (mssWithPrivateNotes).
 ══════════════════════════════════════════════════════════════════════ */
 const MSFStore = (() => {
@@ -160,6 +162,8 @@ const MSFStore = (() => {
   function dirty() {
     dirtyHere = true; setDirtyFlag(true);
     try { sessionStorage.setItem('msf_diary_dirty', '1'); } catch {}   // the Diary's copy checks first too (diary-views.js)
+    const who = uid || window._navUser?.id;
+    if (who) putSide(who, 'changed', Date.now()).catch(() => {});   // title ratings kept before now aren't shown first (title-raters.js)
     if (!uid) return;                                   // this page hasn't used the copy: the next one catches up
     chan?.postMessage({ dirty: true, uid });
     clearTimeout(timer);

@@ -703,6 +703,21 @@ async function mssPublicProfileQuery(run) {
     more = more.filter(x => x !== gone);
   }
 }
+/* Who may be named on a title's page (Ratings, Notes, Friends) → { id: profile }. A private account isn't, not even to
+   people who follow it, unless it turned on Settings › Privacy › Show me on title pages (155); its score still counts,
+   unnamed. You always see yourself. Until 155 has run every private account stays hidden. A failed check names nobody. */
+async function mssTitlePeople(ids, me) {
+  const out = {}, all = [...new Set(ids)].filter(Boolean);
+  let more = me ? ', show_on_titles' : '';   // signed out: a private account's titles never reach the page anyway
+  for (let i = 0; i < all.length; i += 200) {
+    const ask = () => sb.from('profiles').select('id, username, display_name, avatar_url, is_private' + more).in('id', all.slice(i, i + 200));
+    let r = await ask();
+    if (r.error && more) { more = ''; r = await ask(); }
+    if (r.error) throw r.error;
+    (r.data || []).forEach(p => { if (!p.is_private || p.show_on_titles === true || p.id === me) out[p.id] = p; });
+  }
+  return out;
+}
 // every column when signed in (your own settings), the public ones when signed out
 const _profileSignedIn = async () => !!(await sb.auth.getSession()).data?.session;
 async function getProfileByUsername(username) {

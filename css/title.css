@@ -514,22 +514,18 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .tp-rt-score .tv-ring.is-l { width:108px; }
 .tp-rt-score .tv-ring.is-l b { font-size:38px; }
 .tp-rt-facts { min-width:0; display:flex; flex-direction:column; gap:4px; }
-.tp-rt-tier { margin:0; font:400 26px/1 var(--bebas); letter-spacing:.6px; color:var(--st, var(--text)); }
+.tp-rt-tier { margin:0; display:flex; align-items:center; gap:8px; font:600 20px/1.15 var(--serif); color:var(--text-heading); }
+.tp-rt-tier i, .tp-rtp-tn i { flex:none; width:11px; height:11px; border-radius:4px; background:var(--st-fill); }   /* the tier's own colour, at full strength */
 .tp-rt-n { margin:0; font:600 12.5px 'Manrope',var(--sans); color:var(--text-3); }
 /* you + friends: two compact chips under the tier, beside the ring */
 .tp-rt-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px; }
 .tp-rt-tile { gap:2px; padding:7px 10px; min-width:0; border-radius:10px; }
 .tp-rt-tile em { margin:0; font-size:22px; color:var(--st, var(--score-mine)); }
-.tp-rt-tile .tp-rt-none { font:400 22px/1 var(--bebas); color:var(--text-3); }
 .tp-rt-tile span { font:500 11px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tp-rt-tile.is-you { border-color:var(--border-olive); }
 .tp-rt-src { margin:8px 0 0; font:500 11.5px 'Manrope',var(--sans); color:var(--text-3); }
 .tp-rt-graph { flex:1; display:flex; flex-direction:column; justify-content:flex-end; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
-.tp-rt-gh { margin:0 0 6px; font:800 10px/1 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); }
-.tp-rt-graph .rc-box { margin:0; padding:0; border:0; border-radius:0; background:none; --rc-h:84px; }
-.tp-rt-graph .rc-title { display:none; }   /* titled above; the header keeps the bar read-out */
-.tp-rt-graph .rc-n, .tp-rt-graph .rc-avg-tag { background:var(--panel); }
-.tp-rt-graph .rc-axis-10 span { font-size:11.5px; }
+.tp-rt-graph .rc-box { margin:0; padding:0; border:0; border-radius:0; background:none; --rc-h:96px; }
 /* one column (≤1100px): the ratings, then the score box — its ring + tiles beside the graph while there's room.
    Community only (.tp-rt): on the Ratings page the box is half as wide, so its graph stays under the ring */
 @media (max-width:1100px) {
@@ -541,7 +537,6 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .tp-page.is-phone .tp-rt { gap:14px; }
 .tp-page.is-phone .tp-rt-top { grid-template-columns:100px minmax(0, 1fr); gap:14px; }
 .tp-page.is-phone .tp-rt-score .tv-ring.is-l { width:96px; }
-.tp-page.is-phone .tp-rt-score .tv-ring.is-l b { font-size:32px; }
 .tp-page.is-phone .tp-rt-score .tv-ring.is-l b { font-size:34px; }
 /* the ratings: sort (header) + the Show and Score filters */
 /* one toolbar under the heading: Sort · Show · Score, each labelled above, lined up along the bottom */
@@ -554,58 +549,54 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 /* the whole card opens their rating (a button under everything); the photo + name sit above it as the profile link */
 .tp-rt-hit { position:absolute; inset:0; z-index:0; width:100%; margin:0; padding:0; border:0; border-radius:inherit; background:none; cursor:pointer; -webkit-appearance:none; appearance:none; }
 .tp-rt-card.is-open:hover { border-color:var(--olive-light); }
-.tp-rt-card.is-open:hover .tp-rt-badge { border-color:var(--text); }
 .tp-rt-hit:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 .tp-rt-card > :not(.tp-rt-hit) { position:relative; z-index:1; pointer-events:none; }
-.tp-rt-card > .mss-user-link { pointer-events:auto; flex:0 1 auto; min-width:0; display:flex; align-items:center; gap:10px; min-height:44px; padding-right:6px; border-radius:10px; }
+.tp-rt-card > .mss-user-link { pointer-events:auto; flex:0 1 auto; margin-inline-end:auto; min-width:0; display:flex; align-items:center; gap:10px; min-height:44px; padding-right:6px; border-radius:10px; }
 .tp-rt-card .tv-av { width:40px; height:40px; }
 .tp-rt-who { min-width:0; display:flex; flex-direction:column; gap:2px; }
 .tp-rt-who b { font:700 13.5px 'Manrope',var(--sans); color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tp-rt-who small { font:500 12px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tp-rt-card > .mss-user-link:hover b { color:var(--olive-light); text-decoration:underline; text-underline-offset:3px; }
 .tp-rt-tag { flex:none; font:800 9.5px 'Manrope',var(--sans); font-style:normal; letter-spacing:.06em; text-transform:uppercase; color:var(--olive-light); border:1px solid var(--border-olive); border-radius:6px; padding:2px 6px; }
 .tp-rt-hasnote { flex:none; display:inline-grid; place-items:center; color:var(--text-3); }
-.tp-rt-badge { flex:none; display:grid; place-items:center; min-width:62px; height:44px; padding:0 8px; border-radius:10px; border:1px solid transparent;
-  font:400 23px/1 var(--bebas); letter-spacing:.4px; background:var(--st-fill, var(--olive)); color:var(--st-on, #fff); }
+/* the score: the site's ring, on these light / dark cards (its own track is made for photos) */
+:is(.tp-rt-card, .tp-rtr, .tp-rt-score) .tv-ring-track { stroke:var(--border-2); }
+:is(.tp-rt-card, .tp-rtr) .tv-ring.is-s { width:54px; } :is(.tp-rt-card, .tp-rtr) .tv-ring.is-s circle { stroke-width:9; } :is(.tp-rt-card, .tp-rtr) .tv-ring.is-s b { font-size:19px; }
+/* the name and its You / Friend tag on one line */
+.tp-rt-nm { display:flex; align-items:center; gap:8px; min-width:0; }
+.tp-rt-nm b { min-width:0; }
+:is(.tp-rt-card, .tp-rtr) .mss-user-link:hover b { color:var(--olive-light); text-decoration:underline; text-underline-offset:3px; }
 .tp-rt-all .tp-more { margin-top:14px; }
 .tp-page.is-phone .tp-rt-grid { grid-template-columns:minmax(0, 1fr); }
 @media (prefers-reduced-motion:reduce) { .tp-rt-card { transition:none; } }
-/* what sits right of the name starts at the right edge (the blank middle still opens the rating) */
-.tp-rt-card > .mss-user-link + * { margin-left:auto; }
 /* phones: each tab keeps its width and the bar scrolls sideways instead of squeezing the words together */
 .tp-page.is-phone .tp-tabs { scrollbar-width:none; }
 .tp-page.is-phone .tp-tabs::-webkit-scrollbar { display:none; }
 .tp-page.is-phone .tp-tabs .tv-tab { flex:0 0 auto; padding:0 10px; white-space:nowrap; }
 /* ── the Ratings page (title-ratings.html): the full version of Community's sneak peek ── */
 .tp-rt-page { padding-bottom:48px; }
-/* header: the backdrop faded behind, the poster, the title, the way back */
-.tp-rtp-hero { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:flex-end; gap:22px; margin:6px 0 20px; padding:28px; border-radius:var(--radius-lg, 20px); border:1px solid var(--border); background:var(--panel); }
-.tp-rtp-bg { position:absolute; inset:0; z-index:-1; background:center 30% / cover no-repeat; opacity:.22;
-  -webkit-mask-image:linear-gradient(90deg, transparent 0%, #000 55%); mask-image:linear-gradient(90deg, transparent 0%, #000 55%); }
-.tp-rt-poster { flex:none; width:108px; aspect-ratio:2/3; border-radius:12px; overflow:hidden; border:1px solid var(--border); }
-.tp-rt-poster img { width:100%; height:100%; object-fit:cover; display:block; }
-.tp-rtp-hd { min-width:0; flex:1; }
-.tp-rt-kick { margin:0 0 6px; font:800 10px/1 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--olive-light); }
-.tp-rtp-hd h1 { margin:0; font:400 48px/1 var(--bebas); letter-spacing:.5px; color:var(--text-heading); overflow-wrap:anywhere; }
-.tp-rtp-sub { margin:8px 0 0; font:500 13px 'Manrope',var(--sans); color:var(--text-3); }
-.tp-rtp-back { flex:none; min-height:44px; text-decoration:none; }
-/* the numbers */
-.tp-rtp-stats { display:grid; grid-template-columns:1.4fr repeat(6, minmax(0, 1fr)); gap:10px; margin-bottom:20px; }
-.tp-rtp-stat { min-width:0; display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:14px; border:1px solid var(--border); background:var(--card); }
-.tp-rtp-stat small { font:800 10px/1 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); }
-.tp-rtp-stat b { font:400 32px/1 var(--bebas); letter-spacing:.4px; color:var(--st, var(--text)); }
-.tp-rtp-stat b.is-none { color:var(--text-3); }
-.tp-rtp-stat span { font:500 12px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tp-rtp-stat.is-big { border-color:var(--border-olive); background:var(--olive-faint); }
-.tp-rtp-stat.is-big b { font-size:44px; }
+/* the header is the title page's (.tp-hero): the numbers over the backdrop */
+.tp-page .tp-rth.tv-hero { margin-bottom:20px; }
+.tp-page.is-phone .tp-rth.tv-hero { margin-bottom:14px; }
+.tp-page:not(.is-phone) .tp-rth { min-height:clamp(440px, 30vw + 40px, 560px); padding:64px 44px 44px; }   /* shorter than the title page's: there's no tab bar over its bottom edge */
+.tp-page:not(.is-phone) .tp-rth .tv-poster { width:clamp(170px, 9vw + 60px, 220px); }
+.tp-rth .tp-scores { gap:16px; }
+.tp-rth .tp-tiles:not(.tp-tiles-ph).is-two { grid-template-columns:repeat(2, 124px); }
+.tp-page.is-phone .tp-rth .tp-tiles-ph.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.tp-rth .tp-aud-i b { font:400 20px/1 var(--bebas); letter-spacing:.4px; }
+.tp-rth-back-ph { display:none; }
+.tp-page.is-phone .tp-rth-back-ph { display:flex; width:100%; box-sizing:border-box; margin-top:14px; }
+.tp-rth .tv-btn.is-main span { overflow:hidden; text-overflow:ellipsis; max-width:min(60vw, 320px); }
+/* waiting for the ratings: their shape */
+.tp-rt-sk { display:flex; flex-direction:column; gap:10px; }
+.tp-rt-sk .skel { display:block; height:76px; border-radius:16px; }
+.tp-rt-sk.is-side .skel { height:260px; }
 /* every rating 70% · the MSF score + the tiers 30% (sticky while you scroll the list) */
 .tp-rtp-cols { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 3fr); gap:20px; align-items:start; }
 .tp-rtp-cols > .tv-sec { margin:0; }
 .tp-rtp-side { display:flex; flex-direction:column; gap:20px; position:sticky; top:84px; }
 .tp-rtp-side > .tv-sec { margin:0; }
-.tp-rtp-search { display:flex; align-items:center; gap:8px; min-width:min(280px, 100%); height:44px; padding:0 14px; border-radius:var(--radius-sm); border:1px solid var(--border-input); background:var(--surface-card); color:var(--text-3); }
-.tp-rtp-search:focus-within { border-color:var(--olive-light); }
-.tp-rtp-search input { flex:1; min-width:0; height:100%; border:0; outline:0; background:none; font:500 14px 'Manrope',var(--sans); color:var(--text); }
+.tp-rt-search { flex:0 1 320px; min-width:0; }
+.tp-rt-search .sf-search-go { width:44px; padding:0; justify-content:center; }   /* only the icon, on computers too (owner, 3 Dec 2026) */
 .tp-rtp-count { margin:0 0 10px; font:600 12.5px 'Manrope',var(--sans); color:var(--text-3); }
 /* a rating as a row: rank · who + their note · the score and how far from the average */
 .tp-rtr-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
@@ -615,45 +606,40 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .tp-rtr.is-open:hover { border-color:var(--olive-light); }
 .tp-rtr > :not(.tp-rt-hit) { position:relative; z-index:1; pointer-events:none; }
 .tp-rtr .mss-user-link { pointer-events:auto; display:flex; align-items:center; gap:12px; min-width:0; min-height:44px; border-radius:10px; }
-.tp-rtr .mss-user-link:hover b { color:var(--olive-light); text-decoration:underline; text-underline-offset:3px; }
 .tp-rtr .tv-av { width:46px; height:46px; }
 .tp-rtr-rank { font:400 22px/1 var(--bebas); color:var(--text-3); text-align:center; }
 .tp-rtr-main { min-width:0; display:flex; flex-direction:column; gap:8px; }
-.tp-rtr-top { display:flex; align-items:center; gap:10px; min-width:0; }
-.tp-rtr-top .tp-rt-who b { font-size:14.5px; }
+.tp-rtr .tp-rt-who b { font-size:15px; }
+.tp-rtr-main > .mss-user-link { align-self:flex-start; max-width:100%; }
 .tp-rtr-note { margin:0; display:flex; align-items:flex-start; gap:7px; font:500 13px/1.5 'Manrope',var(--sans); color:var(--text-2); }
 .tp-rtr-note > svg { flex:none; margin-top:3px; color:var(--text-3); }
 .tp-rtr-note > span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .tp-rtr-note.is-spoiler { align-items:center; color:var(--text-3); }
-.tp-rtr-score { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-.tp-rtr-score .tp-rt-badge { min-width:76px; height:50px; font-size:28px; }
+.tp-rtr-note .spoiler-tag { flex:none; white-space:nowrap; }
+.tp-rtr-score { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:78px; }
+.tp-rtr .tp-rtr-score .tv-ring.is-s { width:62px; } .tp-rtr .tp-rtr-score .tv-ring.is-s b { font-size:22px; }
 .tp-rtr-diff { font:600 11.5px 'Manrope',var(--sans); color:var(--text-3); white-space:nowrap; }
 @media (prefers-reduced-motion:reduce) { .tp-rtr { transition:none; } }
 /* the tiers */
 .tp-rtp-tiers ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
-.tp-rtp-tiers li { display:grid; grid-template-columns:96px minmax(0, 1fr) 28px; gap:10px; align-items:center; }
-.tp-rtp-tn { font:400 17px/1 var(--bebas); letter-spacing:.4px; color:var(--st); }
-.tp-rtp-bar { height:10px; border-radius:99px; background:var(--bg-3); overflow:hidden; }
+.tp-rtp-tiers li { display:grid; grid-template-columns:116px minmax(0, 1fr) 24px; gap:10px; align-items:center; }
+.tp-rtp-tn { display:flex; align-items:center; gap:8px; font:600 13px 'Manrope',var(--sans); color:var(--text); }
+.tp-rtp-bar { height:10px; border-radius:99px; background:color-mix(in srgb, var(--st) 18%, transparent); overflow:hidden; }
 .tp-rtp-bar i { display:block; height:100%; border-radius:inherit; background:var(--st-fill, var(--st)); }
 .tp-rtp-tiers li b { font:700 12.5px 'Manrope',var(--sans); color:var(--text-2); text-align:end; }
-.tp-rtp-tiers li.is-empty { opacity:.45; }
+.tp-rtp-tiers li.is-empty b { color:var(--text-3); }
 /* narrower */
-@media (max-width:1280px) { .tp-rtp-stats { grid-template-columns:repeat(4, minmax(0, 1fr)); } .tp-rtp-stat.is-big { grid-row:span 2; justify-content:center; } }
 @media (max-width:1100px) {
   .tp-rtp-cols { grid-template-columns:minmax(0, 1fr); }
   .tp-rtp-side { position:static; order:-1; display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
 }
-.tp-page.is-phone .tp-rtp-hero { flex-wrap:wrap; gap:14px; padding:18px; }
-.tp-page.is-phone .tp-rt-poster { width:72px; }
-.tp-page.is-phone .tp-rtp-hd h1 { font-size:34px; }
-.tp-page.is-phone .tp-rtp-back { width:100%; justify-content:center; }
-.tp-page.is-phone .tp-rtp-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-.tp-page.is-phone .tp-rtp-stat.is-big { grid-column:1 / -1; grid-row:auto; }
 .tp-page.is-phone .tp-rtp-side { grid-template-columns:minmax(0, 1fr); order:1; }   /* phones: the list right after the numbers */
-.tp-page.is-phone .tp-rtp-search { width:100%; }
+.tp-page.is-phone .tp-rt-search { flex:1 1 100%; }
 .tp-page.is-phone .tp-rtr { grid-template-columns:minmax(0, 1fr) auto; padding:12px; gap:10px; }
 .tp-page.is-phone .tp-rtr-rank { display:none; }
-.tp-page.is-phone .tp-rtr-score .tp-rt-badge { min-width:62px; height:44px; font-size:23px; }
+.tp-page.is-phone .tp-rtr-score { min-width:62px; }
+.tp-page.is-phone .tp-rtr .tp-rtr-score .tv-ring.is-s { width:54px; } .tp-page.is-phone .tp-rtr .tp-rtr-score .tv-ring.is-s b { font-size:19px; }
+.tp-page.is-phone .tp-rtr .tp-rt-who small { white-space:normal; }
 .tp-rt-card[hidden] { display:none; }   /* past two rows on the Community tab (fit()) */
 /* Sort · Show · Score: the person page's role picker (a .tv-btn that opens MSSPopover) */
 .tp-rt-pick { gap:8px; min-height:44px; padding:0 14px; font-weight:600; }

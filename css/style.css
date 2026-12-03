@@ -3598,25 +3598,14 @@ a.rc-col:hover .rc-bar, a.rc-col:focus-visible .rc-bar, .rc-col.rc-sel .rc-bar {
 button.rc-col { border:0; background:none; font:inherit; color:inherit; cursor:default; -webkit-appearance:none; appearance:none; }
 button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offset:-2px; }
 @media (prefers-reduced-motion:reduce) { .rc-bar { transition:none; } }
-/* The MSF graph (2 Dec 2026): the tallest bar fills the plot, tier colours, counts on top, 0–10 axis, the average marked */
+/* The MSF graph: the profile's curve in the rating scale's colours; a bar grows a little under the pointer (owner, 3 Dec 2026) */
 .rc-msf { --rc-h:150px; }
 .mss-msf-body .rc-box.rc-msf { --rc-h:170px; margin-top:0; }
-.rc-plotwrap { position:relative; }
-.rc-plot.rc-plot-msf { position:relative; z-index:1; background:none; border-radius:0; overflow:visible; border-bottom:1px solid var(--border-olive); }
-.rc-plot-msf .rc-bar { left:2px; right:2px; height:calc((var(--rc-h) - 22px) * var(--k, 0)); border-radius:3px 3px 0 0; background:var(--st-fill, var(--olive)); }
-.rc-plot-msf .rc-col + .rc-col .rc-bar { box-shadow:none; }
-.rc-plot-msf .rc-col:hover .rc-bar, .rc-plot-msf .rc-col.rc-sel .rc-bar { background:var(--st-fill, var(--olive)); outline:2px solid var(--text); outline-offset:1px; }
-.rc-plot-msf .rc-col.rc-empty .rc-bar { display:none; }
-.rc-n { position:absolute; left:50%; transform:translateX(-50%); padding:0 2px; border-radius:3px; background:var(--card); bottom:calc((var(--rc-h) - 22px) * var(--k, 0) + 3px); text-align:center; white-space:nowrap; font-family:var(--bebas); font-size:14px; letter-spacing:.3px; line-height:1; color:var(--text); pointer-events:none; }
-.rc-avg { position:absolute; z-index:0; top:0; bottom:0; left:var(--x); width:0; border-left:2px dashed var(--text-2); pointer-events:none; }
-.rc-axis.rc-axis-10 { position:relative; display:block; height:16px; }
-.rc-axis-10 span { position:absolute; top:0; left:var(--x); transform:translateX(-50%); line-height:16px; }
-.rc-axis-10 span:first-child { transform:none; }
-.rc-axis-10 span:last-child { transform:translateX(-100%); }
-.rc-avgrow { position:relative; height:24px; margin-top:6px; }
-.rc-avg-tag { position:absolute; top:0; left:clamp(58px, var(--x), calc(100% - 58px)); transform:translateX(-50%); display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
-  font:700 11.5px 'Manrope',var(--sans); color:var(--text); padding:3px 9px; border:1px solid var(--border-olive); border-radius:999px; background:var(--card); }
-.rc-avg-dash { width:12px; height:0; border-top:2px dashed var(--text-2); }
+.rc-plot.rc-plot-msf { overflow:visible; }
+.rc-plot-msf .rc-bar { border-radius:3px 3px 0 0; background:var(--st-fill, var(--olive)); transition:left .16s var(--ease), right .16s var(--ease), height .16s var(--ease); }
+.rc-plot-msf .rc-col:is(:hover, :focus-visible, .rc-sel) { z-index:1; }
+.rc-plot-msf .rc-col:not(.rc-empty):is(:hover, :focus-visible, .rc-sel) .rc-bar { left:-2px; right:-2px; height:calc(var(--rc-h) * var(--k, 0) + 5px); background:var(--st-fill, var(--olive)); box-shadow:none; }
+@media (prefers-reduced-motion:reduce) { .rc-plot-msf .rc-bar { transition:none; } }
 
 /* Laptops: the side stats scroll inside themselves so the curve under them is always in view */
 @media(min-width:901px) {

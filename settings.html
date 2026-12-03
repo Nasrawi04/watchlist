@@ -230,6 +230,12 @@
                 <div class="set-desc" id="privDesc">Only people you approve can follow you and see your library, lists and notes. Friends stay friends.</div></div>
               <div class="set-ctl"><button type="button" class="push-switch" id="privSwitch" role="switch" aria-checked="false" aria-labelledby="privLabel" aria-describedby="privDesc" onclick="togglePrivateAccount()"><span aria-hidden="true"></span></button></div>
             </div>
+            <div class="set-row" id="setOnTitles" hidden>
+              <span class="set-ic" data-ic="star"></span>
+              <div class="set-txt"><div class="set-name" id="ontL">Show me on title pages</div>
+                <div class="set-desc" id="ontD">Let followers you approved see your rating and note on a title’s page. Off, your score still counts in the average, without your name.</div></div>
+              <div class="set-ctl"><button type="button" class="push-switch" id="ontSwitch" role="switch" aria-checked="false" aria-labelledby="ontL" aria-describedby="ontD" onclick="toggleOnTitles()"><span aria-hidden="true"></span></button></div>
+            </div>
             <div class="set-row" id="setFollowers">
               <span class="set-ic" data-ic="plus"></span>
               <div class="set-txt"><div class="set-name" id="folL">Allow followers</div>
@@ -524,6 +530,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncThemeButtons();
     document.getElementById('avatarRule').innerHTML = mssUploadRuleHTML();
     document.getElementById('privSwitch')?.setAttribute('aria-checked', String(!!profile?.is_private));
+    _paintOnTitles(profile);
     _paintConnections(profile?.connections_visible || 'everyone');
     _paintReplies(profile?.reply_permission || 'anyone');
     document.getElementById('folSwitch').setAttribute('aria-checked', String(profile?.allow_followers !== false));
@@ -701,11 +708,12 @@ async function saveProfileDetails() {
     console.error(e);
   }
 }
+const _need155 = e => /show_on_titles/.test(e?.message || '') ? 'This needs the 155 database update — run sql/155_show_on_titles.sql first.' : '';
 const _need153 = e => /location|pronouns|reply_permission|allow_followers/.test(e?.message || '') && /column/i.test(e.message) ? 'This needs the 153 database update — run sql/153_location_pronouns_replies.sql first.' : '';
 // one choice, saved straight away → did it work? (_sProfile is what the database kept)
 async function _saveChoice(patch) {
   try { _sProfile = await updateProfile(_sUser.id, patch); window._navUserProfile = _sProfile; return true; }
-  catch (e) { console.error(e); showToast(_need153(e) || 'Couldn’t save that — try again.', 'err'); return false; }
+  catch (e) { console.error(e); showToast(_need155(e) || _need153(e) || 'Couldn’t save that — try again.', 'err'); return false; }
 }
 
 /* ── Pronouns (153; MSSPeople, db.js): a preset saves straight away, Other / Custom opens three words to fill in ── */
@@ -1232,9 +1240,25 @@ async function togglePrivateAccount() {
     await setAccountPrivate(on);
     sw.setAttribute('aria-checked', String(on));
     if (_sProfile) _sProfile.is_private = on;
+    _paintOnTitles({ ..._sProfile, is_private: on });
     try { localStorage.setItem('mss_data_at', String(Date.now())); } catch {}
     showToast(on ? 'Saved — new followers need your OK.' : 'Saved — your account is public.');
   } catch (e) { showToast('Couldn’t change that — try again.', 'err'); }
+  sw.disabled = false;
+}
+
+/* ── Show me on title pages (155): private accounts only, off by default ── */
+function _paintOnTitles(p) {
+  document.getElementById('setOnTitles').hidden = !p?.is_private;
+  document.getElementById('ontSwitch').setAttribute('aria-checked', String(p?.show_on_titles === true));
+}
+async function toggleOnTitles() {
+  const sw = document.getElementById('ontSwitch'), on = sw.getAttribute('aria-checked') !== 'true';
+  sw.disabled = true;
+  if (await _saveChoice({ show_on_titles: on })) {
+    sw.setAttribute('aria-checked', String(on));
+    showToast(on ? 'Saved — followers you approved can see you on title pages.' : 'Saved — you’re hidden on title pages.');
+  }
   sw.disabled = false;
 }
 

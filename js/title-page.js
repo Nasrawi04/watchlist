@@ -695,7 +695,9 @@ async function _tdLoadFriends(title) {
       like ? sb.from('entries').select(cols).in('user_id', ids).is('tmdb_id', null).ilike('title', like) : { data: [] },
     ]);
     const seen = new Set();
-    rows = await mssWithPrivateNotes([...(linked.data || []), ...(unlinked.data || [])].filter(e => !seen.has(e.user_id) && seen.add(e.user_id)));
+    const found = [...(linked.data || []), ...(unlinked.data || [])].filter(e => !seen.has(e.user_id) && seen.add(e.user_id));
+    const shown = await mssTitlePeople(found.map(e => e.user_id), _tdUser.id);   // private accounts only if they allow it (155)
+    rows = await mssWithPrivateNotes(found.filter(e => shown[e.user_id]));
   } catch (err) { console.error('Friends on this title:', err); return; }
   if (!rows.length) return _tpFriendsEmpty();
   _tdFriendEps = {};
@@ -1304,7 +1306,8 @@ async function _tdLoadNotes() {
   try {
     const { data, error } = await sb.rpc('get_notes_for_title', { p_tmdb_id: Number(_tdId), p_tmdb_type: _tdType });
     if (error) throw error;
-    _tdNotesRaw = data || [];
+    const shown = await mssTitlePeople((data || []).map(n => n.user_id), _tdUser?.id);   // private accounts only if they allow it (155)
+    _tdNotesRaw = (data || []).filter(n => shown[n.user_id]);
     // each note shows the poster its writer picked for the title (their entry's poster_url), not TMDB's default.
     // These notes are all on titles visible to anyone, so their entries can be read directly.
     if (_tdNotesRaw.length) {

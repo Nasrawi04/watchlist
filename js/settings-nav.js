@@ -35,7 +35,7 @@ const MSSSettingsNav = (() => {
     setPhoto: 'photo picture avatar image backdrop banner poster circle', setDetails: 'display name bio location place city about',
     setShare: 'share card link copy url qr code image save customise ticket film strip', setUsernameCard: 'handle name change', setEmailCard: 'address mail', setDelete: 'remove close erase delete account',
     setImport: 'letterboxd imdb trakt anilist myanimelist tv time file history', setExport: 'download pdf image spreadsheet csv backup',
-    setUploads: 'pictures images photos posters copyright remove', setPrivate: 'public followers requests', setFollowers: 'follow requests stop turn off', setReplies: 'replies comments who can comment friends no one nobody', setPronouns: 'he she they him her them custom gender', setShowPronouns: 'show he she they public',
+    setUploads: 'pictures images photos posters copyright remove', setPrivate: 'public followers requests', setOnTitles: 'rating ratings score note anonymous hide name title page', setFollowers: 'follow requests stop turn off', setReplies: 'replies comments who can comment friends no one nobody', setPronouns: 'he she they him her them custom gender', setShowPronouns: 'show he she they public',
     setConnections: 'followers following friends lists who can see view hide', setOnline: 'last seen active',
     setBlocked: 'block unblock users', setPassword: 'change new reset', setSessions: 'devices sessions logins sign out log out everywhere others',
     setMessages: 'passcode pin chats messages recovery code', setLang: 'translate english', setEpisodes: 'rate prompt ask always never',

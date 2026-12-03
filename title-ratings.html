@@ -39,13 +39,8 @@
   <div class="td-wrap">
     <div class="tv-page tp-page tp-rt-page" id="tpPage">
       <div id="rtCrumb"></div>
-      <!-- the header: the title's backdrop (faded), its poster, the name, and the way back -->
-      <header class="tp-rtp-hero">
-        <div class="tp-rtp-bg" id="rtBg" aria-hidden="true"></div>
-        <a class="tp-rt-poster" id="rtPoster" href="#" hidden aria-hidden="true" tabindex="-1"></a>
-        <div class="tp-rtp-hd"><p class="tp-rt-kick">MyScreenFolio ratings</p><h1 id="rtTitle">Ratings</h1><p class="tp-rtp-sub" id="rtSub">Everyone who rated it that you’re allowed to see</p></div>
-        <a class="tv-btn tp-rtp-back" id="rtBack" href="discover.html"><span aria-hidden="true">←</span> <span id="rtBackL">Back to the title</span></a>
-      </header>
+      <!-- the title page's header (style.css .tv-hero / .tp-hero) with this page's numbers in it: hero() below -->
+      <header class="tv-hero tp-hero tp-rth" id="rtHero"></header>
       <div id="rtBody"><div class="td-notes-loading">Loading ratings…</div></div>
     </div>
   </div>
@@ -67,27 +62,66 @@
 <script>
 initPageGuest(async () => {   // the site bar + auth, as on title.html
   const p = new URLSearchParams(location.search), type = p.get('type') === 'movie' ? 'movie' : 'tv', id = (p.get('id') || '').replace(/\D/g, '');
-  const page = document.getElementById('tpPage'), mq = matchMedia('(max-width: 767px)');
-  const phone = () => page.classList.toggle('is-phone', mq.matches); phone(); mq.addEventListener('change', phone);
-  const body = document.getElementById('rtBody');
-  if (!id) { body.innerHTML = mssEmpty({ compact: true, art: 'watched', title: 'Nothing to show', text: 'This link is missing its title.' }); return; }
+  const $ = x => document.getElementById(x), page = $('tpPage'), mq = matchMedia('(max-width: 767px)'), body = $('rtBody');
+  const phone = () => page.classList.toggle('is-phone', mq.matches); phone();
+  if (!id) { $('rtHero').remove(); body.innerHTML = mssEmpty({ compact: true, art: 'watched', title: 'Nothing to show', text: 'This link is missing its title.' }); return; }
   const back = `title.html?type=${type}&id=${id}`;
-  let title = p.get('t') || '', poster = null, d = {};
-  try {
-    d = await (await tmdbFetch(`${TMDB_BASE}/${type}/${id}?language=en-US`)).json();
-    title = (type === 'movie' ? d.title : d.name) || title; poster = d.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : null;
-  } catch {}
-  const $ = x => document.getElementById(x);
-  document.title = `${title ? title + ' — ' : ''}Ratings — MyScreenFolio`;
-  $('rtTitle').textContent = title || 'Ratings';
-  $('rtCrumb').innerHTML = mssCrumbHTML('Ratings', { href: back, label: title || 'Title' });
-  const year = (d.release_date || d.first_air_date || '').slice(0, 4);
-  $('rtSub').textContent = [year, type === 'movie' ? 'Movie' : 'TV show', 'Every rating you’re allowed to see'].filter(Boolean).join(' · ');
-  $('rtBack').href = back; if (title) $('rtBackL').textContent = `Back to ${title}`;
-  if (d.backdrop_path) $('rtBg').style.backgroundImage = `url("https://image.tmdb.org/t/p/w1280${d.backdrop_path}")`;
-  const pa = $('rtPoster');
-  if (poster) { pa.href = back; pa.innerHTML = `<img src="${escHTML(poster)}" alt="">`; pa.hidden = false; }
-  MSSRaters.mount(body, { tmdbId: id, type, title: p.get('t') || title, poster }, { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band') });
+  let title = p.get('t') || '', d = null, r = null;   // d: TMDB's details · r: MSSRaters.stats (the numbers)
+
+  /* your score (if you've rated it) over MSF · Friends (if any) · Rated, then Highest · Middle · Lowest */
+  const two = v => Number(v).toFixed(2);
+  const tiles = () => {
+    const t = (v, l, tip, none) => `<div class="tp-tile${none ? ' is-none' : ''}" title="${escHTML(tip)}"><b>${v}</b><small>${l}</small></div>`;
+    return [t(r?.avg != null ? two(r.avg) : '—', 'MSF', 'MyScreenFolio average', r?.avg == null),
+      r?.friends.n ? t(two(r.friends.avg), 'Friends', `Your friends’ average · ${r.friends.n} rated`) : '',
+      t(r ? r.total.toLocaleString() : '—', 'Rated', 'Ratings on MyScreenFolio', !r)].join('');
+  };
+  const range = () => (r?.high == null ? '' : [['Highest', r.high], ['Middle', r.mid], ['Lowest', r.low]].map(([l, v]) => `<span class="tp-aud-i"><b>${two(v)}</b> <small>${l}</small></span>`).join(''));
+  function hero() {
+    const own = r?.entry, poster = own?._pic || (d?.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : null), name = title || 'Ratings';
+    const years = [(d?.release_date || d?.first_air_date || '').slice(0, 4), type === 'tv' && d?.status === 'Ended' ? (d.last_air_date || '').slice(0, 4) : ''].filter((y, i, a) => y && a.indexOf(y) === i).join('–');
+    const chips = [years, type === 'movie' ? 'Movie' : 'TV show', type === 'tv' && d?.number_of_seasons ? `${d.number_of_seasons} season${d.number_of_seasons === 1 ? '' : 's'}` : '', ...(d ? tmdbGenreNames(d.genres).slice(0, 3) : [])].filter(Boolean);
+    const T = tiles(), R = range(), n = r?.friends.n ? '' : ' is-two', h = $('rtHero'), bg = h.querySelector('.tv-hero-bg');
+    h.innerHTML = `<span class="tv-hero-bg" aria-hidden="true"></span><span class="tv-hero-shade" aria-hidden="true"></span>
+      <div class="tv-hero-main">
+        <a class="tv-poster" href="${back}" tabindex="-1" aria-hidden="true">${poster ? `<img src="${escHTML(poster)}" alt="" onerror="mssImgError(this)" data-letter="${escHTML(name[0])}">` : `<span>${escHTML(name[0].toUpperCase())}</span>`}</a>
+        <div class="tv-hero-txt">
+          ${tmdbTitleHTML(d || {}, name, 'tv-title', 'h1')}
+          <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${escHTML(x)}</span>`).join('')}</div>
+          <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
+        </div>
+        <div class="tp-scores">${r?.mine != null ? `<div class="tp-mine">${mssRingHTML(r.mine, 'l')}<small>Your score</small></div>` : ''}<div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
+      </div>
+      <div class="tp-tiles tp-tiles-ph${n}">${T}</div>${R ? `<p class="tp-aud tp-aud-ph">${R}</p>` : ''}
+      <a class="tv-btn is-main tp-rth-back-ph" href="${back}">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a>`;
+    if (bg) h.querySelector('.tv-hero-bg').replaceWith(bg);   // drawn again: the backdrop already there stays (no flash)
+  }
+  // the backdrop you picked for it (and how you framed it), else TMDB's — as on the title page
+  let shown = '';
+  function backdrop() {
+    const own = r?.entry, path = (own && MSSBackdrop.chosen(own)) || d?.backdrop_path; if (!path) return;
+    const framed = own ? MSSBackdrop.style(own, false, mq.matches ? 'phone' : 'desk') : '', key = path + framed;
+    if (key === shown) return; shown = key;
+    const u = `https://image.tmdb.org/t/p/w1280${path}`, im = new Image();
+    im.onload = () => { const b = $('rtHero').querySelector('.tv-hero-bg'); b.style.cssText = `background-image:url('${u}');${framed || ''}`; $('rtHero').classList.add('has-bd'); };
+    im.src = u;
+  }
+  const draw = () => {
+    document.title = `${title ? title + ' — ' : ''}Ratings — MyScreenFolio`;
+    $('rtCrumb').innerHTML = mssCrumbHTML('Ratings', { href: back, label: title || 'Title' });
+    hero(); backdrop();
+  };
+  draw();
+  mq.addEventListener('change', () => { phone(); backdrop(); });
+  body.innerHTML = `<div class="tp-rtp-cols" aria-hidden="true"><div class="tv-sec tp-rt-sk">${'<span class="skel"></span>'.repeat(5)}</div><div class="tv-sec tp-rt-sk is-side"><span class="skel"></span></div></div>`;
+
+  // the title page's own request, so opening this from there uses the answer already on the device
+  const more = type === 'movie' ? 'credits,videos,release_dates,recommendations,watch/providers,images' : 'credits,videos,aggregate_credits,recommendations,content_ratings,watch/providers,images';
+  const details = tmdbFetch(`${TMDB_BASE}/${type}/${id}?language=en-US&append_to_response=${more}&include_image_language=en,null`).then(x => (x.ok ? x.json() : null)).catch(() => null)
+    .then(x => { if (x && x.success !== false) { d = x; title = (type === 'movie' ? x.title : x.name) || title; draw(); } });
+  if (!title) await details;   // the link didn't say its name (older entries are found by it)
+  MSSRaters.mount(body, { tmdbId: id, type, title, poster: d?.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : null },
+    { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band'), onData: x => { r = MSSRaters.stats(x); hero(); backdrop(); } });
 });
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });
