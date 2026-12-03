@@ -90,7 +90,7 @@ const MSSEpChart = (() => {
     const [backdrop, poster, logo, avatar, tlogo] = await Promise.all([
       load(bdUrl),
       load(safeURL(posterUrl) || (show.poster_path ? `https://image.tmdb.org/t/p/w342${show.poster_path}` : null)),
-      load('icons/logo-nav.png', false),   // same site — no CORS needed (artwork: 467×198 at 20,61)
+      mssBrandLogos(),
       load(safeURL(who?.avatar_url)),
       load(tl?.src),
     ]);
@@ -489,10 +489,8 @@ const MSSEpChart = (() => {
     g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = C.text; g.font = `700 ${px(21)}px Manrope, sans-serif`;
     g.fillText('@' + (who?.username || 'myscreenfolio'), ax + av + px(16), fy + 1);
     g.textAlign = 'center'; g.fillStyle = C.sub; g.font = `500 ${px(15)}px Manrope, sans-serif`; g.fillText('Episode data: TMDB', W / 2, fy + 1);
-    g.textAlign = 'right'; g.fillStyle = C.head; g.font = `600 ${px(26)}px Oswald, sans-serif`;
-    const bw = g.measureText('MyScreenFolio').width;
-    g.fillText('MyScreenFolio', W - P, fy + 1);
-    if (logo) { const lh = px(38), lw2 = lh * 467 / 198; g.drawImage(logo, 20, 61, 467, 198, W - P - bw - px(12) - lw2, fy - lh / 2, lw2, lh); }   // the logo in its own colours, as in the nav
+    const mark = sty === 'light' ? logo.light : logo.dark;   // the MSF logo on its own (owner, 3 Dec 2026)
+    if (mark) { const lh = px(40), lw2 = lh * mark.width / mark.height; g.drawImage(mark, W - P - lw2, fy - lh / 2, lw2, lh); }
   }
 
   return { load, draw, scoreOf, key, blank, SIZES };

@@ -244,7 +244,7 @@ async function _ccAssets(e) {
   // the backdrop picked on the Edit page — or TMDB's own when none was picked (MSSBackdrop, the same everywhere)
   const bdUrl = (typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen(e))) ? MSSBackdrop.url(e, 'w1280').catch(() => null) : Promise.resolve(null);
   const dataP = _fetchDiscoverData(e);
-  const [data, poster, avatar, logo, bd, tlogo] = await Promise.all([dataP, img(e.poster_url), img(_cardAvatarUrl()), img('icons/logo-nav.png'), bdUrl.then(img),
+  const [data, poster, avatar, logo, bd, tlogo] = await Promise.all([dataP, img(e.poster_url), img(_cardAvatarUrl()), mssBrandLogos(), bdUrl.then(img),
     dataP.then(d => img(d?.titleLogo?.src))]);   // the title's own name artwork (TMDB logo); none → the written title
   // its own framing per size (Edit page → Adjust framing → Create Card: Wallpaper / A4); unframed → the title page header's
   const pos = typeof MSSBackdrop !== 'undefined' ? { wall: MSSBackdrop.pos(e, 'ccwall'), a4: MSSBackdrop.pos(e, 'cca4') } : {};
@@ -604,9 +604,8 @@ function _ccFooter_draw(ctx, A, Z, S, who) {
     ctx.restore();
     _ccTxt(ctx, user, M + d + 18 * T, cy + 1, `700 ${22 * T}px ${CC_MAN}`, S.text, 'left', 0, 'middle');
   }
-  const bf = `600 ${26 * T}px ${CC_OSW}`, bw = _ccW(ctx, 'MyScreenFolio', bf);
-  _ccTxt(ctx, 'MyScreenFolio', W - M, cy + 1, bf, S.head, 'right', 0, 'middle');
-  if (A.logo) { const lh = 40 * T, lw = A.logo.width * lh / A.logo.height; ctx.drawImage(A.logo, W - M - bw - 12 * T - lw, cy - lh / 2, lw, lh); }   // the logo in its own colours, as in the nav
+  const logo = S.key === 'light' ? A.logo?.light : A.logo?.dark;   // the logo on its own (owner, 3 Dec 2026), in the colours that suit the card
+  if (logo) { const lh = 42 * T, lw = logo.width * lh / logo.height; ctx.drawImage(logo, W - M - lw, cy - lh / 2, lw, lh); }
   return lineY;
 }
 

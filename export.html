@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="js/consent.js"></script>
+<script>if (/[#&]studio=/.test(location.hash)) location.replace('export-studio.html' + location.hash);   // settings links copied before the Studio had its own page</script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
 <title>Export — MyScreenFolio</title>
@@ -32,7 +33,6 @@
 /* ── Export (export.html): the brand hero (your #1's backdrop, the Studio button, your library at a glance), Last time + Recent,
    Ready-made on dark stages. Brand redesign 17 Nov 2026: tokens from css/theme.css, Oswald titles, Bebas numbers, the score ring
    (.tv-ring, tier colours — the hero and the stages are in theme.css's dark tier scope), the rank badge look of Top Favorites. ── */
-.ex-wrap { max-width:1180px; margin:0 auto; }
 /* the hero: like the profile's Top Favorites #1 tile — the backdrop full bleed, the shade, the text along the bottom */
 .ex-hero { position:relative; isolation:isolate; display:flex; align-items:flex-end; justify-content:space-between; gap:20px 32px; flex-wrap:wrap; min-height:clamp(250px, 30vw, 330px);
   padding:clamp(22px, 3.4vw, 40px); box-sizing:border-box; border-radius:var(--radius-lg); overflow:hidden; margin-bottom:clamp(16px, 2.4vw, 24px);
@@ -42,13 +42,11 @@
 .ex-hero-bg.is-poster { filter:blur(22px) saturate(1.1); scale:1.2; }
 .ex-hero-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(4,19,10,.94) 0%, rgba(4,19,10,.55) 45%, rgba(4,19,10,.15) 100%), linear-gradient(90deg, rgba(4,19,10,.72) 0%, rgba(4,19,10,.1) 70%); }
 .ex-hero-tx { flex:1 1 340px; min-width:0; display:flex; flex-direction:column; align-items:flex-start; }
-.ex-eyebrow { display:flex; align-items:center; gap:10px; margin:0 0 10px; font:600 11px var(--serif); letter-spacing:.2em; text-transform:uppercase; color:rgba(243,238,220,.8); }
-.ex-eyebrow b { font-weight:600; color:#C7E3CF; box-shadow:inset 0 -1.5px 0 #C5A15B; padding-bottom:1px; }
-.ex-eyebrow i { width:4px; height:4px; border-radius:50%; background:#C5A15B; }
+.ex-eyebrow { margin:0 0 10px; font:600 11px var(--serif); letter-spacing:.2em; text-transform:uppercase; color:rgba(243,238,220,.8); }
 .ex-title { margin:0; font:600 clamp(32px, 4.6vw, 52px)/1.02 var(--serif); color:#F3EEDC; text-wrap:balance; }
 .ex-sub { margin:10px 0 20px; max-width:520px; font:500 clamp(13.5px, 1.2vw, 15px)/1.5 'Manrope',var(--sans); color:rgba(243,238,220,.82); }
 .ex-go { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:50px; padding:0 24px; border-radius:var(--radius-sm); border:1px solid #C5A15B;
-  background:#C5A15B; color:#1C1609; font:700 15px 'Manrope',var(--sans); cursor:pointer; box-shadow:0 12px 26px -14px rgba(0,0,0,.8); transition:background .15s; }   /* on the dark hero: dark mode's brass, both themes */
+  background:#C5A15B; color:#1C1609; font:700 15px 'Manrope',var(--sans); text-decoration:none; cursor:pointer; box-shadow:0 12px 26px -14px rgba(0,0,0,.8); transition:background .15s; }   /* on the dark hero: dark mode's brass, both themes */
 .ex-go:hover { background:#D0BF9A; border-color:#D0BF9A; }
 .ex-go:active { background:#B08C47; }
 .ex-hero-cap { position:absolute; top:clamp(14px, 2vw, 20px); inset-inline-end:clamp(16px, 2.4vw, 24px); font:600 11px 'Manrope',var(--sans); color:rgba(243,238,220,.62); }
@@ -104,10 +102,11 @@
   color:var(--text-body); text-align:start; font:inherit; cursor:pointer; overflow:hidden; transition:border-color .15s, translate .15s, box-shadow .15s; }
 .ex-rm:hover { border-color:var(--border-brand); translate:0 -2px; box-shadow:0 16px 30px -18px rgba(0,0,0,.55); }
 .ex-pv { position:relative; aspect-ratio:4 / 3; display:grid; place-items:center; overflow:hidden; background:radial-gradient(120% 100% at 50% 0%, #163A24 0%, #0A2615 50%, #04130A 100%); }
+.ex-pv-in { display:contents; }
 .ex-pv img { display:block; max-width:62%; max-height:84%; border-radius:4px; box-shadow:0 14px 24px -12px rgba(0,0,0,.85), 0 0 0 1px rgba(243,238,220,.12); transition:scale .25s var(--ease); }
 .ex-rm:hover .ex-pv img { scale:1.04; }
 .ex-pv.is-skel::after { content:''; position:absolute; inset:0; }   /* the shared sweep (style.css) */
-.ex-pv > svg { color:#A6CCB1; opacity:.6; }
+.ex-pv svg { color:#A6CCB1; opacity:.6; }
 .ex-tag { position:absolute; top:8px; inset-inline-start:8px; z-index:1; padding:3px 8px 2px; border-radius:6px; background:rgba(4,19,10,.78); border:1px solid rgba(243,238,220,.14);
   font:600 10px/1.2 var(--serif); letter-spacing:.14em; text-transform:uppercase; color:#C7E3CF; }
 .ex-rm-tx { display:flex; flex-direction:column; gap:3px; padding:11px 12px 13px; }
@@ -148,18 +147,15 @@
 <script src="js/export-formats.js"></script>
 <script src="js/export-image.js"></script>
 <script src="js/export-studio.js"></script>
-<script src="js/create-card.js"></script>
-<script src="js/easter-egg.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
    export.html — Export (avatar menu · You → Export on phones)
-   One way in (Open Export Studio), what you made last (Last time + Recent — the last 5 setups, kept on
+   One way in (Open Export Studio → export-studio.html), what you made last (Last time + Recent — the last 5 setups, kept on
    this device) and ten Ready-made exports, each with a small picture drawn by the export code itself
-   (cached on this device). A settings link (export.html#studio=…) opens the Studio with that setup.
+   (kept on this device, shown at once). Older settings links (export.html#studio=…) go on to the Studio.
 ═══════════════════════════════════════════════════════════════ */
 const esc = s => escHTML(s == null ? '' : String(s));
 let _exAll = null, _exReady = null;
-const EX_FORMATS = ['pdf', 'image', 'ai', 'csv', 'letterboxd', 'backup'];
 const EX_READY = [
   { id: 'watched', t: 'Everything I’ve watched', f: 'PDF', n: 'watched', p: { what: 'watched', sort: 'score', format: 'pdf' } },
   { id: 'top10', t: 'My top 10', f: 'PDF', p: { what: 'watched', sort: 'score', limit: 10, format: 'pdf' } },
@@ -177,7 +173,8 @@ const exCount = k => _exAll.filter(e => k === 'watched' ? ['completed', 'ongoing
 const exDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 const exWho = () => { const p = window._navUserProfile || {}; return { name: p.display_name || p.username || '', username: p.username || '', avatar_url: p.avatar_url || '' }; };
 
-function exOpen(preset, autoGo) { MSSStudio.open({ preset, who: exWho(), load: () => _exReady, autoGo }); }
+// go: export as soon as the Studio is ready — files only; copying and sharing need your tap there (the browser's rule)
+function exOpen(preset, go) { location.href = mssStudioURL({ step: 'options', ...preset }, { go: go && ['pdf', 'csv', 'letterboxd', 'backup'].includes(preset.format) }); }
 
 function exRecentHTML() {
   const r = MSSStudio.recent(), last = r[0], rest = r.slice(1);
@@ -196,17 +193,17 @@ function exRecentHTML() {
       : `<p class="ex-none">Your earlier setups (up to five) show up here.</p>`}</section>`;
   return `<div class="ex-row">${lastHTML}${recentHTML}</div>`;
 }
-function exAgain(i) { const x = MSSStudio.recent()[i]; if (x) exOpen({ ...x.setup, step: 'options' }, true); }
-function exEdit(i) { const x = MSSStudio.recent()[i]; if (x) exOpen({ ...x.setup, step: 'options' }); }
+function exAgain(i) { const x = MSSStudio.recent()[i]; if (x) exOpen(x.setup, true); }
+function exEdit(i) { const x = MSSStudio.recent()[i]; if (x) exOpen(x.setup); }
 
 function exDraw() {
-  document.getElementById('exPage').innerHTML = `<main class="ex-wrap fade-up">
+  document.getElementById('exPage').innerHTML = `<main class="fade-up">
     <section class="ex-hero" aria-labelledby="exH">
       <span class="ex-hero-bg" id="exHeroBg" aria-hidden="true"></span><span class="ex-hero-shade" aria-hidden="true"></span><span class="ex-hero-cap" id="exHeroCap"></span>
-      <div class="ex-hero-tx"><p class="ex-eyebrow"><span translate="no">My<b>Screen</b>Folio</span><i aria-hidden="true"></i>Export</p>
+      <div class="ex-hero-tx"><p class="ex-eyebrow">Export</p>
         <h1 class="ex-title" id="exH">Take your library with you</h1>
         <p class="ex-sub">A PDF to keep, an image to share, a file for another app or a full backup.</p>
-        <button type="button" class="ex-go" onclick="exOpen(null)">${icon('sparkles', 17)} Open Export Studio</button></div>
+        <a class="ex-go" href="export-studio.html">${icon('sparkles', 17)} Open Export Studio</a></div>
       <div class="ex-stats" id="exStats" aria-label="Your library"></div>
     </section>
     <div id="exRecent">${exRecentHTML()}</div>
@@ -235,24 +232,46 @@ function exCounts() {
     el.textContent = [q.f, n != null ? n : '', y || ''].filter(x => x !== '').join(' · ');
   });
 }
-// small pictures, drawn by the export code (one at a time, when the page is idle), kept on this device
-async function exThumbs() {
-  const all = _exAll || [], who = exWho(), pr = MSSStudio.prefs();
-  const key = [all.length, all.reduce((m, e) => String(e.updated_at || '') > m ? String(e.updated_at || '') : m, ''), pr.theme || '', who.username, pr.privacy?.anon ? 1 : 0].join('|');
-  const have = MSSStudio.thumbCache.get(key);
-  const put = (id, url) => { const el = document.getElementById('exPv_' + id); if (!el) return; el.parentElement.classList.remove('is-skel'); el.outerHTML = url ? `<img src="${url}" alt="">` : icon(FMT_IC[EX_READY.find(q => q.id === id)?.f] || 'download', 30); };
-  const todo = EX_READY.filter(q => { if (q.id in have) { put(q.id, have[q.id]); return false; } return true; });
-  const idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }));
-  for (const q of todo) {
+/* Everything this page draws for itself — the ten pictures, the hero's numbers and backdrop — is kept on this device
+   (MSFStore 'export', per account, "Faster pages") and shown the moment the page opens. When your library, look or name has changed
+   since, the new pictures are drawn quietly and swapped in; nothing goes back to loading (owner, 3 Dec 2026). */
+const EX_DRAWN = 1;   // raise it when the exports themselves look different
+const exKey = () => { const all = _exAll || [], pr = MSSStudio.prefs(), who = exWho();
+  return [EX_DRAWN, all.length, all.reduce((m, e) => String(e.updated_at || '') > m ? String(e.updated_at || '') : m, ''), pr.theme || document.documentElement.dataset.theme || '', who.username, who.name, pr.privacy?.anon ? 1 : 0].join('|'); };
+let _exKept = null;
+function exPut(id, url) {
+  const box = document.getElementById('exPv_' + id); if (!box) return;
+  box.parentElement.classList.remove('is-skel');
+  box.innerHTML = url ? `<img src="${esc(url)}" alt="">` : icon(FMT_IC[EX_READY.find(q => q.id === id)?.f] || 'download', 30);
+}
+async function exShowKept(uid) {
+  _exKept = await MSFStore.side(uid, 'export') || { key: '', pics: {} };
+  EX_READY.forEach(q => { if (_exKept.pics[q.id]) exPut(q.id, _exKept.pics[q.id].url); });
+  const h = _exKept.hero; if (!h) return;
+  document.getElementById('exStats').innerHTML = h.stats; document.getElementById('exHeroCap').textContent = h.cap;
+  const bg = document.getElementById('exHeroBg'); bg.className = h.cls; bg.setAttribute('style', h.style);
+}
+async function exThumbs(uid, key) {
+  const all = _exAll || [], who = exWho(), idle = () => new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 1200 }));
+  for (const q of EX_READY) {
+    if (_exKept.pics[q.id]?.key === key) continue;
     await idle();
     let url = null;
-    try { url = await MSSStudio.thumb(q.p, { all, who }); } catch (err) { console.warn('Ready-made picture:', q.id, err); }
-    put(q.id, url);
-    if (url || all.length) MSSStudio.thumbCache.put(key, q.id, url);
+    try { url = await MSSStudio.thumb(q.p, { all, who }); } catch (err) { console.warn('Ready-made picture:', q.id, err); if (_exKept.pics[q.id]) continue; }
+    exPut(q.id, url);
+    _exKept.pics[q.id] = { key, url };
+    MSFStore.putSide(uid, 'export', _exKept);   // one by one: leaving half-way keeps what's done
+  }
+  const bg = document.getElementById('exHeroBg');
+  if (_exKept.key !== key && bg?.classList.contains('in')) {
+    _exKept.key = key;
+    _exKept.hero = { stats: document.getElementById('exStats').innerHTML, cap: document.getElementById('exHeroCap').textContent, cls: bg.className, style: bg.getAttribute('style') || '' };
+    MSFStore.putSide(uid, 'export', _exKept);
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  let me = null;
   initPage(async user => {
     if (!user) {
       document.getElementById('exPage').innerHTML = mssGuestEmpty('export');
@@ -260,17 +279,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     _exReady = getEntries(user.id).then(r => (_exAll = r || []), () => (_exAll = []));
     exDraw();                               // straight away; the counts and pictures fill in once your library's here
-    window.addEventListener('msf-export-recent', () => { const r = document.getElementById('exRecent'); if (r) r.innerHTML = exRecentHTML(); });
-    // a settings link (export.html#studio=…) opens the Studio set up like that
-    const fromLink = MSSStudio.fromHash();
-    if (fromLink) { history.replaceState(null, '', location.pathname + location.search); exOpen({ ...fromLink, step: 'options' }); }
-    // the header's You → Export shortcuts (nav.js): export.html?format=pdf | image | csv | backup opens the Studio on it
-    const fmt = new URLSearchParams(location.search).get('format');
-    if (!fromLink && EX_FORMATS.includes(fmt)) exOpen({ format: fmt, ...(fmt === 'backup' ? { what: 'all', step: 'options' } : { step: 'what' }) });
+    window.addEventListener('pageshow', ev => { const r = document.getElementById('exRecent'); if (ev.persisted && r) r.innerHTML = exRecentHTML(); });   // Back from the Studio: what you just made
+    try { localStorage.removeItem('msf_export_thumbs'); } catch {}   // where the pictures used to be kept
+    await exShowKept(user.id);
     await _exReady;
-    exHero();
     exCounts();
-    exThumbs();
+    me = user.id;
+  }).then(() => {                         // your profile is here too now (the name on the pictures)
+    if (!me) return;
+    const key = exKey();
+    if (_exKept.key !== key) exHero();
+    exThumbs(me, key);
   });
 });
 </script>

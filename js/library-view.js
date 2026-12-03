@@ -774,21 +774,11 @@ function _libPodiumHTML(top){
       +'</div></div></div>';
   }).join('')+'</div>';
 }
-// Export (Watched): the export studio loads only when it's asked for
-var LIB_EXPORT_JS=['js/vendor/jspdf-2.5.1.umd.min.js','js/export.js','js/taste-profile.js','js/year-review.js','js/export-formats.js','js/export-image.js','js/export-studio.js'];
-function _libExportLoad(){
-  return LIB_EXPORT_JS.reduce(function(p,src){ return p.then(function(){ return new Promise(function(ok,no){
-    if(document.querySelector('script[src="'+src+'"]')) return ok();
-    var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.body.appendChild(s); }); }); }, Promise.resolve());
-}
+// Export (Watched): the Export Studio's page — these titles as filtered here, if they're filtered
 function _libExport(){
-  var p=window._navUserProfile||{}, all=_libBaseEntries('completed'), shown=SF.list(LIB_SCOPE,'completed');
-  _libExportLoad().then(function(){
-    MSSStudio.open({ who:{ name:p.display_name||p.username||'', username:p.username||'', avatar_url:p.avatar_url||'' },
-      preset:{ what:'watched', sort:SF.getSort(LIB_SCOPE,'completed')==='highest'?'score':'recent' },
-      custom: shown.length && shown.length!==all.length ? { label:'Watched · as filtered here', entries:shown } : null,
-      load:function(){ return getEntries(_pUser.id); } });
-  }).catch(function(){ showToast('Couldn’t open Export — check your connection.','err'); });
+  var all=_libBaseEntries('completed'), shown=SF.list(LIB_SCOPE,'completed');
+  location.href=mssStudioURL({ what:'watched', sort:SF.getSort(LIB_SCOPE,'completed')==='highest'?'score':'recent', step:'options' },
+    { custom: shown.length && shown.length!==all.length ? { label:'Watched · as filtered here', entries:shown } : null });
 }
 
 /* ── One status's cards ── */

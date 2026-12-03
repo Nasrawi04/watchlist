@@ -6,11 +6,11 @@
    the site's own, kept in fonts/ as TTF (jsPDF can't use web fonts) and
    fetched the first time something is exported.
 
-   A cover block (wordmark, title, who, 4 stat tiles), then one card per
+   A cover block (the logo, title, who, 4 stat tiles), then one card per
    title — rank and poster (10 titles or fewer) centred on the left,
    title + details, the score in an outlined box (like Create Card),
    rating bars, highlights, the note — category sections when grouped,
-   and "avatar @username · MYSCREENFOLIO — Page x / y" on every page.
+   and "avatar @username · the logo — Page x / y" on every page.
 
    MSSPdf.build(job, onProgress) → Promise<Blob>
      job = { kind: 'watched' | 'watchlist' | 'watching' | 'mixed', title, kicker,
@@ -19,6 +19,7 @@
              privacy: { hideSpoilers, anon }, who: { name, username, avatar_url },
              byline (optional, replaces "by …" — a list's owner), desc (optional, under the title),
              detail (one title: the whole note + episodes), episodes ([{ season_number, episode_number, score }]),
+             firstPage (only what page 1 shows — for a small picture of it),
              taste (MSSTaste.compute — the taste profile instead of title cards),
              year (MSSYear.compute — the year in review instead of title cards),
              ep (one show's episode ratings instead of title cards: { count, avg, best, bestSeason,
@@ -36,7 +37,7 @@
 const MSSPdf = (() => {
   const POSTER_MAX = 100;   // ~15–25 KB a poster → a 100-title PDF stays around 2–3 MB, fine on phones
   // the site's colour tokens (css/theme.css), as RGB: page = --bg-app, card = --surface-card, track = --fill-subtle, text = --text-body /
-  // --text-supporting / --text-muted, accent = --text-link (Forest), brass = --action-primary-bg (the wordmark's line), edge = --border-brand,
+  // --text-supporting / --text-muted, accent = --text-link (Forest), brass = --action-primary-bg (dots and rules), edge = --border-brand,
   // line = --border-default. Scores take their tier's colour (MSS_TIERS), never these.
   const PALETTE = {
     dark:  { dark: true, page: [4, 19, 10], card: [26, 46, 32], track: [38, 54, 43], text: [233, 228, 210], text2: [199, 196, 183], text3: [174, 171, 159],
@@ -252,24 +253,19 @@ const MSSPdf = (() => {
     const font = (fam, size, style = 'normal') => { pdf.setFont(fam, style); pdf.setFontSize(size); };
     const lh = size => size * 0.3528 * 1.32;
     const spaced = (s, x, yy, sp, opt) => { pdf.setCharSpace(sp); pdf.text(s, x, yy, opt); pdf.setCharSpace(0); };
+    const spacedEnd = (s, right, yy, sp) => spaced(s, right - pdf.getTextWidth(s) - sp * (s.length - 1), yy, sp);   // ends at the margin, its letter-spacing counted
     const clip = (s, w) => { s = safe(s); if (pdf.getTextWidth(s) <= w) return s; while (s.length > 1 && pdf.getTextWidth(s + '…') > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
-    // the wordmark: MY SCREEN FOLIO, SCREEN in Forest with the Brass line under it
-    const wordmark = (x, yy, size, c1, c2) => {
-      font('Oswald', size, 'bold');
-      [['MY', c1], ['SCREEN', c2], ['FOLIO', c1]].forEach(([t, c]) => {
-        ink(c); spaced(t, x, yy, size * 0.048); const w = pdf.getTextWidth(t) + size * 0.048 * t.length;
-        if (t === 'SCREEN') { stroke(P.brass, size * 0.055); pdf.line(x, yy + size * 0.15, x + w - size * 0.048, yy + size * 0.15); }
-        x += w;
-      });
-      return x;
-    };
-    // every page: the page colour; from page 2 a running header (the wordmark · the title)
+    // the MSF logo, h mm tall with its top at yy (the Ivory one on the cover's dark backdrop and dark pages, the Forest one on light)
+    const logos = {};
+    for (const k of ['dark', 'light']) { const cv = await mssBrandLogo(k === 'dark'); if (cv) logos[k] = cv.toDataURL('image/png'); }
+    const logo = (x, yy, h, dark = P.dark) => { const u = logos[dark ? 'dark' : 'light'], w = h * 1401 / 594; if (u) pdf.addImage(u, 'PNG', x, yy, w, h, dark ? 'msf-dark' : 'msf-light', 'FAST'); return x + w; };
+    // every page: the page colour; from page 2 a running header (the logo · the title)
     const TOP = 22;
     const page = (first) => {
       fill(P.page); pdf.rect(0, 0, W, H, 'F');
       if (first) return;
-      wordmark(M, 11, 7.6, P.text2, P.accent);
-      font('Oswald', 7.6, 'bold'); ink(P.text3); spaced(clip(safe(job.title).toUpperCase(), CW - 50), W - M, 11, 0.4, { align: 'right' });
+      logo(M, 7, 5);
+      font('Oswald', 7.6, 'bold'); ink(P.text3); spacedEnd(clip(safe(job.title).toUpperCase(), CW - 60), W - M, 11, 0.4);
       stroke(P.line, 0.25); pdf.line(M, 14.2, W - M, 14.2);
     };
     // a section's heading: the Brass dot, the label in Oswald caps
@@ -284,10 +280,11 @@ const MSSPdf = (() => {
     let y;
 
     const img = {};
+    const drawn = job.firstPage ? list.slice(0, 4) : list;   // a small picture of page 1 (the Export page): the totals count everything, only its cards are drawn
     if (withPosters) {   // 6 at a time
       let done = 0;
-      for (let i = 0; i < list.length; i += 6) {
-        await Promise.all(list.slice(i, i + 6).map(async e => { img[e.id] = await loadImage(e.poster_url); done++; }));
+      for (let i = 0; i < drawn.length; i += 6) {
+        await Promise.all(drawn.slice(i, i + 6).map(async e => { img[e.id] = await loadImage(e.poster_url); done++; }));
         onProgress(0.05 + done / list.length * 0.35, `Getting posters… ${done} of ${list.length}`);
       }
     }
@@ -306,7 +303,7 @@ const MSSPdf = (() => {
       y += 24;
     } else {
       /* the cover: a full-bleed band with the hero title's backdrop (your #1, the title itself, your taste's / year's best, the show),
-         the wordmark and date on it, the kicker, title and byline along its bottom; the stat tiles sit across its lower edge */
+         the logo and date on it, the kicker, title and byline along its bottom; the stat tiles sit across its lower edge */
       page(true);
       const heroE = job.ep ? job.ep.show : job.taste ? job.taste.top?.[0]?.e : job.year ? job.year.top?.[0]?.e
         : job.ranked || job.detail ? list[0] : list.slice().sort((a, b) => (score(b) ?? -1) - (score(a) ?? -1))[0];
@@ -318,7 +315,7 @@ const MSSPdf = (() => {
       onProgress(0.03, 'Setting the cover…');
       try { pdf.addImage(await heroBand(heroE, W, HB), 'JPEG', 0, 0, W, HB); } catch (err) { fill([10, 38, 21]); pdf.rect(0, 0, W, HB, 'F'); }
       const IV = [243, 238, 220], IV2 = [214, 210, 196], MINT = [199, 227, 207];
-      wordmark(M, 15, 10.5, IV, MINT);
+      logo(M, 10, 9, true);
       font('Manrope', 8); ink(IV2); pdf.text(fmtDate(new Date().toISOString()), W - M, 15, { align: 'right' });
       if (heroE && !job.detail && !job.ep) { font('Manrope', 7, 'bold'); ink(IV2); pdf.text(clip(`Cover: ${safe(heroE.title)}`, 70), W - M, 20, { align: 'right' }); }
       let ty = HB - 23 - (by ? 6 : 0) - (tl.length - 1) * lh(30);
@@ -356,10 +353,14 @@ const MSSPdf = (() => {
       const tLines = pdf.splitTextToSize(safe(e.title) || 'Untitled', w).slice(0, 2);
       if (draw) {
         const mid = y + draw.h / 2;
-        fill(P.card); stroke(P.edge, 0.3); pdf.roundedRect(x0, y, CW, draw.h, 3, 3, 'FD');
         const sv = ek === 'watched' ? score(e) : null;
-        if (sv != null) { fill(tFill(sv)); pdf.roundedRect(x0 + 0.15, y + 4, 1.3, draw.h - 8, 0.65, 0.65, 'F'); }   // the tier's colour along the card's edge
-        if (RANK) { font('Bebas', rank < 3 ? 20 : 16); ink(rankInk(rank)); pdf.text(String(rank + 1), x0 + PAD + (RANK - 2) / 2, mid + (rank < 3 ? 2.6 : 2.1), { align: 'center' }); }
+        fill(sv != null ? tFill(sv) : P.card); pdf.roundedRect(x0, y, CW, draw.h, 3, 3, 'F');
+        if (sv != null) {   // the score's colour right across the card's top edge, whatever the card's height (owner, 3 Dec 2026 — it was a line down the side)
+          fill(P.card); pdf.roundedRect(x0, y + 1.5, CW, draw.h - 1.5, 3, 3, 'F'); pdf.rect(x0, y + 1.5, CW, 4, 'F');
+        }
+        stroke(P.edge, 0.3); pdf.roundedRect(x0, y, CW, draw.h, 3, 3, 'S');
+        // the rank beside the title on a tall card, in the middle of a short one
+        if (RANK) { font('Bebas', rank < 3 ? 20 : 16); ink(rankInk(rank)); pdf.text(String(rank + 1), x0 + PAD + (RANK - 2) / 2, draw.h > 34 ? y + PAD + (rank < 3 ? 6 : 5.4) : mid + (rank < 3 ? 2.6 : 2.1), { align: 'center' }); }
         if (PW) {   // the poster sits in the middle of the card, on the left
           const px = x0 + PAD + RANK + 1, py = draw.h > PH + PAD * 2 + 3 ? y + PAD : mid - PH / 2;   // a tall card: the poster at the top, beside the title
           if (img[e.id]) { pdf.addImage(img[e.id], 'JPEG', px, py, PW, PH); stroke(P.edge, 0.2); pdf.rect(px, py, PW, PH, 'S'); }
@@ -457,8 +458,8 @@ const MSSPdf = (() => {
     }
     const pageBreak = h => { if (y + h > BOTTOM) { pdf.addPage(); page(); y = TOP; } };
     let lastCat = null, rank = 0;   // grouped: each category ranks from 1
-    for (let i = 0; i < (job.taste || job.year ? 0 : list.length); i++) {
-      const e = list[i];
+    for (let i = 0; i < (job.taste || job.year ? 0 : drawn.length); i++) {
+      const e = drawn[i];
       if (job.group && e.cat !== lastCat) {
         lastCat = e.cat; rank = 0;
         pageBreak(12 + 30);
@@ -645,7 +646,7 @@ const MSSPdf = (() => {
       });
     }
 
-    /* ── footer on every page: avatar @username · MYSCREENFOLIO — Page x / y ── */
+    /* ── footer on every page: avatar @username · the logo — Page x / y ── */
     const pages = pdf.getNumberOfPages(), user = !priv.anon && job.who?.username ? safe(job.who.username) : '';
     for (let p = job.epChart ? 2 : 1; p <= pages; p++) {   // the chart page has its own footer
       pdf.setPage(p);
@@ -658,11 +659,11 @@ const MSSPdf = (() => {
         font('Manrope', 7.4, 'bold'); ink(P.text2); pdf.text('@' + user, fx, H - 5.9); fx += pdf.getTextWidth('@' + user) + 2.2;
         font('Manrope', 7.4); ink(P.text3); pdf.text('·', fx, H - 5.9); fx += 2.6;
       }
-      wordmark(fx, H - 5.9, 7.4, P.text3, P.accent);
+      logo(fx, H - 9.1, 4.4);
       const pn = `${String(p).padStart(2, '0')} / ${String(pages).padStart(2, '0')}`;
       font('Bebas', 11); ink(P.text2); pdf.text(pn, W - M, H - 5.6, { align: 'right' });
       const nw = pdf.getTextWidth(pn);
-      font('Oswald', 6.6, 'bold'); ink(P.text3); spaced('PAGE', W - M - nw - 2, H - 5.9, 0.4, { align: 'right' });
+      font('Oswald', 6.6, 'bold'); ink(P.text3); spacedEnd('PAGE', W - M - nw - 2, H - 5.9, 0.4);
     }
     onProgress(1, 'Saving…');
     await tick();

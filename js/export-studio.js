@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════
-   export-studio.js — the Export Studio (MSSStudio): a full-screen workspace for every export.
-   Left: three steps — 1 What · 2 Format · 3 Options — a chosen step folds to one line (its value +
-   Change). Centre: the preview desk — the real PDF (built by export.js, shown page by page with
+   export-studio.js — the Export Studio (MSSStudio): the workspace on export-studio.html, for every export.
+   Left: three steps — 1 What · 2 Format · 3 Options — click any of them to open it, the others fold to
+   one line with their value (nothing moves on by itself: owner, 3 Dec 2026). Centre: the preview desk — the real PDF (built by export.js, shown page by page with
    pdf.js, rendered on demand), the real image (export-image.js / ep-chart.js) at its real size, or
    the real text — zoom and light / dark right on it. Bottom: the file bar (type, count, pages, size,
    Copy settings link, Export), which turns into the progress bar (with Cancel) while it builds, then
@@ -19,19 +19,18 @@
    MSSStudio.open({
      load: () => Promise<entries>,        // all of your library entries
      who: { name, username, avatar_url }, // the cover ("by …") and the footer
-     preset: { what, cat, sort, limit, group, format, step, …          // optional starting point (a setup, see setup())
-               list: { id, title, description, items, ranked, owner, mine } },   // what: 'list' — that list
+     preset: { what, cat, sort, limit, group, format, step, listId, … }   // optional starting point (a setup, see setup())
      custom: { label, entries },          // optional: "As filtered here" (Watched page)
      autoGo: true,                        // export straight away once it's ready ("Export again")
    })
    MSSStudio.recent() → the last 5 setups made on this device [{ setup, name, fmt, opts, at, thumb }]
-   MSSStudio.link(setup) → a link that opens the Studio with that setup (export.html#studio=…)
+   mssStudioURL(setup) (nav.js) → a link that opens the Studio with that setup (export-studio.html#studio=…)
    MSSStudio.fromHash() → the setup in this page's #studio=… (or null)
    MSSStudio.thumb(preset, { all, who }) → Promise<data URL | null> — a small picture of that export, drawn by
      the export code itself (the export page's Ready-made cards)
 
    Look, include, privacy, grouping and the format are remembered on this device.
-   Requires config.js (icon, escHTML, MSSDialog, showToast, CAT_META, liveScore, safeURL, mssSaveImage, mssArt,
+   Requires msf-store.js (MSFStore), config.js (icon, escHTML, MSSDialog, showToast, CAT_META, liveScore, safeURL, mssSaveImage, mssArt,
    mssLoadScript), export.js (MSSPdf), export-formats.js (MSSFormats), export-image.js (MSSImage), taste-profile.js,
    year-review.js, jsPDF; nav.js (tmdbFetch, attachClearButton, _selDDHTML); pdf.js (js/vendor, loaded here when needed).
 ══════════════════════════════════════════════════════════════ */
@@ -40,7 +39,7 @@ function _xsEpSort(v) { MSSStudio._epSort(v); }
 const MSSStudio = (() => {
   const $ = id => document.getElementById(id);
   const esc = s => escHTML(s == null ? '' : String(s));
-  const PREFS = 'msf_export_prefs', RECENT = 'msf_export_recent', THUMBS = 'msf_export_thumbs';
+  const PREFS = 'msf_export_prefs', RECENT = 'msf_export_recent';
   const PDFJS = 'js/vendor/pdfjs-3.11.174/';
   const phoneMQ = matchMedia('(max-width: 767px)');
   const WHAT = {
@@ -380,7 +379,7 @@ const MSSStudio = (() => {
       : isCard() ? sec('Which title', `${searchBox('xsCardQ', 'Search your library…', S.cq, 'MSSStudio._cardQ(this.value)')}<div id="xsCardBody">${cardRowsHTML()}</div>`)
       : '';
     return `<div class="es-tiles" role="radiogroup" aria-label="What to export">${whats().map(([w, l, ic, s]) => tile('radio', S.what === w, `MSSStudio._set('what','${w}')`, ic, l, s)).join('')}</div>
-      ${sub ? `${sub}<button type="button" class="es-next" onclick="MSSStudio._step('format')">Next: Format ${icon('arrowRight', 15)}</button>` : ''}`;
+      ${sub}`;
   }
   /* ── Step 2 · Format ── */
   function formatHTML() {
@@ -595,18 +594,16 @@ const MSSStudio = (() => {
     const vals = { what: whatValue(), format: FMT_NAME[S.format] || '', options: optsValue() || 'Set up' };
     return STEPS.map(([k, l], i) => {
       const open = S.step === k;
-      if (!open) return `<section class="es-step is-folded" aria-labelledby="esS_${k}">
-          <span class="es-num is-done" aria-hidden="true">${icon('check', 13)}</span><h3 class="es-step-t" id="esS_${k}">${l}</h3>
-          <span class="es-step-v" translate="no">${esc(vals[k])}</span>
-          <button type="button" class="es-change" onclick="MSSStudio._step('${k}')" aria-label="Change ${l.toLowerCase()} (now ${esc(vals[k])})">Change</button></section>`;
-      let body;
-      if (k === 'what') body = whatHTML();
-      else if (k === 'format') body = formatHTML();
-      else { const o = optionsParts(), ml = moreLabel(o.more);
+      let body = '';
+      if (open && k === 'what') body = whatHTML();
+      else if (open && k === 'format') body = formatHTML();
+      else if (open) { const o = optionsParts(), ml = moreLabel(o.more);
         body = (o.main || `<p class="es-hint">Nothing to set for this one.</p>`) + (o.more ? `<details class="es-more"${S.more ? ' open' : ''} ontoggle="MSSStudio._more(this.open)"><summary>${esc(ml)}${icon('chevdown', 15)}</summary>${o.more}</details>` : ''); }
-      return `<section class="es-step is-open" aria-labelledby="esS_${k}" aria-current="step" id="esP_${k}">
-        <div class="es-step-h"><span class="es-num" aria-hidden="true">${i + 1}</span><h3 class="es-step-t" id="esS_${k}">${l}</h3><span class="es-step-of" aria-hidden="true">Step ${i + 1} of 3</span></div>
-        <div class="es-step-b">${body}</div></section>`;
+      return `<section class="es-step${open ? ' is-open' : ''}" id="esP_${k}" aria-labelledby="esS_${k}">
+        <h2 class="es-step-h"><button type="button" class="es-step-go" id="esS_${k}" aria-expanded="${open}"${open ? ` aria-controls="esB_${k}"` : ''} onclick="MSSStudio._step('${k}')">
+          <span class="es-num" aria-hidden="true">${i + 1}</span><span class="es-step-t">${l}</span>
+          <span class="es-step-v" translate="no">${open ? '' : esc(vals[k])}</span>${icon('chevdown', 16)}</button></h2>
+        ${open ? `<div class="es-step-b" id="esB_${k}">${body}</div>` : ''}</section>`;
     }).join('');
   }
   function tabsHTML() {
@@ -776,6 +773,19 @@ const MSSStudio = (() => {
     clearTimeout(S.pdfT);
     S.pdfT = setTimeout(() => pdfBuild(), S.pdf ? 450 : 60);
   }
+  /* The last PDFs made here, kept on this device (MSFStore 'export-pdf', per account, "Faster pages"): the same setup over the same
+     library opens straight away. A new day is a new PDF — the cover carries the date. */
+  const PDF_KEEP = 3, PDF_DRAWN = 1;   // raise it when the PDF itself looks different
+  async function pdfKey(sig) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode([PDF_DRAWN, today(), S.o.who?.name, S.o.who?.avatar_url, sig].join('|')));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function pdfKept(key) { const x = (await MSFStore.side(window._navUser?.id, 'export-pdf') || []).find(p => p.key === key); return x ? new Blob([x.bytes], { type: 'application/pdf' }) : null; }
+  async function pdfKeep(key, blob) {
+    if (blob.size > 12e6) return;
+    const me = window._navUser?.id, was = await MSFStore.side(me, 'export-pdf') || [], bytes = await blob.arrayBuffer();   // bytes: Safari can refuse to keep a Blob
+    MSFStore.putSide(me, 'export-pdf', [{ key, bytes }, ...was.filter(x => x.key !== key)].slice(0, PDF_KEEP));
+  }
   // one build at a time; options changed meanwhile → build again once it's done
   async function pdfBuild() {
     if (!S || !fmt('pdf')) return;
@@ -786,9 +796,10 @@ const MSSStudio = (() => {
     if (S.pdf?.sig === sig && S.pdf.doc) { pdfShow(); fileBar(list); if (S.autoGo) autoGo(); return; }
     S.pdfBusy = true;
     try {
-      const job = await pdfJob(list);
-      const [blob, lib] = await Promise.all([MSSPdf.build(job), pdfjs()]);
+      const key = special() || single() ? '' : await pdfKey(sig).catch(() => ''), kept = key && await pdfKept(key).catch(() => null);   // titles only: the summaries and a title's own page also draw on medals, the Diary and episode ratings
+      const [blob, lib] = await Promise.all([kept || pdfJob(list).then(job => MSSPdf.build(job)), pdfjs()]);
       if (S !== me2) return;
+      if (key && !kept) pdfKeep(key, blob).catch(() => {});
       const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
       if (S !== me2) { doc.destroy(); return; }
       if (S.pdf?.doc) S.pdf.doc.destroy();
@@ -856,7 +867,7 @@ const MSSStudio = (() => {
     const n = list.length, ok = has(list);
     let main = '', sub = '';
     if (isCard()) { const e = cardEntry(); main = e ? `Image · <span translate="no">${esc(e.title)}</span>` : 'Pick a title'; sub = 'Made in Create Card'; }
-    else if (!ok) { main = `${FMT_NAME[S.format]} · nothing to export yet`; sub = 'Change what goes in, on the left'; }
+    else if (!ok) { main = `${FMT_NAME[S.format]} · nothing to export yet`; sub = 'Change what goes in, in step 1'; }
     else if (fmt('pdf')) {
       const p = S.pdf?.sig === pdfSig(list) && S.pdf.doc ? S.pdf : null;
       const what = isTaste() ? 'your taste profile' : isYear() ? `your ${S.year}` : isEps() ? `${epData().count} episodes` : single() ? '1 title, a full page' : nTitles(n);
@@ -890,9 +901,7 @@ const MSSStudio = (() => {
     if (S.ai.prompt != null && S.ai.prompt !== defaultPrompt()) o.ai.prompt = S.ai.prompt;
     return o;
   }
-  const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const dec = s => { try { const o = JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/'))))); return o && typeof o === 'object' ? o : null; } catch { return null; } };
-  const link = o => new URL('export.html', location.href).href.split('#')[0] + '#studio=' + enc(o);
   const fromHash = () => { const m = /[#&]studio=([^&]+)/.exec(location.hash); return m ? dec(m[1]) : null; };
   function recent() { try { const r = JSON.parse(localStorage.getItem(RECENT) || '[]'); return Array.isArray(r) ? r.filter(x => x && x.setup) : []; } catch { return []; } }
   function saveRecent(thumb) {
@@ -915,7 +924,6 @@ const MSSStudio = (() => {
     const on = f != null, bar = $('esFile');
     bar.classList.toggle('is-busy', on);
     $('esProg').hidden = !on; $('esFileIdle').hidden = on;
-    $('esOv').classList.toggle('is-busy', on);
     if (!on) return;
     const pct = Math.round(Math.max(0, Math.min(1, f)) * 100);
     $('esProgFill').style.width = pct + '%'; $('esProgPct').textContent = pct + '%';
@@ -930,7 +938,6 @@ const MSSStudio = (() => {
     if (isCard()) {   // hands over to Create Card: rated → the Card; not rated yet → the Discover Card
       const e = cardEntry(); if (!e) return;
       saveRecent(null);
-      close();
       if (typeof createShareCard !== 'function') await mssLoadScript('js/create-card.js');
       (liveScore(e) != null ? createShareCard(e) : createShareCard(e, 3, true)).catch(err => { console.error('Create Card:', err); showToast('Couldn’t open the card — try again.', 'err'); });
       return;
@@ -1023,16 +1030,13 @@ const MSSStudio = (() => {
   }
   function back() { if (!S) return; $('esDone').hidden = true; $('esDone').innerHTML = ''; fileBar(picked()); $('esGo').focus(); }
 
-  /* ══ The Studio itself (full screen) ══ */
-  function shell() {
-    let ov = $('esOv');
-    if (ov) return ov;
-    ov = document.createElement('div'); ov.id = 'esOv'; ov.className = 'es-ov';
-    ov.innerHTML = `<div class="es" role="dialog" aria-modal="true" aria-labelledby="esH">
-      <header class="es-head"><button type="button" class="es-x" aria-label="Close Export Studio" onclick="MSSStudio.close()">${icon('x', 18)}</button>
-        <div class="es-brand"><span class="es-mark" aria-hidden="true">My<b>Screen</b>Folio</span><h2 id="esH">Export Studio</h2></div>
-        <span class="es-mem">${icon('check', 14)} Remembers your last setup</span></header>
-      <div class="es-main">
+  /* ══ The Studio itself: drawn into its page (export-studio.html), under the site's own header ══ */
+  function shell(ov) {
+    if ($('esMain')) return;
+    ov.innerHTML = `<div class="es">
+      <header class="es-head">${mssCrumbHTML('Export Studio', { href: 'export.html', label: 'Export' })}
+        <h1 class="cat-page-title es-title">Export Studio</h1><p class="es-mem">Pick what goes in, the format and the options. Your last setup is remembered.</p></header>
+      <div class="es-main" id="esMain">
         <aside class="es-side" aria-label="Set up your export"><div class="es-tabs" id="esTabs" role="tablist" aria-label="Steps"></div><div class="es-steps" id="esSteps"></div></aside>
         <section class="es-desk" id="esDesk" aria-label="Preview">
           <div class="es-desk-bar"><span class="es-desk-l" id="esDeskL">Live preview</span>
@@ -1056,7 +1060,6 @@ const MSSStudio = (() => {
         </div>
         <div class="es-done" id="esDone" hidden></div>
       </div></div>`;
-    MSSDialog.bind(ov, () => close());
     ov.querySelector('#esTools').addEventListener('click', ev => { const b = ev.target.closest('[data-es]'); if (b) tool(b.dataset.es); });
     ov.querySelector('#esFullBtn').addEventListener('click', () => tool('full'));
     const st = ov.querySelector('#esStage');
@@ -1072,8 +1075,7 @@ const MSSStudio = (() => {
     });
     let rt;
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (S && !S.loading) { if (fmt('pdf')) pdfShow(); else if (fmt('image')) fitImage(); } }, 150); });
-    document.body.appendChild(ov);
-    return ov;
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && S?.full && !MSSDialog.top()) tool('unfull'); });
   }
   function tool(k) {
     if (!S) return;
@@ -1083,6 +1085,7 @@ const MSSStudio = (() => {
     if (k === 'full' || k === 'unfull') {
       S.full = k === 'full';
       $('esDesk').classList.toggle('is-full', S.full);
+      (S.full ? mssLockScroll : mssUnlockScroll)('es-full');
       if (!S.full) S.zoom = 1;
       drawSide();
       (S.full ? $('esDesk').querySelector('[data-es="unfull"]') : $('esFullBtn'))?.focus();
@@ -1115,20 +1118,17 @@ const MSSStudio = (() => {
   async function open(o = {}) {
     if (S?.busy) return;
     S = initState(o, []);
-    const ov = shell();
-    $('esDone').hidden = true; $('esDesk').classList.remove('is-full');
+    shell(o.root || $('esPage'));
+    $('esDone').hidden = true;
     $('esTabs').innerHTML = tabsHTML();
     $('esSteps').innerHTML = '<div class="es-loading">Loading your library…</div>'; $('esStage').innerHTML = '<div class="es-pages"><div class="es-sheet is-skel" aria-hidden="true"></div></div>';
     $('esFileT').innerHTML = '<b>Getting ready…</b><small>&nbsp;</small>'; $('esGo').disabled = true; $('esGo').innerHTML = `${icon('download', 16)}<span>Export</span>`; $('esAlt').hidden = true;
     progress(null);
-    requestAnimationFrame(() => ov.classList.add('is-open'));
-    MSSDialog.open(ov, { focus: '.es-x' });
-    document.documentElement.classList.add('es-lock');
     const me = S;
     try {
       // never wait forever: after 30 s say so (a slow or dropped connection)
       const all = o.load ? await Promise.race([o.load(), new Promise((_, no) => setTimeout(() => no(new Error('Your library took too long to load')), 30000))]) : [];
-      if (S !== me) return;                 // closed (or reopened) while it loaded
+      if (S !== me) return;                 // opened again while it loaded
       S.all = Array.isArray(all) ? all : [];
       S.diary = await loadDiary();          // every watch, for Year in Review and the exports (110)
       if (S !== me) return;
@@ -1148,37 +1148,22 @@ const MSSStudio = (() => {
       $('esStage').innerHTML = '';
     }
   }
-  function close() {
-    if (!S) return;
-    if (S.busy) S.run++;    // closing while it builds = cancel
-    S.pdf?.doc?.destroy();
-    S = null;
-    const ov = $('esOv');
-    MSSDialog.close(ov);
-    ov.classList.remove('is-open', 'is-busy');
-    document.documentElement.classList.remove('es-lock');
-  }
   async function pickWhat(w) {
     if (w === 'list' && !S.lists) { draw(); const me2 = S; await loadLists().catch(() => { me2.lists = []; }); if (S === me2) draw(); else return; }
-    // opened from a list's page (or a settings link): that list, chosen already
-    const pl = S?.o.preset?.list, want = pl?.id || S?.o.preset?.listId;
-    if (w === 'list' && want && !S.list && S.lists) {
-      if (pl && !S.lists.some(l => l.id === pl.id)) S.lists.unshift({ id: pl.id, title: pl.title || 'Untitled list', description: pl.description || '', items: pl.items || [], ranked: !!pl.ranked, owner: pl.owner, mine: !!pl.mine, group: pl.mine ? 'mine' : 'page' });
-      if (S.lists.some(l => l.id === want)) chooseList(want);
-    }
+    // opened from a list's page (or a settings link): that list, chosen already (loadLists fetches it when it isn't yours)
+    const want = S?.o.preset?.listId;
+    if (w === 'list' && want && !S.list && S.lists?.some(l => l.id === want)) chooseList(want);
   }
-  function step(k) { if (!S || S.loading) return; S.step = k; draw(); }
+  function step(k) { if (!S || S.loading || S.step === k) return; S.step = k; $('esSteps').scrollTop = 0; draw(); if (!phoneMQ.matches) $('esS_' + k)?.focus({ preventScroll: true }); }
   function set(key, v) {
     if (!S || S.busy || S.loading) return;
-    if (key === 'what' && S.what === v) { if (!['picked', 'list', 'year', 'episodes', 'title'].includes(v)) step('format'); return; }
+    if (key === 'what' && S.what === v) { return; }
     // Cinematic (backdrop) is for images only: kept in S.epLook, the Studio's look stays Dark underneath (PDF pages, other files)
     if (key === 'theme') { S.epLook = v === 'backdrop' ? 'backdrop' : null; if (v === 'backdrop') v = 'dark'; }
     S[key] = v;
     if (key === 'what') { S.cat = ''; S.sort = SORTS[kindOf()][0][0]; S.numbered = v === 'list' ? !!S.list?.ranked : true; S.page = 1; fitFormat(); }
     if (key === 'format' && !SORTS[kindOf()].some(x => x[0] === S.sort)) S.sort = SORTS[kindOf()][0][0];
     if (key === 'theme' || key === 'group' || key === 'format') keep();
-    if (key === 'what') S.step = ['picked', 'list', 'year', 'episodes', 'title'].includes(v) ? 'what' : 'format';   // a chosen step folds (one with a choice inside stays open)
-    else if (key === 'format') S.step = 'options';
     if (['cat', 'sort', 'limit', 'what'].includes(key)) S.page = 1;
     draw();
     if (key === 'what') pickWhat(v);
@@ -1217,7 +1202,7 @@ const MSSStudio = (() => {
       kind = isEps() ? 'eps' : isCard() ? 'card' : fmt('image') ? 'image' : fmt('ai') ? 'ai' : 'pdf';
       const list = picked();
       if (!has(list) && kind !== 'eps') return null;
-      job = kind === 'pdf' ? baseJob(list) : kind === 'image' ? imgJob(list) : kind === 'ai' ? aiText(list) : kind === 'card' ? cardEntry() : null;
+      job = kind === 'pdf' ? { ...baseJob(list), firstPage: true } : kind === 'image' ? imgJob(list) : kind === 'ai' ? aiText(list) : kind === 'card' ? cardEntry() : null;
     } finally { S = prev; }
     if (kind === 'pdf') return pdfThumb(await MSSPdf.build(job), 240);
     if (kind === 'image') { const cv = document.createElement('canvas'); await MSSImage.draw(cv, job); return canvasThumb(cv, 200); }
@@ -1244,15 +1229,12 @@ const MSSStudio = (() => {
     await MSSEpChart.draw(cv, st, { size: 'square', theme: T.theme, source: 'mine', label: 'All seasons', userId: T.privacy.anon ? null : me });
     return canvasThumb(cv, 220);
   }
-  const thumbCache = { get(key) { try { const c = JSON.parse(localStorage.getItem(THUMBS) || '{}'); return c.key === key ? c.v || {} : {}; } catch { return {}; } },
-    put(key, id, url) { try { const c = JSON.parse(localStorage.getItem(THUMBS) || '{}'); const v = c.key === key ? c.v || {} : {}; v[id] = url; localStorage.setItem(THUMBS, JSON.stringify({ key, v })); } catch {} } };
-
-  return { open, close, recent, link, fromHash, thumb, thumbCache, prefs, ring, paintBackdrop,
+  return { open, recent, fromHash, thumb, prefs, ring, paintBackdrop,
     _set: set, _tog: tog, _go: go, _step: step, _cancel: cancel, _back: back, _retry: () => { const o = S?.o; if (o) open(o); },
     _nofit: msg => showToast(msg),
     _more: on => { if (S) S.more = on; },
     _page: d => { if (!S?.pdf?.doc) return; const n = Math.min(S.pdf.n, Math.max(1, S.page + d)); if (n !== S.page) { S.page = n; pdfShow(); } },
-    _copyLink: async () => { if (!S || S.loading) return; const ok = await MSSFormats.copy(link(setup())); showToast(ok ? 'Settings link copied — it opens the Studio set up like this.' : 'Couldn’t copy the link here.', ok ? undefined : 'err'); },
+    _copyLink: async () => { if (!S || S.loading) return; const ok = await MSSFormats.copy(new URL(mssStudioURL({ ...setup(), step: 'options' }), location.href).href); showToast(ok ? 'Settings link copied — it opens the Studio set up like this.' : 'Couldn’t copy the link here.', ok ? undefined : 'err'); },
     _share: async () => { const f = S?.lastFile; if (!f) return; try { await navigator.share({ files: [f], title: 'MyScreenFolio' }); } catch (err) { if (err?.name !== 'AbortError') showToast('Couldn’t share it here.', 'err'); } },
     _square: () => { if (!S) return; S.img.size = 'square'; keep(); back(); draw(); go(); },
     _card: id => { if (!S || S.busy) return; S.card = id; const b = $('xsCardBody'), st = b?.querySelector('.xs-pk-list')?.scrollTop || 0; if (b) { b.innerHTML = cardRowsHTML(); b.querySelector('.xs-pk-list').scrollTop = st; } drawSide(); },

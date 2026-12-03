@@ -147,16 +147,13 @@ const MSSShowPage = (() => {
   const sec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h3>${h}</h3>${more}</div>${body}</section>`;
   const showHref = () => `title.html?type=tv&id=${P.show.id}`;
   // ‹ Back / The show / Season N / Episode E — the Episodes page's trail above the hero (owner: the same style everywhere)
+  // Back: where you came from on this site, else the show's title page (nav.js; asked here so it's remembered)
   function crumbsHTML(parts) {
+    mssCameFrom();
     return `<div class="tv-crumb sp-crumb" role="navigation" aria-label="Breadcrumb">
-      <a href="${showHref()}" onclick="return MSSShowPage._back()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
-      <a href="${showHref()}" translate="no">${esc(P.show.name)}</a>${parts.map(([l, h]) =>
-      `<span aria-hidden="true">/</span>${h ? `<a href="${h}" translate="no">${esc(l)}</a>` : `<span aria-current="page" translate="no">${esc(l)}</span>`}`).join('')}</div>`;
-  }
-  // Back: where you came from on this site, else the show's title page
-  function back() {
-    try { if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) { history.back(); return false; } } catch {}
-    return true;
+      <a href="${showHref()}" onclick="return mssGoBack()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
+      <a href="${showHref()}" onclick="return mssGoBackTo(this)" translate="no">${esc(P.show.name)}</a>${parts.map(([l, h]) =>
+      `<span aria-hidden="true">/</span>${h ? `<a href="${h}" onclick="return mssGoBackTo(this)" translate="no">${esc(l)}</a>` : `<span aria-current="page" translate="no">${esc(l)}</span>`}`).join('')}</div>`;
   }
   // Previous / Next (top right): to = { href, label, sub, img } | { label, off: 'Airs Jun 4' } | null
   function stepHTML(to, d) {
@@ -843,7 +840,7 @@ const MSSShowPage = (() => {
   return {
     season: () => start(drawSeason), episode: () => start(drawEpisode),
     seasonURL, episodeURL,
-    _back: back, _rate: rate, _add: add, _mark: mark, _markSeason: markSeason, _chat: chat, _moreCast: moreCast, _msf: msf, _filter: setFilter, _chart: setChart, _spoilers: spoilers,
+    _rate: rate, _add: add, _mark: mark, _markSeason: markSeason, _chat: chat, _moreCast: moreCast, _msf: msf, _filter: setFilter, _chart: setChart, _spoilers: spoilers,
     _sort: sortNotes, _more: moreText, _react: react, _replies: openReplies, _closeReplies: closeReplies, _send: sendReply, _reactReply: reactReply, _delReply: deleteReply,
   };
 })();

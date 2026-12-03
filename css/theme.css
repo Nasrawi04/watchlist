@@ -316,7 +316,7 @@
    Dark values are the default; .st-dark (and the photo / hero scopes below) keep them in light mode too. */
 :root, :root[data-theme="dark"],
 .st-dark, .tv-hero, .tv-mini, .lh, .nf-card, .df-head, .pf-fav, .mh-fav, .sp-upnext, .lib-pod-in, .lp-ring, .de-bar, .mf-rate, .dy-best.is-top, .egs-hero,
-.es-desk, .es-fav, .ex-hero, .ex-rm-pv {
+.es-fav, .ex-hero, .ex-rm-pv {
   --st-garbage:#8B5CD6;      --st-garbage-on:#FFFFFF;
   --st-bad:#D2423A;          --st-bad-on:#FFFFFF;
   --st-weak:#E7743A;         --st-weak-on:#241005;

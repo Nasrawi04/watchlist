@@ -492,7 +492,7 @@ const MSSImage = (() => {
     const hero = list[0] || null;
     const bdOf = e => e && typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen?.(e)) ? MSSBackdrop.url(e, 'w1280').then(load, () => null) : Promise.resolve(null);
     const [pics, avatar, logo, bd, first, last] = await Promise.all([Promise.all(list.map(e => load(poster(e.poster_url, 'w342')))),
-      job.anon || !job.who?.avatar_url ? null : load(safeURL(job.who.avatar_url)), load('icons/logo-nav.png'), bdOf(hero),
+      job.anon || !job.who?.avatar_url ? null : load(safeURL(job.who.avatar_url)), mssBrandLogos(), bdOf(hero),
       yv && job.slide === 'months' ? load(poster(yv.first?.poster_url)) : null, yv && job.slide === 'months' ? load(poster(yv.last?.poster_url)) : null]);
     if (my !== token) return false;
     // Create Card's assets: the backdrop (framed as its owner framed it), the lead poster (the blur when there's no backdrop)

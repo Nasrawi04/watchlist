@@ -52,16 +52,10 @@ const MSSListActions = (() => {
     mssRecommend({ kind: 'list', list_id: list.id, title: list.title, count: (list.items || []).length });
   }
 
-  // The Export Studio with this list already picked — its scripts load the first time
-  const EXPORT = ['js/vendor/jspdf-2.5.1.umd.min.js', 'js/export.js', 'js/taste-profile.js', 'js/year-review.js', 'js/export-formats.js', 'js/export-image.js', 'js/export-studio.js'];
-  async function exportList(list) {
+  // The Export Studio with this list already picked
+  function exportList(list) {
     if (mssGuestGate('export lists')) return;
-    for (const src of EXPORT) await mssLoadScript(src);
-    const p = window._navUserProfile || {};
-    MSSStudio.open({ who: { name: p.display_name || p.username || '', username: p.username || '', avatar_url: p.avatar_url || '' },
-      preset: { what: 'list', list: { id: list.id, title: list.title, description: list.description, items: list.items || [], ranked: !!list.ranked,
-        owner: list.profiles?.username || list._owner?.username, mine: list.user_id === me() } },
-      load: () => getEntries(me()) });
+    location.href = mssStudioURL({ what: 'list', listId: list.id, step: 'options' });
   }
 
   async function remove(list) {

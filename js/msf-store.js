@@ -30,6 +30,8 @@
                                         'diary' / 'pd:<id>' — your Diary's answers / another profile's (diary-views.js)
                                         'tr:<type>:<id>' — who rated a title, the last 20 ('tr-recent'); 'changed' — when this
                                         device last changed your library (title-raters.js)
+                                        'export' — the Export page's pictures and header (export.html) · 'export-pdf' — the last PDFs
+                                        made in the Export Studio (export-studio.js)
    Requires config.js (sb, MSSConsent, mssPerfMark), db.js (mssWithPrivateNotes).
 ══════════════════════════════════════════════════════════════════════ */
 const MSFStore = (() => {

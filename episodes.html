@@ -356,7 +356,7 @@ function _egHeadHTML() {
   return `<div class="cat-page-header lib-head eg-head fade-up">
       <div class="lib-head-l">
         ${_egLeft ? `<div class="tv-crumb eg-crumb" role="navigation" aria-label="Breadcrumb">
-          <a href="episodes.html" onclick="return _egGoBack()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
+          <a href="episodes.html" onclick="return mssGoBack()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
           <a href="episodes.html">Episodes</a><span aria-hidden="true">/</span><span aria-current="page">Shows to rate</span></div>` : ''}
         <div class="lib-kicker">Your episode ratings</div>
         <h1 class="cat-page-title">${_egLeft ? 'Shows to rate' : 'Episodes'}</h1>
@@ -458,17 +458,11 @@ let S2 = null;   // compared show
 // Back: to the page you came from (the browser's own Back when it's this site), and where that was for the trail
 // "Episodes › Game of Thrones" — a title page or a profile, else Episodes
 const _egBack = (() => {
-  try {
-    const r = document.referrer ? new URL(document.referrer) : null;
-    const file = r && r.origin === location.origin ? r.pathname.split('/').pop() : '';
-    if (file === 'title.html') return { href: file + r.search, label: 'Title page', hist: true };
-    if (file === 'profile.html' || file === 'profile-view.html') return { href: file + r.search, label: 'Profile', hist: true };
-    if (file === 'episodes.html') return { href: file + r.search, label: 'Episodes', hist: true };
-    if (r && r.origin === location.origin) return { href: 'episodes.html', label: 'Episodes', hist: true };
-  } catch {}
-  return { href: 'episodes.html', label: 'Episodes' };
+  const f = _egShowId ? mssCameFrom() : null, file = f ? f.href.split('?')[0] : '';   // only a show's page keeps a way back (nav.js)
+  if (file === 'title.html') return { href: f.href, label: 'Title page' };
+  if (file === 'profile.html' || file === 'profile-view.html') return { href: f.href, label: 'Profile' };
+  return { href: file === 'episodes.html' ? f.href : 'episodes.html', label: 'Episodes' };
 })();
-function _egGoBack() { if (_egBack.hist && history.length > 1) { history.back(); return false; } return true; }
 async function renderShow() {
   if (!(await MSSAge.page('tv', _egShowId))) return;              // age-restricted for this account (088)
   if (_egVsId && !(await MSSAge.page('tv', _egVsId))) return;
@@ -566,8 +560,8 @@ function _egShowHTML() {
   return `
     <div class="egs">
     <div class="tv-crumb egs-crumb" role="navigation" aria-label="Breadcrumb">
-      <a href="${esc(_egBack.href)}" onclick="return _egGoBack()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
-      <a href="${esc(_egBack.href)}">${esc(_egBack.label)}</a><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(sh.name)}</span>
+      <a href="${esc(_egBack.href)}" onclick="return mssGoBack()">${icon('back', 14)}<span>Back</span></a><span aria-hidden="true">/</span>
+      <a href="${esc(_egBack.href)}" onclick="return mssGoBackTo(this)">${esc(_egBack.label)}</a><span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(sh.name)}</span>
     </div>
     <section class="tv-hero egs-hero${_egBackdrop() ? ' has-bd' : ''}" aria-labelledby="egsTitle">
       <span class="tv-hero-bg" aria-hidden="true"${_egBackdrop() ? ` style="background-image:url('${_egBackdrop()}');${S.entry ? MSSBackdrop.style(S.entry, false, matchMedia('(max-width:640px)').matches ? 'phone' : 'desk') : ''}"` : ''}></span><span class="tv-hero-shade" aria-hidden="true"></span>

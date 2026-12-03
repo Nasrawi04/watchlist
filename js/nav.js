@@ -11,7 +11,7 @@ const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'li
   'profile-view.html': 'Profile', 'user.html': 'Profile', 'friends.html': 'Friends', 'activity.html': 'Activity', 'diary.html': 'Diary',
   'ratings.html': 'Ratings', 'notes.html': 'Notes', 'movies.html': 'Movies', 'tv-shows.html': 'TV Shows', 'anime.html': 'Anime',
   'cartoons.html': 'Cartoons', 'notifications.html': 'Notifications', 'messages.html': 'Messages', 'challenges.html': 'Challenges',
-  'compare.html': 'Compare', 'blend.html': 'Blend', 'movie-night.html': 'Movie Night', 'polls.html': 'Polls', 'detail.html': 'Edit' };
+  'title-ratings.html': 'Ratings', 'export.html': 'Export', 'export-studio.html': 'Export Studio', 'compare.html': 'Compare', 'blend.html': 'Blend', 'movie-night.html': 'Movie Night', 'polls.html': 'Polls', 'detail.html': 'Edit' };
 const _navFile = u => (u.pathname.split('/').pop() || 'index.html');
 function _navPageLabel() {
   const t = (document.title || '').replace(/\s*[—·-]\s*MyScreenFolio\s*$/, '').trim();
@@ -24,7 +24,22 @@ addEventListener('pagehide', () => {
 // Each page also keeps the page you first came to it from (sessionStorage 'mssBackTo', this tab only): coming back
 // from the Edit page (or when the browser forgets the referrer, as Safari can after Back) still leads to it —
 // Diary › title › Edit › Back › Back = the Diary, not the title's own area (Discover).
-const _navKey = u => { const x = new URL(u, location.href); x.searchParams.delete('tab'); return _navFile(x) + x.search; };
+// A page you reach again from a page you opened FROM it (title › Ratings › "Back to the title") is a return, not a new
+// step: its Back keeps leading to where you were before it, never forward to Ratings again (no loops; owner, 3 Dec 2026).
+const _NAV_BY_ID = ['title.html', 'title-ratings.html', 'person.html'];   // type + id say which page it is; the rest is tabs, sorts, names
+const _navKey = u => {
+  const x = new URL(u, location.href), f = _navFile(x), p = x.searchParams;
+  if (_NAV_BY_ID.includes(f)) return `${f}?${p.get('type') || ''}:${p.get('id') || ''}`;
+  p.delete('tab'); return f + x.search;
+};
+const _navBackTo = () => { try { return JSON.parse(sessionStorage.getItem('mssBackTo') || '{}'); } catch { return {}; } };
+function _navKeepBack(to) {
+  const all = _navBackTo(), me = _navKey(location);
+  if (all[me]?.href === to.href) return;
+  delete all[me]; all[me] = { href: to.href, label: to.label };
+  const keys = Object.keys(all); keys.slice(0, Math.max(0, keys.length - 40)).forEach(k => delete all[k]);
+  try { sessionStorage.setItem('mssBackTo', JSON.stringify(all)); } catch {}
+}
 const _NAV_PASS = ['detail.html', 'login.html'];   // pages you pass through: never the place Back returns to
 function mssCameFrom() {
   let came = null;
@@ -34,39 +49,50 @@ function mssCameFrom() {
       const href = _navFile(r) + r.search;
       if (_navKey(r) !== _navKey(location)) {
         const p = JSON.parse(sessionStorage.getItem('mssPrevPage') || 'null');
-        came = { href, label: p && p.url === href && p.label ? p.label : (_NAV_PAGE_NAMES[_navFile(r)] || 'Previous page') };
+        const named = p && p.url === href && p.label;
+        came = { href, label: named || _NAV_PAGE_NAMES[_navFile(r)] || 'Previous page', guess: !named };
       }
     }
   } catch {}
-  try {
-    const all = JSON.parse(sessionStorage.getItem('mssBackTo') || '{}'), me = _navKey(location);
-    if (came && !_NAV_PASS.includes(came.href.split('?')[0])) {
-      if (all[me]?.href !== came.href) {
-        delete all[me]; all[me] = came;
-        const keys = Object.keys(all); keys.slice(0, Math.max(0, keys.length - 40)).forEach(k => delete all[k]);
-        sessionStorage.setItem('mssBackTo', JSON.stringify(all));
-      }
-      return came;
-    }
-    if (all[me]?.href) return { ...all[me], kept: true };
-  } catch {}
-  return came && !_NAV_PASS.includes(came.href.split('?')[0]) ? came : null;
+  const all = _navBackTo(), me = _navKey(location), kept = all[me]?.href ? { ...all[me], kept: true } : null;
+  if (!came || _NAV_PASS.includes(came.href.split('?')[0])) return kept;
+  if (came.guess && all[me]?.href === came.href) came.label = all[me].label;   // back here later: the name it had the first time
+  const from = _navKey(came.href), theirs = all[from]?.href;
+  if (theirs && _navKey(theirs) === me) return kept && _navKey(kept.href) !== from ? kept : null;   // a return (above)
+  _navKeepBack(came);
+  return came;
 }
 // The trail itself: ‹ Back / <where you came from> / <this page>. fallback = { href, label } when you came from nowhere on the site.
-// back: the Back link's onclick (it goes back in history when there is a page to go back to)
-function mssCrumbHTML(current, fallback, back = 'return mssGoBack()') {
-  const from = mssCameFrom() || fallback;
+// Both links step back in history when there is a page to go back to.
+function mssCrumbHTML(current, fallback) {
+  const came = mssCameFrom(), from = came || fallback;
+  if (!came && fallback) _navKeepBack(fallback);
   const href = from?.href || 'index.html';
   return `<div class="tv-crumb mss-crumb" role="navigation" aria-label="Breadcrumb">
-    <a href="${escHTML(href)}" onclick="${back}">${icon('back', 14)}<span>Back</span></a>
-    ${from ? `<span aria-hidden="true">/</span><a href="${escHTML(from.href)}" translate="no">${escHTML(from.label)}</a>` : ''}
+    <a href="${escHTML(href)}" onclick="return mssGoBack()">${icon('back', 14)}<span>Back</span></a>
+    ${from ? `<span aria-hidden="true">/</span><a href="${escHTML(from.href)}" onclick="return mssGoBack()" translate="no">${escHTML(from.label)}</a>` : ''}
     <span aria-hidden="true">/</span><span aria-current="page" translate="no">${escHTML(current || '')}</span></div>`;
 }
 function mssGoBack() {
+  const ev = window.event;
+  if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) return true;   // a new tab / window: the link itself
   const f = mssCameFrom();
   if (f?.kept) { location.href = f.href; return false; }   // the browser lost the way back (or it's the Edit page): go there
   if (f && history.length > 1) { history.back(); return false; }
   return true;
+}
+// onclick of a link to one set page ("Back to Breaking Bad"): a step back when that's the page you came from, else the link
+function mssGoBackTo(a) {
+  const f = mssCameFrom();
+  return f && _navKey(f.href) === _navKey(a.href) ? mssGoBack() : true;
+}
+
+// The Export Studio set up in a certain way (export-studio.js setup()) — its page, with the setup in the link.
+// go: it exports as soon as it's ready · custom: { label, entries }: "as filtered here" (kept for this tab)
+function mssStudioURL(setup, { go, custom } = {}) {
+  if (custom) { try { sessionStorage.setItem('mssStudioList', JSON.stringify({ label: custom.label, ids: custom.entries.map(e => e.id) })); } catch { custom = null; } }
+  const enc = setup ? btoa(unescape(encodeURIComponent(JSON.stringify(setup)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
+  return 'export-studio.html' + (custom ? '?shown=1' : '') + (enc ? `#studio=${enc}${go ? '&go' : ''}` : '');
 }
 
 /* New episodes + movie releases → notifications, on whatever page you open
@@ -741,7 +767,7 @@ const SHELL_TABS = [
     ['Your profile', [
       { label: 'Profile', icon: 'user', href: 'profile.html', card: 'you', info: 'Stats, favourites, taste' },
       { label: 'Medals', icon: 'trophy', href: 'cabinet.html', card: 'medals', info: 'Achievements you’ve earned' },
-      { label: 'Export', icon: 'download', href: 'export.html', card: 'export', info: 'Cards, PDFs, backups' },
+      { label: 'Export', icon: 'download', href: 'export.html', also: ['export-studio.html'], card: 'export', info: 'Cards, PDFs, backups' },
     ]],
     ['Made by you', [
       { label: 'Lists', icon: 'layers', href: 'lists.html', sub: _VIEWS('lists.html'), card: 'list', info: 'Yours, friends’, community' },
@@ -1594,7 +1620,7 @@ function _dmMedalsCard() {
 }
 function _dmExportCard() {
   const n = _shellSum?.counts?.all;
-  const tile = (fmt, ic, l) => `<a class="dm-ex-t" href="export.html?format=${fmt}"><span class="dm-ex-ic" aria-hidden="true">${icon(ic, 18)}</span>${l}</a>`;
+  const tile = (fmt, ic, l) => `<a class="dm-ex-t" href="${mssStudioURL({ format: fmt, ...(fmt === 'backup' ? { what: 'all', step: 'options' } : { step: 'what' }) })}"><span class="dm-ex-ic" aria-hidden="true">${icon(ic, 18)}</span>${l}</a>`;
   return `<div class="dm-card-in dm-plain dm-export"><div class="dm-eyebrow">Export</div>
       <div class="dm-plain-t">Take your folio anywhere</div>
       <div class="dm-plain-s">${n != null ? `All ${Number(n).toLocaleString(MSSI18n.locale)} titles, ` : ''}your scores and notes — pick a format to start.</div>

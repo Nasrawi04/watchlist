@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#F3EEDC">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyScreenFolio">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="js/consent.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/i18n.js"></script>
+<title>Export Studio — MyScreenFolio</title>
+<meta name="description" content="Pick what to export, the format and the options, and see the real file before you save it.">
+<meta property="og:site_name" content="MyScreenFolio">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Export Studio — MyScreenFolio">
+<meta property="og:description" content="Pick what to export, the format and the options, and see the real file before you save it.">
+<meta property="og:image" content="https://nasrawi04.github.io/watchlist/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- The Export Studio (js/export-studio.js): export-studio.html[#studio=<a setup — mssStudioURL, nav.js>[&go]][?shown=1] -->
+<main class="page-wrap es-wrap" id="esPage">
+  <div class="page-loading"><div class="spinner"></div></div>
+</main>
+
+<script src="js/vendor/supabase-2.118.0.js"></script>
+<script src="js/vendor/jspdf-2.5.1.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/msf-store.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/export.js"></script>
+<script src="js/taste-profile.js"></script>
+<script src="js/year-review.js"></script>
+<script src="js/export-formats.js"></script>
+<script src="js/export-image.js"></script>
+<script src="js/export-studio.js"></script>
+<script src="js/create-card.js"></script>
+<script src="js/easter-egg.js"></script>
+<script>
+initPage(async (user, profile) => {   // with the profile: the cover's name, and everything the Studio loads for you
+  const root = document.getElementById('esPage');
+  if (!user) { root.innerHTML = mssGuestEmpty('export'); return; }
+  const p = profile || {}, preset = MSSStudio.fromHash(), go = /&go\b/.test(location.hash);
+  if (go) history.replaceState(history.state, '', location.pathname + location.search + location.hash.replace('&go', ''));   // once: a reload doesn't export again
+  const all = getEntries(user.id);
+  // from a filtered Watched page: exactly the titles that were showing
+  let custom = null;
+  if (new URLSearchParams(location.search).get('shown')) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem('mssStudioList') || 'null'), ids = new Set(c?.ids || []);
+      const entries = ((await all) || []).filter(e => ids.has(e.id));
+      if (entries.length) custom = { label: c.label, entries };
+    } catch {}
+  }
+  MSSStudio.open({ root, preset, custom, autoGo: go, load: () => all,
+    who: { name: p.display_name || p.username || '', username: p.username || '', avatar_url: p.avatar_url || '' } });
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });
+}
+</script>
+</body>
+</html>

@@ -84,16 +84,16 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
     const T = tiles(), R = range(), n = r?.friends.n ? '' : ' is-two', h = $('rtHero'), bg = h.querySelector('.tv-hero-bg');
     h.innerHTML = `<span class="tv-hero-bg" aria-hidden="true"></span><span class="tv-hero-shade" aria-hidden="true"></span>
       <div class="tv-hero-main">
-        <a class="tv-poster" href="${back}" tabindex="-1" aria-hidden="true">${poster ? `<img src="${escHTML(poster)}" alt="" onerror="mssImgError(this)" data-letter="${escHTML(name[0])}">` : `<span>${escHTML(name[0].toUpperCase())}</span>`}</a>
+        <a class="tv-poster" href="${back}" onclick="return mssGoBackTo(this)" tabindex="-1" aria-hidden="true">${poster ? `<img src="${escHTML(poster)}" alt="" onerror="mssImgError(this)" data-letter="${escHTML(name[0])}">` : `<span>${escHTML(name[0].toUpperCase())}</span>`}</a>
         <div class="tv-hero-txt">
           ${tmdbTitleHTML(d || {}, name, 'tv-title', 'h1')}
           <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${escHTML(x)}</span>`).join('')}</div>
-          <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
+          <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
         </div>
         <div class="tp-scores">${r?.mine != null ? `<div class="tp-mine">${mssRingHTML(r.mine, 'l')}<small>Your score</small></div>` : ''}<div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
       </div>
       <div class="tp-tiles tp-tiles-ph${n}">${T}</div>${R ? `<p class="tp-aud tp-aud-ph">${R}</p>` : ''}
-      <a class="tv-btn is-main tp-rth-back-ph" href="${back}">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a>`;
+      <a class="tv-btn is-main tp-rth-back-ph" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a>`;
     if (bg) h.querySelector('.tv-hero-bg').replaceWith(bg);   // drawn again: the backdrop already there stays (no flash)
   }
   // the backdrop you picked for it (and how you framed it), else TMDB's — as on the title page

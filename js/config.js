@@ -946,6 +946,19 @@ function showToast(msg, type = 'ok', { retry } = {}) {
    button and a bar that runs down for the time left. undoFn may be async;
    when it finishes the toast says "Undone." (or explains if it couldn't).
    showActionToast(message, label, onClick, ms) is the same toast with any button. */
+// The MSF logo as a canvas, for anything drawn (cards, charts, exports, PDFs): the Ivory one on dark, the Forest one on light
+const _mssLogoCv = {};
+function mssBrandLogo(dark) {
+  const k = dark ? 'dark' : 'light';
+  return _mssLogoCv[k] ||= new Promise(ok => {
+    const im = new Image();
+    im.onload = () => { const cv = document.createElement('canvas'); cv.width = 1401; cv.height = 594; cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv); };
+    im.onerror = () => { delete _mssLogoCv[k]; ok(null); };
+    im.src = `icons/logo-${k}.svg`;
+  });
+}
+const mssBrandLogos = async () => ({ dark: await mssBrandLogo(true), light: await mssBrandLogo(false) });
+
 // Save a finished canvas as a PNG — the same way everywhere (Create Card, Episodes export):
 // phones / tablets get the share sheet (Save Image, Save to Files, Copy, AirDrop…);
 // without one, phones show the picture in `previewEl` to long-press; computers download it.
@@ -3821,6 +3834,7 @@ const MSSPicker = (() => {
       const top = vv ? vv.offsetTop : 0, left = vv ? vv.offsetLeft : 0;
       const bottom = top + (vv ? vv.height : innerHeight), right = left + (vv ? vv.width : innerWidth);
       const r = btn.getBoundingClientRect();
+      menu.style.animation = 'none';                                 // measured where it ends up, not mid-way through opening (it used to jump)
       const w = Math.min(Math.max(r.width, 160), right - left - gap * 2);
       const below = bottom - r.bottom - gap - 4, above = r.top - top - gap - 4;
       const under = below >= 200 || below >= above;
@@ -3834,15 +3848,19 @@ const MSSPicker = (() => {
       menu.style.left = x + 'px'; menu.style.top = y + 'px';
       const m = menu.getBoundingClientRect();
       menu.style.left = (2 * x - m.left) + 'px'; menu.style.top = (2 * y - m.top) + 'px';
+      if (fresh) { fresh = false; menu.style.animation = ''; }       // opening plays once, in its place; following the field never replays it
     }
-    const onMove = ev => { if (ev.target !== list) place(); };
+    // scrolling, rotating, the phone keyboard sliding in: at most once a frame
+    let raf = 0, fresh = false;
+    const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(); }); };
+    const onMove = ev => { if (ev.target !== list) soon(); };
     function follow(on) {
       if (!typed) return;
       const fn = on ? 'addEventListener' : 'removeEventListener';
       window[fn]('scroll', onMove, { capture: true, passive: true });
-      window[fn]('resize', place);
-      window.visualViewport?.[fn]('resize', place);
-      window.visualViewport?.[fn]('scroll', place);
+      window[fn]('resize', soon);
+      window.visualViewport?.[fn]('resize', soon);
+      window.visualViewport?.[fn]('scroll', soon);
     }
     // typed: what's in the field when you leave it → the item it matches, or back to the last one
     function commit() {
@@ -3864,6 +3882,7 @@ const MSSPicker = (() => {
       el.classList.add('open'); ctl.setAttribute('aria-expanded', 'true');
       openOne = api;
       if (!typed) input.value = '';
+      fresh = typed;
       follow(true);
       render();
       if (!typed) input.focus({ preventScroll: true });
@@ -4420,7 +4439,7 @@ const MSSPass = (() => {
 ══════════════════════════════════════════ */
 // The pages a guest can't open, and which explanation each one gets (nav.js sends their links here)
 const MSS_JOIN_PAGES = { 'diary.html': 'diary', 'activity.html': 'social', 'compare.html': 'social', 'blend.html': 'social', 'movie-night.html': 'social',
-  'challenges.html': 'social', 'polls.html': 'social', 'episode-chat.html': 'social', 'messages.html': 'social', 'cabinet.html': 'medals', 'export.html': 'export',
+  'challenges.html': 'social', 'polls.html': 'social', 'episode-chat.html': 'social', 'messages.html': 'social', 'cabinet.html': 'medals', 'export.html': 'export', 'export-studio.html': 'export',
   'settings.html': 'settings', 'notifications.html': 'social' };
 const MSS_JOIN = {
   diary: { eyebrow: 'Library · Diary', art: 'episodes', ...MSS_GUEST.diary },
@@ -5034,6 +5053,9 @@ function mssDateFields(el, prefix, o = {}) {
     MSSDateRange.pickDate({ value, min: `${oldest}-01-01`, max, label: o.label, view: o.view, anchor, onPick: iso => mssDateSet(prefix, iso) });
   });
   el._mssDateChange = o.onChange;
+  // the calendar's code, fetched as soon as you head for the fields, so the first tap opens it straight away
+  const ready = () => { mssLoadScript('js/date-range.js'); if (innerWidth < 560) mssLoadScript('js/panel.js'); };
+  ['pointerenter', 'pointerdown', 'focusin'].forEach(ev => el.addEventListener(ev, ready, { once: true, passive: true }));
 }
 const _mssDatePick = (prefix, k) => document.getElementById(prefix + k)?.closest('.mss-pick')._picker;
 function mssDateParts(prefix) {
