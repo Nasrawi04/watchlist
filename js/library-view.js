@@ -7,7 +7,7 @@
      Header ─ search (the page's own) · Pick for me (green) · + Add (category pages)
      At a glance ─ the page's stats (Library = everything, a category page = that category)
      Status tabs ─ Watching · Watched · Watchlist · Dropped, one at a time (tablist)
-     Toolbar ─ "Watching · 5 titles · sorted by …" · Sort · Filter · Grid / List
+     Toolbar ─ "Watching · 5 titles · sorted by …" · Sort · Filter · Grid / List / Focus (focus-view.js)
      The open status ─ cards, 20 at a time with "Load 20 more"
 
    Status groups (each title once): Watching = watching + up_next + paused + To Be Continued shows with
@@ -142,21 +142,32 @@ function _libMainId(list){
   return best ? best.id : '';
 }
 
-/* ── list / grid, per status ── */
+/* ── list / grid / focus, per status ── */
 // Defaults (owner): Watching as a list; Watched, Watchlist and Dropped as grids. Change one and it's saved for your
 // account (with your default sorts — _libSavePrefs: profiles.sort_defaults.views, this device until sql/121 has run),
 // one choice per status for the Library, the category pages and your profile's tab. A friend's profile: this device only.
 // On phones every status starts as a list (owner). A choice you make wins on any screen.
 var _LIB_VIEW = { watching:'list', queue:'grid', completed:'grid', dropped:'grid' };
 function _libViewDefault(key){ return matchMedia('(max-width:700px)').matches ? 'list' : _LIB_VIEW[key]; }
+var _libViewNow = {};   // a friend's (or the example) library: your pick for this visit, also when “Remember my choices” is off
 function _libView(key){
-  if (LIB_READONLY) { try { return localStorage.getItem('pv_view_' + key) || _libViewDefault(key); } catch (_) { return _libViewDefault(key); } }
+  if (LIB_READONLY) { try { return _libViewNow[key] || localStorage.getItem('pv_view_' + key) || _libViewDefault(key); } catch (_) { return _libViewDefault(key); } }
   return (_libDefaults().views || {})[key] || _libViewDefault(key);
 }
 function _libSetView(key, view){
-  if (LIB_READONLY) { try { localStorage.setItem('pv_view_' + key, view); } catch (_) {} }
+  if (LIB_READONLY) { _libViewNow[key] = view; try { localStorage.setItem('pv_view_' + key, view); } catch (_) {} }
   else { var d = _libDefaults(); d.views = Object.assign({}, d.views, { [key]: view }); _libSavePrefs(d); }
   renderLibrary();
+  if (view === 'focus') MSSFocus.reveal(_libFocusId(key));
+}
+/* Focus view (focus-view.js): this status's titles one big poster at a time */
+function _libFocusId(key){ return 'lib:' + LIB_SCOPE + LIB_CAT + ':' + key; }
+function _libFocusMount(key, list){
+  var box = document.getElementById('libFocusBox'); if (!box) return;
+  var sort = SF.getSort(LIB_SCOPE, key), ranked = key === 'completed' && (sort === 'highest' || sort === 'lowest');
+  var p = LIB_READONLY && !LIB_GUEST && window.LIB_PROFILE && window.LIB_PROFILE(), who = !LIB_READONLY || LIB_GUEST ? 'You' : p && p.username ? '@' + p.username : 'Their score';
+  MSSFocus.mount(box, { id:_libFocusId(key), items:list, sig:[SF.query(LIB_SCOPE), sort, JSON.stringify(SF.filterState(LIB_SCOPE, key)), _libTypes].join('|'),
+    item:function(e, i){ return mssFocusItem(e, { rank: ranked ? SF.rank(e, i) : 0, age: LIB_READONLY, who: who }); }, open:function(e){ _libOpen(e.id); } });
 }
 
 /* ── Sort & Filter: the shared js/sort-filter.js module (the same panels everywhere) ── */
@@ -636,6 +647,7 @@ function _libToolbarHTML(key, n){
     + '<div class="lib-vt" role="group" aria-label="View">'
     +   '<button type="button" class="lib-vt-b'+(v==='grid'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'grid\')" aria-label="Grid view" aria-pressed="'+(v==='grid')+'">'+icon('grid',14)+'</button>'
     +   '<button type="button" class="lib-vt-b'+(v==='list'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'list\')" aria-label="List view" aria-pressed="'+(v==='list')+'">'+icon('list',14)+'</button>'
+    +   '<button type="button" class="lib-vt-b'+(v==='focus'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'focus\')" aria-label="Focus view" aria-pressed="'+(v==='focus')+'">'+icon('focusview',14)+'</button>'
     + '</div></div></div>';
 }
 
@@ -782,6 +794,7 @@ function _libExport(){
 /* ── One status's cards ── */
 function _libSectionHTML(key, list){
   if (!list.length) return _libEmptyHTML(key);
+  if (_libView(key) === 'focus') return '<div id="libFocusBox"' + (LIB_OWN_PAGE ? '' : ' class="is-prof"') + '></div>';   // filled by _libFocusMount once it's on the page
   var grid = _libView(key) === 'grid', n, html = '', i, e;
   var sort = SF.getSort(LIB_SCOPE, key), ranked = key === 'completed' && (sort === 'highest' || sort === 'lowest'), rk = sort.indexOf('rating:') === 0 ? sort.slice(7) : null;
   var wrap = function(e, h){ return _libAge(e, h.replace(/^(\s*<[a-z]+)( class=")/i, '$1$2lib-item ')); };
@@ -882,6 +895,7 @@ function _libRender(){
     var sbox = el.querySelector('.lib-bar-search'), sinp = sbox && sbox.querySelector('input'), had = sinp && document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
     if (sbox) el.querySelector('#libSearchHold').appendChild(sbox);   // out of the old toolbar before it's replaced
     el.querySelector('#libSecs').innerHTML = body;
+    _libFocusMount(_libTab, list);
     var bar = sbox && el.querySelector('#libSecs .lib-bar-r');
     if (bar) { bar.insertBefore(sbox, bar.querySelector('.lib-tool') || bar.firstChild); if (had) { sinp.focus({ preventScroll:true }); sinp.setSelectionRange(caret, caret); } }
     if (typeof _dmBackdrops === 'function') { var pd=el.querySelector('.lib-podium'); if(pd) _dmBackdrops(pd); }
@@ -903,12 +917,12 @@ mssSkeleton.define('library', function(){
   var sh = mssSkeleton.shape('lib_'+LIB_SCOPE+(LIB_CAT||'')) || { tab:'watching', view:'list', n:4 };
   var fake = function(st){ return { id:'', title:'Sample title', year:'2024', cat:LIB_CAT||'tv', status:st, season:1, episode:4, total_eps:10, watched:4, ratings:{} }; };
   var st = { watching:'watching', completed:'completed', queue:'queue', dropped:'dropped' }[sh.tab] || 'watching', n = Math.max(2, Math.min(sh.n || 4, 8)), cards = '';
-  for (var i = 0; i < n; i++) cards += sh.view === 'grid' ? MSSCard.poster(_libCardOpts(fake(st))) : _libProg(fake(st), false).replace(/ onclick="[^"]*"/g, '');
+  for (var i = 0; i < n && sh.view !== 'focus'; i++) cards += sh.view === 'grid' ? MSSCard.poster(_libCardOpts(fake(st))) : _libProg(fake(st), false).replace(/ onclick="[^"]*"/g, '');
   var keep = function(h){ return h.replace(/class="(lib-tab-l|lg-kicker|lg-h|lib-bar-t)"/g, 'class="$1" data-skel-keep'); };
   var g = { avg:7.5, rated:10, nine:1, eps:100, mins:600, titles:20, bands:[['9–10',1],['8–9',3],['7–8',4],['Under 7',2]], types:null, recent:[], added:[], done:10, finger:{ axes:['narrative','visual','creative','emotion','atmosphere'].map(function(id, k){ return { id:id, short:_LIB_FP[id][0], name:_LIB_FP[id][1], avg:7 + k * .2, n:2 }; }) } };
   g.finger.best = g.finger.axes[4]; g.finger.worst = g.finger.axes[0];
   return keep(_libGlanceHTML(g) + '<div class="lib-tabs">'+LIB_TABS.map(function(t){ return '<span class="lib-tab'+(t.key===sh.tab?' is-on':'')+'"><span class="lib-tab-ic">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+'</span><small>Sample summary</small></span></span>'; }).join('')+'</div>'
-    + (sh.view === 'grid' ? '<div class="msf-grid lib-grid">'+cards+'</div>' : '<div class="lp-grid">'+cards+'</div>'));
+    + (sh.view === 'focus' ? MSSFocus.skelHTML() : sh.view === 'grid' ? '<div class="msf-grid lib-grid">'+cards+'</div>' : '<div class="lp-grid">'+cards+'</div>'));
 });
 
 /* ── library.html and the category pages: sign-in, load, ?focus=, the + Add hand-off from a profile ── */
@@ -958,6 +972,7 @@ function _libFocusEntry(){
     if (!inList() && _libTypes && !_libInTypes(e)) { _libSetTypes(''); cleared.push('type'); }
   }
   // further down the list → Show more until its card is drawn (owner, 14 Nov 2026)
+  if (_libView(_libTab) === 'focus') MSSFocus.go(_libFocusId(_libTab), id);
   var view = _libView(_libTab) === 'grid' ? 'grid' : 'list';
   for (var i = 0; i < 200 && !find() && inList(); i++) {
     _libRows[_libTab] = (_libRows[_libTab] || LIB_ROWS[view][0]) + LIB_ROWS[view][1];

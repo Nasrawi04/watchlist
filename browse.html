@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/focus-view.css">
 <link rel="stylesheet" href="css/discover.css">
   <!-- PWA -->
   <link rel="manifest" href="manifest.json">
@@ -75,13 +76,14 @@
 <script src="js/info-popup.js"></script>
 <script src="js/title-view.js"></script>
 <script src="js/discover-categories.js"></script>
+<script src="js/focus-view.js"></script>
 <script src="js/discover-results.js"></script>
 <script src="js/browse.js"></script>
 <script>
 const $bx = id => document.getElementById(id);
 let _bxQ = MSSBrowse.fromURL();
 let _bxS = null, _bxSeq = 0;
-let _bxView = 'grid';   // always opens in Grid, like the Discover lists (owner)
+let _bxView = 'grid';   // always opens in Grid, like the Discover lists (owner); List and Focus for this visit
 const _BX_STATE = 'mss_browse_results_v2';
 
 const _bxItemHTML = it => _bxView === 'list' ? MSSResults.row(it, { type: _bxQ.type === 'movie' || _bxQ.type === 'tv' ? false : undefined, overview: true })
@@ -99,16 +101,16 @@ function _bxHead(loading) {
   const S = _bxS, total = S && !loading ? S.total : null;
   $bx('bxCount').innerHTML = total == null ? `<b class="is-skel">…</b><span>matching titles</span>`
     : `<b>${total.toLocaleString(MSSI18n.locale)}${S.fuzzy ? '+' : ''}</b><span>${total === 1 ? 'matching title' : 'matching titles'}</span>`;
-  $bx('bxShowing').textContent = S && !loading && S.items.length ? `Showing ${_bxShown} of ${S.total.toLocaleString(MSSI18n.locale)}${S.fuzzy ? '+' : ''}` : '';
+  $bx('bxShowing').textContent = _bxView !== 'focus' && S && !loading && S.items.length ? `Showing ${_bxShown} of ${S.total.toLocaleString(MSSI18n.locale)}${S.fuzzy ? '+' : ''}` : '';
   $bx('bxSort').innerHTML = `${icon('sort', 15)}<span class="sf-icon-btn-label">${escHTML(MSSBrowse.SORTS.find(s => s[0] === (q.sort || ''))[1])}</span>`;
   $bx('bxSort').classList.toggle('active', !!q.sort);
 }
 /* Whole rows, the Library's system: the grid starts with 5 rows and Show more adds 3; the list starts with 10 and
    adds 5 (a grid row = as many cards as fit right now). TMDB is asked for more as the rows need them. */
-const _BX_ROWS = { grid: [5, 3], list: [10, 5] };
+const _BX_ROWS = { grid: [5, 3], list: [10, 5], focus: [20, 20] };   // focus: one a row, 20 asked for at a time
 let _bxRowsN = _BX_ROWS.grid[0], _bxShown = 0;
 function _bxCols() {
-  if (_bxView === 'list') return 1;
+  if (_bxView !== 'grid') return 1;
   const g = $bx('bxGrid');
   const n = g.classList.contains('msf-grid') ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(t => /^[\d.]+px$/.test(t)).length : 0;
   return Math.max(1, n || 5);
@@ -152,6 +154,13 @@ function _bxDraw() {
       actions: [{ label: 'Edit filters', icon: 'filter', onclick: '_bxEdit()', primary: true }, ...(MSSBrowse.count(_bxQ) ? [{ label: 'Clear all', icon: 'x', onclick: '_bxClear()' }] : [])] });
     _bxShown = 0;
     $bx('bxMore').innerHTML = '';
+  } else if (_bxView === 'focus') {
+    grid.className = MSSResults.wrap('focus', '').cls;
+    $bx('bxMore').innerHTML = '';
+    _bxShown = S.items.length;
+    MSSFocus.mount(grid, { id: 'bx', items: S.items, sig: String(_bxSeq), item: it => MSSResults.focusItem(it), open: MSSResults.openItem,
+      total: S.end ? undefined : S.fuzzy ? `${S.total.toLocaleString(MSSI18n.locale)}+` : S.total,
+      more: S.end ? null : async () => { const my = _bxSeq; _bxRowsN += _BX_ROWS.focus[1]; await _bxFill(); if (my === _bxSeq) _bxDraw(); } });
   } else {
     grid.className = MSSResults.wrap(_bxView, '').cls;             // the real grid first, so its columns can be counted
     const count = Math.min(S.items.length, _bxRowsN * _bxCols());
@@ -173,7 +182,7 @@ async function _bxRun() {
   _bxLoading(true);
   const w = MSSResults.wrap(_bxView, '');
   $bx('bxGrid').className = w.cls;
-  $bx('bxGrid').innerHTML = _bxView === 'list' ? '' : MSSCard.skel(10);
+  $bx('bxGrid').innerHTML = _bxView === 'focus' ? MSSFocus.skelHTML() : _bxView === 'list' ? '' : MSSCard.skel(10);
   $bx('bxMore').innerHTML = '';
   _bxRowsN = _BX_ROWS[_bxView][0];
   try {
@@ -234,10 +243,10 @@ function _bxSetView(v) {
   if (v === _bxView) return;
   _bxView = v;
   _bxRowsN = _BX_ROWS[v][0];
-  $bx('bxView').innerHTML = MSSResults.toggleHTML(_bxView, '_bxSetView');
+  $bx('bxView').innerHTML = mssGridSwitchHTML(_bxView, '_bxSetView');
   if (!_bxS) return;
   $bx('bxGrid').className = MSSResults.wrap(v, '').cls;
-  _bxFill().then(_bxDraw).catch(() => _bxDraw());
+  _bxFill().then(_bxDraw).catch(() => _bxDraw()).then(() => { if (_bxView === 'focus') MSSFocus.reveal('bx'); });
 }
 // a wider or narrower window changes how many fit in a row: whole rows again
 let _bxResizeT = 0, _bxColsWas = 0;
@@ -260,7 +269,7 @@ function _bxRestore() {
     const st = JSON.parse(sessionStorage.getItem(_BX_STATE) || 'null');
     if (!st || st.key !== location.search || Date.now() - st.t > 30 * 60 * 1000 || !st.S?.items?.length) return false;
     _bxS = MSSBrowse.results(_bxQ, st.S);
-    if (st.view) { _bxView = st.view; $bx('bxView').innerHTML = MSSResults.toggleHTML(_bxView, '_bxSetView'); }
+    if (st.view) { _bxView = st.view; $bx('bxView').innerHTML = mssGridSwitchHTML(_bxView, '_bxSetView'); }
     _bxRowsN = st.rows || _BX_ROWS[_bxView][0];
     _bxDraw();
     mssJumpTo(st.y || 0);
@@ -269,7 +278,7 @@ function _bxRestore() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  $bx('bxView').innerHTML = MSSResults.toggleHTML(_bxView, '_bxSetView');
+  $bx('bxView').innerHTML = mssGridSwitchHTML(_bxView, '_bxSetView');
   _bxHead(true);
   initPageGuest(async () => {
     if (_bxRestore()) { MSSResults.ready().then(() => _bxDraw()); return; }

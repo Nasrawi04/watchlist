@@ -993,6 +993,15 @@ async function getTmdbAvgScore(tmdbId, tmdbType, title, year) {
   return { avg: Number(row.avg_score), count };
 }
 
+/* The same for many titles in one request (get_tmdb_avg_scores, sql/122; at most 200): [{ tmdb_id, tmdb_type }]
+   → [{ key: 'movie:550', avg, count }], only those somebody has rated. */
+async function getTmdbAvgScores(items) {
+  if (!items.length) return [];
+  const { data, error } = await sb.rpc('get_tmdb_avg_scores', { p_items: items.slice(0, 200) });
+  if (error) throw error;
+  return (data || []).map(r => ({ key: `${r.tmdb_type}:${r.tmdb_id}`, avg: Number(r.avg_score), count: Number(r.rating_count) || 0 }));
+}
+
 /* The signed-in user's own entry for this TMDB title, if they've already added it */
 async function getOwnEntryByTmdb(userId, tmdbId, tmdbType, title) {
   // Uses limit(1) + take-the-first-row instead of .maybeSingle() —

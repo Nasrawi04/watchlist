@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/focus-view.css">
   <!-- PWA -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#F3EEDC">
@@ -80,6 +81,7 @@
 <script src="js/easter-egg.js"></script>
 <script src="js/note-popup.js"></script>
 <script src="js/sort-filter.js"></script>
+<script src="js/focus-view.js"></script>
 <script src="js/list-popup.js"></script>
 <script src="js/list-actions.js"></script>
 <script src="js/rewatch.js"></script>
@@ -95,9 +97,9 @@ let _lvList = null;
 let _lvItems = [];
 let _lvShared = false;       // a list shared with you (you collaborate on it)
 let _lvReact = null;         // likes on someone else's list
-// Grid or List: kept per list on this device — a list opens in the view you left it in, any other in Grid (owner)
+// Grid, List or Focus: kept per list on this device — a list opens in the view you left it in, any other in Grid (owner)
 const _lvViewKey = 'msf_list_view_' + (_lvListId || '');
-let _lvView = (() => { try { return localStorage.getItem(_lvViewKey) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } })();
+let _lvView = (() => { try { const v = localStorage.getItem(_lvViewKey); return v === 'list' || v === 'focus' ? v : 'grid'; } catch { return 'grid'; } })();
 const _lvOwn = () => !!_lvUser && !!_lvList && _lvList.user_id === _lvUser.id;
 const _lvIsTmdbOnly = e => typeof e.id === 'string' && e.id.startsWith('tmdb:');
 // A title's score on a list: the list owner's own rating, else TMDB's (one added from Discover, or one they
@@ -147,16 +149,13 @@ function _lvRowHTML(e, rank) {
   return mssListCard(e, { rank: rank != null ? rank + 1 : 0, onclick: `_lvOpenInfo(${attrJSON(e.id)})`, real: !_lvIsTmdbOnly(e), type: _lvTypeLabel(e), tmdb: _lvTmdb(e) });
 }
 
-function _lvRenderViewToggle() { $('lvViewToggle').innerHTML = _lvViewToggleHTML(); }
-function _lvViewToggleHTML() {
-  return `<button class="vt-btn ${_lvView === 'list' ? 'active' : ''}" onclick="_lvSetView('list')" title="List view" aria-label="List view" aria-pressed="${_lvView === 'list'}">${icon('list', 13)}</button>
-    <button class="vt-btn ${_lvView === 'grid' ? 'active' : ''}" onclick="_lvSetView('grid')" title="Grid view" aria-label="Grid view" aria-pressed="${_lvView === 'grid'}">${icon('grid', 13)}</button>`;
-}
+function _lvRenderViewToggle() { $('lvViewToggle').innerHTML = mssGridSwitchHTML(_lvView, '_lvSetView'); }
 function _lvSetView(v) {
   if (v === _lvView) return;
   _lvView = v;
-  try { v === 'list' ? localStorage.setItem(_lvViewKey, v) : localStorage.removeItem(_lvViewKey); } catch {}
+  try { v !== 'grid' ? localStorage.setItem(_lvViewKey, v) : localStorage.removeItem(_lvViewKey); } catch {}
   _lvRenderGrid(); _lvRenderViewToggle();
+  if (v === 'focus') MSSFocus.reveal('lv');
 }
 
 /* ── Loading skeleton: the hero, the bar and the titles (cards or rows, in the view you chose) ── */
@@ -164,8 +163,8 @@ mssSkeleton.define('lv-page', () => {
   const n = mssSkeleton.shape('lv')?.n || 10;
   const e = { id: '', title: 'Sample title', year: '2024', cat: 'tv', final_score: 8.5 };
   return `<div class="lh is-skel"><div class="lh-in"><div class="lh-text"><h1 class="lh-title">Sample list name</h1><p class="lh-desc">A sample description for this list.</p></div></div></div>
-    <div class="lv-bar"><div class="lv-bar-l"></div><div class="lv-bar-r" data-skel-keep><div class="lv-sf-bar">${SF.bar('lv', 'all')}</div><div class="view-toggle">${_lvViewToggleHTML()}</div></div></div>
-    <div class="${_lvView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid'}">${Array.from({ length: n }, () => _lvView === 'list' ? _lvRowHTML(e, null) : _lvCardHTML(e, null)).join('')}</div>`.replace(/ (id|onclick)="[^"]*"/g, '');
+    <div class="lv-bar"><div class="lv-bar-l"></div><div class="lv-bar-r" data-skel-keep><div class="lv-sf-bar">${SF.bar('lv', 'all')}</div><div class="view-toggle">${mssGridSwitchHTML(_lvView, '_lvSetView')}</div></div></div>
+    ${_lvView === 'focus' ? MSSFocus.skelHTML() : `<div class="${_lvView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid'}">${Array.from({ length: n }, () => _lvView === 'list' ? _lvRowHTML(e, null) : _lvCardHTML(e, null)).join('')}</div>`}`.replace(/ (id|onclick)="[^"]*"/g, '');
 });
 
 /* …and the editor's (?edit=1 / ?new=1): its head with Cancel · Save changes, the Details and Your list panels
@@ -207,6 +206,13 @@ function _lvRenderGrid() {
   const byOrder = (sort === 'rank' || sort === 'rankRev') && _lvList?.ranked === true;
   let n = 0;
   const ranks = shown.map(e => byScore ? (_lvScore(e) != null ? n++ : null) : byOrder ? e._rank - 1 : null);
+  if (_lvView === 'focus') {
+    grid.className = 'mfv-box';
+    MSSFocus.mount(grid, { id: 'lv', items: shown, sig: [sort, JSON.stringify(SF.filterState('lv', 'all'))].join('|'), open: e => _lvOpenInfo(e.id),
+      item: (e, i) => mssFocusItem(e, { rank: ranks[i] == null ? 0 : ranks[i] + 1, age: !_lvOwn(), tmdb: MSSList.tmdbScore(e),
+        who: e.user_id === _lvList.user_id && _lvList.profiles?.username ? '@' + _lvList.profiles.username : '' }) });
+    return;
+  }
   grid.className = _lvView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid';
   // Whole rows, the Library's system: grid starts with 5 rows and Show more adds 3; list view starts with 10
   // rows and adds 5 (a row = as many cards as fit right now)
@@ -238,7 +244,7 @@ function _lvMore() {
 // a wider or narrower window changes how many fit in a row: draw whole rows again
 let _lvResizeT = 0;
 addEventListener('resize', () => { clearTimeout(_lvResizeT); _lvResizeT = setTimeout(() => {
-  const g = $('lvGrid'); if (!g?.firstElementChild || !_lvRows.cols) return;
+  const g = $('lvGrid'); if (_lvView === 'focus' || !g?.firstElementChild || !_lvRows.cols) return;
   if (_lvCols() !== _lvRows.cols) _lvRenderGrid();
 }, 200); }, { passive: true });
 

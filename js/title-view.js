@@ -1075,13 +1075,14 @@ const MSSViews = (() => {
   /* ── the list a card was in (‹ › step through it by clicking the next card on the page) ── */
   // a title in any view: the grid's card, and the list views' rows — the site's row, Discover's (.dx-row) and the
   // Library's / a list page's (.lp-card) — so ‹ › step through a list view as they do through a grid
-  const ITEM = '.msf-card, .msf-row, .dx-row, .lp-card';
+  const ITEM = '.msf-card, .msf-row, .dx-row, .lp-card, .mfv-card';
   addEventListener('click', ev => { const c = ev.target.closest?.(ITEM); if (c && !ev.target.closest('.lyr, .msf-card__controls, .lp-ctrls, .dx-chips')) lastCard = c; }, true);
   addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { const c = ev.target.closest?.(ITEM); if (c && !c.closest('.lyr')) lastCard = c; } }, true);
   // what opens it: the card / row itself when it's the button, else its main part (a Library row opens from the row)
   const clickable = c => c.matches('[role="button"]') ? c : c.querySelector(':scope > .msf-card__main, :scope > .dx-main, :scope [role="button"]') || (c.matches('.lp-card') ? c : null);
   function listCtx() {
     const c = lastCard; if (!c?.isConnected) return null;
+    if (c.matches('.mfv-card')) return MSSFocus.list(c);          // Focus view: one poster on the page, its own list behind it
     const box = c.closest('.section-block, [data-tv-list]') || c.closest('.msf-rail, .msf-grid, .msf-rows, .dx-list, .lp-grid');
     if (!box) return null;
     const cards = [...box.querySelectorAll('.msf-card:not(.is-decor), .msf-row, .dx-row, .lp-card')].filter(x => clickable(x) && !x.closest('.lyr'));
@@ -1092,6 +1093,7 @@ const MSSViews = (() => {
   }
   function step(dir) {
     const L = listCtx(); if (!L) return;
+    if (L.go) return L.go(dir);
     const next = L.cards[L.i + dir]; if (!next) return;
     lastCard = next;
     next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: mssReducedMotionOK() ? 'smooth' : 'instant' });

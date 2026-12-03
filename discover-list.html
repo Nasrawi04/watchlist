@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/focus-view.css">
 <link rel="stylesheet" href="css/discover.css">
   <!-- PWA -->
   <link rel="manifest" href="manifest.json">
@@ -75,6 +76,7 @@
 <script src="js/title-view.js"></script>
 <script src="js/sort-filter.js"></script>
 <script src="js/discover-categories.js"></script>
+<script src="js/focus-view.js"></script>
 <script src="js/discover-results.js"></script>
 <script>
 const _dlParams = new URLSearchParams(location.search);
@@ -89,7 +91,7 @@ const _dlUpcoming = _dlCategory.key.startsWith('upcoming');
 const _dlOnlyCat = /anime$/.test(_dlCategory.key) ? 'anime' : /cartoons$/.test(_dlCategory.key) ? 'cartoons' : undefined;
 
 let _dlPage = 1, _dlLoading = false, _dlDone = false, _dlAllItems = [];
-let _dlView = 'grid';   // a list always opens in Grid (owner); List is a switch for this visit only
+let _dlView = 'grid';   // a list always opens in Grid (owner); List and Focus are a switch for this visit only
 const $dl = id => document.getElementById(id);
 
 // A type tag only where a list mixes movies and shows (the list's name already says it otherwise)
@@ -108,11 +110,12 @@ mssSkeleton.define('dl-page', () => {
   return `<div class="${w.cls}">${w.html}</div>`.replace(/ (id|onclick|onkeydown)="[^"]*"/g, '');
 });
 
-function _dlRenderViewToggle() { $dl('dlViewToggle').innerHTML = MSSResults.toggleHTML(_dlView, '_dlSetView'); }
+function _dlRenderViewToggle() { $dl('dlViewToggle').innerHTML = mssGridSwitchHTML(_dlView, '_dlSetView'); }
 function _dlSetView(v) {
   if (v === _dlView) return;
   _dlView = v;
   _dlRenderAll(); _dlRenderViewToggle();
+  if (v === 'focus') MSSFocus.reveal('dl');
 }
 
 /* ══ Sort · Filter (shared js/sort-filter.js): two buttons, every list ══
@@ -190,10 +193,10 @@ function _dlRankOf(n) {
 }
 /* Whole rows, the Library's system (library-view.js LIB_ROWS): the grid starts with 5 rows and Show more adds 3;
    the list starts with 10 and adds 5 (a grid row = as many cards as fit right now). Pages come from TMDB as they're needed. */
-const _DL_ROWS = { grid: [5, 3], list: [10, 5] };
+const _DL_ROWS = { grid: [5, 3], list: [10, 5], focus: [20, 20] };   // focus: one a row, 20 asked for at a time
 const _dlRows = {};
 function _dlCols() {
-  if (_dlView === 'list') return 1;
+  if (_dlView !== 'grid') return 1;
   const g = $dl('dlGrid');
   const n = g.classList.contains('msf-grid') ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(t => /^[\d.]+px$/.test(t)).length : 0;
   return Math.max(1, n || Math.floor((g.clientWidth || innerWidth) / (innerWidth <= 600 ? 130 : 240)) || 5);
@@ -211,6 +214,13 @@ function _dlRenderAll() {
     grid.innerHTML = mssEmpty({ compact: true, art: 'filter', title: 'Nothing matches these filters', text: 'Your filters are a little too picky. Loosen one and try again.',
       actions: [{ label: 'Clear filters', icon: 'x', onclick: "SF.clearFilters('dl', 'all'); _dlRenderAll()", primary: true }] });
     _dlShown = 0;
+  } else if (_dlView === 'focus' && list.length) {
+    grid.className = MSSResults.wrap('focus', '').cls;
+    _dlShown = list.length;
+    const open = !_dlDone && !_dlSfActive();                  // more pages to come
+    MSSFocus.mount(grid, { id: 'dl', items: list, sig, item: (it, i) => MSSResults.focusItem(it, { rank: rankOf(i), mss: _dlIsMss }), open: MSSResults.openItem,
+      total: !open ? undefined : _dlCategory.cap && !_dlIsMss ? _dlCategory.cap : null,
+      more: open ? async () => { _dlRows.n += _DL_ROWS.focus[1]; await _dlFill(); _dlRenderAll(); } : null });
   } else {
     const w = MSSResults.wrap(_dlView, '');
     grid.className = w.cls;                                   // the real grid first, so its columns can be counted
@@ -255,7 +265,7 @@ addEventListener('resize', () => { clearTimeout(_dlResizeT); _dlResizeT = setTim
 function _dlCount() {
   const all = _dlSfActive() ? SF.list('dl', 'all').length : _dlAllItems.length;
   const total = _dlCategory.cap && !_dlIsMss && !_dlSfActive() ? (_dlDone ? all : _dlCategory.cap) : (_dlDone || _dlSfActive() ? all : null);   // MSF lists: 250 at most, often fewer
-  $dl('dlCount').textContent = !_dlAllItems.length ? '' : _dlSfActive() ? `${_dlShown} of ${all} ${all === 1 ? 'match' : 'matches'}`
+  $dl('dlCount').textContent = !_dlAllItems.length ? '' : _dlView === 'focus' ? (total ? `${total} ${total === 1 ? 'title' : 'titles'}` : '') : _dlSfActive() ? `${_dlShown} of ${all} ${all === 1 ? 'match' : 'matches'}`
     : total ? `Showing ${_dlShown} of ${total}` : `Showing ${_dlShown}`;
 }
 

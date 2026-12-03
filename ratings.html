@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/focus-view.css">
 <style>
 /* ratings.html — looks like a list page (list-view.html, styles in style.css "List page look") */
 .rt-curve { max-width:520px; margin:0 0 1.5rem; }
@@ -70,6 +71,7 @@
 <script src="js/msf-store.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/sort-filter.js"></script>
+<script src="js/focus-view.js"></script>
 <script src="js/rating-curve.js"></script>
 <script src="js/rewatch.js"></script>
 <script src="js/create-card.js"></script>
@@ -129,11 +131,6 @@ function _rtHead() {
   document.getElementById('rtCurve').innerHTML = MSSCurve.html(_rtAll, { user: _rtOwner, current: _rtRange.key });   // the other bars switch range
 }
 
-function _rtViewToggleHTML() {
-  return '<button class="vt-btn ' + (_rtView === 'list' ? 'active' : '') + '" onclick="_rtSetView(\'list\')" title="List view" aria-pressed="' + (_rtView === 'list') + '">' + icon('list', 13) + '</button>'
-    + '<button class="vt-btn ' + (_rtView === 'grid' ? 'active' : '') + '" onclick="_rtSetView(\'grid\')" title="Grid view" aria-pressed="' + (_rtView === 'grid') + '">' + icon('grid', 13) + '</button>';
-}
-
 /* Loading skeleton: this page's own header, curve, search, toolbar and rows (or cards, in the view
    you chose) — the range's name and the buttons as they'll be, the rest masked into placeholders,
    as many titles as last time (mssSkeleton, config.js) */
@@ -151,10 +148,10 @@ mssSkeleton.define('rt-page', function() {
   var n = (mssSkeleton.shape('rt') || {}).n || 6;
   $('rtCount').textContent = String(n);
   $('rtSfBar').innerHTML = SF.bar('rt', 'all'); keep($('rtSfBar'));
-  $('rtViewToggle').innerHTML = _rtViewToggleHTML(); keep($('rtViewToggle'));
+  $('rtViewToggle').innerHTML = mssGridSwitchHTML(_rtView, '_rtSetView'); keep($('rtViewToggle'));
   var e = { id: '', title: 'Sample title', year: '2024', cat: 'tv', status: 'completed', final_score: 8.75 };
-  $('rtGrid').className = _rtView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid';
-  $('rtGrid').innerHTML = Array.from({ length: n }, function(){ return _rtView === 'list' ? _rtRow(e, null) : _rtCard(e, null); }).join('');
+  $('rtGrid').className = _rtView === 'focus' ? 'mfv-box' : _rtView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid';
+  $('rtGrid').innerHTML = _rtView === 'focus' ? MSSFocus.skelHTML() : Array.from({ length: n }, function(){ return _rtView === 'list' ? _rtRow(e, null) : _rtCard(e, null); }).join('');
   box.style.display = '';
   return box.outerHTML.replace(/ (id|onclick)="[^"]*"/g, '');
 });
@@ -165,7 +162,7 @@ function _rtRender() {
   document.getElementById('rtCount').textContent = shown.length.toLocaleString();
   document.getElementById('rtCountLabel').textContent = shown.length === 1 ? 'title' : 'titles';
   document.getElementById('rtSfBar').innerHTML = SF.bar('rt', 'all');
-  document.getElementById('rtViewToggle').innerHTML = _rtViewToggleHTML();
+  document.getElementById('rtViewToggle').innerHTML = mssGridSwitchHTML(_rtView, '_rtSetView');
   mssSkeleton.shape('rt', { n: Math.min(shown.length, 12) });
   if (!shown.length) {
     grid.className = '';
@@ -178,6 +175,12 @@ function _rtRender() {
   }
   // numbered when sorted by score (Highest / Lowest)
   var sort = SF.getSort('rt', 'all'), ranked = sort === 'highest' || sort === 'lowest';
+  if (_rtView === 'focus') {
+    grid.className = 'mfv-box';
+    MSSFocus.mount(grid, { id: 'rt:' + _rtRange.key, items: shown, sig: [q, sort, JSON.stringify(SF.filterState('rt', 'all'))].join('|'), open: function(e){ _rtOpen(e.id); },
+      item: function(e, i){ return mssFocusItem(e, { rank: ranked ? i + 1 : 0, age: !!_rtOwner, who: _rtProfile && _rtProfile.username ? '@' + _rtProfile.username : '' }); } });
+    return;
+  }
   grid.className = _rtView === 'list' ? 'lp-grid lv-rows' : 'lv-grid msf-grid';
   mssKeepScroll(grid, function(){
     grid.innerHTML = shown.map(function(e, i){ var n = ranked ? i + 1 : null; return _rtView === 'list' ? _rtRow(e, n) : _rtCard(e, n); }).join('');
@@ -188,6 +191,7 @@ function _rtSetView(v) {
   _rtView = v;
   try { localStorage.setItem('rt_view', v); } catch {}
   _rtRender();
+  if (v === 'focus') MSSFocus.reveal('rt:' + _rtRange.key);
 }
 
 // A title → its panel / page (MSSViews). Yours can be edited (and a new score moves it to its range); someone else's is read-only.

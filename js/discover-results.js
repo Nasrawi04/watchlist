@@ -2,18 +2,19 @@
    discover-results.js — MSSResults: how Discover shows a list of titles
    (Discover list pages — discover-list.html — and Browse Results — browse.html)
 
-   Both pages share the same two views, so a title looks the same wherever you meet it:
+   Both pages share the same views, so a title looks the same wherever you meet it:
      • Grid — the standard MSF card (MSSCard.tmdb) at its own size, nothing extra on the poster
      • List — the person page's Filmography row: rank (top 3 gold) or year · poster · title, type and year,
        genres and votes · the overview · You · MSF · TMDB chips in the episode colour bands
    Both show the first rows and Show more, the Library's way (the pages do the counting).
+     • Focus — one big poster at a time (focus-view.js), loading the next ones by itself
 
      MSSResults.ready()                 → your library (signed in), for the marks; resolves false for guests
      MSSResults.card(it, { rank, type, cls })      a grid card
      MSSResults.recCard(it, where)      a recommendation's card (reason, Wild card); recHooks(where, { gone, empty, undo }); recGone / recBack (title-view's Not interested)
      MSSResults.row(it, { rank, mss, type, cls })  a list row (inside .dx-list)
      MSSResults.wrap(view, html)        → the grid / list container's class + content
-     MSSResults.toggleHTML(view, fn)    the List / Grid switch (fn: a global function name, called with 'list' | 'grid')
+     MSSResults.focusItem(it, { rank, mss }) / openItem(it)   a title for MSSFocus.mount, and opening it (as its card does)
      MSSResults.rotate(box, items, o)   the cinematic backdrop: one picture (o.single) or the first
                                         few in turn (every o.ms, ~13 s), cross-fading; → stop()
    Requires config.js (MSSCard, MSSMine, MSSBackdrop), discover-categories.js, info-popup.js.
@@ -196,11 +197,20 @@ const MSSResults = (() => {
   }
 
   function wrap(view, html) {
-    return view === 'list' ? { cls: 'dx-list', html } : { cls: 'dx-grid msf-grid', html };
+    return view === 'list' ? { cls: 'dx-list', html } : view === 'focus' ? { cls: 'mfv-box', html } : { cls: 'dx-grid msf-grid', html };
   }
-  function toggleHTML(view, fn) {
-    return `<button type="button" class="vt-btn ${view === 'list' ? 'active' : ''}" onclick="${fn}('list')" title="List view" aria-label="List view" aria-pressed="${view === 'list'}">${icon('list', 13)}</button>
-      <button type="button" class="vt-btn ${view === 'grid' ? 'active' : ''}" onclick="${fn}('grid')" title="Grid view" aria-label="Grid view" aria-pressed="${view === 'grid'}">${icon('grid', 13)}</button>`;
+  /* Focus view. A season / episode has no page of its own to look up: just the score and text it came with.
+     o.mss: an MSF list, where the title's own score is MSF's average */
+  function focusItem(it, o = {}) {
+    const page = !it.href && it.id != null, n = v => v == null || isNaN(v) ? null : Number(v);
+    return { key: `${it.media_type}:${it.id ?? it.title}`, title: it.title, sub: it.href ? it.sub : '', year: it.year, poster: it.poster_url, rank: o.rank || 0, overview: it.overview,
+      type: typeOf(it), tmdb_id: page ? it.id : null, tmdb: !o.mss ? n(it.score) : n(it.tmdb_score) ?? (page ? undefined : null), msf: o.mss ? n(it.score) : page ? undefined : null,
+      age: it.show_id || page ? [typeOf(it), it.show_id || it.id, true] : null };
+  }
+  function openItem(it) {
+    if (it.href) location.href = it.href;
+    else if (it.id != null && it.media_type) MSSInfo.fromDiscover(it);
+    else _discOpenLinkPopup(it.title || '', it.derived_type || 'tv');
   }
 
   /* ── The cinematic backdrop ──
@@ -294,5 +304,5 @@ const MSSResults = (() => {
     REC.forEach((it, k) => { if (MSSNotInterested.has(it.media_type, it.id)) recGone(it.media_type, it.id); });
   });
 
-  return { ready, refresh, entries: () => lib, card, row, add, wrap, toggleHTML, rotate, stateOf, mine, actHTML, recCard, recHooks, recGone, recBack };
+  return { ready, refresh, entries: () => lib, card, row, add, wrap, focusItem, openItem, rotate, stateOf, mine, actHTML, recCard, recHooks, recGone, recBack };
 })();

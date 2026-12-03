@@ -1,0 +1,91 @@
+/* ═══════════════════════════════════════════════════════════════
+   Focus view (js/focus-view.js): one big poster at a time, the third view beside Grid and List.
+   The poster's width is worked out from the screen's height (--mfv-w), so the whole of it always fits under the toolbar;
+   its height comes from padding, not aspect-ratio (Safari). Colours: css/theme.css tokens only.
+═══════════════════════════════════════════════════════════════ */
+.mfv { --mfv-w:calc(clamp(330px, 100svh - 216px - var(--mfv-bar, 0px), 780px) * 2 / 3);
+  position:relative; isolation:isolate; display:grid; grid-template:"prev stage next" auto "pos pos pos" auto / 1fr minmax(0, auto) 1fr; align-items:center; gap:14px 28px;
+  padding:6px 0 4px; scroll-margin-block:calc(var(--nav-h) + 60px + var(--mfv-bar, 0px)) 16px; touch-action:pan-y pinch-zoom; -webkit-user-select:none; user-select:none; }
+.is-prof { --mfv-bar:146px; }   /* a profile: its name and tabs stay under the top bar */
+.mfv[hidden] { display:none; }
+.mfv.is-skel { display:flex; justify-content:center; }
+
+.mfv-stage { grid-area:stage; position:relative; width:var(--mfv-w); max-width:100%; }
+.mfv-card, .mfv-ghost { border-radius:14px; overflow:hidden; background:var(--mc-po, var(--surface-card)); }
+.mfv-card { position:relative; display:block; width:100%; height:0; padding:150% 0 0; border:0; font:inherit; color:inherit; text-align:start; cursor:pointer; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+.mfv-card:focus-visible { outline:2px solid var(--mc-focus); outline-offset:4px; }
+.mfv-art { position:absolute; inset:0; background:center / cover no-repeat; pointer-events:none; }
+.mfv-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .2s var(--ease); }
+.mfv-art img.in { opacity:1; }
+.mfv-art .img-fallback { position:absolute; inset:0; display:grid; place-items:center; background:var(--mc-po, var(--surface-card)); color:var(--text-muted); font:400 120px/1 var(--bebas); }
+.mfv-ghost { z-index:1; }
+
+/* the glass: on the lower part of the poster, so the picture stays in view. Dark enough to read over any poster even where the blur isn't drawn */
+.mfv-info { position:absolute; inset:auto 12px 12px; display:flex; flex-direction:column; gap:7px; padding:14px 16px 15px; border-radius:var(--radius-sm);
+  border:1px solid color-mix(in srgb, var(--text-on-photo) 14%, transparent); background:color-mix(in srgb, var(--p-deep-forest) 86%, transparent); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); color:var(--text-on-photo);
+  opacity:0; transform:translateY(6px); transition:opacity .2s var(--ease), transform .2s var(--ease); }
+.mfv-t { font:600 22px/1.2 var(--serif); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.mfv-sub { margin-top:-4px; font:600 13px/1.4 var(--sans); }
+.mfv-sub:empty, .mfv-meta:empty, .mfv-ov:empty { display:none; }
+.mfv-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; font:600 13.5px/1.3 var(--sans); }
+.mfv-sc b { font:400 24px/1 var(--bebas); letter-spacing:.3px; color:var(--st); }
+.mfv-sc { min-width:0; overflow-wrap:anywhere; }
+.mfv-ov { font:500 13.5px/1.5 var(--sans); display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+@media (hover:hover) and (pointer:fine) { .mfv-card:hover .mfv-info { opacity:1; transform:none; } }
+.mfv-card:focus-visible .mfv-info, .mfv.is-peek .mfv-info, .mfv-card:is(.no-pic, :has(.img-fallback)) .mfv-info { opacity:1; transform:none; }   /* no picture: the info is all there is */
+.mss-teen .mfv-card[data-age]:not(.age-ok) .mfv-ov { display:none; }
+
+/* ‹ › */
+.mfv-nav { display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--border-default); border-radius:var(--radius-sm); background:var(--surface-card); color:var(--text-supporting); cursor:pointer;
+  transition:border-color .15s, color .15s, opacity .15s; -webkit-tap-highlight-color:transparent; }
+.mfv-nav.is-prev { grid-area:prev; justify-self:end; } .mfv-nav.is-next { grid-area:next; justify-self:start; }
+.mfv-nav:hover:not(:disabled) { border-color:var(--border-strong); color:var(--text-heading); }
+.mfv-nav:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
+.mfv-nav:disabled { opacity:.35; cursor:default; }
+[dir="rtl"] .mfv-nav:not(.mfv-peek-x) svg { scale:-1 1; }
+.mfv.is-one :is(.mfv-nav, .mfv-pos) { visibility:hidden; }
+
+/* where you are */
+.mfv-pos { grid-area:pos; justify-self:center; display:flex; flex-direction:column; align-items:center; gap:7px; font:600 13px/1 var(--sans); font-variant-numeric:tabular-nums; color:var(--text-muted); }
+.mfv-pos span { unicode-bidi:plaintext; }
+.mfv-pos i { width:120px; height:2px; border-radius:1px; overflow:hidden; background:var(--border-default); }
+.mfv-pos i[hidden] { display:none; }
+.mfv-pos u { display:block; height:100%; background:var(--text-link); transform-origin:left; transition:transform .25s var(--ease); }
+[dir="rtl"] .mfv-pos u { transform-origin:right; }
+
+/* the poster's own colours, very soft, behind it: a tiny picture blurred small and scaled up, so it costs nothing to draw */
+.mfv-glow { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  -webkit-mask-image:radial-gradient(closest-side, #000 35%, transparent); mask-image:radial-gradient(closest-side, #000 35%, transparent); }
+.mfv-glow i { position:absolute; top:50%; left:50%; width:10%; height:10%; margin:-5% 0 0 -5%; background:center / cover no-repeat; filter:blur(6px) saturate(1.3); transform:scale(10); opacity:.4; }
+[data-theme="light"] .mfv-glow i { opacity:.22; }
+
+/* tablets: the bottom bar is on screen too */
+@media (min-width:768px) and (max-width:1199px) {
+  .mfv { --mfv-w:calc(clamp(330px, 100svh - 330px - var(--mfv-bar, 0px), 780px) * 2 / 3); scroll-margin-bottom:calc(var(--bnav-top) + 40px); }
+}
+
+/* ── Phones: the poster across most of the screen, ‹ where you are › under it ── */
+@media (max-width:767px) {
+  .is-prof { --mfv-bar:132px; }
+  .mfv { --mfv-w:min(84vw, (100svh - 256px - var(--mfv-bar, 0px)) * 2 / 3); grid-template:"stage stage stage" auto "prev pos next" 44px / 44px minmax(0, 1fr) 44px; gap:10px 12px; max-width:420px; margin:0 auto;
+    scroll-margin-block:calc(var(--nav-h) + 8px + var(--mfv-bar, 0px)) calc(var(--bnav-top) + 40px); }   /* clear of the bottom bar's raised button */
+  .mfv-stage { justify-self:center; min-width:min(200px, 100%); }
+}
+
+/* ── The preview (touch): over the page, as large as the screen allows ── */
+.mfv-peek { position:fixed; inset:0; z-index:1200; display:none; background:var(--bg-app); }
+.mfv-peek.open { display:block; animation:mfvIn .2s var(--ease); }
+.mfv-peek-in { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:calc(env(safe-area-inset-top) + 62px) 12px calc(env(safe-area-inset-bottom) + 10px); box-sizing:border-box; outline:none; }
+.mfv-peek-x { position:absolute; z-index:2; top:calc(env(safe-area-inset-top) + 10px); inset-inline-end:12px; }
+.mfv.is-peek { --mfv-w:min(100vw - 24px, (100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 2 / 3, 640px); width:100%; max-width:none; padding:0; touch-action:none; }
+.mfv.is-peek .mfv-stage { animation:mfvUp .24s var(--ease); }
+.mfv.is-peek .mfv-glow { inset:-80px -12px; }
+.mfv.is-peek .mfv-glow i { opacity:.5; }
+[data-theme="light"] .mfv.is-peek .mfv-glow i { opacity:.28; }
+@keyframes mfvIn { from { opacity:0; } }
+@keyframes mfvUp { from { transform:scale(.92); } }
+
+@media (prefers-reduced-motion:reduce) {
+  .mfv-peek.open, .mfv.is-peek .mfv-stage { animation:none; }
+  .mfv-info, .mfv-art img, .mfv-pos u, .mfv-nav { transition:none; }
+}
