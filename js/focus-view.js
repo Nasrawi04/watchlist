@@ -8,7 +8,9 @@
      Pointer   hover (or keyboard focus) → a glass panel on the poster: title, year, TMDB, MSF, a short overview · click → its panel
      Touch     first tap → the preview (bigger, with the same info); tap the poster again → its page; ✕, Back, Esc, a swipe down
                or a tap beside it closes
-     Moving    ‹ › · ← → · swipe · a two-finger sideways swipe on a trackpad. It stops at both ends.
+     Moving    computers and tablets: a part of the one before / after at the screen's edges — press it (owner, 3 Dec 2026, instead of
+               ‹ › buttons; nothing there at the first / last) · ← → · swipe, or hold the mouse and drag: one by one, following the hand ·
+               two fingers sideways on a trackpad: a small scroll moves one, a big one glides past several and settles. Phones: just the poster and the swipe. It stops at both ends.
 
      MSSFocus.mount(box, {
        id,                   // one per place ('lib:queue', 'lv:<list>'): remembers where you are in it
@@ -82,19 +84,20 @@ const MSSFocus = (() => {
     const root = document.createElement('section'), n = Object.keys(views).length;
     root.className = 'mfv';
     root.setAttribute('aria-label', 'Focus view');
-    root.innerHTML = `<div class="mfv-glow" aria-hidden="true"><i></i></div>
-      <button type="button" class="mfv-nav is-prev" aria-label="Previous title">${icon('chevleft', 20)}</button>
-      <div class="mfv-stage"><button type="button" class="mfv-card" aria-describedby="mfvOv${n}"><span class="mfv-art" aria-hidden="true"></span><span class="mfv-info st-dark"><span class="mfv-t" translate="no"></span>
+    root.innerHTML = `<div class="mfv-glow" aria-hidden="true"></div>
+      <div class="mfv-track" aria-hidden="true"></div>
+      <button type="button" class="mfv-side is-prev" aria-label="Previous title"></button>
+      <div class="mfv-stage"><button type="button" class="mfv-card" aria-describedby="mfvOv${n}"><span class="mfv-info st-dark"><span class="mfv-t" translate="no"></span>
         <span class="mfv-sub" translate="no"></span><span class="mfv-meta"></span><span class="mfv-ov" id="mfvOv${n}" translate="no"></span></span></button></div>
-      <button type="button" class="mfv-nav is-next" aria-label="Next title">${icon('chevright', 20)}</button>
+      <button type="button" class="mfv-side is-next" aria-label="Next title"></button>
       <div class="mfv-pos" aria-hidden="true"><span></span><i><u></u></i></div>
       <span class="sr-only" aria-live="polite"></span>`;
     const $ = s => root.querySelector(s);
-    const V = { id, root, i: 0, key: null, items: [], card: $('.mfv-card'), art: $('.mfv-art'), stage: $('.mfv-stage'), prev: $('.mfv-nav.is-prev'), next: $('.mfv-nav.is-next'),
+    const V = { id, root, i: 0, at: 0, vel: 0, gap: 600, key: null, items: [], slides: new Map(), card: $('.mfv-card'), track: $('.mfv-track'), glow: $('.mfv-glow'), stage: $('.mfv-stage'), prev: $('.mfv-side.is-prev'), next: $('.mfv-side.is-next'),
       pos: $('.mfv-pos'), live: $('.sr-only'), hold: document.createElement('div') };
     V.hold.className = 'mfv-hold';
-    V.prev.onclick = () => step(V, -1);
-    V.next.onclick = () => step(V, 1);
+    [[V.prev, -1], [V.next, 1]].forEach(([b, d]) => { b.onclick = () => { if (V.swiped) V.swiped = false; else step(V, d); }; });
+    new ResizeObserver(() => measure(V)).observe(root);          // also when its tab is shown, and in / out of the preview
     V.card.addEventListener('click', () => {
       if (V.swiped) { V.swiped = false; return; }
       const tap = Date.now() - (V.touchAt || 0) < 1200;          // a finger; a mouse, a keyboard or a screen reader opens it straight away
@@ -115,8 +118,8 @@ const MSSFocus = (() => {
   function mount(box, o) {
     const V = views[o.id] ||= make(o.id), first = !V.o, sig = o.sig || '';
     const keyAt = i => o.item(V.items[i], i).key, find = k => V.items.findIndex((x, i) => keyAt(i) === k);
-    const was = V.sig;
-    V.o = o; V.sig = sig;
+    const was = V.sig, wasI = V.i;
+    V.o = o; V.sig = sig; V.drawn = null;
     V.items = hidden.size ? o.items.filter((x, i) => !hidden.has(o.item(x, i).key)) : o.items;
     if (first) {                                                // back from a title's page, or a reload: where you were
       const key = saved(V);
@@ -128,6 +131,7 @@ const MSSFocus = (() => {
       box.replaceChildren(V.root);
       if (V.focused?.isConnected && document.activeElement === document.body && !MSSDialog.top()) V.focused.focus({ preventScroll: true });
     }
+    V.at = V.raf && was === sig ? V.at + V.i - wasI : V.i;       // a redraw never moves the posters
     draw(V);
     if (V.want) { V.want = false; step(V, 1); }                 // › was pressed while these were loading
     // Discover leaves titles above this account's limit out (as its cards do)
@@ -140,16 +144,17 @@ const MSSFocus = (() => {
       });
     }
   }
-  function draw(V, dir = 0, from = 0) {
+  function draw(V, dir = 0) {
     const x = V.items[V.i], it = x && V.o.item(x, V.i);
     V.root.hidden = !it; if (!it) return;                       // (the page shows its own "nothing here" for an empty list)
-    const pic = it.key + '|' + (it.poster || '');
-    V.it = it; V.key = it.key;
-    if (pic !== V.pic) { V.pic = pic; paintPic(V, it, dir, from); }
-    paintInfo(V);
+    if (it.key !== V.key || !V.it) ageOf(V.card, it);
+    V.it = it; V.key = it.key; V.card.dataset.id = it.key;
+    paintInfo(V); measure(V);
     const n = V.items.length, total = V.o.total === undefined ? n : V.o.total, more = !!V.o.more;
     V.root.classList.toggle('is-one', n < 2 && !more);
-    V.prev.disabled = V.i === 0; V.next.disabled = V.i >= n - 1 && !more;
+    const on = document.activeElement, side = on === V.prev || on === V.next;
+    V.prev.hidden = V.i === 0; V.next.hidden = V.i >= n - 1;
+    if (side && on.hidden) V.card.focus({ preventScroll: true });   // the last one: the side button you pressed is gone
     const of = total != null ? ` of ${typeof total === 'number' ? total.toLocaleString(MSSI18n.locale) : total}` : '';
     const place = it.rank === V.i + 1 ? `#${it.rank}${of}` : (it.rank ? `#${it.rank} · ` : '') + (V.i + 1) + of;
     V.pos.firstElementChild.textContent = place;
@@ -177,31 +182,78 @@ const MSSFocus = (() => {
     if (typeof _mssReturning === 'undefined' || !_mssReturning) return null;
     try { return JSON.parse(sessionStorage.getItem(SAVE) || '{}')[placeOf(V)] ?? null; } catch { return null; }
   }
-  function paintPic(V, it, dir, from) {
-    const p = src(it, widthOf(V)), letter = esc((it.title || '?')[0].toUpperCase());
-    const old = dir && !still() ? V.art.cloneNode(true) : null;
-    // an age-marked title: checked again for this one (MSSAge looks whenever something on the page changes)
-    V.card.classList.remove('age-ok', 'age-locked');
-    ['data-age', 'data-age-badge', 'aria-disabled', 'title'].forEach(a => V.card.removeAttribute(a));
+  // an age-marked title: checked again for this one (MSSAge looks whenever something on the page changes)
+  function ageOf(el, it) {
+    el.classList.remove('age-ok', 'age-locked');
+    ['data-age', 'data-age-badge', 'aria-disabled', 'title'].forEach(a => el.removeAttribute(a));
     const age = /data-age="([^"]+)"/.exec(it.age ? MSSAge.attr(it.age[0], it.age[1]) : '');
-    if (age) V.card.dataset.age = age[1];
-    V.card.dataset.id = it.key;
-    V.card.classList.toggle('no-pic', !p);
-    V.art.style.backgroundImage = p && p.small !== p.src ? `url("${p.small}")` : '';   // the tiny picture fills in until the big one is here
-    V.art.innerHTML = p ? `<img src="${esc(p.src)}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="${p.sizes}"` : ''} alt="" decoding="async" data-letter="${letter}" onerror="mssImgError(this)">` : `<span class="img-fallback">${letter}</span>`;
-    const im = V.art.querySelector('img'), on = () => im.classList.add('in');
-    if (im) { if (im.complete && im.naturalWidth) on(); else im.addEventListener('load', on, { once: true }); }
-    const glow = V.root.querySelector('.mfv-glow i');
-    glow.style.backgroundImage = p ? `url("${p.small}")` : '';
-    // the one before slides off the way you're going, this one comes in behind it
-    V.stage.querySelector('.mfv-ghost')?.remove();
-    V.card.getAnimations?.().forEach(a => a.cancel());
-    if (!old) return;
-    const way = rtl() ? -dir : dir, o = { duration: 260, easing: 'cubic-bezier(.22,.8,.3,1)' };
-    old.classList.add('mfv-ghost'); V.stage.appendChild(old);
-    old.animate([{ transform: `translateX(${from}px)`, opacity: 1 }, { transform: `translateX(${from - way * V.stage.clientWidth * .3}px)`, opacity: 0 }], { ...o, fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
-    V.card.animate([{ transform: `translateX(${way * V.stage.clientWidth * .18}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], o);
+    if (age) el.dataset.age = age[1];
   }
+
+  /* ── The row of posters: the one on show (i) and its neighbours, each at (its place − at) × gap from the middle.
+     at follows i on a spring (or the finger), so a click, a key, the trackpad and a swipe are all the same movement. ── */
+  const roomy = V => !V.peek && innerWidth >= 768;              // computers and tablets: the neighbours show at the edges
+  function measure(V) {
+    const w = V.stage.clientWidth; if (!w) return;
+    const vw = document.documentElement.clientWidth, side = roomy(V) ? Math.max(56, Math.min(300, vw * .11)) : 0;
+    V.small = side ? .86 : 1;
+    // how far apart: the neighbour shows `side` px at the edge of the screen; on a phone (and in the preview) it waits just outside
+    V.gap = side ? Math.max(vw / 2 + w * V.small / 2 - side, w * (1 + V.small) / 2 + 20) : Math.max(vw / 2 + w / 2, w) + 12;
+    const st = V.root.style;
+    st.setProperty('--mfv-out', `${-Math.round(V.root.getBoundingClientRect().left)}px`);
+    st.setProperty('--mfv-vw', `${vw}px`);
+    st.setProperty('--mfv-side', `${Math.round(Math.max(0, vw / 2 + w * V.small / 2 - V.gap))}px`);
+    if (!V.raf && !V.drag) place(V);
+  }
+  function slide(V, i) {
+    const x = V.items[i], it = x && V.o.item(x, i); if (!it) return null;
+    const k = it.key + '|' + (it.poster || ''), had = V.slides.get(k);
+    if (had) { had.i = i; return k; }
+    const p = src(it, widthOf(V)), letter = esc((it.title || '?')[0].toUpperCase()), el = document.createElement('div'), glow = document.createElement('i');
+    el.className = 'mfv-slide';
+    el.innerHTML = `<span class="mfv-art">${p ? `<img src="${esc(p.src)}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="${p.sizes}"` : ''} alt="" decoding="async" data-letter="${letter}" onerror="mssImgError(this)">` : `<span class="img-fallback">${letter}</span>`}</span>`;
+    const art = el.firstElementChild, im = art.querySelector('img');
+    ageOf(art, it);
+    if (p && p.small !== p.src) art.style.backgroundImage = `url("${p.small}")`;   // the tiny picture fills in until the big one is here
+    if (p) glow.style.backgroundImage = `url("${p.small}")`;
+    if (im) { const on = () => im.classList.add('in'); if (im.complete && im.naturalWidth) on(); else im.addEventListener('load', on); }
+    V.track.appendChild(el); V.glow.appendChild(glow);
+    V.slides.set(k, { i, el, glow });
+    return k;
+  }
+  function place(V) {
+    const mid = Math.round(V.at), way = rtl() ? -1 : 1;
+    if (V.mid !== mid || V.drawn !== V.items) {                 // which five are needed (not asked again on every frame)
+      const keep = new Set(); V.mid = mid; V.drawn = V.items;
+      for (let i = mid - 2; i <= mid + 2; i++) { const k = slide(V, i); if (k) keep.add(k); }
+      V.slides.forEach((s, k) => { if (!keep.has(k)) { s.el.remove(); s.glow.remove(); V.slides.delete(k); } });
+    }
+    V.slides.forEach(s => {
+      const d = s.i - V.at, far = Math.min(1, Math.abs(d));
+      s.el.style.transform = `translate3d(${(d * way * V.gap).toFixed(2)}px,0,0) scale(${(1 - (1 - V.small) * far).toFixed(4)})`;
+      s.el.style.setProperty('--far', far.toFixed(3));
+      s.el.className = `mfv-slide${s.i === V.i ? ' is-cur' : s.i < V.i ? ' is-prev' : ' is-next'}`;
+      s.glow.style.setProperty('--near', (1 - far).toFixed(3));
+    });
+    const d = V.i - V.at, rest = Math.abs(d) < .001;            // the info rides in with its poster
+    V.card.style.transform = rest ? '' : `translate3d(${(d * way * V.gap).toFixed(2)}px,0,0)`;
+    V.card.style.opacity = rest ? '' : Math.max(0, 1 - Math.abs(d) * 5).toFixed(3);
+  }
+  function glide(V) {
+    if (still()) { V.at = V.i; V.vel = 0; return place(V); }
+    if (Math.abs(V.i - V.at) > 2) V.at = V.i - Math.sign(V.i - V.at) * 2;   // a held key or a long jump: never far behind
+    if (V.raf) return;
+    let last = performance.now();
+    const tick = now => {
+      for (let t = Math.min(48, now - last) / 1000; t > 0; t -= .004) { const h = Math.min(t, .004); V.vel += (-130 * (V.at - V.i) - 22.8 * V.vel) * h; V.at += V.vel * h; }
+      last = now;
+      if (Math.abs(V.at - V.i) < .0006 && Math.abs(V.vel) < .01) { V.at = V.i; V.vel = 0; V.raf = 0; }
+      else V.raf = requestAnimationFrame(tick);
+      place(V);
+    };
+    V.raf = requestAnimationFrame(tick);
+  }
+  const halt = V => { cancelAnimationFrame(V.raf); V.raf = 0; };
   function paintInfo(V) {
     const it = V.it, f = info(it), $ = s => V.card.querySelector(s);
     const year = it.year ? String(it.year).slice(0, 4) : '', num = (v, l) => v == null || isNaN(v) || !Number(v) ? '' : `<span class="mfv-sc${mssTierCls(v)}"><b>${mssR1(Number(v))}</b> ${l}</span>`;
@@ -214,14 +266,14 @@ const MSSFocus = (() => {
   }
 
   /* ── Moving ── */
-  function show(V, i, dir, from) {
+  function show(V, i) {
     if (i < 0 || i >= V.items.length || i === V.i) return false;
-    const d = dir || Math.sign(i - V.i);
-    V.i = i; draw(V, d, from || 0);
+    const d = Math.sign(i - V.i);
+    V.i = i; draw(V, d); glide(V);
     return true;
   }
-  function step(V, d, from) {
-    if (show(V, V.i + d, d, from)) return true;
+  function step(V, d) {
+    if (show(V, V.i + d)) return true;
     if (d > 0 && V.loading) V.want = true;                      // the next ones are on their way
     return false;
   }
@@ -230,49 +282,70 @@ const MSSFocus = (() => {
     closePeek(V).then(() => o.open(x));
   }
 
-  /* ── Swipe: the poster follows the finger; up and down still scrolls the page (touch-action: pan-y). A start at the very
-     edge of the screen is left to the browser (Safari's swipe back). Trackpad: one title per sideways swipe. ── */
+  /* ── Swipe (or hold the mouse and drag): the posters follow the hand, one per swipe; up and down still scrolls the page (touch-action: pan-y). A start at
+     the very edge of the screen is left to the browser (Safari's swipe back). ── */
   function swipe(V) {
     let s = null;
-    const drag = x => { V.stage.style.transform = x ? `translateX(${x}px)` : ''; };
-    const back = () => { const at = s?.dx || 0; s = null; drag(0); if (at && !still()) V.stage.animate([{ transform: `translateX(${at}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }); };
+    const end = () => { s = null; V.drag = false; V.root.classList.remove('is-drag'); glide(V); };
     V.root.addEventListener('pointerdown', ev => {
       V.swiped = false;
-      if (ev.pointerType === 'mouse' || !ev.isPrimary) { V.touchAt = 0; return; }
-      V.touchAt = Date.now();
-      if (ev.target.closest('.mfv-nav') || ev.clientX <= 24 || ev.clientX >= innerWidth - 24) return;
-      s = { x: ev.clientX, y: ev.clientY, t: Date.now(), id: ev.pointerId, dx: 0, dy: 0, way: '' };
+      const mouse = ev.pointerType === 'mouse';
+      V.touchAt = mouse ? 0 : Date.now();
+      if (!ev.isPrimary || ev.button > 0 || (!mouse && (ev.clientX <= 24 || ev.clientX >= innerWidth - 24))) return;
+      s = { x: ev.clientX, x0: ev.clientX, t0: ev.timeStamp, y: ev.clientY, id: ev.pointerId, dx: 0, dy: 0, way: '', px: ev.clientX, pt: ev.timeStamp, v: 0 };
     }, { passive: true });
     V.root.addEventListener('pointermove', ev => {
       if (!s || ev.pointerId !== s.id) return;
       const dx = ev.clientX - s.x, dy = ev.clientY - s.y;
-      if (!s.way && Math.max(Math.abs(dx), Math.abs(dy)) > 8) { s.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (s.way === 'x') try { V.root.setPointerCapture(s.id); } catch {} }
+      if (!s.way && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        s.way = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (s.way === 'x') { halt(V); V.drag = true; V.root.classList.add('is-drag'); s.x = ev.clientX; s.from = V.at; try { V.root.setPointerCapture(s.id); } catch {} return; }   // from here, so it doesn't jump
+      }
       s.dy = dy;
       if (s.way !== 'x') return;
-      const d = (dx < 0) !== rtl() ? 1 : -1, end = !V.items[V.i + d];
-      s.dx = end ? dx * .25 : dx;                               // nothing that way: it gives a little, then springs back
-      drag(s.dx);
+      const ms = ev.timeStamp - s.pt; if (ms > 0) { s.v = .6 * (ev.clientX - s.px) / ms + .4 * s.v; s.px = ev.clientX; s.pt = ev.timeStamp; }
+      const way = rtl() ? 1 : -1; s.dx = dx;
+      let at = s.from + way * dx / V.gap;
+      const last = V.items.length - 1;                          // nothing that way: it gives a little, then springs back
+      if (at < 0) at *= .3; else if (at > last) at = last + (at - last) * .3;
+      V.at = Math.max(V.i - 1, Math.min(V.i + 1, at)); place(V);
     }, { passive: true });
     V.root.addEventListener('pointerup', ev => {
       if (!s || ev.pointerId !== s.id) return;
       if (s.way === 'y' && V.peek && s.dy > 90) { s = null; V.swiped = true; closePeek(V); return; }   // the preview: a swipe down closes it
-      if (s.way) V.swiped = true;
-      const fast = Math.abs(s.dx) / Math.max(1, Date.now() - s.t) > .5, far = Math.abs(s.dx) > V.stage.clientWidth * .2;
-      if (s.way !== 'x' || Math.abs(s.dx) < 30 || !(fast || far)) return back();
-      const at = s.dx, d = (at < 0) !== rtl() ? 1 : -1;
-      s = null; drag(0);
-      if (!step(V, d, at) && !still()) V.stage.animate([{ transform: `translateX(${at}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      if (s.way) { V.swiped = true; setTimeout(() => { V.swiped = false; }, 60); }   // the click that follows isn't a press
+      if (s.way !== 'x') { s = null; return; }
+      const way = rtl() ? 1 : -1, dx = ev.clientX - s.x0, ms = ev.timeStamp - s.t0;
+      const v = ms < 350 ? (Math.abs(s.v) > Math.abs(dx / ms) ? s.v : dx / Math.max(16, ms)) : ev.timeStamp - s.pt > 90 ? 0 : s.v;   // a quick flick, however short; held still before letting go: none
+      V.vel = Math.max(-9, Math.min(9, way * v * 1000 / V.gap));
+      const flick = Math.abs(v) > .2 && Math.abs(dx) > 12 && Math.sign(v) === Math.sign(dx), far = Math.abs(dx) > V.stage.clientWidth * .28 && (Math.abs(v) < .2 || Math.sign(v) === Math.sign(dx));
+      end();
+      if (flick || far) step(V, way * Math.sign(dx));
     }, { passive: true });
-    V.root.addEventListener('pointercancel', back, { passive: true });
-    let sum = 0, locked = false, quiet = 0;
+    V.root.addEventListener('pointercancel', () => { if (s) end(); }, { passive: true });
+    // Trackpad, two fingers sideways (or a sideways wheel): the row scrolls with them, as far as they push, then settles on a poster
+    let w = null, idle = 0, spent = false;
+    const settle = () => {
+      if (!w) return;
+      const moved = V.at - w.from, to = Math.round(V.at) === w.from && Math.abs(moved) > .1 ? w.from + Math.sign(moved) : Math.round(V.at);
+      w = null; V.drag = false;
+      if (!show(V, Math.max(0, Math.min(V.items.length - 1, to)))) glide(V);
+    };
     V.root.addEventListener('wheel', ev => {
-      if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+      if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY) || ev.ctrlKey) return;
       ev.preventDefault();                                      // no browser back / forward while moving through the titles
-      clearTimeout(quiet); quiet = setTimeout(() => { sum = 0; locked = false; }, 180);
-      if (locked) return;
-      sum += ev.deltaX;
-      if (Math.abs(sum) < 60) return;
-      locked = true; step(V, (sum > 0) !== rtl() ? 1 : -1); sum = 0;
+      const dx = ev.deltaMode ? ev.deltaX * 16 : ev.deltaX, size = Math.abs(dx);
+      clearTimeout(idle); idle = setTimeout(() => { settle(); spent = false; }, 110);
+      if (spent) { if (size < spent * 2 + 8) { spent = Math.min(spent, size); return; } spent = false; }   // the tail of the last push; a new push goes on
+      if (!w) { halt(V); V.vel = 0; V.drag = true; w = { from: V.i, top: 0 }; }
+      w.top = Math.max(w.top, size);
+      const last = V.items.length - 1, to = V.at + (rtl() ? -1 : 1) * dx / (V.stage.clientWidth * 1.15);
+      V.at = to < 0 ? V.at + (to - V.at) * .2 : to > last ? V.at + (to - V.at) * .2 : to;
+      V.at = Math.max(-.12, Math.min(last + .12, V.at));
+      const i = Math.max(0, Math.min(last, Math.round(V.at)));
+      if (i !== V.i) { const d = Math.sign(i - V.i); V.i = i; draw(V, d); }   // the counter and the info follow along
+      place(V);
+      if (w.top > 25 && size < w.top * .1) { spent = size; settle(); }        // the push has run out: settle now, not when its tail ends
     }, { passive: false });
   }
   // ← → while the poster is on screen: not while typing, on tabs / menus, or under a popup (the side panel has its own ‹ ›)
@@ -283,6 +356,7 @@ const MSSFocus = (() => {
     const r = V.stage.getBoundingClientRect();
     if (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) < r.height * .4) return;
     ev.preventDefault();
+    const on = document.activeElement; if (!V.peek && on !== document.body && on?.contains(V.root)) on.blur();   // Safari gives a click's focus to the whole tab: no ring around it
     step(V, (ev.key === 'ArrowRight') !== rtl() ? 1 : -1);
   });
 
@@ -292,17 +366,17 @@ const MSSFocus = (() => {
   function openPeek(V) {
     if (!peekEl) {
       peekEl = document.createElement('div'); peekEl.className = 'mfv-peek';
-      peekEl.innerHTML = `<div class="mfv-peek-in" role="dialog" aria-label="Preview"><button type="button" class="mfv-nav mfv-peek-x" aria-label="Close preview">${icon('x', 20)}</button></div>`;
+      peekEl.innerHTML = `<div class="mfv-peek-in" role="dialog" aria-label="Preview"><button type="button" class="mfv-x" aria-label="Close preview">${icon('x', 20)}</button></div>`;
       const close = () => { const v = Object.values(views).find(x => x.peek); if (v) closePeek(v); };
       MSSDialog.bind(peekEl, close);
-      peekEl.addEventListener('click', ev => { if (ev.target.closest('.mfv-peek-x') || ev.target.matches('.mfv-peek-in, .mfv')) close(); });
+      peekEl.addEventListener('click', ev => { if (ev.target.closest('.mfv-x') || ev.target.matches('.mfv-peek-in, .mfv, .mfv-stage')) close(); });
       document.body.appendChild(peekEl);
     }
     V.holdH = V.root.offsetHeight + 'px'; V.hold.style.height = V.holdH;   // keeps its room on the page
     V.peek = true; V.focused = null;
     V.root.replaceWith(V.hold);
     peekEl.firstElementChild.appendChild(V.root);
-    V.root.classList.add('is-peek');
+    V.root.classList.add('is-peek'); measure(V);
     MSSDialog.open(peekEl, { focus: V.card });
     try { history.pushState({ ...history.state, mfvPeek: 1 }, ''); V.hist = true; } catch { V.hist = false; }
   }
@@ -312,6 +386,7 @@ const MSSFocus = (() => {
     MSSDialog.close(peekEl);
     V.root.classList.remove('is-peek');
     if (V.hold.isConnected) V.hold.replaceWith(V.root); else V.root.remove();
+    measure(V);
   }
   // → a Promise: its step in the history is gone too, so what opens next starts from the page itself
   function closePeek(V) {

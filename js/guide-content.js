@@ -164,7 +164,7 @@ const MSS_GUIDE = [
     what: 'A third way to see any list of titles: one large poster, and nothing around it. The title, year, TMDB and MSF scores and a short overview appear on the poster when you ask for them.',
     why: 'To enjoy a collection or pick tonight’s film from its posters, instead of scanning rows of small ones.',
     how: ['Press the third button of the view switch (a tall poster with a line on each side).',
-      'On a computer: rest the pointer on the poster for its details, and click it to open its panel. Move with the arrows beside it, the ← → keys, or a sideways swipe on a trackpad.',
+      'On a computer: rest the pointer on the poster for its details, and click it to open its panel. The titles before and after it show at the edges of the screen: click one to move, or hold the mouse and drag, use the ← → keys, or scroll sideways with two fingers on a trackpad (a big scroll passes several). iPads and tablets work the same way, with swipes.',
       'On a phone: swipe left or right to move. Tap the poster for a larger preview with its details, and tap it again to open the title. ✕, Back or a swipe down closes the preview.',
       'A title you’ve rated shows your score as “You”; in someone else’s library it’s their score under their @username. Titles without a rating show TMDB’s and MSF’s.',
       'The counter under the poster says where you are. In a ranked list it’s the title’s rank, like #12 of 250.',
