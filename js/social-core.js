@@ -88,7 +88,7 @@ function _frKeepSave() {
 }
 function _frPaintSub() {
   const sub = document.getElementById('friendsPageSub');
-  if (sub) sub.textContent = `${_frAccepted.length} friend${_frAccepted.length === 1 ? '' : 's'}${_frIncoming.length ? ` · ${_frIncoming.length} follow request${_frIncoming.length === 1 ? '' : 's'}` : ''}`;
+  if (sub) sub.textContent = `${_frAccepted.length ? 'The people you watch with' : 'Find the people you watch with'}${_frIncoming.length ? ` · ${_frIncoming.length} follow request${_frIncoming.length === 1 ? '' : 's'}` : ''}`;
 }
 
 /* ── Loading ── */

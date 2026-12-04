@@ -234,8 +234,8 @@
 .mc-when { font:700 12.5px 'Manrope',var(--sans); color:var(--olive-light); white-space:nowrap; text-align:end; }
 .mc-left { font:700 12.5px 'Manrope',var(--sans); color:var(--text-2); white-space:nowrap; }
 .mc-locked { font:600 12.5px 'Manrope',var(--sans); color:var(--text-3); white-space:nowrap; }
-.mc-bar, .cab-bar { display:block; height:6px; border-radius:3px; background:var(--raised, var(--bg-3)); overflow:hidden; border:1px solid var(--border); }
-.mc-bar i, .cab-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
+.mc-bar { display:block; height:6px; border-radius:3px; background:var(--raised, var(--bg-3)); overflow:hidden; border:1px solid var(--border); }
+.mc-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
 .mc-posters { display:flex; gap:8px; }
 .mc-poster { width:56px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; border:1px solid var(--border); background:var(--card); }
 .mc-poster img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -442,10 +442,13 @@ button.cab-sp:hover { border-color:var(--border-olive); background:var(--panel);
 .cab-ld.is-locked .cab-ld-m { opacity:.6; }
 .cab-ld-m { flex:none; } .cab-ld-m svg { width:clamp(72px, 7vw, 96px); height:auto; display:block; }
 .cab-ld-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
-.cab-ld-h { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-.cab-ld-h b { font:600 19px/1.15 var(--serif); color:var(--text-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.cab-pct { font:400 20px/1 var(--bebas); color:var(--text-2); }
-.cab-chip { flex:none; padding:4px 9px; border-radius:999px; border:1px solid var(--border-olive); background:var(--olive-faint); font:800 10px 'Manrope',var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--olive-light); }
+/* the percentage done, as the site's rating ring */
+.cab-ring.tv-ring { width:54px; margin-inline-start:auto; }
+.cab-ring circle { stroke-width:9; }
+.cab-ring .tv-ring-track { stroke:var(--border-2); }
+[data-theme="light"] .cab-ring:is(.st-garbage, .st-bad) b { color:var(--ring); }   /* on a light card the tier's own dark colour reads best */
+.cab-ring b { font-size:20px; } .cab-ring b i { font-style:normal; font-size:.72em; }
+.cab-ld-h { font:600 19px/1.15 var(--serif); color:var(--text-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cab-ld-lv { font:700 13px 'Manrope',var(--sans); color:var(--olive-light); }
 .cab-ld.is-locked .cab-ld-lv { color:var(--text-3); }
 .cab-rungs { display:flex; align-items:center; }
@@ -463,14 +466,32 @@ button.cab-sp:hover { border-color:var(--border-olive); background:var(--panel);
   .cab-sum-main { grid-column:1 / -1; border-bottom:1px solid var(--border); }
   .cab-sum > div { padding:14px; } .cab-sum > div + div { border-inline-start:0; } .cab-sum-cell + .cab-sum-cell { border-inline-start:1px solid var(--border) !important; }
   .cab-mid b { font-size:26px; }
-  .cab-next { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin-inline:-16px; padding-inline:16px; }
-  .cab-nx { flex:0 0 82%; scroll-snap-align:start; }
-  .cab-tools .pn-toggle { width:100%; overflow-x:auto; scrollbar-width:none; } .cab-tools .pn-toggle-btn { flex:1 0 auto; padding:0 12px; min-height:44px; }
+  .cab-back { display:none; }                                            /* Profile is the first tab above */
+  /* Share and Edit showcase sit in the summary card's corner, not on a row of their own */
+  .cab-head { position:relative; z-index:1; height:0; margin:0; }
+  .cab-acts { position:absolute; top:12px; inset-inline-end:12px; }
+  .cab-sum { margin-bottom:1.25rem; }
+  .cab-sum-l { font-size:12px; line-height:1.25; } .cab-sum-cell small { font-size:11.5px; }
+  .cab-sec { margin-bottom:1.25rem; } .cab-sec-head { margin-bottom:10px; }
+  /* Next up: three rows, nothing running off the screen */
+  .cab-next { grid-template-columns:minmax(0, 1fr); gap:8px; }
+  .cab-nx { padding:10px 14px 10px 12px; }
+  .cab-nx-m svg { width:38px; }
+  .cab-nx .cab-ring.tv-ring { width:46px; } .cab-nx .cab-ring b { font-size:17px; }
+  .cab-tools .pn-toggle { width:100%; } .cab-tools .pn-toggle-btn { flex:1 1 auto; min-width:0; min-height:44px; padding:0 4px; font-size:12.5px; }
   .cab-gap { display:none; }
-  .cab-sort, .cab-lock-btn { min-height:44px; flex:1; }
-  .cab-ladders { grid-template-columns:1fr; }
-  .cab-spg { min-width:100%; border-inline-end:0; }
-  .cab-spg ul > li { width:calc((100% - 16px) / 3); }
-  .cab-sp { width:100%; }
+  .cab-sort, .cab-lock-btn { min-height:44px; flex:1 1 0; justify-content:center; }
+  .cab-sort select { flex:0 1 auto; min-width:0; text-align:center; text-align-last:center; }
+  .cab-ladders { grid-template-columns:minmax(0, 1fr); gap:8px; }
+  .cab-ld { gap:14px; padding:12px 14px; } .cab-ld-m svg { width:64px; } .cab-ld-t { gap:4px; }
+  .cab-rung svg { width:24px; }
+  /* Specials: a group with one medal takes half a row, so Member and Official share one; two medals sit under them */
+  .cab-spg { flex:1 1 100%; min-width:0; padding:12px 12px 10px; }
+  .cab-spg:has(> ul > li:only-child) { flex-basis:50%; }
+  .cab-spg-h { margin-bottom:4px; }
+  .cab-spg ul { gap:8px 0; justify-content:center; } .cab-spg ul > li { width:50%; }
+  .cab-spg:has(> ul > li:only-child) ul > li { width:100%; }
+  .cab-spg:has(> ul > li:nth-child(3)) ul > li { width:33.33%; }
+  .cab-sp { width:100%; padding:4px; } .cab-sp-m { height:76px; } .cab-sp-m svg { width:62px; } .cab-sp-q { width:54px; height:54px; margin:11px 0; }
   .cab-acts .tv-btn span { display:none; } .cab-acts .tv-btn { width:44px; padding:0; }
 }

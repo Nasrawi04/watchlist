@@ -331,14 +331,19 @@ const MSSDiscoverHome = (() => {
     mssRailEdges($('dzMssRail'));
     mssProgress();
   }
+  // how much of the WHOLE list you've seen, not of the 12 on show (owner, 4 Dec 2026): the copy kept on this device at once,
+  // looked up again at most every 12 hours (MSSListFull)
+  const MSS_LIST = getDiscoverCategory('top_rated_mss');
+  let mssFull = MSSListFull.kept(MSS_LIST), mssAsk = null;
   function mssProgress() {
     const box = $('dzMssProg');
     if (!window._navUser || !mssItems.length) { box.hidden = true; return; }
-    const linked = mssItems.filter(it => it.id != null);
-    const seen = linked.filter(it => { const s = MSSResults.stateOf(it); return s && (s.k === 'seen' || s.score != null); }).length;
-    const pct = linked.length ? Math.round(seen / linked.length * 100) : 0;
-    box.innerHTML = `<span class="dz-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Seen ${seen} of ${linked.length}"><i style="width:${pct}%"></i></span>
-      <span class="dz-prog-t">You’ve seen <b>${seen}</b> of ${linked.length}</span>`;
+    if (!mssFull?.fresh && !mssAsk) mssAsk = MSSListFull.msf(MSS_LIST).then(x => { if (x) { mssFull = x; mssProgress(); } }, () => {});
+    const all = mssFull?.items;
+    const seen = all ? all.filter(it => { const s = MSSResults.stateOf(it); return s && (s.k === 'seen' || s.k === 'off' || s.score != null); }).length : 0;
+    const pct = all ? Math.round(seen / all.length * 100) : 0, n = v => v.toLocaleString(MSSI18n.locale);
+    box.innerHTML = `<span class="dz-prog-bar"${all ? ` role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${seen} of ${all.length} seen"` : ''}><i style="width:${pct}%"></i></span>
+      <span class="dz-prog-t">${all ? `<b>${n(seen)}</b> of ${n(all.length)} seen` : '<span class="skel-txt">000 of 000 seen</span>'}</span>`;
     box.hidden = false;
   }
 

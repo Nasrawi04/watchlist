@@ -360,7 +360,7 @@ function _egHeadHTML() {
           <a href="episodes.html">Episodes</a><span aria-hidden="true">/</span><span aria-current="page">Shows to rate</span></div>` : ''}
         <div class="lib-kicker">Your episode ratings</div>
         <h1 class="cat-page-title">${_egLeft ? 'Shows to rate' : 'Episodes'}</h1>
-        <div class="cat-page-sub">${_egLeft ? 'Shows you’ve started or finished, with no episode scores yet.' : 'Episodes you’ve rated, and shows waiting for a score.'}</div>
+        <div class="cat-page-sub" data-phone="${_egLeft ? 'Shows still waiting for scores.' : 'Your scores, and what’s left to rate.'}">${_egLeft ? 'Shows you’ve started or finished, with no episode scores yet.' : 'Episodes you’ve rated, and shows waiting for a score.'}</div>
       </div>
       ${_egLeft ? '' : `<div class="lib-head-r"><div class="lib-search"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
@@ -385,7 +385,7 @@ function renderGuestHome() {
   const g = MSS_GUEST.episodes, page = document.getElementById('egPage');
   page.innerHTML = `${_egHeadHTML()}<div id="egHome">${mssEmpty({ art: g.art, title: g.title, text: 'Search any show above to see every episode, with TMDB’s and the community’s scores. With a free account you rate them too.',
     perks: g.perks, actions: [{ label: 'Create a free account', icon: 'sparkles', href: 'login.html#signup', primary: true }, { label: 'Sign in', href: 'login.html' }] })}</div><div id="egResults" hidden aria-live="polite"></div>`;
-  page.querySelector('.cat-page-sub').textContent = 'Search any show to see all its episodes and how they score.';
+  Object.assign(page.querySelector('.cat-page-sub'), { textContent: 'Search any show to see all its episodes and how they score.' }).dataset.phone = 'Every show’s episodes, scored.';
   page.querySelector('.lib-kicker').textContent = 'Episode ratings';
   const inp = document.getElementById('egSearch');
   inp.placeholder = 'Search a show…';

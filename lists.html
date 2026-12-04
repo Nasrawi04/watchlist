@@ -578,7 +578,7 @@ function renderListsPage() {
   const rankedCount = customLists.filter(l => l.ranked === true).length;
   const collabCount = customLists.filter(l => l._collab || (_listsCollab[l.id] || []).some(c => c.status === 'accepted')).length;
   mssSkeleton.shape('lists', { n: totalLists });
-  document.getElementById('listsPageSub').textContent = `${_nWord(totalLists, 'list')} · ${_nWord(uniqueItemIds.size, 'title')} · ${rankedCount} ranked · ${collabCount} shared with collaborators`;
+  document.getElementById('listsPageSub').textContent = `${_nWord(totalLists, 'list')} · ${_nWord(uniqueItemIds.size, 'title')} · ${rankedCount} ranked${collabCount ? ` · ${collabCount} shared with collaborators` : ''}`;
   _listsViews();
 
   // Reorder (your own order, by hand) beside Sort

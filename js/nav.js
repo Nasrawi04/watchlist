@@ -1864,18 +1864,22 @@ function _bnavDotPaint() {
 const _NTOP_SHARE = ['title.html', 'person.html', 'list-view.html', 'profile-view.html', 'season.html', 'episode.html', 'discover-list.html'];
 // the line under a tab page's title (Library's counts, Lists' stats, Activity's description, Diary's watches…)
 const _NTOP_SUB_SRC = '.cat-page-header .cat-page-sub, .cab-head .cab-sub, .dy-page .dy-sub';   // the Diary page's, not a profile's Diary tab
-const _ntopName = () => (document.title || '').replace(/\s*[—–|-]\s*MyScreenFolio\s*$/, '').trim() || 'MyScreenFolio';
+const _ntopName = () => (document.title || '').replace(/\s*[—–|-]\s*MyScreenFolio\s*$/, '').replace(/ · Settings$/, '').trim() || 'MyScreenFolio';
 function _ntopLeftHTML(w) {
   const page = _navFile(location), t = SHELL_TABS.find(x => x.k === w.tab);
   if (page === 'index.html') return `<a class="nav-logo" href="index.html" aria-label="MyScreenFolio home">${mssLogoSVG('nav-logo-img')}</a>`;
   if (page === 'discover.html') return '<span class="ntop-name">Discover</span>';
   const a = _areaAt();
   if (a) return `<span class="ntop-titles"><span class="ntop-name">${_areaItem(a.k, a.page).label}</span><span class="ntop-sub" id="ntopSub"></span></span>`;
-  return `<a class="ntop-btn ntop-back" href="${t?.href || 'index.html'}" onclick="return mssGoBack()" aria-label="Back">${icon('back', 20)}</a>
-    <span class="ntop-name ntop-dname" id="ntopName" translate="no">${escHTML(_ntopName())}</span>
+  const name = `<span class="ntop-name ntop-dname" id="ntopName" translate="no">${escHTML(_ntopName())}</span>`;
+  return `<a class="ntop-btn ntop-back" href="${t?.href || 'index.html'}" onclick="return _ntopBack()" aria-label="Back">${icon('back', 20)}</a>
+    ${page === 'notifications.html' ? `<span class="ntop-titles ntop-dtitles">${name}<span class="ntop-sub" id="ntopSub"></span></span>` : name}
     ${_NTOP_SHARE.includes(page) ? `<button type="button" class="ntop-btn" onclick="_ntopShare()" aria-label="Share">${icon('share', 17)}</button>` : ''}
     <button type="button" class="ntop-btn" id="ntopMore" onclick="_ntopMore()" aria-label="More actions" aria-haspopup="menu" hidden>${icon('moreV', 18)}</button>`;
 }
+// Phones / tablets have ONE Back: this one (owner, 4 Dec 2026). The pages' own trails and Back links are hidden there (html.has-ntop-back,
+// style.css). A page with screens inside it (Settings, Notifications' settings) sets window.mssTopBack: true = it went back a screen itself.
+const _ntopBack = () => window.mssTopBack?.() ? false : mssGoBack();
 async function _ntopShare() {
   const url = location.href;
   if (navigator.share) { try { await navigator.share({ title: _ntopName(), url }); } catch {} return; }
@@ -1890,21 +1894,30 @@ function _ntopInit() {
   const line = () => { if (!root.classList.contains('mss-scroll-locked')) root.classList.toggle('ntop-line', window.scrollY > 2); };
   window.addEventListener('scroll', line, { passive: true }); line();
   // tab pages: the page's own line under its title (its stats, or what it's for) shows under the name in the bar
-  // (owner, 25 Nov 2026); a list of stats only breaks between its parts
+  // (owner, 25 Nov 2026) — always one line (4 Dec 2026): a sentence has a shorter phone version (data-phone), stats drop
+  // their last parts until the rest fits
+  root.classList.toggle('has-ntop-back', !!document.querySelector('.ntop-back'));
   const sub = document.getElementById('ntopSub');
   if (sub) {
-    let raf2 = 0;
+    root.classList.add('has-ntop-sub');
+    let raf2 = 0, was = null;
     const fill = () => {
       raf2 = 0;
-      const el = document.querySelector(_NTOP_SUB_SRC), t = el && !el.querySelector('.skel-txt') ? el.textContent.trim() : '';
-      const v = t.includes(' · ') ? t.split(' · ').map(p => p.replace(/ /g, '\u00a0')).join(' · ') : t;
-      if (sub.textContent !== v) sub.textContent = v;
+      const el = document.querySelector(_NTOP_SUB_SRC), t = el && !el.querySelector('.skel-txt') ? (el.dataset.phone || el.textContent).trim() : '';
+      const key = t + '|' + sub.parentElement.clientWidth;
+      if (key !== was) {
+        was = key;
+        const parts = t.split(' · ');
+        do sub.textContent = parts.join(' · '); while (sub.scrollWidth > sub.clientWidth + 1 && parts.length > 1 && parts.pop());
+      }
       // its header has nothing else to show (no buttons, search…) → it goes, so no empty gap under the tabs
       const head = el?.closest('.cat-page-header');
       const shown = c => { for (let x = c; x && x !== head; x = x.parentElement) if (x.hidden || x.classList.contains('sr-only') || getComputedStyle(x).display === 'none') return false; return true; };
       if (head) head.classList.toggle('ntop-empty', ![...head.querySelectorAll('a, button, input, select, img')].some(shown));
     };
     new MutationObserver(() => { if (!raf2) raf2 = requestAnimationFrame(fill); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.addEventListener('resize', fill, { passive: true });
+    document.fonts?.ready.then(() => { was = null; fill(); });
     fill();
   }
   const name = document.getElementById('ntopName'), more = document.getElementById('ntopMore');

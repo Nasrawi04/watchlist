@@ -720,6 +720,7 @@ button.mn-am-cell:hover { border-color:var(--border-brand); }
 .epc-row-last b { color:var(--text); font-weight:700; }
 .epc-row-side { gap:5px; }
 .epc-start { display:flex; align-items:center; gap:9px; margin:16px 0 0; padding:12px 14px; border-radius:14px; border:0.5px dashed var(--border-2); font-size:13px; color:var(--text-3); }
+.epc-start > svg { flex:none; }
 @media(max-width:640px) {
   .epc-row { padding:12px; gap:12px; align-items:flex-start; }
   .epc-row-poster { width:42px; height:63px; }

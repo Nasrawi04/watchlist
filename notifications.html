@@ -69,6 +69,7 @@ mssSkeleton.define('notif', () => `<div class="ntf-list"><div class="ntf-day" da
   `<div class="ntf-row"><div class="ntf-in"><div class="ntf-av notif-av"><span class="skel-media-box"></span></div>
     <div class="ntf-body"><div class="ntf-text">${['Someone watched 2 episodes of A Show · S1 · E4', 'Someone added A Long Title to their watchlist', 'New episode of Something · S2 · E8'][i % 3]}</div><div class="ntf-time">7h ago</div></div></div></div>`).join('')}</div>`);
 
+window.mssTopBack = () => { if (_npView !== 'settings') return false; npSetView('list'); return true; };   // the top bar's ← (nav.js)
 function npSetView(v) {
   _npView = v;
   const url = new URL(location.href);
@@ -90,6 +91,7 @@ function renderNotificationsPage(o = {}) {
   if (set) {
     if (list.querySelector('#npSettings')) return;             // drawn already (the bell's polling redraws the list only)
     document.getElementById('npSub').textContent = 'What reaches you, and what your friends hear about you.';
+    document.getElementById('npSub').dataset.phone = 'What reaches you, and your friends.';
     acts.hidden = true;
     document.getElementById('npFilters').innerHTML = '';
     document.getElementById('npSide').innerHTML = '';
@@ -98,14 +100,15 @@ function renderNotificationsPage(o = {}) {
     MSSNotifSettings.render(document.getElementById('npSettings'));
     return;
   }
+  delete document.getElementById('npSub').dataset.phone;
   if (o.reset || !_npShown) _npShown = _npStep();
   const unread = _notifItems.filter(n => !n.read_at).length;
-  document.getElementById('npSub').innerHTML = `<b>${unread}</b> new · <b>${_notifItems.length}</b> most recent`;
+  document.getElementById('npSub').innerHTML = unread ? `<b>${unread}</b> new · <b>${_notifItems.length}</b> most recent` : _notifItems.length ? 'You’re all caught up' : 'Nothing here yet';
   if (acts.hidden) {
     acts.hidden = false;
     acts.innerHTML = `<button type="button" class="np-btn" id="npReadAll" onclick="npMarkAllRead()">${icon('check', 14)} Mark all read</button>
       <a class="np-ic" href="notifications.html?tab=settings" onclick="return npSetView('settings')" aria-label="Notification settings" title="Notification settings">${icon('settings', 16)}</a>
-      <button type="button" class="np-ic" onclick="npMore(this)" aria-label="More options" aria-haspopup="menu">${icon('moreV', 16)}</button>`;
+      <button type="button" class="np-ic" onclick="npMore(this)" aria-label="More options" aria-haspopup="menu"${_nfPhone() ? ' data-top-more' : ''}>${icon('moreV', 16)}</button>`;
   }
   document.getElementById('npReadAll').disabled = !unread;
   document.getElementById('npFilters').innerHTML = _nfFiltersHTML(false);
@@ -175,7 +178,7 @@ async function npMore(btn) {
   await mssLoadScript('js/panel.js');
   const kind = _NF_KINDS.find(k => k[0] === _nfFilter);
   MSSPopover.open(btn, { title: 'Notifications', label: 'More options', items: [
-    ...(_nfPhone() ? [{ label: 'Mark all read', icon: 'check', onSelect: npMarkAllRead }] : []),
+    ...(_nfPhone() ? [{ label: 'Mark all read', icon: 'check', onSelect: npMarkAllRead }, { label: 'Notification settings', icon: 'settings', onSelect: () => npSetView('settings') }] : []),
     { label: _nfFilter === 'all' ? 'Clear all…' : `Clear ${_nfFilter === 'you' ? 'For you' : kind ? kind[1] : 'Friends’ activity'}…`, icon: 'trash', danger: true, onSelect: npClearAll },
   ] });
 }

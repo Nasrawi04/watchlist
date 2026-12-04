@@ -156,7 +156,7 @@ const MSSEpChat = (() => {
   async function mount(target, u, o = {}) {
     el = target; user = u;
     // the spoiler rule, once, as one quiet line (not a warning box)
-    const head = `<p class="epc-note">${icon('lock', 14)}<span><b>Spoiler-safe.</b> A chat opens once your progress reaches that episode — no rating needed.</span></p>`;
+    const head = `<p class="epc-note">${icon('lock', 14)}<span><b>Spoiler-safe:</b> chats unlock as you watch.</span></p>`;
     if (!user) {
       el.innerHTML = mssGuestEmpty('episode-chat');
       return;
@@ -192,7 +192,7 @@ const MSSEpChat = (() => {
           <span class="epc-row-n">${icon('users', 11)} ${t.people}</span>
           ${t.new ? `<span class="rec-new">${t.new} new</span>` : `<span class="epc-row-n">${icon('comment', 11)} ${t.count} ${t.count === 1 ? 'message' : 'messages'}</span>`}</span>
       </button>`).join('')}</div>
-      <p class="epc-start">${icon('comment', 14)}<span>Start a chat from any episode you’ve watched — on its episode page or from Rate episodes.</span></p>`;
+      <p class="epc-start">${icon('comment', 14)}<span>Start one from any episode you’ve watched.</span></p>`;
     mssFillEpNames(box);
   }
   function openThread(t) {

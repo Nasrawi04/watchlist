@@ -304,8 +304,9 @@ html.mss-guest .nav-auth-only { display:none !important; }
 /* the MSF monogram (drawn inline by nav.js mssLogoSVG; colours --logo-* from css/theme.css) */
 .nav-top .nav-logo-img { height:40px; }
 .ntop-name { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; font:600 24px/1.15 var(--serif); color:var(--text-heading); letter-spacing:.2px; white-space:nowrap; }
-.ntop-titles { display:flex; flex-direction:column; justify-content:center; min-width:0; }
-.ntop-sub { font:500 11.5px/1.25 var(--sans); color:var(--text-muted); text-wrap:balance; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }   /* tab pages: their stats or what they're for ("17 in progress · 180 watchlist · 180 watched"), two lines at most */
+.ntop-titles { display:flex; flex-direction:column; justify-content:center; flex:1; min-width:0; }
+.ntop-dtitles .ntop-dname { flex:none; } .ntop-dtitles .ntop-sub { padding-inline-start:2px; }
+.ntop-sub { display:block; font:500 11.5px/1.35 var(--sans); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }   /* tab pages: their stats or what they're for ("17 in progress · 180 watchlist · 180 watched"), always one line (nav.js) */
 .ntop-titles:has(.ntop-sub:not(:empty)) .ntop-name { font-size:21px; line-height:1.1; }
 .ntop-sub:empty { display:none; }
 .ntop-dname { display:block; flex:1; font:700 17px/1.2 var(--sans); overflow:hidden; text-overflow:ellipsis; padding-inline-start:2px; }
@@ -365,7 +366,11 @@ html.mss-guest .nav-auth-only { display:none !important; }
   .apage .nav-badge, .atab .nav-badge { flex:none; margin:0; background:var(--error-solid); color:#fff; }   /* follow requests waiting */
   .apage.on .nav-badge { outline:1.5px solid var(--text-on-brand); }
   /* the line under the page's title: the top bar shows it under the page name (nav.js _NTOP_SUB_SRC) */
-  html.has-atabs :is(.cat-page-header .cat-page-sub, .cab-head .cab-sub, .dy-sub) { display:none; }
+  html:is(.has-atabs, .has-ntop-sub) :is(.cat-page-header .cat-page-sub, .cab-head .cab-sub, .dy-sub) { display:none; }
+  /* one Back on phones and tablets: the top bar's ← (nav.js _ntopBack). Computers keep the pages' trails */
+  html.has-ntop-back body :is(.lh-crumb, .tv-crumb, .lv-back, .ns-back) { display:none; }
+  html.has-ntop-back body .lh-crumb.is-theirs { display:flex; }   /* someone else's list: whose it is stays */
+  .lh-crumb.is-theirs :is(a#lvBack, .lh-dot) { display:none; }
   html.has-atabs .cat-page-header.ntop-empty { display:none; }   /* nothing left to show in it (nav.js): no gap */
 }
 @media (prefers-reduced-motion: reduce) { .atab, .apage { transition:none; } }
@@ -1633,9 +1638,8 @@ body.notif-sheet-open { overflow:hidden; }
 
 /* Phones */
 @media (max-width:767px) {
-  .np-btn { display:none; }                    /* Mark all read lives in ⋯ */
-  .np-head { flex-wrap:nowrap; align-items:flex-end; }
-  .np-head .lib-head-r { flex:none; }
+  .np-head .lib-head-r { display:none; }       /* phones: ⋯ is in the top bar (data-top-more), with Mark all read and the settings */
+  .cat-page-header.np-head { margin-block:0; padding-block:0; border:0; min-height:0; }
   .np-filters .ntf-pills, .np-filters .ntf-chips { margin-inline:-16px; padding-inline:16px; }
   .ntf-in { padding:10px 12px; gap:10px; }
   .ntf-av.notif-av { width:38px; height:38px; }
@@ -6277,13 +6281,22 @@ html.mss-sideways body { overflow:hidden; }
   .lv-rows .lp-yr { display:inline-block; padding:3px 6px; border-radius:6px; color:var(--text-2); background:color-mix(in srgb, var(--lib-card, var(--card)) 88%, transparent); }   /* readable over the backdrop */
 }
 @media(max-width:640px) {
-  .lh { min-height:420px; padding:12px 14px 14px; border-radius:18px; gap:12px; }
+  /* the list's name sits on the picture (no glass box), its numbers in a card under it (mssListSide, config.js) */
+  .lh { min-height:340px; margin-bottom:10px; padding:12px 14px 14px; border-radius:18px; gap:12px; }
+  :is(.lh, .lh.dh) .lh-shade { background:linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,.14) 28%, rgba(0,0,0,.72) 54%, rgba(0,0,0,.88) 100%); }   /* white text ≥ 4.5:1 on any picture */
   .lh-in { flex-direction:column; align-items:stretch; gap:10px; }
-  .lh-text { padding:12px 14px; }
-  .lh-title { font-size:32px; }
-  .lh-desc { font-size:13.5px; }
-  .lh-stats { grid-template-columns:repeat(4, minmax(0, auto)); justify-content:space-between; gap:8px 12px; padding:10px 12px; }
-  .lh-stat dd { font-size:12px; white-space:normal; } .lh-stat dd b, .lh-score { font-size:20px; }
+  .lh .lh-text { padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .lh .lh-title { font-size:32px; }
+  .lh .lh-desc { margin-top:6px; font-size:13px; line-height:1.45; }
+  .lh-side { display:flex; flex-direction:column; width:auto; gap:0; margin:0 0 12px; border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); overflow:hidden; }
+  .lh-side:not(:has(> :not([hidden]))) { display:none; }
+  .lh-side .lh-stats { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:auto; justify-content:stretch; gap:0; width:100%; padding:12px 0; border:0; border-radius:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .lh-side .lh-stat { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 8px; text-align:center; }
+  .lh-side .lh-stat + .lh-stat { border-inline-start:1px solid var(--border); }
+  .lh-side .lh-stat dt { margin:0; font-size:9.5px; letter-spacing:.1em; white-space:nowrap; color:var(--text-3); }
+  .lh-side .lh-stat dd { display:grid; align-items:center; min-height:22px; font-size:12.5px; white-space:nowrap; color:var(--text); } .lh-side .lh-stat dd b, .lh-side .lh-score { font-size:21px; line-height:22px; }
+  .lh-side .lh-score.msf-score, .lh-side .lh-score.msf-score.is-gold { color:var(--st, var(--olive-light)); }
+  .lv-btn[data-top-more] { display:none; }     /* ⋯ is in the top bar */
   .lh-bd-btn span { display:none; } .lh-bd-btn { width:36px; padding:0; justify-content:center; }
   .lv-btn span { display:none; } .lv-btn { width:40px; padding:0; } .lv-btn.is-main span, .lv-react .lv-btn span { display:inline; } .lv-btn.is-main, .lv-react .lv-btn { width:auto; padding:0 14px; }
 }

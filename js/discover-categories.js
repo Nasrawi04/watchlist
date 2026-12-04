@@ -524,6 +524,34 @@ async function _discMssCatPage(cat, page) {
   const rows = (await _discMssAll()).filter(r => catOf(r) === cat).slice(0, 250);   // Top 250 only
   return _discMssRows(rows.slice((page - 1) * 20, page * 20));
 }
+/* ── A whole list at a glance (owner, 28 Nov + 4 Dec 2026): every title's id, type, name and score, for the header's stats and
+   "144 of 162 seen" — never worked out from the rows loaded so far. A slim copy stays on this device (Faster pages, up to 30
+   days), so a list opens with its last numbers at once; it's looked up again in the background and only changes if they did.
+     MSSListFull.kept(cat)         → { t, items, avg, fresh } or null     fresh: under 12 hours old
+     MSSListFull.keep(cat, items)  → the same, saved
+     MSSListFull.msf(cat)          → an MSF title list's whole ranking, in one small request (null for other lists) ── */
+const MSSListFull = (() => {
+  const FRESH = 12 * 36e5, MAX = 30 * 24 * 36e5, MSF = { top_rated_mss: null, top_rated_mss_movies: 'movies', top_rated_mss_tv: 'tv', top_rated_mss_anime: 'anime', top_rated_mss_cartoons: 'cartoons' };
+  const key = c => 'msf_dl_full_' + c.key + (c.v ? '_v' + c.v : '');
+  const out = x => {
+    const s = x.items.map(it => it.score).filter(v => v != null && !isNaN(v)).map(Number);
+    return { ...x, avg: s.length ? s.reduce((a, b) => a + b, 0) / s.length : null, fresh: Date.now() - x.t < FRESH };
+  };
+  function kept(c) {
+    try { const x = JSON.parse(localStorage.getItem(key(c)) || 'null'); return x?.items?.length && 'score' in x.items[0] && Date.now() - x.t < MAX ? out(x) : null; } catch { return null; }
+  }
+  function keep(c, items) {
+    const x = { t: Date.now(), items: items.filter(it => !it.href && it.id != null).map(it => ({ id: it.id, media_type: it.media_type, title: it.title, poster_url: it.poster_url || '', year: it.year || '', score: it.score ?? null })) };
+    try { localStorage.setItem(key(c), JSON.stringify(x)); } catch {}
+    return out(x);
+  }
+  async function msf(c) {
+    if (!(c.key in MSF)) return null;
+    const cat = MSF[c.key], rows = (await _discMssAll()).filter(r => r.tmdb_id && (!cat || (r.cat || (r.derived_type === 'movie' ? 'movies' : 'tv')) === cat)).slice(0, c.cap || c.max || 500);
+    return rows.length ? keep(c, rows.map(r => ({ id: r.tmdb_id, media_type: r.tmdb_type || r.derived_type, title: r.title, poster_url: r.poster_url, year: r.year, score: r.avg_score != null ? Number(r.avg_score) : null }))) : null;
+  }
+  return { kept, keep, msf };
+})();
 // Highest-Rated Episodes on MSF: members' averages from the database, each episode's name and still from TMDB
 async function _discMssEpisodesPage(page) {
   if (page > 13) return [];                              // Top 250 only (owner, 25 Nov 2026)

@@ -148,11 +148,18 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
   .dh-side > * { flex:1; min-width:0; }
 }
 @media (max-width:640px) {
-  .dh { min-height:470px; }
-  .dh .lh-title { font-size:34px; }
-  .dh-side { flex-direction:column; }
-  .dh-prog { padding:12px 14px; }
-  .dh-prog-n b { font-size:30px; }
+  /* the header itself — the name on the picture, the numbers in a card under it — is every list's (style.css .lh, .lh-side) */
+  .dh-eyebrow { margin-bottom:6px; }
+  .dh-side { flex-direction:column; gap:0; }
+  .dh-side .lh-stat.is-by { display:none; }
+  /* Your progress: its name and the count on one line, the bar, then what's next */
+  .dh-prog { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:baseline; gap:8px 12px; padding:12px 14px; border:0; border-radius:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .lh-stats:not([hidden]) + .dh-prog { border-top:1px solid var(--border); }
+  .dh-prog-h { margin:0; color:var(--olive-light); }
+  .dh-prog-n { justify-content:flex-end; gap:5px; } .dh-prog-n b { font-size:22px; color:var(--text); } .dh-prog-n span { color:var(--text-2); }
+  .dh-prog-bar { grid-column:1 / -1; margin:0; background:var(--border-2); } .dh-prog-bar i { background:var(--olive-light); }
+  .dh-prog-next { grid-column:1 / -1; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .dh-prog-next b { color:var(--text); }
+  .dh-prog-next svg { color:var(--olive-light); }
   .dh-cap { max-width:100%; }
   .dl-bar { top:auto; position:relative; padding:6px 8px; }
 }
@@ -445,7 +452,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dz-prog[hidden] { display:none; }
 .dz-prog-bar { display:block; width:150px; height:5px; border-radius:99px; background:var(--card-2); overflow:hidden; }
 .dz-prog-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
-.dz-prog-t { font:500 12.5px 'Manrope',var(--sans); color:var(--text-2); white-space:nowrap; }
+.dz-prog-t { flex:none; min-width:104px; font:500 12.5px/1 'Manrope',var(--sans); font-variant-numeric:tabular-nums; text-align:end; color:var(--text-2); white-space:nowrap; }   /* room for “500 of 500 seen”: the bar never changes length */
 .dz-prog-t b { color:var(--text); font-weight:800; }
 
 @media (max-width:1100px) {

@@ -98,6 +98,11 @@ function cabBack() {
 }
 
 /* ── the pieces ── */
+// how far along, as the site's rating ring: it fills with the percentage, in that part of the score's colours (82% = 8.20's)
+function ringHTML(pct) {
+  const r = 44, c = 2 * Math.PI * r, v = pct / 10, max = pct >= 100;
+  return `<span class="tv-ring cab-ring${mssTierCls(v)}${mssIsGold(v) ? ' is-gold' : ''}" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="tv-ring-track" cx="50" cy="50" r="${r}"/><circle class="tv-ring-fill" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * Math.min(1, pct / 100)).toFixed(2)} ${c.toFixed(2)}"/></svg><b>${max ? 'Max' : `${pct}<i>%</i>`}</b></span>`;
+}
 const kindOf = b => b.kind;
 const rare = b => { const v = CAB.rar[MSSMedalCard.rarityKey(b)]; return v == null ? 101 : v; };
 // one achievement's medal as a badge (for the Medal card): their top level, or level 1 locked
@@ -118,7 +123,7 @@ function summaryHTML() {
     <div class="cab-sum-main"><p class="cab-big"><b>${num(total)}</b><span>medal${total === 1 ? '' : 's'}</span></p>
       <span class="cab-stack" role="img" aria-label="${segs.map(s => `${s[2]} ${s[1]}`).join(', ')}">${segs.map(s => `<i class="k-${s[0]}" style="flex:${s[2]}"></i>`).join('')}</span>
       <ul class="cab-legend">${segs.map(s => `<li><i class="k-${s[0]}" aria-hidden="true"></i>${s[1]} ${num(s[2])}</li>`).join('')}</ul></div>
-    <div class="cab-sum-cell"><p class="cab-mid"><b>${num(levels)}</b><span>/ ${num(CAB.ach.length * 4)}</span></p><b class="cab-sum-l">Achievement levels</b><small>${maxed} maxed</small></div>
+    <div class="cab-sum-cell"><p class="cab-mid"><b>${num(levels)}</b><span>/ ${num(CAB.ach.length * 4)}</span></p><b class="cab-sum-l">Levels earned</b><small>${maxed} maxed</small></div>
     <div class="cab-sum-cell"><p class="cab-mid"><b>${num(found)}</b><span>/ ${num(CAB.secretTotal)}</span></p><b class="cab-sum-l">Secrets found</b><small>${hidden ? `${hidden} still hidden` : 'All found'}</small></div>
     <div class="cab-sum-cell"><p class="cab-mid"><b>${mf ? esc(mf[0]) : '—'}</b><span>${mf ? esc(short[mf[1]] || mf[1] || '') : ''}</span></p><b class="cab-sum-l">MSF Member</b><small>${member ? `Since ${when(member.earned_at)}` : ''}</small></div>
   </section>`;
@@ -137,7 +142,7 @@ function nextHTML() {
         <span class="cab-nx-arrow" aria-hidden="true">${icon('arrowRight', 14)}</span>
         <span class="cab-nx-m is-next" aria-hidden="true">${MSSMedal.achievement(a.key, top + 1, { size: 46, locked: true, at: next })}</span>
         <span class="cab-nx-t"><b>${esc(MSSMedal.ACH[a.key]?.name || a.name)}</b><small>${num(left)} more ${esc(unitOf(a.key, left))} to ${LV()[top]}</small>
-          <span class="cab-bar" aria-hidden="true"><i style="width:${Math.round(a.count / next * 100)}%"></i></span><small class="cab-nx-n">${num(a.count)} / ${num(next)} · ${LV()[top]} next</small></span></button>`; }).join('')}</div></section>`;
+          <small class="cab-nx-n">${num(a.count)} of ${num(next)}</small></span>${ringHTML(Math.min(99, Math.floor(a.count / next * 100)))}</button>`; }).join('')}</div></section>`;
 }
 function toolsHTML() {
   return `<div class="cab-tools"><div class="pn-toggle cab-tabs" role="tablist" aria-label="Show">${TABS.map(([k, l]) =>
@@ -171,16 +176,16 @@ function specialsHTML() {
 function ladderHTML(a) {
   const top = topLevel(a), lv = a.levels, next = top < 4 ? lv[top] : null, own = a.count != null;
   const D = MSSMedal.ACH[a.key] || { name: a.name };
-  const pct = next && own ? Math.min(100, Math.floor(a.count / next * 100)) : null;
+  const pct = next && own ? Math.min(99, Math.floor(a.count / next * 100)) : null;
   const rungs = [1, 2, 3, 4].map(l => `<span class="cab-rung${l <= top ? ' is-on' : l === top + 1 ? ' is-next' : ''}" aria-hidden="true">${MSSMedal.achievement(a.key, l, { size: 30, locked: l > top, at: lv[l - 1] })}</span>`).join('<i class="cab-rung-line" aria-hidden="true"></i>');
   const foot = top === 4 ? `<small>${own ? `${num(a.count)} · ` : ''}every level done</small>`
-    : own ? `<small>${num(a.count)} / ${num(next)} · <b>${num(next - a.count)} to ${LV()[top]}</b></small>` : `<small>${top ? `${LV()[top]} next` : 'Not started'}</small>`;
+    : own ? `<small>${num(a.count)} of ${num(next)} · <b>${num(next - a.count)} to ${LV()[top]}</b></small>` : `<small>${top ? `${LV()[top]} next` : 'Not started'}</small>`;
   return `<li><button type="button" class="cab-ld${top ? '' : ' is-locked'}" data-ach="${a.key}" aria-label="${esc(D.name)}: ${top ? `${LV()[top - 1]}, ${num(lv[top - 1])}` : 'not earned yet'}${own && next ? `, ${num(a.count)} of ${num(next)}` : ''}">
     <span class="cab-ld-m" aria-hidden="true">${top ? MSSMedal.achievement(a.key, top, { size: 96, at: lv[top - 1] }) : MSSMedal.achievement(a.key, 1, { size: 96, locked: true, at: lv[0] })}</span>
-    <span class="cab-ld-t"><span class="cab-ld-h"><b>${esc(D.name)}</b>${top === 4 ? '<span class="cab-chip">Maxed</span>' : pct != null ? `<span class="cab-pct">${pct}%</span>` : ''}</span>
+    <span class="cab-ld-t"><b class="cab-ld-h">${esc(D.name)}</b>
       <span class="cab-ld-lv">${top ? `${LV()[top - 1]} · ${num(lv[top - 1])}` : 'Not earned yet'}</span>
       <span class="cab-rungs">${rungs}</span>
-      ${own || top === 4 ? `<span class="cab-bar" aria-hidden="true"><i style="width:${top === 4 ? 100 : pct}%"></i></span>` : ''}${foot}</span></button></li>`;
+      ${foot}</span>${top === 4 || pct != null ? ringHTML(top === 4 ? 100 : pct) : ''}</button></li>`;
 }
 function achsHTML() {
   if (CAB.tab !== 'all' && CAB.tab !== 'ach') return '';
@@ -199,7 +204,7 @@ function cabDraw() {
     <div class="cab-head"><div>
       <div class="cab-eyebrow">Your medals</div>
       <h1 class="cab-title">Achievement Cabinet</h1>
-      <div class="cab-sub">Every medal you’ve earned — and how close you are to the next one.</div></div>
+      <div class="cab-sub" data-phone="${num(CAB.badges.length)} medal${CAB.badges.length === 1 ? '' : 's'} · ${num(CAB.badges.filter(b => b.kind === 'achievement').length)} of ${num(CAB.ach.length * 4)} levels">Every medal you’ve earned — and how close you are to the next one.</div></div>
       <div class="cab-acts"><button type="button" class="tv-btn" data-cab="share">${icon('share', 16)}<span>Share</span></button><button type="button" class="tv-btn is-main" data-cab="edit">${icon('edit', 16)}<span>Edit showcase</span></button></div></div>
     ${summaryHTML()}${nextHTML()}${toolsHTML()}${specialsHTML()}${achsHTML()}`;
 }

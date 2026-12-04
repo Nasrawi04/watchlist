@@ -390,10 +390,9 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
   .set-main { display:none; padding:12px 0 0; }
   .set-shell.is-open .set-main { display:block; }
   .set-shell.is-open .set-rail { display:none; }
-  .set-root-head, .set-back { display:flex; align-items:center; }
-  .set-root-head { gap:4px; }
-  .set-root-title { margin:0; font:500 28px/1.2 var(--serif); color:var(--text-heading); }
-  .set-head { align-items:center; margin-bottom:2px; }
+  /* the top bar has the name and the one Back (nav.js): the page's own title is kept for screen readers only */
+  .set-back, .set-door-page .set-back { display:none; }
+  .set-root-head, .set-head { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .set-lede, .set-trail { display:none; }
   .set-acct { min-height:64px; }
   .set-acct-view, .set-shell .set-acct-go { display:inline-flex; color:var(--text-3); }

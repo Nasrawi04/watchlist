@@ -49,7 +49,7 @@
         <h1 class="lh-title" id="dlTitle">Loading…</h1>
         <p class="lh-desc" id="dlDesc" hidden></p>
       </div>
-      <div class="dh-side">
+      <div class="dh-side lh-side">
         <dl class="lh-stats" id="dlStats" hidden></dl>
         <section class="dh-prog" id="dlProg" aria-label="Your progress" hidden></section>
       </div>
@@ -264,7 +264,7 @@ addEventListener('resize', () => { clearTimeout(_dlResizeT); _dlResizeT = setTim
 }, 200); }, { passive: true });
 function _dlCount() {
   const all = _dlSfActive() ? SF.list('dl', 'all').length : _dlAllItems.length;
-  const total = _dlCategory.cap && !_dlIsMss && !_dlSfActive() ? (_dlDone ? all : _dlCategory.cap) : (_dlDone || _dlSfActive() ? all : null);   // MSF lists: 250 at most, often fewer
+  const total = _dlCategory.cap && !_dlIsMss && !_dlSfActive() ? (_dlDone ? all : _dlCategory.cap) : (_dlDone || _dlSfActive() ? all : _dlFull?.items.length || null);   // MSF lists: 250 at most, often fewer
   $dl('dlCount').textContent = !_dlAllItems.length ? '' : _dlView === 'focus' ? (total ? `${total} ${total === 1 ? 'title' : 'titles'}` : '') : _dlSfActive() ? `${_dlShown} of ${all} ${all === 1 ? 'match' : 'matches'}`
     : total ? `Showing ${_dlShown} of ${total}` : `Showing ${_dlShown}`;
 }
@@ -272,16 +272,21 @@ function _dlCount() {
 /* ── The hero ── */
 let _dlRot = null;
 const _dlFmt = n => Number(n).toLocaleString(MSSI18n.locale);
+const _dlWait = '<span class="skel-txt">000</span>';              // a number on its way: its place is held, it never counts up
 function _dlHero() {
-  const items = _dlAllItems;
-  // the stats that say something about THIS list (never all of them everywhere)
-  const scored = items.map(_dlScore).filter(v => v != null);
+  const items = _dlAllItems, whole = _dlDone || (_dlCategory.cap && items.length >= _dlCategory.cap);
+  // the stats are the whole list's (the kept copy, or every title loaded), or a grey block until they are
+  const all = _dlFull?.items || (whole || !_dlFullComing ? items : null);
+  const scored = (all || []).map(_dlScore).filter(v => v != null);
   const avg = scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null;
-  const stat = (k, v) => `<div class="lh-stat"><dt>${k}</dt><dd>${v}</dd></div>`;
+  const full = !!_dlFull || whole;
+  const stat = (k, v, cls = '') => `<div class="lh-stat${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
   const s = [];
-  if (_dlCategory.cap && !_dlIsMss) s.push(stat('Titles', `<b>${_dlFmt(_dlCategory.cap)}</b>`));
-  if (_dlIsMss) s.push(stat('Titles', `<b>Top ${_dlCategory.cap || 500}</b>`));
-  if (avg != null) s.push(stat(_dlIsMss ? 'Average · MSF' : `Average · ${_dlDone || items.length >= (_dlCategory.cap || Infinity) ? 'TMDB' : 'top ' + items.length}`, `<span class="lh-score msf-score is-tmdb">★ ${_discFloorScore(avg)}</span>`));
+  if (_dlIsMss) s.push(stat('Titles', all ? `<b>${full ? _dlFmt(all.length) : 'Top ' + (_dlCategory.cap || 500)}</b>` : `<b>${_dlWait}</b>`));
+  else if (_dlCategory.cap) s.push(stat('Titles', `<b>${_dlFmt(_dlCategory.cap)}</b>`));
+  const avgL = _dlIsMss ? 'Average' : `Average${full ? '' : ' · top ' + items.length}`;
+  if (avg != null) s.push(stat(avgL, `<span class="lh-score msf-score is-tmdb">★ ${_discFloorScore(avg)}</span>`));
+  else if (!all && !_dlUpcoming && !_dlTop) s.push(stat('Average', `<b>${_dlWait}</b>`));
   if (_dlMeta.minVotes) s.push(stat('Min. votes', `<b>${_dlFmt(_dlMeta.minVotes)}</b>`));
   if (_dlCategory.key.startsWith('niche')) s.push(stat('Votes', `<b>50–300</b>`));
   if (_dlMeta.rotate && !_dlUpcoming) s.push(stat('Updated', 'Every day'));
@@ -292,13 +297,15 @@ function _dlHero() {
     s.unshift(stat('Titles', `<b>${_dlFmt(items.length)}</b>`));
     if (wild) s.push(stat('Wild cards', `<b>${wild}</b>`));
   }
-  if (_dlIsMss) s.push(stat('Ranked by', 'Members’ scores'));
-  else if (_dlRanked && !_dlMeta.rotate) s.push(stat('Ranked by', 'TMDB score'));
-  if (_dlMeta.kind === 'mixed' && !_dlTop && items.length) {
-    const m = items.filter(it => it.media_type === 'movie').length;
-    s.push(stat('Mix', `${m} films · ${items.length - m} shows`));
+  const mix = _dlMeta.kind === 'mixed' && !_dlTop && !_dlRecs;
+  if (mix && s.length < 3) {
+    const m = all ? all.filter(it => it.media_type === 'movie').length : null;
+    s.push(stat('Films', `<b>${all ? _dlFmt(m) : _dlWait}</b>`), stat('Shows', `<b>${all ? _dlFmt(all.length - m) : _dlWait}</b>`));
   }
-  $dl('dlStats').innerHTML = s.slice(0, 4).join('');
+  if (s.length < 4 && _dlIsMss) s.push(stat('Ranked by', 'Members’ scores', ' is-by'));
+  else if (s.length < 4 && _dlRanked && !_dlMeta.rotate) s.push(stat('Ranked by', 'TMDB score', ' is-by'));
+  const html = s.slice(0, 4).join('');
+  if ($dl('dlStats')._html !== html) { $dl('dlStats')._html = html; $dl('dlStats').innerHTML = html; }   // only when a number really changed
   $dl('dlStats').hidden = !s.length;
   _dlProgress();
   if (!_dlRot && items.length) {
@@ -309,42 +316,50 @@ function _dlHero() {
       : { single: true, captionEl: cap, caption: (it, i) => `<span>#${i + 1}</span> <b translate="no">${escHTML(_dlRecs ? it.title : name(it))}</b>` });
   }
 }
-/* Your progress counts the WHOLE list, not just the rows loaded so far (owner, 28 Nov 2026): the first visit loads the rest
-   quietly in the background, and a slim copy (id, type, title) is kept on this device for 12 hours (Faster pages), so the
-   next visit shows the right number at once. After that only your own marks change it. */
-const _DL_FULL_KEY = 'msf_dl_full_' + _dlCategory.key + (_dlCategory.v ? '_v' + _dlCategory.v : ''), _DL_FULL_TTL = 12 * 36e5;
-let _dlFull = null;
-try { const c = JSON.parse(localStorage.getItem(_DL_FULL_KEY) || 'null'); if (c && Date.now() - c.t < _DL_FULL_TTL && c.items?.length) _dlFull = c.items; } catch {}
-const _dlSlim = it => ({ id: it.id, media_type: it.media_type, title: it.title, poster_url: it.poster_url || '', year: it.year || '' });
+/* The header and Your progress count the WHOLE list, not just the rows loaded so far: the copy kept on this device (MSSListFull,
+   discover-categories.js) shows at once, then the list is looked up again in the background and only a changed number changes.
+   MSF's title lists come whole in one request; the others load their pages (signed in, once every 12 hours). */
+let _dlFull = MSSListFull.kept(_dlCategory);
+const _dlMsfWhole = /^top_rated_mss/.test(_dlCategory.key);
+let _dlFullComing = !_dlRecs && (_dlMsfWhole || window.mssSignedInHint !== false && !_dlFull);                        // the whole list is on its way: no half counts meanwhile
 async function _dlProgressAll() {
-  if (!window._navUser || _dlRecs || _dlFull) return;
-  await _dlLoadAll();
-  if (!_dlDone && _dlAllItems.length < (_dlCategory.cap || _dlCategory.max || 100)) return;   // stopped early (TMDB busy): don't keep a short copy
-  _dlFull = _dlAllItems.filter(it => !it.href && it.id != null).map(_dlSlim);
-  try { localStorage.setItem(_DL_FULL_KEY, JSON.stringify({ t: Date.now(), items: _dlFull })); } catch {}
-  _dlProgress(); _dlCount();
+  if (_dlRecs) return;
+  try {
+    if (_dlMsfWhole) _dlFull = await MSSListFull.msf(_dlCategory) || _dlFull;
+    else if (window._navUser && !_dlFull?.fresh) {
+      _dlFullComing = true;
+      await _dlLoadAll();
+      if (_dlDone || _dlAllItems.length >= (_dlCategory.cap || _dlCategory.max || 100)) _dlFull = MSSListFull.keep(_dlCategory, _dlAllItems);   // stopped early (TMDB busy): no short copy
+    }
+  } finally { _dlFullComing = false; }
+  _dlHero(); _dlCount();
 }
 // Your progress: how many of the list you've seen (upcoming lists: how many are on your list),
 // and the next one that isn't in your library — signed in only
 function _dlProgress() {
   const box = $dl('dlProg');
-  if (!window._navUser || !_dlAllItems.length || _dlRecs) { box.hidden = true; return; }
+  const draw = html => { if (box._html !== html) { box._html = html; box.innerHTML = html; } box.hidden = false; };
+  if (_dlRecs || _dlMine === false || window.mssSignedInHint === false) { box.hidden = true; return; }
   const whole = _dlDone || (_dlCategory.cap && _dlAllItems.length >= _dlCategory.cap);
-  const items = whole ? _dlAllItems.filter(it => !it.href && it.id != null) : _dlFull;   // never a count of just the loaded rows
-  if (!items?.length) { box.hidden = true; return; }
+  const items = _dlFull?.items || (whole ? _dlAllItems.filter(it => !it.href && it.id != null) : null);   // never a count of just the loaded rows
+  if (!items?.length || !_dlMine) {                         // on its way: its place is held
+    if (_dlFullComing || !_dlMine) draw(`<div class="dh-prog-h">Your progress</div><div class="dh-prog-n"><b><span class="skel-txt">000</span></b><span><span class="skel-txt">of 000 seen</span></span></div><div class="dh-prog-bar"></div><div class="dh-prog-next"><span class="skel-txt">Next not in your library: Sample title</span></div>`);
+    else box.hidden = true;
+    return;
+  }
   const st = items.map(it => MSSResults.stateOf(it));
   const n = _dlUpcoming ? st.filter(Boolean).length : st.filter(s => s && (s.k === 'seen' || s.k === 'off' || s.score != null)).length;
   const nextI = st.findIndex(s => !s), next = items[nextI];
-  const of = `of all ${items.length}`;
+  const of = `of ${_dlFmt(items.length)}`;
   const pct = Math.round(n / items.length * 100);
   if (next) window._discItemMap[`${next.media_type}:${next.id}`] = next;
-  box.innerHTML = `<div class="dh-prog-h">Your progress</div>
+  draw(`<div class="dh-prog-h">Your progress</div>
     <div class="dh-prog-n"><b>${n}</b><span>${of} ${_dlUpcoming ? 'on your list' : 'seen'}</span></div>
     <div class="dh-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${pct}% ${_dlUpcoming ? 'on your list' : 'seen'}"><i style="width:${pct}%"></i></div>
     ${next ? `<button type="button" class="dh-prog-next" onclick="MSSInfo.fromDiscover(window._discItemMap['${next.media_type}:${next.id}'])">Next not in your library: <b translate="no">${_dlRanked ? '#' + (nextI + 1) + ' ' : ''}${escHTML(next.title)}</b></button>`
-      : `<div class="dh-prog-next is-done">${icon('check', 13)} Every one of these is in your library</div>`}`;
-  box.hidden = false;
+      : `<div class="dh-prog-next is-done">${icon('check', 13)} Every one of these is in your library</div>`}`);
 }
+let _dlMine = null;                                          // your library is here (true), so “seen” means something · null: on its way · false: a guest
 
 async function _dlLoadMore() {
   if (_dlLoading || _dlDone) return;
@@ -396,8 +411,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (_dlRecs) $dl('dlBack').nextElementSibling.nextElementSibling.textContent = 'Recommendations';   // not "Browse by list"
   _dlRenderViewToggle();
   $dl('dlSfBar').innerHTML = SF.bar('dl', 'all');
+  // phones: the picture keeps the name; the numbers and Your progress are a card under it (owner, 4 Dec 2026)
+  mssListSide($dl('dlHero'));
+  _dlHero();                                                 // last time's numbers, at once
 
   initPageGuest(async () => {
+    MSSResults.ready().then(ok => { _dlMine = !!ok; _dlProgress(); });   // with the kept copy, your progress is right before the rows are
     if (_dlRestoreState()) { _dlProgressAll(); return; }
     $dl('dlGrid').className = MSSResults.wrap(_dlView, '').cls;   // the real grid, so the first rows know how many fit
     await (_dlRecs ? _dlLoadAll() : _dlFill());               // recommendations are worked out already: all of them, so the stats count them all

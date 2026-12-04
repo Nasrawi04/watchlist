@@ -52,7 +52,7 @@
           <h1 class="lh-title" id="lvTitle" translate="no"></h1>
           <p class="lh-desc" id="lvDesc" translate="no"></p>
         </div>
-        <dl class="lh-stats" id="lvStats"></dl>
+        <div class="lh-side"><dl class="lh-stats" id="lvStats"></dl></div>
       </div>
     </header>
 
@@ -263,11 +263,13 @@ SF.register('lv', {
 });
 
 /* ── The hero ── */
+document.addEventListener('DOMContentLoaded', () => mssListSide($('lvHero')));
 function _lvHero() {
   const l = _lvList, own = _lvOwn(), p = l.profiles || {};
   document.title = `${l.title} — MyScreenFolio`;
   $('lvBack').setAttribute('href', _lvFrom);
   $('lvBack').textContent = '‹ ' + ({ 'lists.html': 'Lists', 'profile.html': 'Profile', 'friends.html': 'Friends' }[_lvFrom.split('?')[0]] || 'Back');
+  $('lvOwner').parentElement.classList.toggle('is-theirs', !own);
   $('lvOwner').innerHTML = `<span class="lh-dot" aria-hidden="true">·</span>${mssProfileLinkHTML({ id: l.user_id, username: p.username }, `<span class="lh-owner"><span class="lh-av">${safeURL(p.avatar_url) ? `<img src="${safeURL(p.avatar_url)}" alt="" loading="lazy">` : escHTML((p.username || '?')[0].toUpperCase())}</span>@${escHTML(p.username || 'user')}</span>`)}`;
   $('lvChips').innerHTML = (MSSList.officialBadge(l) || MSSList.rankBadge(l.ranked)) + mssVisBadge(l.visibility)
     + (_lvShared ? '<span class="cl-tag">Shared with you</span>' : '');

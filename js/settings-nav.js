@@ -142,6 +142,14 @@ const MSSSettingsNav = (() => {
     paint(true);
   }
 
+  // the top bar's ← (nav.js _ntopBack): inside a section it goes up one level, on the list it leaves Settings
+  window.mssTopBack = () => {
+    if (!phoneMQ.matches || !shell?.classList.contains('is-open')) return false;
+    const up = [...document.querySelectorAll('#setMain > .set-page')].find(p => !p.hidden)?.querySelector('.set-back');
+    up?.click();
+    return !!up;
+  };
+
   /* ── Search: names and descriptions on every page ── */
   const pathOf = (s, extra) => sec(s)[1] + (extra ? ' → ' + extra : '');
   function index() {
