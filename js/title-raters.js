@@ -178,7 +178,7 @@ const MSSRaters = (() => {
   const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${hasNote(e) ? ', with a note' : ''}`;
   const hitHTML = (e, d) => (typeof MSSViews === 'undefined' ? '' : `<button type="button" class="tp-rt-hit" data-rt="open" data-id="${esc(e.id)}" aria-label="${esc(openLabel(e, d))}"></button>`);
   const rowCls = (e, d) => `${d.me && e.user_id === d.me ? ' is-you' : d.friends.has(e.user_id) ? ' is-friend' : ''}${typeof MSSViews === 'undefined' ? '' : ' is-open'}`;
-  const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/[*_~`#>]+/g, '').replace(/\s+/g, ' ').trim();
+  const plain = s => MSSRich.plain(s).replace(/\s+/g, ' ').trim();
   // a rating as a full row: rank, who, their note's opening (spoilers stay hidden), how far from the average, the score
   function rowHTML(e, d) {
     const s = score(e), mine = d.me && e.user_id === d.me, diff = d.avg != null ? s - d.avg : null;

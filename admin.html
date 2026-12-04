@@ -1096,7 +1096,7 @@ function _admRepHTML(g) {
       </span>
       ${pic ? `<img class="adm-rep-pic${r.kind === 'user' ? ' round' : ''}" src="${pic}" alt="" loading="lazy">` : ''}
     </div>
-    ${r.excerpt ? `<span class="adm-quote adm-excerpt" translate="no">${esc(r.excerpt)}</span>` : ''}
+    ${r.excerpt ? `<span class="adm-quote adm-excerpt" translate="no">${esc(/^(note|ep_note)$/.test(r.kind) ? MSSRich.plain(r.excerpt, { cut: r.excerpt.length >= 600 }) : r.excerpt)}</span>` : ''}
     ${g.filter(x => x.details).map(x => `<div class="adm-rep-note"><b translate="no">@${esc(x.reporter?.username || '?')}:</b> ${esc(x.details)}</div>`).join('')}
     <div class="adm-rep-by">From ${g.map(x => `<span translate="no">@${esc(x.reporter?.username || '?')}</span>`).join(', ')}</div>
     ${open ? `<div class="adm-actions">

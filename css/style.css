@@ -4829,6 +4829,7 @@ html.mss-scroll-locked [role="dialog"] { overscroll-behavior:contain; }
 .mss-rt-btn:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 .mss-rt-btn:active { transform:translateY(1px); }
 .mss-rt-btn.on, .mss-rt-btn.on:hover { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
+[data-theme="dark"] .mss-rt-btn.on { border:1px solid var(--olive-light); }   /* the fill is close to the bar in dark */
 /* the writing box (MSSRich.attach): looks like the textarea it replaces, styles show as you type */
 :where(.mss-rte) { min-height:120px; max-height:min(60vh, 560px); }    /* the box's own class (np-textarea, field-input) can set these */
 .mss-rte { display:block; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere; cursor:text; text-align:start; outline:none; }
@@ -8431,8 +8432,9 @@ a.tv-person:focus-visible { outline:2px solid var(--olive-light); outline-offset
 /* (Notes redesign) one grey bar with the word count, a tall writing area in the reading size, then two option boxes */
 .tv-editor { display:flex; flex-direction:column; gap:10px; }
 .tv-editor .mss-rt-row { margin:0; padding:6px; border-radius:12px; background:var(--card-2); flex-wrap:nowrap; }
-.tv-editor .mss-rt-btn { border-color:transparent; background:transparent; font-weight:800; font-size:14px; }
-.tv-editor .mss-rt-btn:hover { background:var(--raised); }
+.tv-editor .mss-rt-btn { font-weight:800; font-size:14px; }
+.tv-editor .mss-rt-btn:not(.on) { border-color:transparent; background:transparent; }   /* on: the green fill, as everywhere */
+.tv-editor .mss-rt-btn:not(.on):hover { background:var(--raised); }
 .tv-textarea { width:100%; min-height:330px; padding:14px 16px; border-radius:14px; border:1.5px solid var(--olive-light); background:var(--raised); color:var(--text);
   font:500 15px/1.75 'Manrope',var(--sans); resize:vertical; }
 .tv-textarea:focus, .tv-textarea:focus-visible { outline:4px solid color-mix(in srgb, var(--olive-light) 16%, transparent); outline-offset:0; }

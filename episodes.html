@@ -221,7 +221,7 @@ button.eg-tile:focus-visible { outline:2px solid var(--olive-light); outline-off
 /* episode panel (MSSPanel L) */
 .eg-pop-over { margin:0; font-size:14px; color:var(--text-2); line-height:1.65; }
 .eg-take { margin:0 0 14px; } .eg-take .eg-pop-note { margin-top:0; } .eg-take .eg-row-tags + .eg-pop-note { margin-top:10px; }
-.eg-pop-note { margin-top:10px; padding-inline-start:12px; border-inline-start:2px solid var(--olive-light); font-style:italic; color:var(--text); font-size:14px; }
+.eg-pop-note { margin-top:10px; padding-inline-start:12px; border-inline-start:2px solid var(--olive-light); color:var(--text); font-size:14px; }
 .eg-season-btn svg:last-child { margin-inline-start:2px; opacity:.7; }
 /* season picker (panel L): one row of season posters that scrolls sideways */
 .eg-season-grid.fav-season-grid { flex-wrap:nowrap; justify-content:flex-start; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; padding:4px 2px 12px; scrollbar-width:thin; }
@@ -825,7 +825,7 @@ async function egOpen(sn, n, inTie) {
     ep.rt ? { ic: 'clock', t: esc(ep.rt + 'm') } : null, ...insights, mine?.updated_at && S.readOnly ? { ic: 'check', t: `Rated ${esc(when(mine.updated_at))}` } : null].filter(Boolean);
   const take = (mine?.tags?.length || mine?.note) ? `<div class="lyr-card-sec eg-take">
       ${mine.tags?.length ? `<div class="eg-row-tags">${mine.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-      ${mine.note ? `<div class="eg-pop-note" translate="no">“${esc(mine.note)}”</div>` : ''}</div>` : '';
+      ${mine.note ? `<div class="eg-pop-note mss-rich" translate="no">${MSSRich.html(mine.note)}</div>` : ''}</div>` : '';
   const body = `
       ${S.tie ? `<div class="eg-tie" role="status">${S.tie.kind === 'hi' ? 'Highest' : 'Lowest'} rating ${mssR1(S.tie.list[0].v)} · ${S.tie.i + 1} of ${S.tie.list.length}</div>` : ''}
       <div class="lyr-stats">${tile(my, my == null && S.readOnly ? 'Not rated' : who)}${tile(msf, comm ? `MSF · ${comm.rating_count}` : 'MSF')}${tile(tmdb, 'TMDB')}</div>
@@ -1113,7 +1113,7 @@ function egCSV() {
   const rows = [['Show', 'Season', 'Episode', 'Title', 'Score', 'Band', 'Tags', 'Note', 'Rated']];
   Object.values(S.mine).filter(r => seasonsIn(EX.sel).includes(r.season_number)).sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number).forEach(r => {
     const ep = r.episode_number ? (S.eps[r.season_number] || []).find(x => x.n === r.episode_number) : null;
-    rows.push([S.show.name, r.season_number, r.episode_number || 'Season', r.episode_number ? (ep?.name || '') : `Season ${r.season_number}`, mssR1(Number(r.score)), MSSEp.band(r.score).name, (r.tags || []).join('; '), r.note || '', (r.updated_at || '').slice(0, 10)]);
+    rows.push([S.show.name, r.season_number, r.episode_number || 'Season', r.episode_number ? (ep?.name || '') : `Season ${r.season_number}`, mssR1(Number(r.score)), MSSEp.band(r.score).name, (r.tags || []).join('; '), MSSRich.plain(r.note), (r.updated_at || '').slice(0, 10)]);
   });
   const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
   const a = document.createElement('a');

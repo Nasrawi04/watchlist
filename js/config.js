@@ -1346,8 +1346,10 @@ function clampWords(text, max) {
 /* ── Rich notes (MSSRich) — Letterboxd-style styling for personal notes /
    reviews. Saved as plain text with small markers, so nothing else changes:
      **bold**   *italic*   __underline__   ~~strike~~   > a quoted line
+     (a star that belongs to the words, like Thunderbolts*, is kept as one — LIT below)
    MSSRich.html(text, { paras }) → safe HTML for a full note (quotes become blocks; paras: <p> per paragraph)
-   MSSRich.plain(text)  → the text without markers (previews, cards, images)
+   MSSRich.plain(text, { cut })  → the text without markers (previews, cards, images)
+     cut: the text was shortened before it got here (by the database), so a style may start and never end — its marker goes too
    MSSRich.toolbarHTML(textareaId, endHTML) + MSSRich.attach(textarea, { maxWords, onLimit })
      endHTML (optional) sits at the end of the same row — the note's spoiler toggle
      → B · I · U · S · Quote buttons over a box where styles show as you
@@ -1358,22 +1360,36 @@ const MSSRich = (() => {
   // its partner stays plain text, and so does * between numbers (2*3*4).
   const KINDS = ['b', 'i', 'u', 's'], TAG = { b: 'strong', i: 'em', u: 'u', s: 's' };
   const QUOTE = /^\s*>\s?/;
-  function runs(line) {
-    const toks = [];
+  // A star that's part of the words (Thunderbolts*): saved with an invisible mark (LIT) before it when it could be
+  // read as a marker. Older notes don't have the mark: at the end of a styled word, stars over the ones that close it
+  // belong to the word ("***Thunderbolts****").
+  const LIT = '\u2060';
+  function runs(line, cut) {
+    const toks = [], open = {}, used = new Set(), digit = c => !!c && /\d/.test(c);
+    const add = (p, k) => {
+      const n = k === 'i' ? 1 : 2, x = toks.push({ p, n, k }) - 1, before = line[p - 1], after = line[p + n];
+      if (open[k] == null) { if (after && !/\s/.test(after) && !(k === 'i' && digit(before) && digit(after))) open[k] = x; }   // 2*3 is maths
+      else if (before && !/\s/.test(before)) { used.add(open[k]); used.add(x); open[k] = null; }
+    };
     for (let p = 0; p < line.length;) {
-      const two = line.slice(p, p + 2);
-      const k = two === '**' ? 'b' : two === '__' ? 'u' : two === '~~' ? 's' : line[p] === '*' ? 'i' : null;
-      if (k) { toks.push({ p, n: k === 'i' ? 1 : 2, k }); p += k === 'i' ? 1 : 2; } else p++;
+      if (line[p] === LIT) { p += 2; continue; }
+      if (line[p] === '*') {
+        let n = 1; while (line[p + n] === '*') n++;
+        const need = (open.b != null ? 2 : 0) + (open.i != null ? 1 : 0), next = line[p + n];
+        if (need && n > need && line[p - 1] && !/\s/.test(line[p - 1]) && (!next || !/[\p{L}\p{N}_~“‘"'(\u2060]/u.test(next))) {
+          p += n - need;
+          if (open.b != null) { add(p, 'b'); p += 2; }
+          if (open.i != null) { add(p, 'i'); p++; }
+          continue;
+        }
+      }
+      const two = line.slice(p, p + 2), k = two === '**' ? 'b' : two === '__' ? 'u' : two === '~~' ? 's' : line[p] === '*' ? 'i' : null;
+      if (k) { add(p, k); p += k === 'i' ? 1 : 2; } else p++;
     }
-    const open = {}, used = new Set(), digit = c => !!c && /\d/.test(c);
-    toks.forEach((t, x) => {
-      const before = line[t.p - 1], after = line[t.p + t.n];
-      if (open[t.k] == null) { if (after && !/\s/.test(after) && !(t.k === 'i' && digit(before) && digit(after))) open[t.k] = x; }   // 2*3 is maths
-      else if (before && !/\s/.test(before)) { used.add(open[t.k]); used.add(x); open[t.k] = null; }
-    });
+    if (cut) Object.values(open).forEach(x => { if (x != null) used.add(x); });
     const out = [], on = new Set();
     let at = 0;
-    const push = to => { if (to > at) { const f = [...on].sort().join(''), last = out[out.length - 1]; last && last.f === f ? last.t += line.slice(at, to) : out.push({ t: line.slice(at, to), f }); } };
+    const push = to => { if (to > at) { const f = [...on].sort().join(''), last = out[out.length - 1]; t = line.slice(at, to).replaceAll(LIT, ''); last && last.f === f ? last.t += t : out.push({ t, f }); } };
     toks.forEach((t, x) => { if (!used.has(x)) return; push(t.p); on.has(t.k) ? on.delete(t.k) : on.add(t.k); at = t.p + t.n; });
     push(line.length);
     return out;
@@ -1404,7 +1420,8 @@ const MSSRich = (() => {
     flush();
     return out.join('').replace(/(<br>)+$/, '').replace(/<br>(<blockquote)/g, '$1');
   }
-  const plain = text => String(text || '').split(/\r?\n/).map(l => runs(l.replace(QUOTE, '')).map(r => r.t).join('')).join('\n');
+  const plain = (text, o = {}) => { const ls = String(text || '').replace(o.cut ? /[*_~]+$/ : /$^/, '').split(/\r?\n/);
+    return ls.map((l, x) => runs(l.replace(QUOTE, ''), o.cut && x === ls.length - 1).map(r => r.t).join('')).join('\n'); };
 
   /* ── Editor: what you type shows styled (bold looks bold) — a contenteditable
      box over the original <textarea>, which stays in the page (hidden) and keeps
@@ -1430,7 +1447,7 @@ const MSSRich = (() => {
     const newLine = q => lines.push({ q, c: [] });
     function walk(node, set, q) {
       node.childNodes.forEach(n => {
-        if (n.nodeType === 3) { [...n.nodeValue.replace(/\u00a0/g, ' ')].forEach(ch => ch === '\n' ? newLine(q) : cur().c.push([ch, set])); return; }
+        if (n.nodeType === 3) { [...n.nodeValue.replace(/\u00a0/g, ' ').replaceAll(LIT, '')].forEach(ch => ch === '\n' ? newLine(q) : cur().c.push([ch, set])); return; }
         if (n.nodeType !== 1) return;
         if (n.tagName === 'BR') { newLine(q); return; }
         if (BLOCK.has(n.tagName)) {
@@ -1455,14 +1472,26 @@ const MSSRich = (() => {
         while (b < c.length && /\s/.test(c[b][0])) b++;
         return a < 0 || b >= c.length ? new Set() : new Set([...c[a][1]].filter(k => c[b][1].has(k)));
       });
-      let out = '', on = new Set();
-      const close = keep => ['s', 'u', 'i', 'b'].forEach(k => { if (on.has(k) && !keep.has(k)) { out += MARK[k]; on.delete(k); } });
-      c.forEach(([ch], x) => {
-        close(flags[x]);
-        KINDS.forEach(k => { if (flags[x].has(k) && !on.has(k)) { out += MARK[k]; on.add(k); } });
-        out += ch;
-      });
-      close(new Set());
+      const write = lit => {
+        let out = '', on = new Set();
+        const close = keep => ['s', 'u', 'i', 'b'].forEach(k => { if (on.has(k) && !keep.has(k)) { out += MARK[k]; on.delete(k); } });
+        c.forEach(([ch], x) => {
+          close(flags[x]);
+          const was = on.size;
+          KINDS.forEach(k => { if (flags[x].has(k) && !on.has(k)) { out += MARK[k]; on.add(k); } });
+          out += (lit && ('*_~'.includes(ch) || on.size > was) ? LIT : '') + ch;
+        });
+        close(new Set());
+        return out;
+      };
+      // does it read back as it looks? If not, a star (_, ~) in the words got mixed up with the markers (or two styles touch):
+      // mark where the words are — unless they're a style typed by hand (**like this**), which is kept as one
+      let out = write(false);
+      if (/[*_~]/.test(out)) {
+        const want = c.map(([ch], x) => ch + (/\s/.test(ch) ? '' : [...flags[x]].sort().join(''))).join('|');
+        const got = runs(out).flatMap(r => [...r.t].map(ch => ch + (/\s/.test(ch) ? '' : r.f))).join('|');
+        if (want !== got && !runs(c.map(([ch]) => ch).join('')).some(r => r.f)) out = write(true);
+      }
       return (q ? '> ' : '') + out;
     });
     while (text.length && !text[text.length - 1].replace(/^> /, '').trim()) text.pop();   // no empty lines at the end
@@ -1555,9 +1584,10 @@ const MSSRich = (() => {
       box.pending = { node: sel.anchorNode, offset: sel.anchorOffset, set: want };
       sync();
     });
-    ed.addEventListener('paste', ev => {                                    // pasted text comes in plain
+    ed.addEventListener('paste', ev => {                                    // pasted text comes in plain, but **bold** and *italic* in it turn into the real thing
       ev.preventDefault();
-      document.execCommand('insertText', false, (ev.clipboardData || window.clipboardData).getData('text/plain'));
+      const t = (ev.clipboardData || window.clipboardData).getData('text/plain'), styled = t.split(/\r?\n/).some(l => runs(l).some(r => r.f));
+      document.execCommand(styled ? 'insertHTML' : 'insertText', false, styled ? html(t) : t);
     });
     ed.addEventListener('keydown', ev => {
       const k = ev.key.toLowerCase();

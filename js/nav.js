@@ -1620,7 +1620,8 @@ function _dmListBd(box) {
 function _dmNoteCard() {
   const n = _shellSum?.note;
   if (!n) return _dmPlain('Notes', 'No notes yet', 'Write what you thought of anything you watch.', '', _dmGo('notes.html?add=1', 'Write a note', true));
-  return _dmHero(n, 'Your latest note', `${_dmHeroTitle('notes.html', n.title)}<span class="dm-quote" translate="no">“${escHTML(String(n.text || '').slice(0, 120))}${String(n.text || '').length > 120 ? '…' : ''}”</span>`,
+  const raw = String(n.text || ''), txt = MSSRich.plain(raw, { cut: raw.length >= 160 }).trim();      // the database sends its first 160 characters
+  return _dmHero(n, 'Your latest note', `${_dmHeroTitle('notes.html', n.title)}<span class="dm-quote" translate="no">“${escHTML(txt.slice(0, 120))}${txt.length > 120 || raw.length >= 160 ? '…' : ''}”</span>`,
     `<a class="dm-btn is-ghost" href="notes.html">All notes ${icon('arrowRight', 13)}</a>`);
 }
 function _dmEpsCard() {
@@ -3802,7 +3803,7 @@ function _nfParts(n) {
   } else if (n.type === 'report_actioned' || n.type === 'moderation_notice') {
     // Reports (087): the admins acted on something — never says who reported it
     text = _notifModText(n); ic = n.type === 'report_actioned' ? 'check' : 'info';
-    if (m.excerpt && m.kind !== 'user') quote = q(m.excerpt);
+    if (m.excerpt && m.kind !== 'user') quote = q(/^(note|ep_note)$/.test(m.kind) ? MSSRich.plain(m.excerpt, { cut: true }) : m.excerpt);
   } else if (n.type === 'new_sign_in' || n.type === 'sign_in_failed') {
     // Sign-in alerts (143): always on. "Not me" signs that device out, then Change password.
     const dev = `<b translate="no">${escHTML(mssDeviceName(m.ua))}</b>`;

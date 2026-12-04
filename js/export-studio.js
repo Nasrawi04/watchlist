@@ -183,7 +183,7 @@ const MSSStudio = (() => {
     Object.entries(st?.eps || {}).forEach(([sn, eps]) => { names[sn] = Object.fromEntries(eps.map(x => [x.n, x.name])); });
     S.epAll.filter(r => r.entry_id === e.id).forEach(r => {
       (by[r.season_number] ||= []).push({ e: r.episode_number, name: names[r.season_number]?.[r.episode_number] || '', score: Number(r.score),
-        band: typeof MSSEp !== 'undefined' ? MSSEp.band(r.score).name : '', tags: r.tags || [], note: (r.note || '').trim(), s: r.season_number, at: r.updated_at });
+        band: typeof MSSEp !== 'undefined' ? MSSEp.band(r.score).name : '', tags: r.tags || [], note: MSSRich.plain(r.note).trim(), s: r.season_number, at: r.updated_at });
     });
     const avgOf = a => a.reduce((tt, x) => tt + x.score, 0) / a.length;
     const seasons = Object.keys(by).map(Number).sort((a, b) => a - b).map(n => { const rows = by[n].sort((a, b) => a.e - b.e); return { n, rows, avg: avgOf(rows) }; });
