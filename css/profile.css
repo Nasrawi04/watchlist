@@ -475,7 +475,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-ov .pf-t5-wrap.pf-t5p-wrap { margin-top:0; }
   .pf-ov .pf-sec-h { margin-bottom:8px; }
   .pf-ov .pf-sec-t { flex-flow:row wrap; align-items:baseline; gap:0 8px; }
-  .pf-ov .pf-favs { --fav-l:clamp(150px, 23svh, 220px); --fav-s:clamp(116px, 18svh, 170px); gap:8px; }
+  .pf-ov .pf-favs { --fav-l:clamp(150px, 22.5svh, 220px); --fav-s:clamp(116px, 17.5svh, 170px); gap:8px; }
   .pf-ov .pf-fav { height:var(--fav-s); padding:10px 12px; }
   .pf-ov .pf-fav.is-r1, .pf-ov .pf-favs.is-n2 .pf-fav.is-r2 { height:var(--fav-l); padding:14px; }
   .pf-ov .pf-fav-meta.mss-tags { max-height:22px; overflow:hidden; margin-top:4px; }   /* one line of whole chips, so the title stays clear of the rank */
@@ -488,7 +488,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-ov .pf-t5-tabs { margin-bottom:8px; }
   .pf-ov .pf-t5 { padding:10px 14px 4px; }
   .pf-ov .pf-t5-h { padding:0 2px 4px; }
-  .pf-ov .pf-t5-a { padding:6px 2px; }
+  .pf-ov .pf-t5-a { padding:5px 2px; }
   .pf-ov .pf-t5-img { width:34px; }
   .pf-ov .pf-t5-row.is-lead .pf-t5-a { margin:4px -6px 2px; padding:8px; }
   .pf-ov .pf-t5-row.is-lead .pf-t5-img { width:52px; }

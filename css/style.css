@@ -6611,7 +6611,7 @@ body.mss-ss-running .toast { z-index:3100; bottom:calc(112px + env(safe-area-ins
       .xp-all, .cc-strip, .sec-left, .td-in-lib-go, .export-btn,
       .apage, .fr-tab, .fl-count, .fl-req-chip, .mh-more, .dz-see, .df-btn, .dx-add,
       .fm-pin, .back-to-top)::after {
-    content:''; position:absolute; inset:min(0px, calc((100% - 49px) / 2)); border-radius:inherit;   /* 49px: 44 on a phone at its 90% (MSF_PHONE_SCALE, consent.js) */
+    content:''; position:absolute; inset:min(0px, calc((100% - 48px) / 2)); border-radius:inherit;   /* 48px: 44 on a phone at its 93% (MSF_PHONE_SCALE, consent.js) */
   }
   .df-dot { position:relative; }
   .df-dot::after { content:''; position:absolute; inset:-18px -3px; }   /* the Discover slider's dots: tall, but never over the next dot */

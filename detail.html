@@ -1935,7 +1935,7 @@ function _frCcHTML(w, h, T) {
 }
 // a profile place's preview: a Top Favorites tile at its size for that rank (rank 0: the profile banner)
 const _FR_FAV = r => r === 1 ? [860, 416] : r === 2 ? [420, 416] : [420, 254];
-const _FR_FAV_PH = r => r === 1 ? [409, 179] : [201, 140];   // a phone's tiles (css/profile.css --fav-l / --fav-s, max-width 700px)
+const _FR_FAV_PH = r => r === 1 ? [395, 169] : [192, 132];   // a phone's tiles (css/profile.css --fav-l / --fav-s, max-width 700px)
 function _frFavHTML(w, h, rank, phone) {
   const t = escHTML(_deEl("dTitle").value || "");
   return `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rank ? 20 : 24}px;overflow:hidden;background:#15151A;color:#fff">

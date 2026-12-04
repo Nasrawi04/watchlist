@@ -174,12 +174,12 @@ const MSSConsent = (() => {
 })();
 
 /* ── The size of the site on phones ──
-   Everything is laid out a little smaller (90%, owner, 4 Dec 2026: close to what the browser's own 85% looked like, on every page alike):
-   the page is as wide as the phone ÷ 0.9 and drawn to fit. One number for the whole site — don't shrink pages one by one. The main buttons are a
+   Everything is laid out a little smaller (93%, owner, 4 Dec 2026 — 90% felt a bit too small; on every page alike):
+   the page is as wide as the phone ÷ 0.93 and drawn to fit. One number for the whole site — don't shrink pages one by one. The main buttons are a
    little bigger in the CSS to make up for it (style.css, "Touch screens"), so they never feel small.
    Here because this file runs first on every page, before anything is drawn. Tablets and computers: untouched. Pinching and the
    browser's text size still work; on iPhone, maximum-scale only stops the jump in when you tap a field (pinching ignores it). */
-const MSF_PHONE_SCALE = .9;
+const MSF_PHONE_SCALE = .93;
 if (Math.min(screen.width, screen.height) < 600 && matchMedia('(pointer:coarse)').matches) {
   const vp = document.querySelector('meta[name="viewport"]');
   if (vp) vp.content = `width=device-width, initial-scale=${MSF_PHONE_SCALE}` + (/iPhone|iPod/.test(navigator.userAgent) ? `, maximum-scale=${MSF_PHONE_SCALE}` : '')
