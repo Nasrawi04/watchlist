@@ -331,8 +331,8 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .df-dot[aria-selected="true"] { width:24px; background:var(--p-forest-300); }
 .df-dot:focus-visible { outline:2px solid var(--p-forest-300); outline-offset:3px; }
 .df-skel { display:flex; flex-direction:column; gap:12px; }
-/* ‹ › on the edges, while the pointer is over the picture (or a key moves into them); on touch screens for a few seconds
-   once a finger touches it (.is-touch, discover-home.js) — hidden, they can't be tapped (owner, 27 Nov 2026) */
+/* ‹ › on the edges, while the pointer is over the picture (or a key moves into them); never on touch screens: swipe, or the
+   dots (owner, 4 Dec 2026) */
 .df-arr { position:absolute; top:50%; z-index:3; display:grid; place-items:center; width:44px; height:44px; padding:0; translate:0 -50%;
   border-radius:var(--radius-sm); border:1px solid rgba(255,255,255,.22); background:rgba(0,0,0,.42); color:#fff; cursor:pointer;
   opacity:0; transition:opacity .2s var(--ease), background-color .2s; }
@@ -342,13 +342,10 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 @media (hover:hover) and (pointer:fine) {
   .df:hover .df-arr { opacity:1; }
 }
-.df-arr:focus-visible, .df.is-touch .df-arr { opacity:1; }
+.df-arr:focus-visible { opacity:1; }
 .df-arr:hover { background:rgba(0,0,0,.62); border-color:rgba(255,255,255,.4); }
 .df-arr:focus-visible { outline:2px solid var(--p-forest-300); outline-offset:2px; }
-@media not ((hover:hover) and (pointer:fine)) {
-  .df-arr { visibility:hidden; transition:opacity .2s var(--ease), visibility 0s .2s; }
-  .df.is-touch .df-arr { visibility:visible; transition:opacity .2s var(--ease); }
-}
+@media not ((hover:hover) and (pointer:fine)) { .df-arr { display:none; } }
 .df-in:has(.df-skel) { position:static; }   /* so the shimmer covers the whole hero, not just the text column */
 .df-skel { position:absolute; inset:0; z-index:0; background-color:rgba(255,255,255,.04); }   /* the hero itself shimmers while it loads — no text bars (owner, 19 Nov 2026) */
 

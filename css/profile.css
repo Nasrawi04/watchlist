@@ -5,6 +5,7 @@
    the favourite tiles stay dark in both themes.
    ═══════════════════════════════════════════════════════════════ */
 .pf-page { max-width:none; }   /* the full page width, like the other pages */
+.page-wrap.pf-page { padding-bottom:28px; } .pf-page > .pf-tp.tp-page { padding-bottom:0; }   /* the footer follows the last section: no bar to clear here (owner, 4 Dec 2026) */
 .pf-page .prof-panel { padding-top:24px; }
 .pf-tp.is-phone .prof-panel { padding-top:16px; }
 
@@ -427,7 +428,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 /* ── Tablets ── */
 @media (max-width:1100px) {
   .pf-ov { grid-template-columns:minmax(0, 1fr); grid-template-areas:"main" "t5" "t5m" "t5p" "side"; }
-  .pf-side { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); align-items:start; }
+  .pf-side { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); align-items:start; margin-bottom:0; }
   .pf-t5-rail { grid-auto-columns:calc((100% - 14px) / 2); }
 }
 @media (max-width:900px) and (min-width:701px) {
@@ -468,6 +469,29 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-t5 { padding:14px 14px 8px; }
   .pf-t5-row.is-lead .pf-t5-img { width:64px; }
   .pf-side { grid-template-columns:minmax(0, 1fr); }
+  /* the Overview: each section — its name, its tabs and all five — fits one screen between the bars (owner, 4 Dec 2026).
+     svh: the heights stay put while the browser's own bars come and go */
+  .pf-ov .pf-sec { margin-bottom:26px; }
+  .pf-ov .pf-t5-wrap.pf-t5p-wrap { margin-top:0; }
+  .pf-ov .pf-sec-h { margin-bottom:8px; }
+  .pf-ov .pf-sec-t { flex-flow:row wrap; align-items:baseline; gap:0 8px; }
+  .pf-ov .pf-favs { --fav-l:clamp(150px, 23svh, 220px); --fav-s:clamp(116px, 18svh, 170px); gap:8px; }
+  .pf-ov .pf-fav { height:var(--fav-s); padding:10px 12px; }
+  .pf-ov .pf-fav.is-r1, .pf-ov .pf-favs.is-n2 .pf-fav.is-r2 { height:var(--fav-l); padding:14px; }
+  .pf-ov .pf-fav-meta.mss-tags { max-height:22px; overflow:hidden; margin-top:4px; }   /* one line of whole chips, so the title stays clear of the rank */
+  .pf-ov .pf-fav-favs.lib-pod-favs { margin-top:4px; }
+  .pf-ov .pf-fav .pf-fav-title .mss-logo { max-width:min(100%, 110px); max-height:38px; }
+  .pf-ov .pf-fav.is-r1 .pf-fav-title .mss-logo { max-width:min(100%, 190px); max-height:44px; }
+  .pf-ov .pf-fav.is-r1 .pf-fav-ring .tv-ring { width:62px; } .pf-ov .pf-fav.is-r1 .pf-fav-ring .tv-ring b { font-size:22px; }
+  .pf-ov .pf-fav.is-r1 .pf-fav-ring { inset-inline-end:14px; bottom:14px; }
+  .pf-ov .pf-fav.is-r1:has(.pf-fav-ring) .pf-fav-tx { padding-inline-end:74px; }
+  .pf-ov .pf-t5-tabs { margin-bottom:8px; }
+  .pf-ov .pf-t5 { padding:10px 14px 4px; }
+  .pf-ov .pf-t5-h { padding:0 2px 4px; }
+  .pf-ov .pf-t5-a { padding:6px 2px; }
+  .pf-ov .pf-t5-img { width:34px; }
+  .pf-ov .pf-t5-row.is-lead .pf-t5-a { margin:4px -6px 2px; padding:8px; }
+  .pf-ov .pf-t5-row.is-lead .pf-t5-img { width:52px; }
 }
 @media (max-width:380px) {
   .pf-tp.is-phone .pf-hero .pf-name { font-size:25px; }

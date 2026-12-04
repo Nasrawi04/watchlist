@@ -1845,7 +1845,7 @@ async function _deFrameOpen() {
   if (rank) {
     const [fw, fh] = _FR_FAV(rank);
     targets.fav = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet; Home's Top Favorites when it's wide`, aspect: fw / fh, preview: () => _frFavHTML(fw, fh, rank) };
-    // on a phone the tiles are another shape (#1 a wide strip, the rest nearly square), so they're framed on their own (owner, 27 Nov 2026)
+    // on a phone the tiles are another shape (#1 a wide strip, the rest half as wide), so they're framed on their own (owner, 27 Nov 2026)
     const [pw, ph] = _FR_FAV_PH(rank);
     targets.favph = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)`, aspect: pw / ph, preview: () => _frFavHTML(pw, ph, rank, true), device: 'phone' };
     if (rank === 1 && !prof.profile_layout?.banner?.path) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1600 / 540, preview: () => _frFavHTML(1600, 540, 0) };
@@ -1935,7 +1935,7 @@ function _frCcHTML(w, h, T) {
 }
 // a profile place's preview: a Top Favorites tile at its size for that rank (rank 0: the profile banner)
 const _FR_FAV = r => r === 1 ? [860, 416] : r === 2 ? [420, 416] : [420, 254];
-const _FR_FAV_PH = r => r === 1 ? [366, 220] : [178, 200];   // a phone's tiles (css/profile.css, max-width 700px)
+const _FR_FAV_PH = r => r === 1 ? [409, 179] : [201, 140];   // a phone's tiles (css/profile.css --fav-l / --fav-s, max-width 700px)
 function _frFavHTML(w, h, rank, phone) {
   const t = escHTML(_deEl("dTitle").value || "");
   return `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rank ? 20 : 24}px;overflow:hidden;background:#15151A;color:#fff">

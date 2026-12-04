@@ -128,11 +128,9 @@ const MSSDiscoverHome = (() => {
   function featSwipe(box) {
     const dirOf = left => (getComputedStyle(box).direction === 'rtl' ? -1 : 1) * (left ? 1 : -1);
     const step = d => featShow((F.i + d + F.items.length) % F.items.length);
-    let x0 = null, y0 = 0, id = null, swiped = false, arrT = 0;
+    let x0 = null, y0 = 0, id = null, swiped = false;
     box.addEventListener('pointerdown', e => {
       if (F.items.length < 2 || e.button > 0) return;
-      // a finger or pen on it shows the ‹ › for a few seconds after the last touch (owner, 27 Nov 2026)
-      if (e.pointerType !== 'mouse') { box.classList.add('is-touch'); clearTimeout(arrT); arrT = setTimeout(() => box.classList.remove('is-touch'), 3000); }
       if (e.pointerType === 'mouse' && e.target.closest('a, button, input, select, textarea')) return;
       x0 = e.clientX; y0 = e.clientY; id = e.pointerId; swiped = false;
     }, { passive: true });

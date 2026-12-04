@@ -974,10 +974,10 @@ nav.bnav, [data-theme="light"] nav.bnav { top:auto; background:none; border:0; -
   width:56px; height:56px; border-radius:50%; place-items:center; cursor:pointer; color:var(--text-on-primary);
   background:var(--action-primary-bg); border:1.5px solid var(--action-primary-hover); transition:transform .18s, opacity .18s; }
 .shell-fab:active { transform:scale(.94); }
-.shell-fab.is-away:not(:focus-visible) { opacity:0; transform:translateY(14px) scale(.9); pointer-events:none; }   /* scrolling down: out of the way (nav.js _navInitFab) */
+.shell-fab.is-away { opacity:0; visibility:hidden; transform:scale(.8); pointer-events:none; transition:transform .18s, opacity .18s, visibility 0s .18s; }   /* Back to top has its spot (nav.js _navInitBackToTop) */
 .shell-fab:focus-visible { outline:2px solid var(--olive-light); outline-offset:3px; }
 @media (prefers-reduced-motion: reduce) {
-  .shell-fab, .bnav.sheet-anim :is(.bnav-orb, .bnav-ic, .bnav-lb) { transition:none; }
+  .shell-fab, .shell-fab.is-away, .bnav.sheet-anim :is(.bnav-orb, .bnav-ic, .bnav-lb) { transition:none; }
   .nsh-card, .nsh.open .nsh-card { transform:none; transition:none; }   /* the sheet only fades */
 }
 @media(max-width:1199px) {
@@ -3447,7 +3447,11 @@ textarea.field-input { resize:vertical; min-height:80px; line-height:1.5; }
 @media(max-width:640px) { .back-to-top { width:42px; height:42px; } .back-to-top svg { width:20px; height:20px; } }
 @media print { .back-to-top { display:none; } }
 @media(max-width:1199px) {
-  .back-to-top { inset-inline-end:calc(20px + env(safe-area-inset-right)); bottom:calc(var(--bnav-top) + 46px + 68px); }   /* above the Create button */
+  body > .back-to-top { inset-inline-end:calc(16px + env(safe-area-inset-right)); bottom:calc(var(--bnav-top) + 46px); width:56px; height:56px; transform:scale(.8); }   /* the + button's own spot and size: one or the other */
+  body > .back-to-top svg { width:28px; height:28px; }
+  body > .back-to-top.show { transform:none; }
+  body > .back-to-top.show:active { transform:scale(.94); }
+  body[data-own-actions] > .back-to-top { bottom:calc(var(--bnav-top) + 46px + 68px); width:46px; height:46px; }   /* pages with their own bar of buttons: above it, as before */
   .toast { bottom:calc(var(--bnav-top) + 46px + 66px); }                                                                 /* clear of the bar and Create */
 }
 
@@ -6584,7 +6588,12 @@ body.mss-ss-running .toast { z-index:3100; bottom:calc(112px + env(safe-area-ins
 @media (pointer: coarse) {
   :is(.genre-opt, .pn-toggle-btn, .td-notes-sort-btn, .mss-vis-opt, .prof-edit-btn, .prof-share-btn, .td-refresh,
       .sel-dd-trigger, .btn-add-entry, .fm-btn, .td-trailer-link) { min-height:40px; }
-  :is(.ntop-btn, .nav-top-user .nav-user-avatar) { width:44px; height:44px; }   /* the top bar's buttons */
+  :is(.ntop-btn, .nav-top-user .nav-user-avatar) { width:46px; height:46px; }   /* the top bar's buttons */
+  .ntop-btn svg { width:21px; height:21px; }
+  .nav-top .ntop-back { width:42px; margin-inline:-10px -6px; }                             /* ‹ Back: close to the edge and to the page's name */
+  .ntop-back svg { width:23px; height:23px; }
+  .tv-btn { min-height:44px; } .tv-btn.is-icon { width:44px; }                              /* a title's, a person's, a profile's buttons */
+  .tv-round { min-width:42px; height:42px; }
   .mss-theme-opt { min-height:40px; }                                                       /* light / dark */
   :is(.vt-btn, .chevron-btn) { width:36px; height:36px; }                                  /* list / grid, open / close */
   .sf-icon-btn { min-width:36px; min-height:36px; }                                        /* sort / filter */
@@ -6602,7 +6611,7 @@ body.mss-ss-running .toast { z-index:3100; bottom:calc(112px + env(safe-area-ins
       .xp-all, .cc-strip, .sec-left, .td-in-lib-go, .export-btn,
       .apage, .fr-tab, .fl-count, .fl-req-chip, .mh-more, .dz-see, .df-btn, .dx-add,
       .fm-pin, .back-to-top)::after {
-    content:''; position:absolute; inset:min(0px, calc((100% - 44px) / 2)); border-radius:inherit;
+    content:''; position:absolute; inset:min(0px, calc((100% - 49px) / 2)); border-radius:inherit;   /* 49px: 44 on a phone at its 90% (MSF_PHONE_SCALE, consent.js) */
   }
   .df-dot { position:relative; }
   .df-dot::after { content:''; position:absolute; inset:-18px -3px; }   /* the Discover slider's dots: tall, but never over the next dot */
@@ -8380,7 +8389,7 @@ a.tv-person:focus-visible { outline:2px solid var(--olive-light); outline-offset
 /* the shared trail (nav.js mssCrumbHTML): ‹ Back / where you came from / this page — above the title and person pages' backdrops */
 .mss-crumb + .tv-hero { margin-top:0; }
 .mss-crumb [aria-current] { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tv-page.is-phone .mss-crumb { flex-wrap:nowrap; margin-bottom:8px; overflow:hidden; }
+.tv-page.is-phone .mss-crumb { flex-wrap:nowrap; margin:-6px 0 4px; overflow:hidden; }
 .tv-page.is-phone .mss-crumb a { flex:none; }
 .tv-page:not(.is-phone) .tv-tabs { position:relative; z-index:3; margin:-26px 20px 0; padding:6px; gap:4px; border:1px solid var(--border); border-radius:var(--radius); background:var(--panel); }
 .tv-page:not(.is-phone) .tv-tab { min-height:40px; padding:0 16px; border-radius:var(--radius-sm); }
@@ -9468,7 +9477,7 @@ button.tp-tile:focus-visible { outline:2px solid var(--tv-green); outline-offset
 .tp-page.is-phone .tp-tiles-ph { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:4px; }
 .tp-page.is-phone .tp-tiles-ph .tp-tile { min-height:58px; }
 .tp-page.is-phone .tp-quick { display:flex; gap:6px; }
-.tp-page.is-phone .tp-quick .tv-btn { flex:1 1 auto; min-width:0; min-height:40px; padding:0 8px; gap:5px; font-size:12px; }
+.tp-page.is-phone .tp-quick .tv-btn { flex:1 1 auto; min-width:0; min-height:44px; padding:0 8px; gap:5px; font-size:12px; }
 .tp-page.is-phone .tp-quick .tv-btn span { overflow:hidden; text-overflow:ellipsis; }
 /* the slim bar (Edit page behaviour) */
 .tp-mini .tp-mini-act { margin-inline-start:4px; }

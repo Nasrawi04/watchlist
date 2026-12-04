@@ -968,7 +968,6 @@ function injectChrome() {
   document.body.insertBefore(navEl,      first);
   if (atabsEl) document.body.insertBefore(atabsEl, first);
   _navInitBackToTop();
-  _navInitFab();
   document.body.appendChild(_shellFooterEl());
 
   _ntopInit();
@@ -1007,22 +1006,9 @@ function _shellTabsHTML(w) {
   }).join('');
 }
 
-/* ── The round + (phones / tablets) steps aside while you scroll down, so it never sits on what you're reading;
-   scrolling up or being at the top brings it back ── */
-function _navInitFab() {
-  const b = document.getElementById('shellFab'); if (!b) return;
-  let last = Math.max(0, window.scrollY), run = 0;
-  window.addEventListener('scroll', () => {
-    const y = Math.max(0, window.scrollY), dy = y - last;
-    last = y;
-    if (!dy) return;
-    run = Math.sign(run) === Math.sign(dy) ? run + dy : dy;
-    if (y < 60 || run < -24) b.classList.remove('is-away');
-    else if (run > 24) b.classList.add('is-away');
-  }, { passive: true });
-}
-
-/* ── Back to top: a round olive button bottom-right once you've scrolled a good way and start back up ── */
+/* ── Back to top: a round olive button bottom-right once you've scrolled a good way and start back up ──
+   Phones / tablets: it shares one spot with the round + (Create), never both (owner, 4 Dec 2026) — the + at the top and
+   while you go down, Back to top while you come back up. ── */
 function _navInitBackToTop() {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -1037,12 +1023,14 @@ function _navInitBackToTop() {
     btn.blur();
   });
   document.body.appendChild(btn);
+  const fab = document.getElementById('shellFab');
   let lastY = window.scrollY, upFor = 0, shown = false;
   const show = on => {
     if (on === shown) return;
     shown = on;
     btn.classList.toggle('show', on);
     btn.tabIndex = on ? 0 : -1;
+    fab?.classList.toggle('is-away', on);
   };
   window.addEventListener('scroll', () => {
     const y = window.scrollY, dy = y - lastY;
