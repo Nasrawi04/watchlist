@@ -10,7 +10,7 @@
    MSSShowcase.medal / name / sub / ribbon         shared with the Medal card and the Studio
    MSSShowcase.state()                             the mounted showcase ({ picks, look, all, … }) for the Studio
 
-   Layouts: Spotlight (default) — #1 on the tall plinth with its beam and "Centre stage", #2–#5 on stepped plinths
+   Layouts: Spotlight (default) — #1 on the tall plinth with its beam, #2–#5 on stepped plinths
    (inner pair taller) with nameplates in the plinth front, #6–#9 on a front ledge (only from 6 medals); phones:
    the hero, a row of four, the ledge. Shelves — up to three lit boards of three, labels set into the board,
    half-full shelves centred, empty ones hidden. Medal rail — medals hang from rails on V-ribbons in the medal's
@@ -78,7 +78,6 @@ const MSSShowcase = (() => {
     // thumbnails sit inside a button (Studio → Layout): no buttons of their own
     const tag = o.thumb ? 'span' : 'button';
     const btn = `<${tag}${o.thumb ? '' : ' type="button"'} class="sc3-m" data-i="${i}"${o.thumb ? '' : ` aria-label="${esc(label(b, i))}"`}>
-        ${kind === 'hero' && !o.thumb ? `<span class="sc3-tag" aria-hidden="true">${icon('sparkles', 11)} Centre stage</span>` : ''}
         ${o.studio ? `<span class="sc3-n" aria-hidden="true">${i + 1}</span>` : ''}
         <span class="sc3-art" aria-hidden="true">${medal(b, o.thumb ? SIZE.thumb : SIZE[kind] || 96)}</span></${tag}>`;
     const sel = o.studio && o.sel === i ? ' is-sel' : '';
