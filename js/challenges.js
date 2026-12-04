@@ -192,7 +192,7 @@ const MSSChallenges = (() => {
     const foot = done ? `<div class="cx-done">${icon('check', 16)} You finished. The medal is yours</div>` : joined ? bar
       : open ? `<button type="button" class="cx-btn" onclick="MSSChallenges._joinOfficial(${id})">${icon('check', 16)} Join<span class="sr-only"> ${esc(c.title)}</span></button>` : '';
     const myT = c.teams?.find(t => t.key === c.my_team);
-    return `<article class="cx cx-stage is-${state[1]}${duo ? ` is-duo is-${c.medal}` : ''}${done ? ' is-done' : ''}" id="ch-${c.id}" style="${esc(MSSMedal.stage(c.medal))}">
+    return `<article class="cx ${MSSMedal.stageCls(c.medal)} is-${state[1]}${duo ? ' is-duo' : ''}${done ? ' is-done' : ''}" id="ch-${c.id}" style="${esc(MSSMedal.stage(c.medal))}">
       <div class="cx-top"><span class="cx-medal">${MSSMedal.official(c.medal, { size: 190, team: myT, label: `${MSSMedal.officialName(c.medal)} medal${myT ? ' — ' + myT.name : ''}` })}</span></div>
       <div class="cx-body">
         <div class="cx-eyebrow">${icon('crown', 13)} ${esc(eyebrow)}</div>
@@ -268,7 +268,7 @@ const MSSChallenges = (() => {
       : (fin => `${joinedN(c)} racing${fin ? ` · ${fin} finished` : ''}`)(c.finished_count ?? (c.members || []).filter(m => m.finished_at).length);
     const h = await _socDialog('chInfo', isOff ? 'Official challenge' : 'Challenge', closeInfo, 'L');
     document.getElementById('chInfoBody').innerHTML = `
-      <div class="chi-hero${isOff ? ' cx-stage' : ''}"${isOff ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}>
+      <div class="chi-hero${isOff ? ' ' + MSSMedal.stageCls(c.medal) : ''}"${isOff ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}>
         <div class="chi-medal">${isOff ? MSSMedal.official(c.medal, { size: 132 }) : `<span class="ch-ic chi-ic" aria-hidden="true">${icon('trophy', 26)}</span>`}</div>
         <div class="chi-hero-main">
           <div class="chi-chips"><span class="chi-when${ended ? ' ended' : !started ? ' soon' : ''}">${when}</span><span>${icon('clock', 12)} ${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</span><span>${icon('users', 12)} ${people}</span></div>

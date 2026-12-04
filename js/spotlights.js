@@ -106,7 +106,7 @@ const MSSSpotlight = (() => {
     cur = c;
     const lt = document.documentElement.getAttribute('data-theme') === 'light' && e.light;   // light mode: the darker set
     openPanel('spot', { size: 'S', fit: true, title: 'Official challenge', subtitle: preview ? 'Preview — this is what people will see' : '', label: e.headline || c.title, vars: vars((lt ? e.light.accent : e.accent) || 'var(--olive-light)', (lt ? e.light.glow : e.glow) || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-      html: `<div class="spot-hero cx-stage" style="${esc(MSSMedal.stage(c.medal))}"><div class="spot-medal">${MSSMedal.official(c.medal, { size: 190, label: `${c.title} medal` })}</div></div>
+      html: `<div class="spot-hero ${MSSMedal.stageCls(c.medal)}" style="${esc(MSSMedal.stage(c.medal))}"><div class="spot-medal">${MSSMedal.official(c.medal, { size: 190, label: `${c.title} medal` })}</div></div>
       <div class="spot-main">
         <div class="spot-eyebrow">${icon('crown', 13)} Official challenge${e.eyebrow ? ` · ${esc(e.eyebrow)}` : ''}</div>
         <h2 class="spot-title" id="spotTitle" translate="no">${esc(e.headline || c.title)}</h2>
@@ -177,7 +177,7 @@ const MSSSpotlight = (() => {
   const yearIn = c => c.my_status === 'joined' || !!c.my_finished_at;
   function yearHTML() {
     const { y, D, list, sel, pick } = Y;
-    const hero = D ? `<div class="cxd-hero">${list.map(c => `<div class="cx-stage is-${c.medal}" style="${esc(MSSMedal.stage(c.medal))}"><span aria-hidden="true">${MSSMedal.official(c.medal, { size: 150 })}</span></div>`).join('')}<span class="cxd-name" aria-hidden="true">${D.name}</span></div>`
+    const hero = D ? `<div class="cxd-hero">${list.map(c => `<div class="${MSSMedal.stageCls(c.medal)}" style="${esc(MSSMedal.stage(c.medal))}"><span aria-hidden="true">${MSSMedal.official(c.medal, { size: 150 })}</span></div>`).join('')}<span class="cxd-name" aria-hidden="true">${D.name}</span></div>`
       : `<div class="yr-hero"><span class="yr-num" aria-hidden="true">${y}</span>
       <div class="yr-medals" aria-hidden="true">${list.map((c, i) => `<span style="--i:${i}">${MSSMedal.official(c.medal, { size: 96 })}</span>`).join('')}</div></div>`;
     if (pick) return `<h2 class="yr-title">Which ones are you in for?</h2>
@@ -260,7 +260,7 @@ const MSSSpotlight = (() => {
       const date = new Date(c.finished_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
       openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: yr ? 'spot-done spot-member' : 'spot-done',
         vars: vars(pal?.accent || (lt ? 'var(--olive)' : 'var(--olive-light)'), pal?.glow || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-        html: `<div class="spot-hero${c.official ? ' cx-stage' : ''}"${c.official ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
+        html: `<div class="spot-hero${c.official ? ' ' + MSSMedal.stageCls(c.medal) : ''}"${c.official ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
         <div class="spot-main">
           <div class="spot-eyebrow">${icon(c.official ? 'crown' : 'trophy', 13)} ${c.official ? 'Official challenge · ' : ''}Complete</div>
           <h2 class="spot-title" id="spotDoneTitle"><span class="spot-done-kicker">You finished</span><span translate="no">${esc(c.title)}</span></h2>

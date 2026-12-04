@@ -404,7 +404,7 @@ const MSS_GUIDE = [
   { id: 'medals', s: 'profiles', shot: 'cabinet', t: 'Medals',
     what: 'Medals for challenges, milestones and a few secrets.',
     why: 'A little reward for watching.',
-    how: ['Finish challenges (gold, silver and bronze for friends’ challenges) or reach milestones.', 'Some are secret — like the one for the screensaver’s perfect corner.'],
+    how: ['Finish challenges (gold, silver and bronze for friends’ challenges) or reach milestones.', 'The frame shows what a medal is for (a cog for hours, a blossom for anime, a compass for genres…); the metal shows your level: bronze, silver, gold, then green.', 'Some are secret — like the one for the screensaver’s perfect corner.'],
     where: [['Achievement Cabinet', 'cabinet.html']], k: 'medals achievements earn secret milestone gold silver bronze', rel: ['cabinet', 'challenges'] },
 
   /* ── Lists, Notes & Comments ── */

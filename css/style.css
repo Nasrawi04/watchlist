@@ -5762,8 +5762,10 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
 .cx.is-duo .cx-top { padding:26px 16px 8px; } .cx.is-duo .cx-body { flex:1; align-items:center; text-align:center; padding:8px 22px 14px; gap:11px; }
 .cx.is-duo :is(.cx-chips, .spot-posters, .spot-note) { justify-content:center; } .cx.is-duo .cx-title { font-size:32px; } .cx.is-duo .cx-act { margin-top:auto; } .cx.is-duo .cx-btn { width:100%; } .cx.is-duo .cx-foot { margin-top:0; }
 .cx.is-duo .cx-done { justify-content:center; }
-/* the desert's sun sits right behind its medal (the painting is 1216 × 760 here, its sun 875px in and 151px down) */
-.cx.is-duo.is-arrakis::before { inset:-27px auto auto 50%; width:1216px; height:760px; margin-inline-start:-875px; background-size:100% 100%; background-position:0 0; }
+/* a drawn scene (the desert) is shown at its own size, its sun right behind the medal; the fade starts under its dunes */
+.cx-stage.is-scene::before { background-size:1600px auto; background-position:center 0; }
+.cx.is-scene:not(.is-duo)::before { background-position:calc(17% - 528px) 18px; }
+.cx.is-duo.is-scene::after { background:linear-gradient(180deg, transparent 150px, color-mix(in srgb, var(--cx-bg2) 55%, transparent) 212px, color-mix(in srgb, var(--cx-bg2) 93%, transparent) 248px, var(--cx-bg2) 290px); }
 /* the pair's block: the desert on one side, steel on the other */
 .cxd { border-radius:24px; padding:22px; color:var(--p-ivory-brand); border:1px solid color-mix(in srgb, var(--p-ivory-100) 26%, transparent);
   background:linear-gradient(90deg, #4A200E, #24120A 40%, #0B110B 62%, #16290F); }
@@ -5775,9 +5777,9 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
 .cxd .yr-btn { background:var(--p-ivory-brand); border-color:var(--p-ivory-brand); color:var(--p-charcoal-pine); } .cxd .yr-btn:hover { background:var(--p-ivory-50); } .cxd .yr-btn:focus-visible { outline:2px solid var(--p-ivory-50); outline-offset:2px; }
 /* …and its panel: the two worlds side by side, the name across them */
 .cxd-hero { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:3px; height:236px; margin-bottom:18px; border-radius:16px; overflow:hidden; background:var(--p-ivory-brand); border:1px solid color-mix(in srgb, var(--p-ivory-100) 40%, transparent); }
-.cxd-hero > .cx-stage { border:0; display:flex; justify-content:center; padding-top:18px; } .cxd-hero > .cx-stage::after { background:linear-gradient(180deg, transparent 34%, color-mix(in srgb, var(--cx-bg2) 88%, transparent) 78%, var(--cx-bg2)); }
-.cxd-hero > .is-arrakis::before { inset:-32px auto auto 50%; width:1216px; height:760px; margin-inline-start:-875px; background-size:100% 100%; background-position:0 0; }
-.cxd-hero svg { width:142px; height:auto; filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)); } .cxd-hero .cx-stage > span { animation:yrIn .6s var(--spring) 80ms both; } .cxd-hero .cx-stage + .cx-stage > span { animation-delay:190ms; }
+.cxd-hero > .cx-stage { border:0; display:flex; justify-content:center; padding-top:14px; } .cxd-hero > .cx-stage::after { background:linear-gradient(180deg, transparent 46%, color-mix(in srgb, var(--cx-bg2) 88%, transparent) 78%, var(--cx-bg2)); }
+.cxd-hero > .cx-stage.is-scene::before { background-size:1120px auto; background-position:center 0; }
+.cxd-hero svg { width:134px; height:auto; filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)); } .cxd-hero .cx-stage > span { animation:yrIn .6s var(--spring) 80ms both; } .cxd-hero .cx-stage + .cx-stage > span { animation-delay:190ms; }
 .cxd-hero .cxd-name { position:absolute; inset:auto 0 10px; text-align:center; font-size:66px; }
 .cxd-mini { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
 .cxd-mini > div { min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px; padding:13px 6px 11px; border-radius:14px; color:var(--p-ivory-brand); background:linear-gradient(180deg, var(--cx-bg), var(--cx-bg2)); border:1px solid color-mix(in srgb, var(--cx-a) 55%, transparent); }
@@ -5787,8 +5789,9 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
   .cx { display:flex; flex-direction:column; } .cx::after { background:linear-gradient(180deg, transparent 0, transparent 120px, color-mix(in srgb, var(--cx-bg2) 60%, transparent) 198px, color-mix(in srgb, var(--cx-bg2) 94%, transparent) 250px, var(--cx-bg2) 300px); }
   .cx-top { padding:24px 16px 6px; } .cx .cx-body { align-items:center; text-align:center; padding:8px 16px 12px; } .cx :is(.cx-chips, .spot-posters, .spot-note) { justify-content:center; } .cx-btn { width:100%; } .cx-done { justify-content:center; }
 }
+@media(max-width:860px) { .cx.is-scene:not(.is-duo)::before { background-position:center -6px; } }
 @media(max-width:640px) {
-  .cx-medal svg { width:170px; } .cx.is-duo.is-arrakis::before { top:-40px; } .cx-title, .cx.is-duo .cx-title { font-size:28px; } .cx .spot-poster { width:48px; }
+  .cx-medal svg { width:170px; } .cx.is-duo.is-scene::before { background-position:center -12px; } .cx-title, .cx.is-duo .cx-title { font-size:28px; } .cx .spot-poster { width:48px; }
   .cxd { padding:18px 10px 10px; border-radius:20px; background:linear-gradient(180deg, #4A200E, #1C0F08 45%, #0B110B 60%, #16290F); } .cxd-grid { grid-template-columns:1fr; gap:10px; }
   .cxd-head { flex-direction:column; gap:10px; text-align:center; margin-bottom:16px; } .cxd-head .yrb-chips { justify-content:center; } .cxd-head .yr-btn { width:100%; }
 }
