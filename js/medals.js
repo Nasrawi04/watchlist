@@ -10,6 +10,10 @@
    MSSMedal.official(key, o)           an official challenge: a scene inside a
                                        wreath with a star — the same for everyone
                                        who finishes. key = one of MSSMedal.OFFICIAL.
+                                       'year-2027-movies' (tv · anime · cartoons, any year) is a year medal (157):
+                                       its own shape, rarer than the rest — see yearMedal below
+   MSSMedal.year(key)                  → { year, cat, name, accent, light } of a year medal's key, or null
+   MSSMedal.officialName(key)          'Halloween', 'Movies 2027'
    MSSMedal.OFFICIAL                   [{ key, name }] — the official artwork
                                        (o.team = { color }: a team's version — wreath, star and rim in its colour)
    MSSMedal.achievement(key, level, o) an achievement (060): emblem centred, the
@@ -149,9 +153,72 @@ const MSSMedal = (() => {
     </svg>`, o);
   }
 
+  /* The year medals (157): one per yearly challenge — cut gold, not a wreath. Twelve points and twelve beads (a year's
+     months), an enamel face in the challenge's own colour with its scene, and the year on the plate. The key carries the
+     year ('year-2027-movies'), so next year's set needs no new art. accent / light: the challenge's colour on dark / light pages. */
+  const YEAR = {
+    movies:   { name: 'Movies',   hi: '#B23A34', mid: '#7A1D22', lo: '#33090F', accent: '#F0897C', light: '#9C2B27' },
+    tv:       { name: 'TV Shows', hi: '#3A72B8', mid: '#1E4680', lo: '#0A1B3A', accent: '#86B6EC', light: '#24579A' },
+    anime:    { name: 'Anime',    hi: '#93489C', mid: '#5E2670', lo: '#260C33', accent: '#D69BE0', light: '#76327F' },
+    cartoons: { name: 'Cartoons', hi: '#2C9A86', mid: '#14645A', lo: '#062C29', accent: '#72D2BF', light: '#0F6B5D' },
+  };
+  const SCENE_Y = {
+    // a film reel, its film running off to the right, in a projector's beam
+    movies: (g, d) => `<path d="M60 56 112 18v76Z" fill="#FFE9A8" opacity=".14"/>
+      <rect x="58" y="70.5" width="60" height="15" fill="${d}"/><rect x="58" y="72" width="60" height="12" fill="${g}"/>
+      ${[72, 79, 86, 93, 100].map(x => `<path d="M${x} 73.6h3.4v2.2H${x}Zm0 6.6h3.4v2.2H${x}Z" fill="${d}"/>`).join('')}
+      <circle cx="58" cy="56" r="30.5" fill="${d}"/><circle cx="58" cy="56" r="28.5" fill="${g}"/><circle cx="58" cy="56" r="25" fill="none" stroke="${d}" stroke-width="1.3" opacity=".5"/>
+      ${[0, 1, 2, 3, 4].map(i => { const a = i * Math.PI * .4 - Math.PI / 2; return `<circle cx="${(58 + 15 * Math.cos(a)).toFixed(1)}" cy="${(56 + 15 * Math.sin(a)).toFixed(1)}" r="6.4" fill="${d}"/>`; }).join('')}
+      <circle cx="58" cy="56" r="3.6" fill="${d}"/>`,
+    // a set with its aerial up and a star on the screen, light spilling out
+    tv: (g, d) => `<g stroke="${g}" stroke-width="1.3" opacity=".35" stroke-linecap="round">${[...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${(60 + 33 * Math.cos(a)).toFixed(1)} ${(58 + 33 * Math.sin(a)).toFixed(1)}L${(60 + 43 * Math.cos(a)).toFixed(1)} ${(58 + 43 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>
+      <path d="M47 25.5 60 39l13-13.5" fill="none" stroke="${g}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46.5" cy="25" r="2.6" fill="${g}"/><circle cx="73.5" cy="25" r="2.6" fill="${g}"/>
+      <path d="M45 80l-4 7M75 80l4 7" stroke="${g}" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="31" y="38" width="58" height="43" rx="8" fill="${g}"/><rect x="36" y="43" width="48" height="33" rx="4.5" fill="${d}"/>
+      <path d="m60 46 3.9 8.4 9.2 1.1-6.8 6.3 1.8 9.1L60 66.4l-8.1 4.5 1.8-9.1-6.8-6.3 9.2-1.1Z" fill="${g}"/>`,
+    // a full sun behind a mountain, a blossom branch across it, petals on the wind
+    anime: (g, d) => { const f = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${[0, 72, 144, 216, 288].map(a => `<path d="M0 0c-3.4-2.6-3.6-6.4-1.2-8.6L0-7.4l1.2-1.2C3.6-6.4 3.4-2.6 0 0Z" transform="rotate(${a})" fill="#FBD9E4"/>`).join('')}<circle r="1.5" fill="#B4436C"/></g>`;
+      return `<circle cx="62" cy="50" r="22.5" fill="${g}"/>
+      <path d="M12 102 51 60q9-9 18 0l39 42Z" fill="${d}"/><path d="M51 60q9-9 18 0l6.5 7-4.5 2.5-4-4-3.5 4.5-3.5-4-4 4-3-4.5-4 3.5-4.5-2Z" fill="#FFF6E0"/>
+      <path d="M10 33c12-1 22 1 31 7 4 2.6 8 3 13 2M27 34.5c3-5 7-8 12-9" fill="none" stroke="#2A0E1F" stroke-width="2.6" stroke-linecap="round"/>
+      ${f(29, 40, 1)}${f(41, 27, 1.05)}${f(55, 43, .95)}${f(20, 31, .8)}
+      ${[[74, 62, 30], [84, 44, 80], [66, 33, 10]].map(([x, y, a]) => `<path d="M0 0c-2-1.6-2-4 0-5.4 2 1.4 2 3.8 0 5.4Z" transform="translate(${x} ${y}) rotate(${a})" fill="#FBD9E4"/>`).join('')}`; },
+    // a fat pencil drawing a bouncing star, its trail in three stripes
+    cartoons: (g, d) => `<g fill="none" stroke-width="4.2" stroke-linecap="round"><path d="M17 79c9-26 27-37 46-33" stroke="#F2785C"/><path d="M21 82c9-22 25-32 42-29.5" stroke="#F8D667"/><path d="M26 84.5c8-18 21-26.5 37-24.5" stroke="#8FD6F2"/></g>
+      <path d="m72 27 5 9.6 10.8 1.2-7.6 7.9 2.2 10.8-10.1-4.5-9.5 5.2 1.2-10.9-8-7.4 10.7-2.3Z" fill="${g}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="69.5" cy="41.8" r="1.7" fill="${d}"/><circle cx="76" cy="41.2" r="1.7" fill="${d}"/><path d="M68.8 46c2.6 2.6 6 2.2 8-.600" fill="none" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>
+      <g transform="translate(60 75) rotate(-24)"><path d="M-21 0-10-6.5v13Z" fill="#FFE9C7"/><path d="m-21 0 4-2.4v4.8Z" fill="${d}"/><rect x="-10" y="-6.5" width="30" height="13" fill="${g}"/><path d="M-10-2.2h30v4.4h-30Z" fill="#FFF4D2"/><rect x="20" y="-6.5" width="4.5" height="13" fill="#CFD6DC"/><path d="M24.5-6.5h3a5 5 0 0 1 5 5v3a5 5 0 0 1-5 5h-3Z" fill="#F2785C"/></g>`,
+  };
+  const yearOf = key => { const m = /^year-(\d{4})-(movies|tv|anime|cartoons)$/.exec(key || ''); return m ? { year: Number(m[1]), cat: m[2], ...YEAR[m[2]] } : null; };
+  const officialName = key => { const Y = yearOf(key); return Y ? `${Y.name} ${Y.year}` : OFF[key]?.name || 'Official'; };
+  function yearMedal(Y, o) {
+    const size = o.size || 120, id = 'mdy' + (++uid), off = o.locked;
+    const pt = (r, a) => `${(60 + r * Math.sin(a)).toFixed(2)} ${(54 - r * Math.cos(a)).toFixed(2)}`, A = Math.PI / 12;
+    // each point is cut in two: one side catches the light
+    const facets = [...Array(12)].map((_, i) => { const a = i * 2 * A; return `<path d="M60 54L${pt(44.5, a - A)}L${pt(53, a)}Z" fill="${off ? '#4C4C55' : i < 4 || i > 9 ? '#FFEFB8' : '#E2B64A'}"/><path d="M60 54L${pt(53, a)}L${pt(44.5, a + A)}Z" fill="${off ? '#34343B' : i < 4 || i > 9 ? '#C9962F' : '#8E6119'}"/>`; }).join('');
+    const beads = [...Array(12)].map((_, i) => { const [x, y] = pt(41.2, i * 2 * A).split(' '); return `<circle cx="${x}" cy="${y}" r="1.75" fill="${off ? '#5C5C66' : '#FFF4D2'}"/>`; }).join('');
+    const g = off ? '#6A6A74' : `url(#${id}g)`, d = off ? '#2C2C33' : Y.lo;
+    return wrap(`<svg class="mss-medal is-year" viewBox="0 0 120 124" width="${size}" height="${(size * 124 / 120).toFixed(1)}">
+      <defs>
+        <linearGradient id="${id}g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".42" stop-color="#F3CE63"/><stop offset="1" stop-color="#C08A2A"/></linearGradient>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF2C4"/><stop offset=".3" stop-color="#D8A63C"/><stop offset=".55" stop-color="#8E6119"/><stop offset=".78" stop-color="#F3CE63"/><stop offset="1" stop-color="#9A6C1E"/></linearGradient>
+        <radialGradient id="${id}e" cx=".42" cy=".28" r=".85"><stop offset="0" stop-color="${Y.hi}"/><stop offset=".5" stop-color="${Y.mid}"/><stop offset="1" stop-color="${Y.lo}"/></radialGradient>
+        <clipPath id="${id}c"><circle cx="60" cy="54" r="35.5"/></clipPath>
+      </defs>
+      ${facets}
+      <circle cx="60" cy="54" r="45" fill="${off ? '#45454D' : `url(#${id}r)`}"/><circle cx="60" cy="54" r="43.4" fill="${off ? '#2C2C33' : Y.lo}"/>${beads}
+      <circle cx="60" cy="54" r="38.6" fill="${off ? '#45454D' : `url(#${id}r)`}"/><circle cx="60" cy="54" r="35.5" fill="${off ? '#34343B' : `url(#${id}e)`}"/>
+      <g clip-path="url(#${id}c)"><g transform="translate(60 54) scale(.83) translate(-60 -56)"${off ? ' opacity=".55"' : ''}>${off ? `<g style="filter:grayscale(1)">${SCENE_Y[Y.cat](g, d)}</g>` : SCENE_Y[Y.cat](g, d)}</g>
+        ${off ? '' : '<path d="M20 50C22 28 40 14 62 14c14 0 26 6 33 15C76 22 42 26 20 50Z" fill="#FFFFFF" opacity=".13"/>'}</g>
+      <path d="M17 97h86l-6 12.5 6 12.5H17l6-12.5Z" fill="${off ? '#45454D' : `url(#${id}r)`}"/><path d="M21.5 99.2h77l-4.8 10.3 4.8 10.3h-77l4.8-10.3Z" fill="${off ? '#2C2C33' : Y.lo}"/>
+      <text x="60" y="117.2" text-anchor="middle" font-family="Bebas Neue, Oswald, sans-serif" font-size="22.5" fill="${off ? '#8A8A95' : '#FFE9A8'}" textLength="43" lengthAdjust="spacingAndGlyphs">${Y.year}</text>
+    </svg>`, o);
+  }
+
   // o.team = { color } — a team's version (064): the wreath, star and rim in the team's colour
   const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
   function official(key, o = {}) {
+    const Y = yearOf(key); if (Y) return yearMedal(Y, o);
     const A = OFF[key] || OFF.halloween, size = o.size || 120, id = 'mdo' + (++uid);
     const tc = !o.locked && /^#[0-9a-f]{6}$/i.test(o.team?.color || '') ? o.team.color : null;
     // a dark team colour (Team Black) gets a light edge instead, so it still shows on dark pages
@@ -252,5 +319,8 @@ const MSSMedal = (() => {
     </svg>`, o);
   }
 
-  return { challenge, official, achievement, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), OFFICIAL: Object.entries(OFF).map(([key, v]) => ({ key, name: v.name })) };
+  return { challenge, official, achievement, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), year: yearOf, officialName,
+    // this year's and next year's sets, next to the one-off artwork
+    OFFICIAL: [...Object.entries(OFF).map(([key, v]) => ({ key, name: v.name })),
+      ...[0, 1].flatMap(n => { const y = new Date().getFullYear() + n; return y < 2027 ? [] : Object.entries(YEAR).map(([c, v]) => ({ key: `year-${y}-${c}`, name: `${v.name} ${y}` })); })] };
 })();

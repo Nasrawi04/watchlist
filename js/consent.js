@@ -36,7 +36,7 @@ const MSSConsent = (() => {
     ['msf_ep_spoilers', 'necessary'], ['mss_screensaver', 'necessary'], [/^msf_not_interested_/, 'necessary'] /* until sql/136 runs */, [/^msf_rec_prefs_/, 'necessary'] /* until sql/148 runs */,
     [/^msf_watch_priority_/, 'necessary'] /* Watchlist priority, until sql/144 runs */,
     // necessary — one-time messages you've already seen, and checks that run at most every few minutes / once a day
-    ['msf_guest_intro', 'necessary'], [/^mss_welcomed_/, 'necessary'], [/^mss_member_seen_/, 'necessary'], ['mss_pick_asked', 'necessary'],
+    ['msf_guest_intro', 'necessary'], [/^mss_welcomed_/, 'necessary'], [/^mss_member_seen_/, 'necessary'], [/^msf_year_seen_/, 'necessary'], ['mss_pick_asked', 'necessary'],
     [/^msf_otd_n:/, 'necessary'], ['mss_notif_popped', 'necessary'], ['msf_msg_tip_hidden', 'necessary'], [/^msf_pf_make_/, 'necessary'],
     [/^mss_ava_tidy_/, 'necessary'], ['mss_tmdb_tidy', 'necessary'], ['mss_fin_chk', 'necessary'], ['mss_ach_sync', 'necessary'], ['mss_mn_rem', 'necessary'],
     // prefs — remembered to save you time

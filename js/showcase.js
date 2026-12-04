@@ -44,7 +44,7 @@ const MSSShowcase = (() => {
   const sub = b => b.kind === 'member' ? MSSMedal.memberFor(b.earned_at)
     : b.kind === 'secret' ? 'Secret'
     : b.kind === 'achievement' ? `${MSSMedal.LEVEL[b.ach_level - 1]} · ${num(b.at)}`
-    : b.kind === 'official' ? (b.team_name || 'Official')
+    : b.kind === 'official' ? (b.team_name || (MSSMedal.year(b.medal) ? `Rare · ${MSSMedal.year(b.medal).year}` : 'Official'))
     : b.place === 1 ? 'Gold · finished 1st' : b.place === 2 ? 'Silver · finished 2nd' : `Bronze${b.place ? ` · finished #${b.place}` : ''}`;
   const KIND = { achievement: 'Achievement', official: 'Official', challenge: 'Challenge', secret: 'Secret', member: 'Member' };
   // the ribbon a medal hangs from on the rail: its own colours (level, team / official, member green + gold)
@@ -54,6 +54,7 @@ const MSSShowcase = (() => {
     if (b.kind === 'challenge') return LV[b.place === 1 ? 3 : b.place === 2 ? 2 : 1];
     if (b.kind === 'member') return ['#2B5A27', '#E9C25A'];
     if (b.kind === 'secret') return ['#3B2D6E', '#38B6AE'];
+    const Y = b.kind === 'official' && MSSMedal.year(b.medal); if (Y) return [Y.mid, '#E8BC4C'];
     return /^#[0-9a-f]{6}$/i.test(b.team_color || '') ? [b.team_color, '#F4EFE6'] : ['#3A2A6B', '#E08A2E'];
   }
   const label = (b, i) => `${name(b)}, ${KIND[b.kind] === 'Achievement' ? sub(b) : KIND[b.kind] || 'Medal'}, spot ${i + 1}`;

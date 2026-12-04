@@ -679,7 +679,7 @@ function admError(err) {
   document.getElementById('admPanel').innerHTML = `<div class="adm-empty">Couldn’t load that. Check that migrations 036 and 037 have been run, then refresh.</div>`;
 }
 
-/* ── Official challenges: every one ever made (sql/129). The public page drops them 14 days after they
+/* ── Official challenges: every one ever made (sql/129). The public page drops them 7 days after they
    end; this archive keeps them all — it doesn't change what the public page shows. ── */
 let _admCh = [], _admChMore = false;
 async function admChallenges(more) {
@@ -695,9 +695,9 @@ async function admChallenges(more) {
     return admError(err);
   }
   const today = new Date().toISOString().slice(0, 10);
-  const until = c => { const d = new Date(c.ends_on + 'T12:00:00'); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); };
+  const until = c => { const d = new Date(c.ends_on + 'T12:00:00'); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); };
   const state = c => c.state === 'ended' ? (until(c) >= today ? ['Ended · on the page until ' + _admFmt(until(c)), ''] : ['Archived — off the public page', '']) : c.state === 'live' ? ['Live', 'added'] : c.state === 'soon' ? ['Coming soon', 'added'] : ['Hidden', ''];
-  panel.innerHTML = `<div class="adm-card-h"><span class="adm-card-t">Official MSF challenges</span><span class="adm-card-s">${_admCh.length}${_admChMore ? '+' : ''} made · friends’ challenges aren’t listed</span></div>
+  panel.innerHTML = `<div class="adm-card-h"><span class="adm-card-t">Official MSF challenges</span><span class="adm-card-s">${_admCh.length}${_admChMore ? '+' : ''} made · members’ challenges aren’t listed</span></div>
     ${_admCh.length ? `<div class="adm-list">${_admCh.map(c => { const st = state(c);
       return `<div class="adm-row adm-ch-row">
         <span class="adm-ch-medal">${MSSMedal.official(c.medal, { size: 52, label: c.title + ' medal' })}</span>
@@ -1050,11 +1050,11 @@ async function admSafety() {
    profile photo) · Ban the person · View member. The reported person never sees who reported them. */
 let _admReports = [], _admRepShow = 'open';
 const ADM_REP_KIND = { user: 'Profile', comment: 'Comment', note_reply: 'Note reply', list_reply: 'List reply', note: 'Note', entry: 'Title pictures',
-  list: 'List', poll: 'Poll', poll_comment: 'Poll comment', episode_chat: 'Episode chat', ep_note: 'Episode note', ep_note_reply: 'Episode note reply' };
+  list: 'List', poll: 'Poll', challenge: 'Challenge', poll_comment: 'Poll comment', episode_chat: 'Episode chat', ep_note: 'Episode note', ep_note_reply: 'Episode note reply' };
 const ADM_REP_REASON = { spam: 'Spam', harassment: 'Harassment', offensive: 'Hateful / offensive', sexual: 'Sexual', copyright: 'Stolen picture / work', other: 'Other' };
 // what "Remove" takes away for each kind (admin_delete_content)
 const ADM_REP_REMOVE = { comment: ['comment', 'Remove comment'], note_reply: ['note_reply', 'Remove reply'], list_reply: ['list_reply', 'Remove reply'],
-  note: ['note', 'Remove note text'], entry: ['poster', 'Remove poster'], list: ['list', 'Delete list'], poll: ['poll', 'Delete poll'],
+  note: ['note', 'Remove note text'], entry: ['poster', 'Remove poster'], list: ['list', 'Delete list'], poll: ['poll', 'Delete poll'], challenge: ['challenge', 'Delete challenge'],
   poll_comment: ['poll_comment', 'Remove comment'], episode_chat: ['episode_chat', 'Remove message'], user: ['avatar', 'Remove photo'],
   ep_note: ['ep_note', 'Remove note text'], ep_note_reply: ['ep_note_reply', 'Remove reply'] };
 function _admRepGroups(list) {
@@ -1084,6 +1084,7 @@ function _admRepHTML(g) {
   const rm = ADM_REP_REMOVE[r.kind];
   const canRemove = open && rm && !(r.kind === 'user' && !cx.avatar_url) && !(r.kind === 'entry' && !cx.poster_url);
   const where = r.kind === 'list' ? `<a class="adm-rep-link" href="list-view.html?list=${encodeURIComponent(r.target_id)}" target="_blank" rel="noopener">Open list</a>`
+    : r.kind === 'challenge' ? `<a class="adm-rep-link" href="challenges.html?ch=${encodeURIComponent(r.target_id)}" target="_blank" rel="noopener">Open challenge</a>`
     : r.kind === 'episode_chat' && cx.show ? `<span translate="no">${esc(cx.show)} · S${Number(cx.season)} E${Number(cx.episode)}</span>`
     : (r.kind === 'ep_note' || r.kind === 'ep_note_reply') && cx.tmdb_id ? _admEpNoteLink(r.kind, cx)
     : (r.kind === 'note' || r.kind === 'entry') && cx.title ? `<span translate="no">on ${esc(cx.title)}</span>` : '';

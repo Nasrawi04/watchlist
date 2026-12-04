@@ -1,15 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════
    challenges.js — Social → Challenges (051_challenges.sql)
-   "Watch 10 horror movies in October" between friends — up to 100 people.
+   "Watch 10 horror movies in October" between friends or the whole community
      • a goal (1–500 titles), optional type + genre, start / end dates
+     • who can join (156): Friends · Friends & followers · Community (any member, up to 500 people) ·
+       Choose people (only who you add; up to 100, as the first two)
      • progress is automatic: titles marked Watched with a date inside the
        challenge that fit its type / genre
      • a live leaderboard; finishers get a medal (MSSMedal) — 1st gold, 2nd silver, 3rd+ bronze
      • anyone who has joined can invite their own friends
    Official challenges (054) — made by the official account, open to everyone:
-     • Featured at the top from 7 days before they start ("Coming soon") until they end
-     • a set list (only those titles count) or "anything that fits", their own
+     • Featured from 7 days before they start ("Coming soon") until they end; until then only the
+       official account and admins see them, in the Hidden tab
+     • a set list (only those titles count), "anything that fits", or finished and rated between the dates (157 — the
+       year's challenges: 100 movies, 25 shows… in 2027, with their own gold medals, shown together), their own
        medal artwork (same for everyone who finishes) and an optional spotlight popup
+   Every challenge leaves the page a week after it ends.
 
    MSSChallenges.mount(el, user, { ch })   the section (ch: scroll to that one)
    MSSChallenges.details(id)                the Details popup — how it works, the titles, the medal
@@ -41,13 +46,17 @@ const MSSChallenges = (() => {
   let el = null, user = null, list = [], off = { me_official: false, can_official: false, list: [] }, focus = null;
   let picks = {};   // "Let me choose" challenges you're in → your picks (061)
   const showAll = {};
-  // Featured (Official MSF Challenges) · Friends (made by you or your friends) · Ended (official: 14 days after
-  // they end, friends': 7 — then gone from the page, admins included; the Admin page keeps official ones, 129)
-  let tab = 'featured', v2 = true;
-  const offAll = () => off.list, listAll = () => list;
+  // Featured (Official MSF Challenges) · Friends · Community (made by any member) · Ended (for a week, then gone from the
+  // page, admins included; the Admin page keeps official ones, 129) · Hidden (admins: official ones not shown yet)
+  let tab = 'featured', v2 = true, v3 = true;        // v3: 156 has run (who can join, Community)
+  let open_ = { friends: [], community: [] }, openMore = false;   // the ones you can join and aren't in
+  const offAll = () => off.list, listAll = () => [...list, ...open_.friends, ...open_.community];
+  const isCommunity = c => c.audience === 'everyone';
+  const joinedN = c => c.member_count ?? (c.members || []).filter(m => m.status === 'joined').length;
+  const full = c => Math.max(joinedN(c), isCommunity(c) ? 0 : (c.members || []).length) >= (c.cap || 100);
   const missing = err => err?.code === 'PGRST202' || /Could not find the function/i.test(err?.message || '');
-  const ENDED_DAYS = { off: 14, friends: 7 };
-  const daysSince = d => Math.round((Date.now() - new Date(d + 'T23:59:59')) / 864e5);
+  const ENDED_DAYS = 7;
+  const onPage = c => c.state !== 'ended' || daysBetween(c.ends_on, iso(new Date())) <= ENDED_DAYS;
 
   async function mount(target, u, o = {}) {
     el = target; user = u;
@@ -73,18 +82,24 @@ const MSSChallenges = (() => {
     }
     return Promise.allSettled([rpc('get_challenges', {}), rpc('official_challenges', {})]);
   }
+  const fetchOpen = (scope, offset = 0) => v3 ? rpc('open_challenges', { p_scope: scope, p_offset: offset }).then(v => v || [], err => {
+    if (missing(err)) v3 = false; else console.warn('Open challenges:', err);
+    return []; }) : Promise.resolve([]);
   async function load() {
-    const [[a, b], pk] = await Promise.all([fetchBoth(), rpc('my_challenge_picks', {}).then(v => ({ value: v }), () => ({}))]);
+    v3 = true;                                  // asked again each time, so the page has it as soon as 156 has run
+    const [[a, b], pk, of, oc] = await Promise.all([fetchBoth(), rpc('my_challenge_picks', {}).then(v => ({ value: v }), () => ({})), fetchOpen('friends'), fetchOpen('community')]);
+    open_ = { friends: of, community: oc }; openMore = oc.length === 20;
+    for (const k of Object.keys(boards)) delete boards[k];
     picks = pk.value && typeof pk.value === 'object' && !Array.isArray(pk.value) ? pk.value : {};
     if (a.status === 'rejected') showToast('Couldn’t load challenges — try again.', 'err');
-    // before sql/129: the same windows, applied here
-    list = (a.value || []).filter(c => !c.official && (v2 || c.state !== 'ended' || daysSince(c.ends_on) <= ENDED_DAYS.friends));
+    list = (a.value || []).filter(c => !c.official && onPage(c));
     off = { me_official: !!b.value?.me_official, can_official: !!b.value?.can_official,
-      list: (b.value?.list || []).filter(c => v2 || c.state !== 'ended' || daysSince(c.ends_on) <= ENDED_DAYS.off) };
+      list: (b.value?.list || []).filter(onPage) };
     const hb = document.getElementById('socHeadAct'); if (hb) hb.innerHTML = newBtn();
-    const live = list.filter(c => c.state !== 'ended').length + off.list.filter(c => c.state !== 'ended').length;
+    const live = list.filter(c => c.state !== 'ended').length + off.list.filter(c => c.state !== 'ended' && c.state !== 'hidden').length;
     window.MSSSocial?.count(live ? `${live} going on` : 'Race your friends to a watching goal.');
-    if (focus) { const f = off.list.find(c => c.id === focus) || list.find(c => c.id === focus); if (f) tab = f.state === 'ended' ? 'ended' : f.official || off.list.includes(f) ? 'featured' : 'friends'; }
+    if (focus) { const f = off.list.find(c => c.id === focus) || listAll().find(c => c.id === focus);
+      if (f) tab = f.state === 'ended' ? 'ended' : f.state === 'hidden' ? 'hidden' : off.list.includes(f) ? 'featured' : isCommunity(f) ? 'community' : 'friends'; }
     draw();
     // opening this page can finish a challenge (get_challenges) → the "You finished!" popup (nav.js, 067)
     if ((a.value || []).some(c => c.my_finished_at) && typeof _navFinishCheck === 'function') _navFinishCheck(500, true);
@@ -92,20 +107,75 @@ const MSSChallenges = (() => {
   }
   function draw() {
     const box = document.getElementById('chList'), tb = document.getElementById('chTabs'); if (!box) return;
-    const featured_ = off.list.filter(c => c.state !== 'ended'), friends_ = list.filter(c => c.state !== 'ended');
+    const featured_ = off.list.filter(c => c.state !== 'ended' && c.state !== 'hidden'), hidden_ = off.list.filter(c => c.state === 'hidden');
+    const running = list.filter(c => c.state !== 'ended'), friends_ = running.filter(c => !isCommunity(c)), comm_ = running.filter(isCommunity);
     const ended_ = [...off.list.filter(c => c.state === 'ended'), ...list.filter(c => c.state === 'ended')];
-    const n = { featured: featured_.length, friends: friends_.length, ended: ended_.length };
-    if (tb) tb.innerHTML = `<div class="fr-tabs ch-tabs" role="tablist" aria-label="Which challenges">${[['featured', 'Featured'], ['friends', 'Friends'], ['ended', 'Ended']].map(([k, l]) =>
-      `<button type="button" role="tab" class="fr-tab${tab === k ? ' active' : ''}" aria-selected="${tab === k}" onclick="MSSChallenges._tab('${k}')">${l}${n[k] ? `<span class="fr-people-n">${n[k]}</span>` : ''}</button>`).join('')}</div>`;
+    const n = { featured: featured_.length, friends: friends_.length + open_.friends.length, community: comm_.length + open_.community.length, ended: ended_.length, hidden: hidden_.length };
+    const tabs = [['featured', 'Featured'], ['friends', 'Friends'], ...(v3 ? [['community', 'Community']] : []), ['ended', 'Ended'], ...(off.can_official || off.me_official ? [['hidden', 'Hidden']] : [])];
+    if (!tabs.some(([k]) => k === tab)) tab = 'featured';
+    if (tb) tb.innerHTML = `<div class="fr-tabs ch-tabs${tabs.length > 4 ? ' is-5' : ''}" role="tablist" aria-label="Which challenges">${tabs.map(([k, l]) =>
+      `<button type="button" role="tab" class="fr-tab${tab === k ? ' active' : ''}" aria-selected="${tab === k}" onclick="MSSChallenges._tab('${k}')">${l}${n[k] ? `<span class="fr-people-n">${n[k]}${k === 'community' && openMore ? '+' : ''}</span>` : ''}</button>`).join('')}</div>`;
     const head = (t, sub) => `<div class="fr-sec-head ch-sec-head"><h2 class="fr-sec-title">${t}</h2>${sub ? `<span class="fr-sec-sub">${sub}</span>` : ''}</div>`;
     const empty = (t, x, btn) => `<div class="mss-es">${mssArt('watched')}<div class="mss-es-title">${t}</div><div class="mss-es-text">${x}</div>${btn || ''}</div>`;
+    const start = (aud, l = 'New challenge') => `<button type="button" class="mss-es-btn primary" style="margin-top:18px" onclick="MSSChallenges.create('${aud}')">${icon('plus', 15)} ${l}</button>`;
+    // yours first, then the ones you can join
+    const both = (mine, others) => (mine.length ? `<div class="ch-list">${mine.map(card).join('')}</div>` : '')
+      + (others.length ? `${mine.length ? '<h3 class="ch-sub-h">Open to you</h3>' : ''}<div class="ch-list">${others.map(card).join('')}</div>` : '');
     if (tab === 'featured') box.innerHTML = head('Official MSF Challenges', 'Open to everyone, each with its own medal')
-      + (featured_.length ? `<div class="chf-list">${featured_.map(featured).join('')}</div>` : empty('No official challenges right now', 'New ones show up here a week before they start.'));
+      + (featured_.length ? offHTML(featured_) : empty('No official challenges right now', 'New ones show up here a week before they start.'));
+    else if (tab === 'hidden') box.innerHTML = head('Hidden', 'Only admins see these')
+      + (hidden_.length ? offHTML(hidden_) : empty('Nothing waiting', 'Official challenges you make ahead of time stay here until a week before they start, then move to Featured by themselves.',
+        `<button type="button" class="mss-es-btn primary" style="margin-top:18px" onclick="MSSChallenges.official()">${icon('crown', 15)} New Official Challenge</button>`));
     else if (tab === 'friends') box.innerHTML = head('Friends', 'Made by you and your friends')
-      + (friends_.length ? `<div class="ch-list">${friends_.map(card).join('')}</div>` : empty('No challenges with friends yet', 'Set a goal — “10 horror movies in October”, “50 movies this year” — invite friends, and race to the finish.',
-        `<button type="button" class="mss-es-btn primary" style="margin-top:18px" onclick="MSSChallenges.create()">${icon('plus', 15)} New challenge</button>`));
-    else box.innerHTML = head('Ended', `Official ones stay ${ENDED_DAYS.off} days, friends’ ${ENDED_DAYS.friends}`)
-      + (ended_.length ? `<div class="chf-list">${ended_.map(c => off.list.includes(c) ? featured(c) : card(c)).join('')}</div>` : empty('Nothing ended lately', 'Finished challenges stay here for a little while after they end.'));
+      + (n.friends ? both(friends_, open_.friends) : empty('No challenges with friends yet', 'Set a goal — “10 horror movies in October”, “50 movies this year” — and race your friends to the finish.', start('friends')));
+    else if (tab === 'community') box.innerHTML = head('Community', 'Made by members, open to everyone')
+      + (n.community ? both(comm_, open_.community) + (openMore ? `<div class="eg-more"><button type="button" class="dp-more" onclick="MSSChallenges._moreOpen(this)">Show more</button></div>` : '')
+        : empty('No community challenges yet', 'Start one anyone on MSF can join.', start('everyone')));
+    else box.innerHTML = head('Ended', 'Gone a week after they end')
+      + (ended_.length ? offHTML(ended_) : empty('Nothing ended lately', 'Challenges stay here for a week after they end.'));
+  }
+  async function moreOpen(btn) {
+    btn.disabled = true;
+    const next = await fetchOpen('community', open_.community.length), have = new Set(open_.community.map(c => c.id));
+    open_.community.push(...next.filter(c => !have.has(c.id))); openMore = next.length === 20;
+    draw();
+  }
+
+  /* ── Official cards; a year's challenges (157) sit together in one gold-edged block, first ── */
+  const yearOf = c => off.list.includes(c) ? MSSMedal.year(c.medal)?.year : null;
+  function offHTML(l) {
+    const ys = [...new Set(l.map(yearOf).filter(Boolean))], rest = l.filter(c => !yearOf(c));
+    return `<div class="chf-list">${ys.map(y => yearBlock(y, l.filter(c => yearOf(c) === y))).join('')}${rest.map(c => off.list.includes(c) ? featured(c) : card(c)).join('')}</div>`;
+  }
+  function yearBlock(y, l) {
+    const c0 = l[0], st = c0.state, open = l.filter(c => c.my_status !== 'joined' && !c.my_finished_at), got = l.filter(c => c.my_finished_at).length;
+    const when = st === 'hidden' ? `Hidden until ${fmtDay(iso(new Date(day(c0.starts_on).getTime() - 7 * 864e5)))}` : st === 'ended' ? 'Ended' : MSSSpotlight.when(c0, st === 'live');
+    return `<section class="yrb is-${st}" aria-labelledby="yrb${y}">
+      <header class="yrb-head"><span class="yr-num" aria-hidden="true">${y}</span>
+        <div class="yrb-tx"><h3 id="yrb${y}">The ${y} challenges</h3>
+          <p>Finish a title and rate it in ${y}, and it counts. Reach a goal and its medal is yours. They can only be earned in ${y}.</p>
+          <div class="yrb-chips"><span>${icon('calendar', 13)} ${fmtDay(c0.starts_on)} – ${fmtDay(c0.ends_on)}</span><span class="is-when">${when}</span>${got ? `<span>${icon('trophy', 13)} ${got} of ${l.length} earned</span>` : ''}</div></div>
+        ${open.length && (st === 'live' || st === 'soon') ? `<button type="button" class="yr-btn" onclick="MSSChallenges._joinYear(${y}, this)">${icon('check', 15)} Join ${open.length === l.length ? MSSSpotlight.allN(l.length) : open.length === 1 ? 'the last one' : `the other ${['', '', 'two', 'three'][open.length] || open.length}`}</button>` : ''}</header>
+      <div class="yrb-grid">${l.map(yearCard).join('')}</div></section>`;
+  }
+  function yearCard(c) {
+    const id = attrJSON(c.id), Y = MSSMedal.year(c.medal), done = !!c.my_finished_at, joined = c.my_status === 'joined', n = c.my_progress || 0, pct = Math.min(100, Math.round(n / c.goal * 100));
+    const open = c.state === 'live' || c.state === 'soon';
+    return `<article class="yrb-c${done ? ' is-done' : ''}" id="ch-${c.id}" style="--yr:${Y.accent};--yr-glow:${Y.hi}">
+      ${c.can_manage ? `<button type="button" class="fm-icon-btn ch-more" aria-label="Admin actions for ${esc(c.title)}" aria-haspopup="menu" onclick="MSSChallenges._more(this, ${id})">${icon('moreV', 15)}</button>` : ''}
+      <span class="yrb-medal">${MSSMedal.official(c.medal, { size: 128, label: `${MSSMedal.officialName(c.medal)} medal${done ? ', earned' : ''}` })}</span>
+      <h4 translate="no"><button type="button" class="ch-title-btn" onclick="MSSChallenges.details(${id})">${esc(c.title)}</button></h4>
+      ${done ? `<div class="yrb-state is-done">${icon('check', 14)} The medal is yours</div>`
+        : joined ? `<div class="yrb-prog"><div class="yrb-n"><b>${n}</b> / ${c.goal}<span>${pct}%</span></div><div class="yrb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${n}" aria-label="Your progress in ${esc(c.title)}"><i style="width:${pct}%"></i></div></div>`
+        : open ? `<button type="button" class="yr-btn is-plain" onclick="MSSChallenges._joinOfficial(${id})">Join<span class="sr-only"> ${esc(c.title)}</span></button>`
+        : `<div class="yrb-state">${c.state === 'ended' ? 'You weren’t in this one' : `${c.goal} to finish and rate`}</div>`}
+      <div class="yrb-foot"><button type="button" class="yrb-link" onclick="MSSChallenges.details(${id})">Details</button><span>${icon('users', 12)} ${c.joined} joined${c.finished ? ` · ${c.finished} finished` : ''}</span></div>
+    </article>`;
+  }
+  async function joinYear(y, btn) {
+    const l = off.list.filter(c => yearOf(c) === y), ids = l.filter(c => c.my_status !== 'joined' && !c.my_finished_at).map(c => c.id);
+    btn.disabled = true;
+    try { await MSSSpotlight.joinMany(ids, l.length); } catch (err) { btn.disabled = false; showToast(errText(err, 'Couldn’t join — try again.'), 'err'); }
   }
 
   /* ── An official challenge: medal, story, tags, posters, join / your progress ── */
@@ -145,29 +215,31 @@ const MSSChallenges = (() => {
   async function details(id) {
     const c = offAll().find(x => x.id === id) || listAll().find(x => x.id === id); if (!c) return;
     infoId = id;
-    const isOff = !!offAll().find(x => x.id === id), lst = isOff && c.count_mode === 'list', pick = !isOff && !!picks[id];
+    const isOff = !!offAll().find(x => x.id === id), lst = isOff && c.count_mode === 'list', pick = !isOff && (!!picks[id] || c.count_mode === 'pick');
     const t = c.titles || [], today = iso(new Date());
-    const joined = c.my_status === 'joined', invited = c.my_status === 'invited';
+    const joined = c.my_status === 'joined', invited = c.my_status === 'invited', open = !isOff && !c.my_status;
     const me = !isOff ? (c.members || []).find(m => m.me) : null;
     const finished = !!(c.my_finished_at || me?.finished_at);
     const started = today >= c.starts_on, ended = today > c.ends_on;
     const left = daysBetween(today, c.ends_on), until = daysBetween(today, c.starts_on);
     const when = ended ? 'Ended' : !started ? `Starts in ${until} ${until === 1 ? 'day' : 'days'}` : left <= 0 ? 'Last day!' : `${left} ${left === 1 ? 'day' : 'days'} left`;
-    const medalName = isOff ? (MSSMedal.OFFICIAL.find(m => m.key === c.medal)?.name || 'Official') : '';
+    const medalName = isOff ? MSSMedal.officialName(c.medal) : '', rated = c.count_mode === 'rated';
     const kind = (c.cat ? CATS.find(x => x[0] === c.cat)[1].toLowerCase() : 'titles');
     const anyN = t.filter(x => x.anytime).length;
     const steps = [
       joined || finished ? `<b>You’re in${c.teams && c.my_team ? ` — on ${esc(c.teams.find(t => t.key === c.my_team)?.name || '')}` : ''}.</b> Everything below already counts for you.`
         : c.teams ? `<b>Join and pick a side</b> — ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}. You can switch until you finish.`
-        : `<b>Join the challenge</b>${isOff ? ' — anyone can.' : invited ? ' — you’ve been invited.' : '.'}`,
+        : `<b>Join the challenge</b>${isOff || isCommunity(c) ? ' — anyone can.' : invited ? ' — you’ve been invited.' : open ? ` — it’s open to ${esc(nameOf(c.creator))}’s ${c.audience === 'friends' ? 'friends' : 'friends and followers'}.` : '.'}`,
       pick ? `<b>Watch ${c.goal} ${kind} of your choice</b> — whatever fits the idea of the challenge.`
       : lst ? `<b>Watch ${c.goal === t.length ? `all ${t.length}` : `${c.goal} of the ${t.length}`} ${t.length === 1 ? 'title' : 'titles'} below</b> and mark each one Watched.`
+        : rated ? `<b>Finish and rate ${c.goal} ${kind}</b> — any you like.`
         : `<b>Watch ${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${kind}</b> — any you like${c.cat || c.genre ? ' that fit' : ''}. Mark them Watched as you go.`,
       pick ? `When you mark one Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>, we ask <b>“Does this count?”</b> — tick this challenge. Changed your mind? Take it off on the card.`
       : lst && anyN ? `Titles marked ${icon('refresh', 12)} <b>count even if you watched them before</b>. The others have to be marked Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>.`
+        : rated ? `A title counts the first time you finish it and rate it, if that’s between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>. Ones you’d already rated don’t, and neither do ratings you import.${c.cat === 'movies' ? '' : ' A show counts once it’s Watched or To Be Continued.'}`
         : `Only titles marked Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b> count — progress updates by itself.`,
       isOff ? `<b>Finish it and the ${esc(medalName)} medal is yours</b> — ${c.teams ? 'in your team’s colours.' : 'everyone who finishes gets the same one.'}`
-        : `<b>Race your friends:</b> first to finish gets gold, second silver, everyone after bronze.`,
+        : `<b>${isCommunity(c) ? 'Race everyone' : 'Race your friends'}:</b> first to finish gets gold, second silver, everyone after bronze.`,
     ];
     const status = x => x.done ? `<span class="chi-st done">${icon('check', 12)} You’ve got it</span>`
       : x.anytime ? `<span class="chi-st any">${icon('refresh', 12)} Already watched counts</span>` : `<span class="chi-st during">${icon('clock', 12)} Watch during</span>`;
@@ -187,7 +259,7 @@ const MSSChallenges = (() => {
       : `<div class="chi-medals">${[[1, 'Gold', '1st to finish'], [2, 'Silver', '2nd'], [3, 'Bronze', 'Everyone after']].map(([pl, n, d]) =>
           `<span>${MSSMedal.challenge(pl, c.cat, { size: 58, locked: finished ? me?.finish_rank !== pl && !(pl === 3 && me?.finish_rank >= 3) : false, label: `${n} medal` })}<b>${n}</b><small>${d}</small></span>`).join('')}</div>`;
     const people = isOff ? `${c.joined || 0} joined${c.finished ? ` · ${c.finished} finished` : ''}`
-      : `${(c.members || []).filter(m => m.status === 'joined').length} racing${(c.members || []).filter(m => m.finished_at).length ? ` · ${(c.members || []).filter(m => m.finished_at).length} finished` : ''}`;
+      : (fin => `${joinedN(c)} racing${fin ? ` · ${fin} finished` : ''}`)(c.finished_count ?? (c.members || []).filter(m => m.finished_at).length);
     const h = await _socDialog('chInfo', isOff ? 'Official challenge' : 'Challenge', closeInfo, 'L');
     document.getElementById('chInfoBody').innerHTML = `
       <div class="chi-hero">
@@ -202,11 +274,11 @@ const MSSChallenges = (() => {
       <div class="sf-section-label">How it works</div>
       <ol class="chi-steps">${steps.map(x => `<li>${x}</li>`).join('')}</ol>
       ${titles}
-      <div id="chiBoard">${isOff ? '' : boardHTML(c, (c.members || []).filter(m => m.status === 'joined' || m.finished_at).map((m, i) => ({ ...m, rank: i + 1 })))}</div>
+      <div id="chiBoard">${isOff || open ? '' : boardHTML(c, (c.members || []).filter(m => m.status === 'joined' || m.finished_at).map((m, i) => ({ ...m, rank: m.rank || i + 1 })))}</div>
       <div class="sf-section-label">${isOff ? 'The medal' : 'The medals'}</div>
       ${medals}`;
-    if (isOff) loadBoard(id).then(rows => { const b = document.getElementById('chiBoard'); if (b && infoId === id) b.innerHTML = boardHTML(c, rows); });
-    const canJoin = !joined && !finished && !ended && (isOff ? started || c.state === 'soon' : invited);
+    if (isOff || open) loadBoard(id).then(rows => { const b = document.getElementById('chiBoard'); if (b && infoId === id) b.innerHTML = boardHTML(c, rows); });
+    const canJoin = !joined && !finished && !ended && (isOff ? started || c.state === 'soon' : invited || (open && !full(c)));
     document.getElementById('chInfoFoot').innerHTML = `<button type="button" class="sf-clear-btn" onclick="MSSChallenges._closeInfo()">Close</button>
       ${canJoin ? `<button type="button" class="sf-apply-btn" onclick="MSSChallenges._infoJoin()">${icon('check', 14)} Join</button>` : ''}`;
     if (!h.isPage) document.querySelector(canJoin ? '#chInfoFoot .sf-apply-btn' : '#chInfoFoot .sf-clear-btn')?.focus();
@@ -245,7 +317,7 @@ const MSSChallenges = (() => {
   }
 
   function card(c) {
-    const id = attrJSON(c.id), invited = c.my_status === 'invited';
+    const id = attrJSON(c.id), invited = c.my_status === 'invited', open = !c.my_status;   // open: you can join it, and haven't
     const joined = c.members.filter(m => m.status === 'joined'), pending = c.members.filter(m => m.status === 'invited');
     const me = c.members.find(m => m.me);
     const pct = Math.min(100, Math.round((c.my_progress || 0) / c.goal * 100));
@@ -257,7 +329,7 @@ const MSSChallenges = (() => {
     const row = (m, i) => {
       const p = Math.min(100, Math.round((m.progress || 0) / c.goal * 100));
       return `<li class="ch-row${m.me ? ' me' : ''}${m.finished_at ? ' done' : ''}">
-        <span class="ch-rank">${m.finished_at ? `<span class="poll-win" title="Finished #${m.finish_rank}">${icon('trophy', 11)}</span>` : i + 1}</span>
+        <span class="ch-rank">${m.finished_at ? `<span class="poll-win" title="Finished #${m.finish_rank}">${icon('trophy', 11)}</span>` : m.rank || i + 1}</span>
         ${av(m, 28)}
         <span class="ch-row-main"><span class="ch-row-name"><b translate="no">${m.me ? 'You' : esc(nameOf(m))}</b>${m.finished_at ? `<small>Finished #${m.finish_rank}</small>` : ''}</span>
           <span class="ch-bar" aria-hidden="true"><i style="width:${p}%"></i></span></span>
@@ -269,12 +341,16 @@ const MSSChallenges = (() => {
         <span class="ch-ic" aria-hidden="true">${icon('trophy', 20)}</span>
         <div class="ch-head-info">
           <div class="ch-title" translate="no"><button type="button" class="ch-title-btn" onclick="MSSChallenges.details(${id})">${esc(c.title)}</button></div>
-          <div class="ch-meta">Watch <b>${c.goal}</b> ${what(c)}${picks[c.id] ? ' · <span class="ch-pick-tag">you choose what counts</span>' : ''} · ${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</div>
+          <div class="ch-meta">Watch <b>${c.goal}</b> ${what(c)}${picks[c.id] || (open && c.count_mode === 'pick') ? ' · <span class="ch-pick-tag">you choose what counts</span>' : ''} · ${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</div>
+          ${c.creator && !c.is_creator ? `<div class="ch-by">By ${mssProfileLinkHTML(c.creator, `${av(c.creator, 18)}${esc(nameOf(c.creator))}`)}</div>` : ''}
         </div>
         <span class="ch-state ${state[1]}">${state[0]}</span>
-        ${c.is_creator || (!invited && c.state !== 'ended') ? `<button type="button" class="fm-icon-btn ch-more" aria-label="More for ${esc(c.title)}" aria-haspopup="menu" onclick="MSSChallenges._more(this, ${id})">${icon('moreV', 15)}</button>` : ''}
+        ${c.is_creator || v3 || (!invited && c.state !== 'ended') ? `<button type="button" class="fm-icon-btn ch-more" aria-label="More for ${esc(c.title)}" aria-haspopup="menu" onclick="MSSChallenges._more(this, ${id})">${icon('moreV', 15)}</button>` : ''}
       </header>
-      ${invited ? `<div class="ch-invite">
+      ${open ? `<div class="ch-invite">
+          <span>${icon('trophy', 14)} ${full(c) ? 'This one is full.' : `Your titles from ${fmtDay(c.starts_on)} count as soon as you join.`}</span>
+          ${full(c) ? '' : `<div class="ch-invite-acts"><button type="button" class="btn-add-entry" onclick="MSSChallenges.respond(${id}, 'join')">${icon('check', 14)} Join</button></div>`}
+        </div>` : invited ? `<div class="ch-invite">
           <span>${icon('trophy', 14)} You’re invited — your titles from ${fmtDay(c.starts_on)} count as soon as you join.</span>
           <div class="ch-invite-acts"><button type="button" class="btn-add-entry" onclick="MSSChallenges.respond(${id}, 'join')">${icon('check', 14)} Join</button>
             <button type="button" class="rec-btn" onclick="MSSChallenges.respond(${id}, 'decline')">Decline</button></div>
@@ -287,12 +363,13 @@ const MSSChallenges = (() => {
           </div>
         </div>`}
       ${picks[c.id] && !invited ? picksHTML(c, me) : ''}
-      <div class="ch-board-head">${icon('users', 13)} Leaderboard · <b>${joined.length}</b> ${joined.length === 1 ? 'person' : 'people'}${pending.length ? ` · ${pending.length} invited` : ''}</div>
-      <ol class="ch-board">${shown.map(row).join('')}</ol>
+      ${open ? `<div class="ch-pending ch-in-it">${joined.map(m => `<span title="${esc(nameOf(m))}">${av(m, 24)}</span>`).join('')}<span><b>${joinedN(c)}</b> joined${c.finished_count ? ` · <b>${c.finished_count}</b> finished` : ''}</span></div>`
+        : `<div class="ch-board-head">${icon('users', 13)} Leaderboard · <b>${joinedN(c)}</b> ${joinedN(c) === 1 ? 'person' : 'people'}${pending.length ? ` · ${pending.length} invited` : ''}${isCommunity(c) && joinedN(c) > 20 ? ' · top 20 and you' : ''}</div>
+      <ol class="ch-board">${shown.map(row).join('')}</ol>`}
       ${joined.length > shown.length ? `<button type="button" class="poll-link" onclick="MSSChallenges._all(${id})">Show all ${joined.length}</button>` : ''}
       ${pending.length ? `<div class="ch-pending">${pending.slice(0, 12).map(m => `<span title="${esc(nameOf(m))} — invited">${av(m, 22)}</span>`).join('')}<span>Invited</span></div>` : ''}
       <div class="ch-acts"><button type="button" class="fm-btn" onclick="MSSChallenges.details(${id})">${icon('info', 14)} Details</button>
-      ${!invited && c.state !== 'ended' && c.members.length < 100 ? `<button type="button" class="fm-btn" onclick="MSSChallenges.invite(${id})">${icon('plus', 14)} Invite friends</button>` : ''}</div>
+      ${!invited && !open && c.state !== 'ended' && !full(c) ? `<button type="button" class="fm-btn" onclick="MSSChallenges.invite(${id})">${icon('plus', 14)} Invite people</button>` : ''}</div>
     </article>`;
   }
 
@@ -312,20 +389,21 @@ const MSSChallenges = (() => {
   }
 
   // ⋯ — official (admins / the official account only): Edit · Preview spotlight · Delete;
-  // a friends' challenge: Invite friends · Leave (or Delete, yours)
+  // a member's challenge: Invite people · Leave (or Delete, yours) · Report (someone else's)
   async function more(btn, id) {
-    const c = off.list.find(x => x.id === id) || list.find(x => x.id === id); if (!c) return;
+    const c = off.list.find(x => x.id === id) || listAll().find(x => x.id === id); if (!c) return;
     await mssLoadScript('js/panel.js');
     const isOff = off.list.includes(c);
     const items = isOff ? (c.can_manage ? [
         { label: 'Edit', icon: 'edit', onSelect: () => official(id) },
-        { label: 'Preview spotlight', icon: 'eye', onSelect: () => MSSSpotlight.preview(c) },
+        { label: MSSMedal.year(c.medal) ? 'Preview the panel' : 'Preview spotlight', icon: 'eye', onSelect: () => MSSSpotlight.preview(c, off.list) },
         { divider: true },
         { label: 'Delete…', icon: 'trash', danger: true, onSelect: () => remove(id) }] : [])
       : [
-        ...(c.state !== 'ended' && c.members.length < 100 && c.my_status !== 'invited' ? [{ label: 'Invite friends', icon: 'plus', onSelect: () => invite(id) }] : []),
+        ...(c.state !== 'ended' && !full(c) && c.my_status === 'joined' ? [{ label: 'Invite people', icon: 'plus', onSelect: () => invite(id) }] : []),
         ...(c.is_creator ? [{ label: 'Delete…', icon: 'trash', danger: true, onSelect: () => remove(id) }]
-          : c.my_status === 'joined' && c.state !== 'ended' ? [{ label: 'Leave', icon: 'logout', danger: true, onSelect: () => respond(id, 'leave') }] : [])];
+          : c.my_status === 'joined' && c.state !== 'ended' ? [{ label: 'Leave', icon: 'logout', danger: true, onSelect: () => respond(id, 'leave') }] : []),
+        ...(v3 && !c.is_creator ? [{ label: 'Report…', icon: 'flag', danger: true, onSelect: () => mssReport('challenge', id) }] : [])];
     if (items.length) MSSPopover.open(btn, { title: c.title, label: isOff ? 'Admin actions' : 'Challenge actions', items });
   }
   // The Details panel's leaderboard: friends' challenges have it already; official ones load theirs (129)
@@ -369,25 +447,54 @@ const MSSChallenges = (() => {
     if (!h.isPage) document.getElementById('chT')?.focus();
   }
   function closeForm() { form = null; _socDialogClose('chForm'); }
-  // Who you can invite: your friends, then your followers (083) — loaded once per popup
-  let followers = [];
-  const loadFollowers = () => (typeof getFollowList === 'function' && user ? getFollowList(user.id, 'followers').catch(() => []) : Promise.resolve([])).then(l => { followers = l; });
-  const friendChips = exclude => {
-    const fr = (typeof _frAccepted !== 'undefined' ? _frAccepted : []).map(f => ({ id: f.friendId, p: f.friendProfile, tag: '' }));
-    const ids = new Set(fr.map(x => x.id));
-    const fo = followers.filter(p => !ids.has(p.id)).map(p => ({ id: p.id, p, tag: 'Follows you' }));
-    return fr.concat(fo).filter(x => !exclude.has(x.id))
-      .map(x => `<button type="button" class="soc-chip mn-inv" aria-pressed="false" data-id="${esc(x.id)}" onclick="MSSChallenges._inv(this)">${av(x.p, 22)}<span translate="no">${esc(nameOf(x.p))}</span>${x.tag ? `<small class="ch-chip-tag">${x.tag}</small>` : ''}</button>`).join('');
-  };
+  // Who you can add: your friends, then your followers (083) — A to Z, loaded once per popup
+  let people = [];
+  async function loadPeople() {
+    const fr = (typeof _frAccepted !== 'undefined' ? _frAccepted : []).map(x => ({ ...x.friendProfile, id: x.friendId, friend: true })), ids = new Set(fr.map(x => x.id));
+    const fo = [];
+    try {
+      for (let at = 0; at < 1200; at += 60) {                       // the list comes 60 at a time
+        const l = await getFollowList(user.id, 'followers', at);
+        fo.push(...l.filter(p => !ids.has(p.id)));
+        if (l.length < 60) break;
+      }
+    } catch (err) { console.warn('Followers:', err); }
+    const az = l => l.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    people = [...az(fr), ...az(fo)];
+  }
+  // "Choose people": a dropdown you can type a name or username in; each one picked goes under it, ✕ takes them off
+  const pickerHTML = `<div id="chWho" class="ch-who"></div><div class="ch-added" id="chAdded" role="group" aria-label="People you’ve added"></div>`;
+  const spots = () => (form.mode === 'invite' ? form.spots : 99) - form.picked.size;
+  function drawPicker(refocus) {
+    const el = document.getElementById('chWho'); if (!el) return;
+    const left = people.filter(p => !form.have.has(p.id) && !form.picked.has(p.id));
+    const item = p => ({ value: p.id, label: p.display_name && p.username && p.display_name !== p.username ? `${p.display_name} · @${p.username}` : nameOf(p), keys: [p.username || ''] });
+    if (!left.length || spots() < 1) el.innerHTML = `<p class="ch-who-none">${spots() < 1 ? 'That’s everyone who fits.' : form.picked.size ? 'You’ve added everyone.' : people.length ? 'All your friends and followers are already in.' : 'No friends or followers to add yet. You can invite people later.'}</p>`;
+    else MSSPicker.mount(el, { id: 'chWhoPick', label: 'Add a friend or follower', value: '', placeholder: 'Add a friend or follower…', search: 'Type a name or username…',
+      groups: [{ label: 'Friends', items: left.filter(p => p.friend).map(item) }, { label: 'Followers', items: left.filter(p => !p.friend).map(item) }].filter(g => g.items.length),
+      onChange: v => { form.picked.add(v); drawPicker(true); } });
+    // the list opens at the bottom of the popup: bring all of it into view
+    el.onclick = () => requestAnimationFrame(() => el.classList.contains('open') && el.querySelector('.mss-pick-menu').scrollIntoView({ block: 'nearest' }));
+    document.getElementById('chAdded').innerHTML = people.filter(p => form.picked.has(p.id)).map(p => `<button type="button" class="soc-chip" onclick="MSSChallenges._drop(${attrJSON(p.id)})" aria-label="Take ${esc(nameOf(p))} off" title="Take off">${av(p, 22)}<span translate="no">${esc(nameOf(p))}</span>${icon('x', 12)}</button>`).join('');
+    if (form.mode === 'invite') { const b = document.getElementById('chSave'); if (b) { b.disabled = !form.picked.size; b.textContent = form.picked.size ? `Invite ${form.picked.size}` : 'Invite'; } }
+    if (refocus) document.getElementById('chWhoPick')?.focus({ preventScroll: true });
+  }
+  // Who can join (156). Before it runs: the same choices as invites, without Community
+  const AUD = { friends: ['Friends', 'smile', 'All your friends can join', 'They’re told once, and it shows in their Friends tab. Up to 100 people.'],
+    followers: ['Friends & followers', 'users', 'Your friends and everyone who follows you can join', 'They’re told once, and it shows in their Friends tab. Up to 100 people.'],
+    everyone: ['Community', 'globe', 'Anyone on MSF can join', 'It shows in the Community tab with your name on it, and nobody gets a notification. Up to 500 people.'],
+    custom: ['Choose people', 'check', 'Only the people you add', 'Each one gets an invite. Anyone who joins can invite their own friends. Up to 100 people.'] };
+  const audTip = a => `<span class="soc-tip-ic">${icon(AUD[a][1], 15)}</span><div><b>${AUD[a][2]}</b><span>${AUD[a][3]}${a === 'everyone' && window._navUserProfile?.is_private ? ' Your account is private, so only your followers will see it.' : ''}</span></div>`;
+  const audHTML = a => `<div class="sf-section-label">Who can join</div>
+        ${seg('aud', Object.keys(AUD).filter(k => v3 || k !== 'everyone').map(k => [k, AUD[k][0].replace('&', '&amp;'), AUD[k][1]]), a).replace('ch-seg"', 'ch-seg ch-aud"')}
+        <div class="soc-tip" id="chAudTip">${audTip(a)}</div>
+        <div id="chWhoBox"${a === 'custom' ? '' : ' hidden'}>${pickerHTML}</div>`;
   // A row of equal buttons (Goal presets, What counts, date ranges) — one is pressed
   const seg = (key, items, on) => `<div class="ch-seg" role="group">${items.map(([v, l, ic]) =>
     `<button type="button" class="ch-seg-btn${String(v) === String(on) ? ' active' : ''}" data-${key}="${v}" aria-pressed="${String(v) === String(on)}"
       onclick="MSSChallenges._f('${key}', '${v}')">${ic ? icon(ic, 16) : ''}<span>${l}</span></button>`).join('')}</div>`;
   const press = (key, v) => document.querySelectorAll(`#chFormBody [data-${key}]`).forEach(b => {
     const on = b.dataset[key] === String(v); b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
-  // "Invite friends ……… Select all" — the label row both popups share
-  const inviteHead = (label, hint) => `<div class="sf-section-label ch-label-row"><span>${label} <span class="sf-section-hint">${hint}</span></span>
-      <button type="button" class="ch-all" id="chAll" onclick="MSSChallenges._f('all')">Select all</button></div>`;
   // Goal · What counts · Genre · Dates — the same in both forms
   const goalHTML = goal => `<div class="sf-section-label">Goal <span class="sf-section-hint">titles to watch</span></div>
         <div class="ch-goal">
@@ -404,16 +511,15 @@ const MSSChallenges = (() => {
         ${SF.dd('chGenreDD', genre || 'Any genre', !!genre, SF.ddSearch('Search genres…') + ['', ...GENRES].map(g => `<button type="button" class="td-dd-opt${g === genre ? ' active' : ''}" data-genre="${esc(g)}" onclick="MSSChallenges._f('genre', ${attrJSON(g)})">${g || 'Any genre'}</button>`).join(''))}</div>`;
   const datesHTML = (start, end) => `<div class="sf-section-label">Dates</div>
         ${MSSDateRange.html('chD', { start, end, min: iso(new Date()), onChange: () => f('dates') })}
-        ${seg('span', [[7, '1 week'], [30, '1 month'], [91, '3 months'], ['year', 'This year']], daysBetween(start, end)).replace('ch-seg"', 'ch-seg ch-spans"')}`;
+        ${seg('span', [[7, '1 week'], [30, '1 month'], [91, '3 months'], ['year', 'To year’s end']], daysBetween(start, end)).replace('ch-seg"', 'ch-seg ch-spans"')}`;
   const modeTip = m => m === 'pick'
     ? `<span class="soc-tip-ic">${icon('check', 15)}</span><div><b>Everyone chooses what counts</b><span>When someone marks a title Watched between these dates, we ask “Does this count?” — great for “Marvel movies” or “comfort rewatches”.</span></div>`
     : `<span class="soc-tip-ic">${icon('sparkles', 15)}</span><div><b>Counts automatically</b><span>Anything you mark Watched between these dates that fits counts toward the goal.</span></div>`;
-  async function create() {
-    await loadFollowers();
+  async function create(aud) {
+    await loadPeople();
     const today = new Date(), end = new Date(); end.setDate(end.getDate() + 30);
-    form = { mode: 'new', picked: new Set(), goal: 10, cat: '', genre: '', fmode: 'auto' };
-    const chips = friendChips(new Set());
-    popup('New Challenge', `
+    form = { mode: 'new', picked: new Set(), have: new Set(), aud: aud || (tab === 'community' ? 'everyone' : 'friends'), goal: 10, cat: '', genre: '', fmode: 'auto' };
+    await popup('New Challenge', `
         <label class="sf-section-label" for="chT">Name it</label>
         <input id="chT" class="pf-input ch-in" maxlength="80" placeholder="Spooky October" autocomplete="off">
         ${goalHTML(10)}
@@ -422,9 +528,10 @@ const MSSChallenges = (() => {
         ${kindHTML('', '')}
         ${datesHTML(iso(today), iso(end))}
         <div class="soc-tip" id="chModeTip">${modeTip('auto')}</div>
-        ${chips ? inviteHead('Invite friends &amp; followers', 'up to 99') + `<div class="mn-invite" role="group" aria-label="Invite friends">${chips}</div>` : ''}`,
+        ${audHTML(form.aud)}`,
       `<button type="button" class="sf-clear-btn" onclick="MSSChallenges._close()">Cancel</button>
         <button type="button" class="sf-apply-btn" id="chSave" onclick="MSSChallenges._save()">Start Challenge</button>`);
+    drawPicker();
   }
   // Teams (064): two sides, each a name, what it stands for and a colour (its medal's wreath)
   const TEAM_COLORS = ['#2F8F46', '#1F1F24', '#C2453D', '#2F5FA8', '#D4A21A', '#7A3FB0', '#E07A2E', '#2A9D9A'];
@@ -452,7 +559,7 @@ const MSSChallenges = (() => {
     const c = id ? offAll().find(x => x.id === id) : null;
     const today = new Date(), end = new Date(); end.setDate(end.getDate() + 14);
     form = { mode: 'official', id: c?.id || null, medal: c?.medal || MSSMedal.OFFICIAL[0].key, cmode: c ? c.count_mode : 'list',
-      titles: (c?.titles || []).map(t => ({ ...t })), goal: c && c.count_mode === 'auto' ? c.goal : 10, cat: c?.cat || '', genre: c?.genre || '', spot: c?.spotlight || '',
+      titles: (c?.titles || []).map(t => ({ ...t })), was: c?.count_mode, goal: c && c.count_mode !== 'list' ? c.goal : 10, cat: c?.cat || '', genre: c?.genre || '', spot: c?.spotlight || '',
       teams: c?.teams ? c.teams.map(t => ({ name: t.name, side: t.side || '', color: t.color })) : null };
     popup(c ? 'Edit Official Challenge' : 'New Official Challenge', `
         <label class="sf-section-label" for="chT">Name it</label>
@@ -463,13 +570,13 @@ const MSSChallenges = (() => {
         <div class="chf-medals" role="group" aria-label="Medal">${MSSMedal.OFFICIAL.map(m => `<button type="button" class="chf-medal-opt${m.key === form.medal ? ' active' : ''}" data-medal="${m.key}" aria-pressed="${m.key === form.medal}" onclick="MSSChallenges._f('medal', '${m.key}')">
             ${MSSMedal.official(m.key, { size: 76 })}<span>${esc(m.name)}</span></button>`).join('')}</div>
         <div class="sf-section-label">What counts</div>
-        ${seg('cmode', [['list', 'Set list', 'list'], ['auto', 'Anything that fits', 'sparkles']], form.cmode)}
+        ${seg('cmode', [['list', 'Set list', 'list'], ['auto', 'Anything that fits', 'sparkles'], ['rated', 'Finished and rated', 'star']], form.cmode)}
         <div id="chfListBox"${form.cmode === 'list' ? '' : ' hidden'}>
           <div class="mn-search chf-search"><input id="chfQ" type="search" placeholder="Search movies and shows to add…" aria-label="Search movies and shows to add" autocomplete="off" enterkeyhint="search" oninput="MSSChallenges._q(this.value)">
             <div class="mn-hits" id="chfHits"></div></div>
           <div id="chfChosen"></div>
         </div>
-        <div id="chfAutoBox"${form.cmode === 'auto' ? '' : ' hidden'}>${goalHTML(form.goal)}${kindHTML(form.cat, form.genre)}</div>
+        <div id="chfAutoBox"${form.cmode !== 'list' ? '' : ' hidden'}>${goalHTML(form.goal)}${kindHTML(form.cat, form.genre)}</div>
         ${datesHTML(c?.starts_on || iso(today), c?.ends_on || iso(end))}
         <div class="sf-section-label">Teams <span class="sf-section-hint">optional — people pick a side when they join</span></div>
         ${seg('teamsOn', [['0', 'No teams'], ['1', 'Two teams', 'users']], form.teams ? '1' : '0')}
@@ -528,15 +635,13 @@ const MSSChallenges = (() => {
     drawChosen();
   }
   async function invite(id) {
-    const c = listAll().find(x => x.id === id); if (!c) return;
-    await loadFollowers();
-    const have = new Set(c.members.map(m => m.id));
-    const chips = friendChips(have);
-    form = { mode: 'invite', id, picked: new Set() };
-    popup('Invite Friends', chips ? inviteHead(esc(c.title), `${100 - c.members.length} spots left`) + `<div class="mn-invite" role="group" aria-label="Invite friends">${chips}</div>`
-      : `<div class="soc-tip"><span class="soc-tip-ic">${icon('users', 15)}</span><div><b>Everyone’s in</b><span>All your friends and followers are already in this challenge.</span></div></div>`,
+    const c = list.find(x => x.id === id); if (!c) return;
+    await loadPeople();
+    form = { mode: 'invite', id, picked: new Set(), have: new Set(c.members.map(m => m.id)), spots: (c.cap || 100) - Math.max(joinedN(c), c.members.length) };
+    await popup('Invite people', `<div class="sf-section-label">${esc(c.title)} <span class="sf-section-hint">${form.spots} spots left</span></div>${pickerHTML}`,
       `<button type="button" class="sf-clear-btn" onclick="MSSChallenges._close()">Close</button>
-        ${chips ? `<button type="button" class="sf-apply-btn" id="chSave" onclick="MSSChallenges._save()" disabled>Invite</button>` : ''}`);
+        <button type="button" class="sf-apply-btn" id="chSave" onclick="MSSChallenges._save()" disabled>Invite</button>`);
+    drawPicker();
   }
   function f(what, v) {
     if (!form) return;
@@ -564,7 +669,7 @@ const MSSChallenges = (() => {
     if (what === 'cmode') {
       form.cmode = v; press('cmode', v);
       document.getElementById('chfListBox').hidden = v !== 'list';
-      document.getElementById('chfAutoBox').hidden = v !== 'auto';
+      document.getElementById('chfAutoBox').hidden = v === 'list';
     }
     if (what === 'genre') {
       form.genre = v;
@@ -580,18 +685,12 @@ const MSSChallenges = (() => {
       press('span', v);
     }
     if (what === 'dates') press('span', null);
-    if (what === 'all') {
-      const off = [...document.querySelectorAll('#chFormBody .mn-inv[aria-pressed="false"]')];
-      (off.length ? off : [...document.querySelectorAll('#chFormBody .mn-inv')]).forEach(inv);
+    if (what === 'aud') {
+      form.aud = v; press('aud', v);
+      document.getElementById('chAudTip').innerHTML = audTip(v);
+      document.getElementById('chWhoBox').hidden = v !== 'custom';
+      if (v === 'custom') document.getElementById('chWhoPick')?.focus({ preventScroll: true });
     }
-  }
-  function inv(b) {
-    const id = b.dataset.id, on = !form.picked.has(id);
-    on ? form.picked.add(id) : form.picked.delete(id);
-    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-    const all = document.getElementById('chAll');
-    if (all) all.textContent = document.querySelector('#chFormBody .mn-inv[aria-pressed="false"]') ? 'Select all' : 'Clear';
-    if (form.mode === 'invite') document.getElementById('chSave').disabled = !form.picked.size;
   }
   async function save() {
     if (!form) return;
@@ -605,27 +704,29 @@ const MSSChallenges = (() => {
         const id = await rpc('update_official_challenge', { p_ch: form.id, p_title: document.getElementById('chT').value.trim(),
           p_description: document.getElementById('chDesc').value.trim(), p_goal: list ? null : Number(document.getElementById('chG').value),
           p_cat: list ? null : form.cat || null, p_genre: list ? null : form.genre || null, p_starts: d.start, p_ends: d.end,
-          p_medal: form.medal, p_spotlight: form.spot || null, p_titles: list ? form.titles : [], p_teams: form.teams });
+          p_medal: form.medal, p_spotlight: form.spot || null, p_titles: list ? form.titles : [], p_teams: form.teams,
+          ...(form.cmode === 'rated' || form.was === 'rated' ? { p_mode: form.cmode } : {}) });      // 157
         const edited = !!form.id;
         closeForm(); focus = id; await load();
         showToast(edited ? 'Saved' : 'Official challenge made — it shows in Featured 7 days before it starts');
       } else if (form.mode === 'new') {
-        const invited = form.picked.size;
+        const aud = form.aud, who = aud === 'custom' ? [...form.picked] : v3 ? [] : people.filter(p => p.friend || aud === 'followers').slice(0, 99).map(p => p.id);
         const id = await rpc('create_challenge', { p_title: document.getElementById('chT').value.trim(), p_goal: Number(document.getElementById('chG').value),
           p_cat: form.cat || null, p_genre: form.fmode === 'pick' ? null : form.genre || null, p_starts: MSSDateRange.get('chD').start, p_ends: MSSDateRange.get('chD').end,
-          p_friends: [...form.picked], p_mode: form.fmode });
+          p_friends: who, p_mode: form.fmode, ...(v3 ? { p_audience: aud } : {}) });
         closeForm(); focus = id; await load();
-        showToast(invited ? 'Challenge started — your friends got an invite' : 'Challenge started');
+        showToast(aud === 'everyone' ? 'Challenge started — it’s in Community' : aud === 'friends' ? 'Challenge started — your friends can join' : aud === 'followers' ? 'Challenge started — friends and followers can join'
+          : who.length ? 'Challenge started — invites sent' : 'Challenge started');
       } else {
         const n = await rpc('invite_to_challenge', { p_ch: form.id, p_friends: [...form.picked] });
         closeForm(); await load();
-        showToast(`Invited ${n} ${n === 1 ? 'friend' : 'friends'}`);
+        showToast(`Invited ${n} ${n === 1 ? 'person' : 'people'}`);
       }
     } catch (err) { btn.disabled = false; showToast(errText(err, 'Couldn’t save — try again.'), 'err'); }
   }
 
   return { mount, create, official, invite, respond, remove, details, reload: load, _unpick: unpick, _team: team, _any: toggleAny, _closeInfo: closeInfo, _infoJoin: infoJoin,
-    _all: id => { showAll[id] = true; draw(); }, _f: f, _inv: inv, _save: save, _close: closeForm,
-    _joinOfficial: joinOfficial, _tab: k => { tab = k; draw(); }, _more: more, _board: loadBoard,
+    _all: id => { showAll[id] = true; draw(); }, _f: f, _drop: id => { form?.picked.delete(id); drawPicker(true); }, _moreOpen: moreOpen, _save: save, _close: closeForm,
+    _joinOfficial: joinOfficial, _joinYear: joinYear, _tab: k => { tab = k; draw(); }, _more: more, _board: loadBoard,
     _q: search, _pick: pick, _rm: i => { form?.titles.splice(i, 1); drawChosen(); } };
 })();

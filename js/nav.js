@@ -330,6 +330,23 @@ function mssOnboardingDone() {
   document.dispatchEvent(new CustomEvent('mss:onboarding-done'));
 }
 
+/* The year's official challenges (157): one panel, once per account, the first time MSF is opened that year.
+   Nothing is asked before 2027, or again on this device once it's been shown. */
+function _navYearChallenges(uid) {
+  const y = new Date().getFullYear(), key = 'msf_year_seen_' + uid;
+  if (y < 2027 || /(login|admin|404|offline|detail)\.html$/.test(location.pathname)) return;
+  try { if (Number(localStorage.getItem(key)) >= y || sessionStorage.getItem(key) === 'none') return; } catch { return; }
+  setTimeout(async () => {
+    await mssAfterLaunch();
+    try {
+      if (typeof MSSMedal === 'undefined') await _navLoadScript('js/medals.js');
+      if (typeof MSSSpotlight === 'undefined') await _navLoadScript('js/spotlights.js');
+      if (await MSSSpotlight.checkYear(y)) localStorage.setItem(key, String(y));
+      else sessionStorage.setItem(key, 'none');             // none this year, or something else was open: asked again next visit
+    } catch {}
+  }, 1400);
+}
+
 function _navSpotlight() {
   // Home page only, once each time the app is opened (sessionStorage resets when it's closed)
   if (!/\/(index\.html)?$/.test(location.pathname)) return;
@@ -382,6 +399,7 @@ async function _fillNavUser(user) {
   _navOnboarding(user, profile);                     // first: the popups below wait while it's due (mssAfterLaunch)
   _navSessionCheck();
   _navReleaseCheck(user);
+  _navYearChallenges(user.id);
   _navSpotlight();
   _navMemberMedal(user.id);
   _navAvatarShrink(user.id, profile);
@@ -1468,15 +1486,17 @@ function _dmFacesCard(kind) {
 }
 /* Movie Night, Challenges, Polls, Episode Chat and Medals come from their pages' own functions (they decide who
    sees what): each is asked the first time its row is shown, and kept for this session for 2 minutes. */
-const _dmSoc = {}, _DM_SOC = { nights: ['get_movie_nights'], challenges: ['get_challenges', { p_ended: false }], polls: ['get_polls', { p_scope: 'friends', p_offset: 0 }],
+const _dmSoc = {}, _DM_SOC = { nights: ['get_movie_nights'], challenges: ['get_challenges_v2', {}, 'official_challenges_v2'], polls: ['get_polls', { p_scope: 'friends', p_offset: 0 }],
   chats: ['my_episode_chats'], badges: ['my_badges'] };
 function _dmSocGet(k) {
   if (k in _dmSoc && !(_dmSoc[k] instanceof Promise)) return _dmSoc[k];
   const uid = window._navUser?.id;
   try { const c = JSON.parse(sessionStorage.getItem('mss_shell_' + k) || 'null'); if (c?.uid === uid && Date.now() - c.at < 120000) return (_dmSoc[k] = c.v); } catch {}
   if (!(_dmSoc[k] instanceof Promise)) {
-    const [fn, args] = _DM_SOC[k];
-    _dmSoc[k] = sb.rpc(fn, args).then(r => r.error ? [] : (Array.isArray(r.data) ? r.data : []), () => []).then(v => {
+    const [fn, args, fn2] = _DM_SOC[k];   // fn2: the official ones you've joined, as { list }
+    const ask = (f, a) => sb.rpc(f, a).then(r => r.error ? [] : (Array.isArray(r.data) ? r.data : (r.data?.list || []).filter(c => c.my_status === 'joined').map(c => ({ ...c, official: true }))), () => []);
+    _dmSoc[k] = Promise.all([ask(fn, args), fn2 ? ask(fn2, {}) : []]).then(([a, b]) => {
+      const v = a.concat(b);
       _dmSoc[k] = v;
       try { sessionStorage.setItem('mss_shell_' + k, JSON.stringify({ uid, at: Date.now(), v })); } catch {}
       if (_dmCur) { const kind = _dmPick; _dmPick = null; _dmCard(kind); }
@@ -3735,9 +3755,9 @@ function _nfParts(n) {
     if (n.type === 'poll_comment' && m.excerpt) quote = q(m.excerpt);
     href = m.poll_id ? `polls.html?poll=${encodeURIComponent(m.poll_id)}` : 'polls.html';
   } else if (n.type === 'challenge') {
-    // Challenges (051): an invite, or someone reaching the goal
+    // Challenges (051): an invite, one that's open to you (156), or someone reaching the goal
     const t = `<b translate="no">${escHTML(m.title || 'a challenge')}</b>`;
-    text = m.kind === 'finished' ? `${who} finished ${t} — ${escHTML(m.goal)} watched!` : `${who} challenged you: ${t}${m.goal ? ` · watch ${escHTML(m.goal)}` : ''}`;
+    text = m.kind === 'finished' ? `${who} finished ${t} — ${escHTML(m.goal)} watched!` : `${who} ${m.kind === 'open' ? 'started a challenge you can join' : 'challenged you'}: ${t}${m.goal ? ` · watch ${escHTML(m.goal)}` : ''}`;
     ic = 'trophy';
     href = m.challenge_id ? `challenges.html?ch=${encodeURIComponent(m.challenge_id)}` : 'challenges.html';
   } else if (n.type === 'on_this_day') {
@@ -4161,7 +4181,7 @@ function _notifShortText(n) {
     case 'movie_night':          return _notifNightText(n.meta || {}, who);
     case 'on_this_day':          return `On This Day · ${escHTML(Number(n.meta?.count) === 1 ? '1 title' : `${n.meta?.count || ''} titles`)}`;
     case 'achievement':          return n.meta?.kind === 'welcome' ? 'Your Achievement Cabinet is open — take a look!' : `New medal: ${escHTML(n.meta?.name || 'Achievement')}`;
-    case 'challenge':            return n.meta?.kind === 'finished' ? `${who} finished ${t}` : `${who} challenged you: ${t}`;
+    case 'challenge':            return n.meta?.kind === 'finished' ? `${who} finished ${t}` : `${who} ${n.meta?.kind === 'open' ? 'started a challenge you can join' : 'challenged you'}: ${t}`;
     case 'episode_chat':         return `${who} commented on S${escHTML(n.meta?.season)} · E${escHTML(n.meta?.episode)} of ${t}`;
     case 'comment': case 'like': return _notifSocialText(n, who);
     case 'report_actioned': case 'moderation_notice': return _notifModText(n);

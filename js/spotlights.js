@@ -34,6 +34,10 @@
             then "See my medals". Official challenges wear their spotlight's colours
             and its `done` line; friends' challenges the site's own look.
 
+   MSSSpotlight.year(y, list, preview)   the year's challenges (157): a side panel S, on phones a sheet that slides up —
+            Join all, or View challenges to tick the ones you want. Shown by itself once a year per account, the first
+            time you open MSF that year (nav.js _navYearChallenges → checkYear); the ⋯ in Challenges previews it.
+
    Requires config.js (icon, escHTML, showToast), panel.js (loaded when needed), medals.js. Styles: §57.
 ═══════════════════════════════════════════════════════════════ */
 const MSSSpotlights = [
@@ -64,7 +68,8 @@ const MSSSpotlight = (() => {
     const n = (c.titles || []).length;
     const what = c.count_mode === 'list' ? `${n} ${n === 1 ? 'title' : 'titles'}`
       : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}`;
-    return `<span class="spot-tag is-official">${icon('crown', 12)} Official</span><span class="spot-tag">${what}</span>${c.teams ? `<span class="spot-tag">${icon('users', 12)} Pick a side: ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}</span>` : ''}<span class="spot-tag">Everyone who finishes gets this medal</span>`;
+    const rated = c.count_mode === 'rated' ? ', finished and rated' : '';
+    return `<span class="spot-tag is-official">${icon('crown', 12)} Official</span><span class="spot-tag">${what}${rated}</span>${c.teams ? `<span class="spot-tag">${icon('users', 12)} Pick a side: ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}</span>` : ''}<span class="spot-tag">Everyone who finishes gets this medal</span>`;
   }
   // ✓ = you've got it already · ↻ = counts even if watched before the challenge
   function posters(c, max = 8) {
@@ -90,7 +95,7 @@ const MSSSpotlight = (() => {
   const vars = (spot, glow, on) => `--spot:${spot};--spot-glow:${glow};--spot-on:${on}`;
   async function openPanel(key, o) {
     await mssLoadScript('js/panel.js');
-    const h = MSSPanel.open({ size: o.size || 'L', kind: 'generic', title: o.title, subtitle: o.subtitle, label: o.label,
+    const h = MSSPanel.open({ size: o.size || 'L', fit: o.fit, kind: 'generic', title: o.title, subtitle: o.subtitle, label: o.label,
       body: `<div class="spot-card ${o.cls || ''}" style="${o.vars || ''}">${o.html}</div>`, footer: o.footer,
       onClose: () => { if (panels[key] !== h) return; delete panels[key]; o.onClose?.(); } });
     panels[key] = h;
@@ -161,27 +166,97 @@ const MSSSpotlight = (() => {
     done?.(team || null);
   }
 
+  /* ── The year's challenges (157) ── */
+  const WORDS = { 1: 'one', 2: 'both', 3: 'all three', 4: 'all four' }, NUM = { 1: 'One goal', 2: 'Two goals', 3: 'Three goals', 4: 'Four goals' };
+  const allN = n => WORDS[n] || `all ${n}`;
+  const goalOf = c => `${c.goal} ${KINDS[c.cat] || 'titles'}`.replace('shows', 'TV shows');
+  let Y = null;    // { y, list, sel (ids ticked), preview, pick (choosing which) }
+  const yearIn = c => c.my_status === 'joined' || !!c.my_finished_at;
+  function yearHTML() {
+    const { y, list, sel, pick } = Y;
+    const hero = `<div class="yr-hero${pick ? ' is-small' : ''}"><span class="yr-num" aria-hidden="true">${y}</span>
+      <div class="yr-medals" aria-hidden="true">${list.map((c, i) => `<span style="--i:${i}">${MSSMedal.official(c.medal, { size: 96 })}</span>`).join('')}</div></div>`;
+    if (pick) return `<h2 class="yr-title">Which ones are you in for?</h2>
+      <p class="yr-text">You can join the others later, or leave one, in Challenges.</p>
+      <div class="yr-picks" role="group" aria-label="The ${y} challenges">${list.map(c => { const is = yearIn(c), on = is || sel.has(c.id);
+        return `<button type="button" role="checkbox" class="yr-pick${on ? ' is-on' : ''}" aria-checked="${on}" data-id="${esc(c.id)}"${is ? ' disabled' : ''} onclick="MSSSpotlight._yearTick(this)">
+          <span class="yr-pick-m" aria-hidden="true">${MSSMedal.official(c.medal, { size: 62 })}</span>
+          <span class="yr-pick-t"><b translate="no">${esc(c.title)}</b><small>${is ? 'You’re in' : c.joined ? `${c.joined} joined` : 'Be the first to join'}</small></span>
+          <i class="yr-tick" aria-hidden="true">${icon('check', 14)}</i></button>`; }).join('')}</div>`;
+    return `${hero}
+      <h2 class="yr-title">Join our ${y} official challenge${list.length > 1 ? 's' : ''}</h2>
+      <p class="yr-text">${NUM[list.length] || list.length + ' goals'}, one year. Finish a title and rate it between <b>${fmt(list[0].starts_on)}</b> and <b>${fmt(list[0].ends_on)}</b>, and it counts by itself. Reach a goal and its gold medal is yours. Nobody can earn it once the year is over.</p>
+      <ul class="yr-goals">${list.map(c => `<li style="--yr:${MSSMedal.year(c.medal)?.accent};--yr-l:${MSSMedal.year(c.medal)?.light}"><b>${c.goal}</b><span>${goalOf(c).replace(/^\d+ /, '')}</span></li>`).join('')}</ul>`;
+  }
+  function yearFoot() {
+    const { list, sel, pick } = Y, n = pick ? list.filter(c => sel.has(c.id)).length : 0;
+    return pick ? { secondary: [{ label: 'Back', onClick: () => { Y.pick = false; drawYear(); } }], primary: { label: n ? `Join ${n === list.length ? allN(n) : n}` : 'Join', lead: icon('check', 16), disabled: !n, onClick: () => joinYear([...sel]) } }
+      : { secondary: [{ label: 'View challenges', onClick: () => { Y.pick = true; drawYear(); } }], primary: { label: `Join ${allN(list.length)}`, lead: icon('check', 16), onClick: () => joinYear(list.filter(c => !yearIn(c)).map(c => c.id)) } };
+  }
+  function drawYear() { const h = panels.year; if (!h || !Y) return; h.setBody(`<div class="spot-card yr-card">${yearHTML()}</div>`); h.setFooter(yearFoot()); h.body.scrollTop = 0; h.body.querySelector('.yr-pick:not([disabled])')?.focus({ preventScroll: true }); }
+  function year(y, list, preview) {
+    Y = { y, list, preview, pick: false, sel: new Set(list.filter(c => !yearIn(c)).map(c => c.id)) };
+    return openPanel('year', { size: 'S', fit: true, title: 'Official challenges', subtitle: preview ? 'Preview — this is what people will see' : '', label: `Join our ${y} official challenges`, cls: 'yr-card',
+      html: yearHTML(), footer: yearFoot(), onClose: () => { Y = null; } });
+  }
+  function yearTick(b) {
+    if (!Y) return;
+    const id = b.dataset.id, on = !Y.sel.has(id);
+    on ? Y.sel.add(id) : Y.sel.delete(id);
+    b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on);
+    panels.year?.setFooter(yearFoot());
+  }
+  // joins these official challenges at once (the panel, and "Join all" in Challenges)
+  async function joinMany(ids, total) {
+    await rpc('join_official_challenges', { p_chs: ids });
+    showToast(ids.length === total && total > 1 ? `You’re in ${allN(total)}. Good luck!` : `You’re in ${ids.length === 1 ? 'the challenge' : ids.length + ' challenges'}. Good luck!`);
+    if (typeof MSSChallenges !== 'undefined' && document.getElementById('chList')) MSSChallenges.reload();
+  }
+  async function joinYear(ids) {
+    if (!Y) return;
+    if (Y.preview) { showToast('This is the preview, so nothing was joined.'); return; }
+    try { await joinMany(ids, Y.list.length); closePanel('year'); }
+    catch (err) { showToast(err?.hint || 'Couldn’t join — try again.', 'err'); }
+  }
+  // → true when there's nothing left to ask this year (seen now, seen before, or already in all of them)
+  async function checkYear(y) {
+    const r = await rpc('year_challenges', { p_year: y });
+    if (r.seen) return true;
+    if (!r.list?.length) return false;
+    const seen = () => { sb.rpc('year_challenges_seen', { p_year: y }).then(() => {}, () => {}); return true; };
+    if (r.list.every(yearIn)) return seen();
+    for (let i = 0; i < 40 && (MSSDialog.top() || document.querySelector('.soc-overlay.open, .lyr.open')); i++) await new Promise(x => setTimeout(x, 1500));
+    if (MSSDialog.top() || document.querySelector('.soc-overlay.open, .lyr.open')) return false;   // still busy — next page
+    await year(y, r.list, false);
+    return seen();
+  }
+
   /* ── "You finished!" (067) — one challenge; resolves when it's closed ── */
+  // a burst of confetti behind a medal (decoration only)
+  const confetti = colors => `<div class="spot-confetti" aria-hidden="true">${[...Array(26)].map((_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i * 0.13 % 1.6).toFixed(2)}s;--r:${(i * 47) % 360}deg;--c:${colors[i % colors.length]}"></i>`).join('')}</div>`;
+  const YEAR_DONE = { movies: 'A hundred films in one year. Very few people can say that.', tv: 'Every one of them seen through to the end. What a year.', anime: 'Thirty stories, start to finish. What a year.', cartoons: 'A whole year of Saturday mornings. You earned this one.' };
   const ord = n => { const v = n % 100; return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'); };
   function complete(c) {
     return new Promise(res => {
       const e = c.official ? entry(c.spotlight) : null;
       const lt = document.documentElement.getAttribute('data-theme') === 'light';
-      const pal = e ? (lt && e.light ? e.light : e) : null;
+      const yr = c.official ? MSSMedal.year(c.medal) : null;   // a year medal: its own colour, confetti and a shine, like the Member medal
+      const col = yr ? (lt ? yr.light : yr.accent) : '';
+      const pal = yr ? { accent: col, glow: `color-mix(in srgb, ${col} 34%, transparent)` } : e ? (lt && e.light ? e.light : e) : null;
       const team = c.team_name ? { name: c.team_name, color: c.team_color } : null;
       const medal = c.official ? MSSMedal.official(c.medal, { size: 168, team, label: `${c.title} medal` })
         : MSSMedal.challenge(c.place || 3, c.cat, { size: 150, label: `${c.place === 1 ? 'Gold' : c.place === 2 ? 'Silver' : 'Bronze'} medal` });
-      const line = c.official ? (e?.done || 'Another one for the cabinet.')
+      const line = yr ? YEAR_DONE[yr.cat].replace('A hundred films', c.goal === 100 ? 'A hundred films' : c.goal + ' films') : c.official ? (e?.done || 'Another one for the cabinet.')
         : c.place === 1 ? `First to the finish — out of ${c.racers}!` : c.place ? `You came ${ord(c.place)} out of ${c.racers}.` : 'You reached the goal.';
       const date = new Date(c.finished_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
-      openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: 'spot-done',
+      openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: yr ? 'spot-done spot-member' : 'spot-done',
         vars: vars(pal?.accent || (lt ? 'var(--olive)' : 'var(--olive-light)'), pal?.glow || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-        html: `<div class="spot-hero"><div class="spot-rays" aria-hidden="true"></div><div class="spot-medal">${medal}</div></div>
+        html: `<div class="spot-hero"><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
         <div class="spot-main">
           <div class="spot-eyebrow">${icon(c.official ? 'crown' : 'trophy', 13)} ${c.official ? 'Official challenge · ' : ''}Complete</div>
           <h2 class="spot-title" id="spotDoneTitle"><span class="spot-done-kicker">You finished</span><span translate="no">${esc(c.title)}</span></h2>
           <p class="spot-desc">${esc(line)}</p>
-          <div class="spot-chips"><span>${icon('check', 13)} ${c.goal} watched · ${esc(date)}</span>
+          <div class="spot-chips"><span>${icon('check', 13)} ${c.goal} ${c.count_mode === 'rated' ? 'finished and rated' : 'watched'} · ${esc(date)}</span>
             ${team ? `<span class="is-when" style="background:${esc(team.color)};color:#fff">${icon('users', 13)} <b translate="no">${esc(team.name)}</b></span>` : ''}
             ${c.official ? `<span>${icon('users', 13)} ${c.finished} ${c.finished === 1 ? 'has' : 'have'} finished</span>` : ''}</div>
         </div>`,
@@ -196,11 +271,9 @@ const MSSSpotlight = (() => {
     const lt = document.documentElement.getAttribute('data-theme') === 'light';
     const long = MSSMedal.memberFor(b.earned_at), fresh = Date.now() - new Date(b.earned_at) < 7 * 86400000;
     const since = new Date(b.earned_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
-    // a burst of confetti behind the medal (decoration only)
-    const bits = [...Array(26)].map((_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i * 0.13 % 1.6).toFixed(2)}s;--r:${(i * 47) % 360}deg;--c:${['#F3CE63', '#A6CCB1', '#FFF4D2', '#E09A68', '#3E7A38'][i % 5]}"></i>`).join('');
     openPanel('member', { title: 'MSF Member', label: 'MSF Member medal', cls: 'spot-done spot-member',
       vars: vars(lt ? '#8a5f0a' : '#E9B73A', lt ? 'rgba(214,160,40,.28)' : 'rgba(233,183,58,.36)', lt ? '#fff' : '#14110b'),
-      html: `<div class="spot-hero"><div class="spot-rays" aria-hidden="true"></div><div class="spot-confetti" aria-hidden="true">${bits}</div>
+      html: `<div class="spot-hero"><div class="spot-rays" aria-hidden="true"></div>${confetti(['#F3CE63', '#A6CCB1', '#FFF4D2', '#E09A68', '#3E7A38'])}
         <div class="spot-medal spot-shine">${MSSMedal.member({ size: 150, label: 'MSF Member medal' })}</div></div>
       <div class="spot-main">
         <div class="spot-eyebrow">${icon('sparkles', 13)} A medal just for you</div>
@@ -230,11 +303,13 @@ const MSSSpotlight = (() => {
     const c = due[turn % due.length];
     show(c, entry(c.spotlight), false);
   }
-  function preview(c) {
+  function preview(c, list) {
+    const y = MSSMedal.year(c.medal)?.year;
+    if (y) return year(y, (list || [c]).filter(x => MSSMedal.year(x.medal)?.year === y), true);
     const e = entry(c.spotlight) || { accent: 'var(--olive-light)', glow: 'var(--olive-faint)' };
     show(c, e, true);
   }
 
-  return { check, preview, tags, posters, when, entry, pickTeam, complete, member, _close: close,
+  return { check, preview, tags, posters, when, entry, pickTeam, complete, member, year, checkYear, joinMany, allN, _yearTick: yearTick, _close: close,
     _team: k => { teamSel = k; drawTeam(); } };
 })();

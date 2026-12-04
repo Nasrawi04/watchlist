@@ -4,7 +4,8 @@
 
    MSSReport.open(kind, id, { what, name })
      kind:  user · comment · note_reply · list_reply · note · entry · list ·
-            poll · poll_comment · episode_chat · ep_note · ep_note_reply (109)
+            poll · poll_comment · episode_chat · ep_note · ep_note_reply (109) ·
+            challenge (a member's, 156)
      what:  how to call it in the title ("comment", "list", "@sam") — optional
    Pick a reason, add a note if you like, Send → the popup closes with a toast.
    The admins see it in Admin → Safety → Reports. The person reported is
@@ -20,7 +21,7 @@ const MSSReport = (() => {
     ['other', 'Something else', 'Tell us below'],
   ];
   const WHAT = { user: 'this person', comment: 'this comment', note_reply: 'this reply', list_reply: 'this reply',
-    note: 'this note', entry: 'these pictures', list: 'this list', poll: 'this poll', poll_comment: 'this comment', episode_chat: 'this message',
+    note: 'this note', entry: 'these pictures', list: 'this list', poll: 'this poll', challenge: 'this challenge', poll_comment: 'this comment', episode_chat: 'this message',
     ep_note: 'this note', ep_note_reply: 'this reply' };
   let cur = null;   // { kind, id }
 

@@ -639,9 +639,9 @@ button.mn-am-cell:hover { border-color:var(--border-brand); }
   .mn-rsvp { width:100%; } .mn-rsvp .fr-tab { flex:1; justify-content:center; height:42px; }
 }
 
-/* ══ Challenges (redesign): Featured · Friends · Ended, the medal large with no box, admin tools in ⋯,
+/* ══ Challenges (redesign): Featured · Friends · Community · Ended (· Hidden for admins), the medal large with no box, admin tools in ⋯,
    the Details panel's titles as a poster grid and the leaderboard ══ */
-.ch-tabs { width:fit-content; margin:0 0 18px; }
+.ch-tabs { width:fit-content; max-width:100%; box-sizing:border-box; margin:0 0 18px; }
 .ch-sec-head { margin-bottom:14px; }
 .chf, .ch-card { position:relative; border-radius:18px; }
 .chf-medal { background:none; border:0; box-shadow:none; }
@@ -674,6 +674,9 @@ button.mn-am-cell:hover { border-color:var(--border-brand); }
 .chi-board .ch-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
 .chi-board-n { flex:none; min-width:44px; text-align:end; font-size:12px; color:var(--text-3); white-space:nowrap; } .chi-board-n b { font-family:var(--bebas); font-size:17px; font-weight:400; letter-spacing:.3px; color:var(--text); margin-inline-end:1px; }
 @media(max-width:640px) {
+  /* the tabs share the row; with Hidden (admins) they're five, so a little smaller */
+  .ch-tabs { width:100%; } .ch-tabs .fr-tab { flex:1 1 auto; min-width:0; justify-content:center; height:38px; gap:4px; padding:0 4px; font-size:clamp(12px, 3.5vw, 14px); }
+  .ch-tabs.is-5 { gap:1px; } .ch-tabs.is-5 .fr-tab { gap:3px; padding:0 3px; font-size:clamp(11px, 3.05vw, 13px); } .ch-tabs.is-5 .fr-people-n { font-size:13px; }
   .chf-medal svg, .chf-medal img { width:86px; }
   .chf-body { padding-inline-end:0; }
   .chi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; }

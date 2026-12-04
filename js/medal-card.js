@@ -106,7 +106,7 @@ const MSSMedalCard = (() => {
 
   function chipsHTML(b, pct) {
     const lv = b.kind === 'achievement' ? `${L()[b.ach_level - 1]} · Level ${b.ach_level} of 4`
-      : b.kind === 'official' ? (b.team_name ? `Official · ${b.team_name}` : 'Official')
+      : b.kind === 'official' ? (b.team_name ? `Official · ${b.team_name}` : MSSMedal.year(b.medal) ? `Official · ${MSSMedal.year(b.medal).year} only` : 'Official')
       : b.kind === 'challenge' ? MSSShowcase.sub(b) : b.kind === 'secret' ? 'Secret' : MSSMedal.memberFor(b.earned_at);
     const r = pct == null || b.kind === 'member' ? '' : `<span class="mc-chip">${icon('users', 12)} ${pct < 10 ? 'Rare · ' : ''}${pct < 1 ? '<1' : typeof mssR1 === 'function' ? mssR1(pct) : pct}% of members</span>`;
     return `<span class="mc-chip is-lv lv-${b.kind === 'achievement' ? b.ach_level : b.kind}">${esc(lv)}</span>${r}`;
