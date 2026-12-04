@@ -1116,7 +1116,8 @@ const MSSViews = (() => {
   function pageName() {
     const f = location.pathname.split('/').pop() || 'index.html';
     if (f === 'index.html') return 'Home';   // its h1 is the greeting
-    const h = document.querySelector('main h1, .page-wrap h1, h1')?.textContent?.trim();
+    const h1 = [...document.querySelectorAll('h1')].find(x => !x.closest('.page-loading, .is-skel'));   // never a loading placeholder's sample name
+    const h = h1?.textContent.trim();
     return h && h.length < 40 ? h : ({ 'library.html': 'Library', 'discover.html': 'Discover' }[f] || 'Back');
   }
   // leave for item.html, remembering where you were (scroll, the crumb back)
