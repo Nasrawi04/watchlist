@@ -9125,7 +9125,8 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lp-kicker .lib-tag { letter-spacing:.2px; text-transform:none; }
 .lp-title { margin:0; font:600 19px/1.15 var(--serif); }
 .lp-card.is-main .lp-title { font-size:34px; }
-.lp-title button { all:unset; cursor:pointer; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+.lp-title button { all:unset; cursor:pointer; display:flex; align-items:baseline; gap:10px; min-width:0; max-width:100%; }   /* the title, then its year */
+.lp-t { min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
 .lp-title button:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; border-radius:4px; }
 .lp-next { font:500 12.5px/1.35 var(--sans); color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lp-next b { color:var(--text); font-weight:800; }
@@ -9168,12 +9169,14 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lp-type.is-cartoon { background:#3F7A6E; }
 /* the Library's cards: title + year, then the badge row (Discover's .dx-head / .dx-meta) */
 .lp-head { display:flex; align-items:baseline; gap:10px; min-width:0; }
+.lp-card:has(.lc-more) .lp-head { padding-inline-end:48px; }   /* a long title and its year stop before ⋯ */
 .lp-head .lp-title { min-width:0; font-size:20px; line-height:1.2; color:var(--text-heading, var(--text)); }
-.lp-card:not(.is-main) .lp-head .lp-title button { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lp-card:not(.is-main) .lp-t { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .lp-year { flex:none; font:600 13.5px/1 'Manrope',var(--sans); color:var(--text-3); font-variant-numeric:tabular-nums; }
 .lp-card.is-main .lp-year { font-size:16px; }
 .lp-tags { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; white-space:nowrap; }
 .lp-tags .lib-tag, .lp-tags .rewatch-badge { flex:none; }
+.lp-tags .lib-tag { height:20px; border-radius:5px; }   /* the same box as the type badge beside it */
 .lp-tags-t { min-width:0; font:500 13px/1.3 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; }
 /* even spacing: 6px between the lines (as Discover), the review / favourites / Comments block 4px apart under a 6px gap */
 .lp-card:not(.is-main) .lp-body { gap:6px; }
@@ -9248,24 +9251,33 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
   .lp-card, .lp-card.is-main { padding:12px; gap:12px; border-radius:16px; }
   .lp-ring.tv-ring { width:54px; } .lp-ring.tv-ring circle { stroke-width:9; } .lp-ring.tv-ring b { font-size:19px; }
   .lp-poster { width:70px; border-radius:8px; }
-  .lp-card:not(.is-main) { min-height:160px; }
-  .lp-card:not(.is-main) .lp-poster { min-width:89px; }
+  .lp-card:not(.is-main) .lp-poster { min-width:94px; }
   .lp-card.is-done .lp-tail { padding-top:0; gap:3px; }
   .lp-card:not(.is-main) .lp-body { gap:5px; }
-  .lp-head { flex-direction:column; align-items:flex-start; gap:3px; }
+  /* as on a computer: the year right after the title. A long title wraps instead of being cut off, and the lines are kept
+     even, so the year never ends up alone on a line (owner's co-founder, 4 Dec 2026) */
   .lp-head .lp-title { max-width:100%; font-size:17px; }
-  .lp-year { font-size:12px; }
+  .lp-title button { display:block; text-wrap:balance; overflow-wrap:anywhere; }
+  .lp-t, .lp-card:not(.is-main) .lp-t { display:inline; overflow:visible; white-space:normal; }
+  .lp-title .lp-year { margin-inline-start:4px; white-space:nowrap; }
   .lp-tags { gap:6px; }
   .lp-tags-t { font-size:12px; }
   .lp-ctrls .lc-row { gap:4px; }
-  .lp-card.is-main { padding:14px; gap:14px; min-height:0; border-radius:18px; }
+  .lp-card.is-main { min-height:0; }
   .lp-card.is-main .lp-poster { width:94px; }
   .lp-title { font-size:17px; }
   .lp-card.is-main .lp-title, .lp-card.is-main .lp-head .lp-title { font-size:17px; }   /* the big card's title and year: the same size as the other cards (owner, 19 Nov 2026) */
-  .lp-card.is-main .lp-year { font-size:12px; }
-  /* a show you're watching (progress bar + buttons make the card tall): the poster keeps its own size, centred like the big
-     card's, instead of stretching to the card's height (owner, 19 Nov 2026) */
-  .lp-card:not(.is-main):has(.lp-bar) .lp-poster { align-self:center; width:94px; min-width:94px; max-width:94px; }
+  .lp-card.is-main .lp-year { font-size:13.5px; }
+  .lp-card.is-main .lp-next { font-size:12.5px; } .lp-card.is-main .lp-count { font-size:11.5px; } .lp-card.is-main .lp-bar { height:5px; } .lp-card.is-main .lp-ctrls { margin-top:8px; }
+  /* the poster is 94px on every card that isn't watched yet, centred like the big card's, so titles start on one line down the
+     page (shows: owner, 19 Nov 2026; films too: 4 Dec 2026) */
+  .lp-card:not(.is-main, .lv-lp) { min-height:167px; }
+  .lp-card:not(.is-main, .is-done, .lv-lp) .lp-poster { align-self:center; width:94px; min-width:94px; max-width:94px; }
+  /* the text runs over the picture here: a longer fade and a soft edge in the card's colour keep it readable */
+  .lp-card:not(.lv-lp) .lp-shade { background:linear-gradient(90deg, var(--lib-card) 46%, color-mix(in srgb, var(--lib-card) 86%, transparent) 62%, color-mix(in srgb, var(--lib-card) 62%, transparent) 78%, color-mix(in srgb, var(--lib-card) 10%, transparent) 100%); }
+  [dir="rtl"] .lp-card:not(.lv-lp) .lp-shade { transform:scaleX(-1); }
+  .lp-card:not(.lv-lp) :is(.lp-title, .lp-next, .lp-count, .lp-tags-t, .lp-note, .lp-favs, .lp-foot) { text-shadow:0 0 2px var(--lib-card), 0 0 4px var(--lib-card), 0 0 8px var(--lib-card); }
+  .lp-card:not(.lv-lp) :is(.lp-year, .lp-count, .lp-tags-t) { color:var(--text-2); }
   .lp-card .lp-art { inset-inline-start:45%; }
   .lc-btn, .lc-ep { height:38px; }
   .lc-btn.lc-ic, .lc-btn.lc-more { width:38px; }

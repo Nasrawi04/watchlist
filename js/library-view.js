@@ -424,7 +424,7 @@ function _libProg(e, main, opts){
     + '<button type="button" class="lp-poster" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" tabindex="-1">'+posterHTML(e,'',main?'(max-width:640px) 94px, 140px':'(max-width:640px) 110px, 150px')+(opts && opts.rank ? '<span class="cg-rank-badge '+(opts.rank===1?'cg-rank-1':opts.rank===2?'cg-rank-2':opts.rank===3?'cg-rank-3':'cg-rank-other')+'" aria-hidden="true">'+opts.rank+'</span>' : '')+'</button>'
     + '<div class="lp-body">'
     // as Discover's list rows: the title with its year beside it, then the type badge · tags · details
-    +   '<div class="lp-head"><h3 class="lp-title"><button type="button" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" translate="no">'+_libEsc(e.title)+'</button></h3>'+(year?'<span class="lp-year" aria-hidden="true">'+year+'</span>':'')+'</div>'
+    +   '<div class="lp-head"><h3 class="lp-title"><button type="button" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" translate="no"><span class="lp-t">'+_libEsc(e.title)+'</span>'+(year?' <span class="lp-year">'+year+'</span>':'')+'</button></h3></div>'
     +   '<div class="lp-tags">'+_libTypeBadge(e, t)+tag+(mssRewatchCount(e) > 1 ? mssRewatchBadgeHTML(mssRewatchCount(e)) : '')+(metaT ? '<span class="lp-tags-t">'+_libEsc(metaT)+'</span>' : '')+'</div>'
     +   lines + (ctrls ? '<div class="lp-ctrls">'+ctrls+'</div>' : '')
     + '</div>' + ring + '</article>';
