@@ -1344,7 +1344,7 @@ async function _dmTopPosters(box) {
 function _dmBackdrops(box) {
   box.querySelectorAll('img[data-bd]').forEach(img => MSSBackdrop.path(img.dataset.bd).then(path => {
     if (!path || !img.isConnected) return;
-    img.onload = () => img.classList.add('in'); img.src = `https://image.tmdb.org/t/p/w780${path}`;
+    img.onload = () => img.classList.add('in'); img.src = MSSBackdrop.src(path, 'w780');
   }));
 }
 function _dmNext(e) {    // the episode after where you are: { s, e } (null when we don't know)
@@ -1425,7 +1425,7 @@ async function _dmYouLoad() {
       keys.includes('lists') ? count(sb.from('favorite_lists').select('id', { count: 'exact', head: true }).eq('user_id', uid).eq('cat', 'custom')) : null,
       keys.includes('diary') ? count(sb.from('diary_watches').select('id', { count: 'exact', head: true }).eq('user_id', uid)) : null]);
     const vals = MSSProfile.statValues(entries, { lists, diary, time: MSSProfile.timeOf(p) }), bd = await MSSProfile.bannerURL(p, entries).catch(() => null);
-    const next = { stats: keys.map(k => [vals[k] ?? '—', MSSProfile.statLabel(k)]), bd: bd?.url ? bd.url.replace('/w1280/', '/w780/') : null };
+    const next = { stats: keys.map(k => [vals[k] ?? '—', MSSProfile.statLabel(k)]), bd: bd?.url ? bd.url.replace(/\/t\/p\/w\d+\//, '/t/p/w780/') : null };
     const same = JSON.stringify(next) === JSON.stringify(_dmYou);
     _dmYou = next; _dmYouAt = Date.now();
     try { _dmYouStore().setItem(_DM_YOU_KEY(), JSON.stringify({ t: _dmYouAt, v: next })); } catch {}

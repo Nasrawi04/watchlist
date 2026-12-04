@@ -1787,7 +1787,7 @@ function _deHeroText() {
 let _deBdSeq = 0;
 async function _dePaintBackdrop(previewPath) {
   const seq = ++_deBdSeq;
-  const u = previewPath ? `https://image.tmdb.org/t/p/w1280${previewPath}`
+  const u = previewPath ? MSSBackdrop.src(previewPath)
     : await MSSBackdrop.url({ ratings: draftRatings, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType, cat: _deEl('dCat').value }).catch(() => null);
   if (seq !== _deBdSeq) return;
   [_deEl('deHero'), _deEl('deMini')].forEach(box => {
@@ -1848,7 +1848,7 @@ async function _deFrameOpen() {
     // on a phone the tiles are another shape (#1 a wide strip, the rest half as wide), so they're framed on their own (owner, 27 Nov 2026)
     const [pw, ph] = _FR_FAV_PH(rank);
     targets.favph = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)`, aspect: pw / ph, preview: () => _frFavHTML(pw, ph, rank, true), device: 'phone' };
-    if (rank === 1 && !prof.profile_layout?.banner?.path) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1600 / 540, preview: () => _frFavHTML(1600, 540, 0) };
+    if (rank === 1 && !mssBannerURL(prof, prof.profile_layout?.banner)) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1600 / 540, preview: () => _frFavHTML(1600, 540, 0) };
     ['fav', 'favph', 'banner'].forEach(t => { if (targets[t]) { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; } });
   }
   _frOn = true;

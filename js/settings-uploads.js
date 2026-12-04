@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════
    settings-uploads.js — My Uploads (Settings → Data)
-   Every picture you uploaded yourself, in one place: your profile photo (Supabase Storage,
+   Every picture you uploaded yourself, in one place: your profile photo and your own profile backdrop (Supabase Storage,
    the avatars bucket) and your own posters (Cloudinary: an entry's poster_url).
    Removing one takes it off the site straight away and deletes the file. A poster goes back
    to the title's TMDB poster, or to its first letter when the title isn't linked to TMDB;
@@ -11,6 +11,7 @@ const MSSUploads = (() => {
   let me = null, posters = [], loaded = false;
   const box = () => document.getElementById('uploadsList');
   const photo = () => window._navUserProfile?.avatar_url || _sProfile?.avatar_url || '';
+  const backdrop = () => { const p = _sProfile || window._navUserProfile; return mssOwnBanner(p, p?.profile_layout?.banner); };
   const isOwnPhoto = url => /\/storage\/v1\/object\/public\/avatars\//.test(url || '');
 
   async function load(userId) {
@@ -33,6 +34,7 @@ const MSSUploads = (() => {
   function draw() {
     const rows = [];
     if (isOwnPhoto(photo())) rows.push(row(safeURL(photo()), 'Profile photo', 'Shows on your profile', 'photo(this)'));
+    if (backdrop()) rows.push(row(safeURL(backdrop()), 'Profile backdrop', 'Shows at the top of your profile', 'banner(this)'));
     posters.forEach(e => {
       const url = safeURL(e.poster_url);
       if (url) rows.push(row(url, escHTML(e.title || 'Untitled'), 'Poster', `poster(this, '${e.id}')`, e.tmdb_id ? `title.html?type=${e.tmdb_type === 'movie' ? 'movie' : 'tv'}&id=${e.tmdb_id}` : ''));
@@ -44,7 +46,7 @@ const MSSUploads = (() => {
 
   function value() {
     if (!loaded) return '';
-    const n = posters.length + (isOwnPhoto(photo()) ? 1 : 0);
+    const n = posters.length + (isOwnPhoto(photo()) ? 1 : 0) + (backdrop() ? 1 : 0);
     return n === 1 ? '1 picture' : n ? `${n} pictures` : 'None';
   }
 
@@ -115,5 +117,17 @@ const MSSUploads = (() => {
     }
   }
 
-  return { load, draw, value, poster, photo: removePhoto };
+  async function removeBanner(btn) {
+    if (!(await showConfirm({ title: 'Remove your profile backdrop?', message: 'Your picture is deleted, and your header goes back to your #1 favourite’s backdrop. This can’t be undone.', confirmText: 'Remove', iconName: 'trash' }))) return;
+    btn.disabled = true;
+    try {
+      const { banner, ...lay } = _sProfile?.profile_layout || {};
+      const updated = await updateProfile(me, { profile_layout: lay });
+      window._navUserProfile = updated; _sProfile = updated;
+      await mssAvatarTidy(me, null, 'banner').catch(err => console.warn('My Uploads: the backdrop file stayed', err));
+      populateSettings(); draw(); showToast('Profile backdrop removed.');
+    } catch (err) { console.error(err); btn.disabled = false; showToast('Couldn’t remove your backdrop. Try again.', 'err'); }
+  }
+
+  return { load, draw, value, poster, photo: removePhoto, banner: removeBanner };
 })();

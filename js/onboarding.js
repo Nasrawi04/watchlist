@@ -371,7 +371,7 @@ const MSSOnboarding = (() => {
   // your profile's top: the banner (your #1's backdrop), photo, name
   async function miniBg(box) {
     const bg = box.querySelector('.ob-mini-bg'), first = D.picks[0]; if (!bg || !first) return;
-    const u = await MSSBackdrop.url(first, 'w1280').catch(() => null);
+    const u = await MSSBackdrop.url(first).catch(() => null);
     if (u) bg.style.backgroundImage = cssURL(u);
   }
   const avHTML = (cls = '') => { const p = prof(), u = safeURL(p.avatar_url), name = p.display_name || p.username || '?';
@@ -518,7 +518,7 @@ const MSSOnboarding = (() => {
                 ${sv != null ? `<span class="pf-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : phone() ? '' : `<span class="ob-rate-cta" aria-hidden="true">${icon('star', 14)} ${r === 1 ? 'Tap to rate' : 'Rate'}</span>`}</button>`; }).join('')}</div>
             <p class="ob-hint">${icon('info', 16)} Rate any of them, in any order. Each opens the full rating page — saving brings you back here.</p>`;
         box.querySelectorAll('[data-bd]').forEach(bg => { const e = D.picks.find(x => x.id === bg.dataset.bd);
-          MSSBackdrop.url(e, 'w1280').then(u => { if (u) { bg.style.backgroundImage = cssURL(u); bg.classList.add('in'); } else if (safeURL(e.poster_url)) { bg.style.backgroundImage = cssURL(safeURL(e.poster_url)); bg.classList.add('in', 'is-poster'); } }).catch(() => {}); });
+          MSSBackdrop.url(e, bg).then(u => { if (u) { bg.style.backgroundImage = cssURL(u); bg.classList.add('in'); } else if (safeURL(e.poster_url)) { bg.style.backgroundImage = cssURL(safeURL(e.poster_url)); bg.classList.add('in', 'is-poster'); } }).catch(() => {}); });
         box.onclick = ev => {
           const t = ev.target.closest('[data-rate]'); if (!t) return;
           // back here afterwards: this page with ?setup=rate (detail.html returns to it after Save)

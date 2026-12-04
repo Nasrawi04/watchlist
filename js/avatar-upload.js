@@ -105,7 +105,7 @@ const MSSAvatarUpload = (() => {
             <button type="button" class="ep-step" data-step="1" aria-label="Zoom in">${icon('plus', 16)}</button>
           </div>
           <output class="pe-pct" id="pePct" for="peZoom" aria-hidden="true">100%</output>
-          <button type="button" class="set-btn pe-reset" id="peReset">${icon('refresh', 14)}<span>Reset</span></button>
+          <button type="button" class="pe-reset" id="peReset">${icon('refresh', 14)}<span>Reset</span></button>
         </div>
         <p class="pe-warn" id="peWarn" role="status" hidden>${icon('info', 14)}<span><b>Low quality</b> — the picture is small for this zoom. Zoom out a little.</span></p>
         <div class="pe-pvs">
@@ -154,6 +154,8 @@ const MSSAvatarUpload = (() => {
     img.style.transform = `translate(${st.W / 2 - f.cx * s}px, ${st.H / 2 - f.cy * s}px)`;
     fr.style.width = fw + 'px'; fr.style.height = fh + 'px';
     fr.classList.toggle('is-circle', shape === 'circle');
+    // when the picture can't move up or down (it just fits), a finger on it scrolls the page instead of doing nothing
+    document.getElementById('peStage').style.touchAction = st.nh * s > fh + 1 || f.z > 1 ? '' : 'pan-y';
     // the zoom bar: its 10 segments fill up to the zoom; the readout; Reset only when there's something to undo
     const sl = document.getElementById('peZoom'), t = (f.z - 1) / (ZMAX - 1) * 10;
     sl.value = f.z; sl.setAttribute('aria-valuetext', Math.round(f.z * 100) + '%');
@@ -185,8 +187,8 @@ const MSSAvatarUpload = (() => {
     });
     document.getElementById('peStage').setAttribute('aria-labelledby', 'peTab-' + shape);
     document.getElementById('peHint').textContent = shape === 'poster'
-      ? 'The poster is what your profile shows. The circle has its own framing — switch to Circle to set it.'
-      : 'The circle shows next to your name everywhere else: comments, friends, lists, the menu.';
+      ? 'Shown on your profile. The circle is framed on its own.'
+      : 'Shown next to your name everywhere else.';
     if (!first) st.h.body.querySelector('#peStage').focus({ preventScroll: true });
     draw();
   }

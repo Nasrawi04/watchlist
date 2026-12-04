@@ -310,7 +310,7 @@ async function _lvPaintBackdrop(previewPath) {
   if (!e) return;
   const pick = _lvBdPick(), path = previewPath !== undefined ? previewPath : pick.id === e.id ? pick.path : null;
   const real = !_lvIsTmdbOnly(e), phone = matchMedia('(max-width:640px)').matches;
-  let u = path ? `https://image.tmdb.org/t/p/w1280${path}` : await MSSBackdrop.url(real ? e : { tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type }, 'w1280');
+  let u = path ? MSSBackdrop.src(path) : await MSSBackdrop.url(real ? e : { tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type });
   const poster = !u;
   if (poster) u = safeURL(e.poster_url);
   if (!u) return;
@@ -418,7 +418,7 @@ function _bpPick(i) {
   const pick = _lvBdPick();
   _bp.h.setPrimary({ disabled: pick.id === _bp.item.id && pick.path === p.file_path });
   // try it on the hero behind the panel
-  const img = $('lvBd'); img.setAttribute('style', ''); img.src = `https://image.tmdb.org/t/p/w1280${p.file_path}`; img.hidden = false;
+  const img = $('lvBd'); img.setAttribute('style', ''); img.src = MSSBackdrop.src(p.file_path); img.hidden = false;
   $('lvHero').classList.remove('is-poster');
 }
 async function _lvSetBackdrop(v) {

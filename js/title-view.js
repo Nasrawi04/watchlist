@@ -994,7 +994,7 @@ const MSSViews = (() => {
   // the backdrop behind the header (and the phone's small header): shown once it has loaded
   async function paintBackdrop(root) {
     const t = T, els = [...root.querySelectorAll('.tv-hero-bg')]; if (!els.length) return;
-    const u = t.bd !== undefined ? t.bd : (t.bd = await MSSBackdrop.url(t.e || t.it).catch(() => null));
+    const u = t.bd !== undefined ? t.bd : (t.bd = await MSSBackdrop.url(t.e || t.it, els.reduce((a, b) => b.clientWidth > a.clientWidth ? b : a)).catch(() => null));
     if (t !== T) return;
     if (!u) { els.forEach(el => el.parentElement.classList.add('no-bd')); return; }
     const framed = t.e ? MSSBackdrop.style(t.e, false, matchMedia('(max-width:700px)').matches ? 'phone' : 'desk') : '';   // how the owner framed it for this screen (Edit page → Adjust framing)

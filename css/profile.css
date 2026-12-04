@@ -20,8 +20,14 @@
 .pf-hero.has-bd::after { display:none; }
 
 /* the photo, where a title's poster goes: a 2:3 photo fills it; an older square one sits whole over a blurred copy */
-.tv-poster.pf-poster { position:relative; isolation:isolate; overflow:hidden; color:#fff; text-decoration:none; }
-.tv-poster.pf-poster img { position:relative; object-fit:contain; }
+/* the line round it is drawn on top of the picture, so no background shows between them, and the picture has the same corners (Safari
+   doesn't always cut a blurred layer to them) */
+.tv-poster.pf-poster { position:relative; isolation:isolate; overflow:hidden; padding:0; border:0; color:#fff; text-decoration:none; font:inherit; clip-path:inset(0 round var(--pf-r, var(--radius-sm))); }
+.tv-poster.pf-poster::after { content:''; position:absolute; inset:0; z-index:1; border:1px solid rgba(255,255,255,.26); border-radius:var(--pf-r, var(--radius-sm)); pointer-events:none; }
+.tv-page:not(.is-phone) .pf-poster { --pf-r:var(--radius); }
+button.tv-poster.pf-poster { cursor:pointer; }
+.tv-poster.pf-poster img { position:relative; object-fit:contain; border-radius:inherit; }
+.tv-poster.pf-poster.is-tall img { object-fit:cover; }
 .pf-poster .pf-poster-fill { position:absolute; inset:-14px; z-index:-1; background:center / cover no-repeat; filter:blur(14px) saturate(1.05) brightness(.72); }
 .pf-poster.is-default { background:linear-gradient(160deg, #2f6a33 0%, var(--p-forest-700) 45%, #12341a 100%); border-color:color-mix(in srgb, var(--p-forest-300) 45%, transparent); }
 .pf-poster .pf-poster-mono { display:flex; flex-direction:column; align-items:center; gap:8px; font:inherit; color:#fff; }
@@ -32,11 +38,11 @@
   border-radius:var(--radius-sm); border:1px solid rgba(255,255,255,.24); background:rgba(0,0,0,.66); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
   font:700 12px 'Manrope',var(--sans); color:#fff; opacity:0; transform:translateY(4px); transition:opacity .15s, transform .15s; }
 .pf-poster .pf-poster-edit span { font:inherit; color:inherit; }
-a.pf-poster:hover .pf-poster-edit, a.pf-poster:focus-visible .pf-poster-edit, a.pf-poster.is-default .pf-poster-edit { opacity:1; transform:none; }
-a.pf-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3px; }
+button.pf-poster:hover .pf-poster-edit, button.pf-poster:focus-visible .pf-poster-edit, button.pf-poster.is-default .pf-poster-edit { opacity:1; transform:none; }
+button.pf-poster:focus-visible { clip-path:none; outline:2px solid var(--tv-green); outline-offset:3px; }
 @media (prefers-reduced-motion:reduce) { .pf-poster .pf-poster-edit { transition:none; } }
 /* the photo as a circle (Edit profile › Show my photo as): as wide as the poster, round, the photo filling it */
-.tv-poster.pf-poster.is-circle { aspect-ratio:1; border-radius:50%; align-self:center; }
+.tv-poster.pf-poster.is-circle { --pf-r:50%; aspect-ratio:1; border-radius:50%; align-self:center; }
 .tv-poster.pf-poster.is-circle img { object-fit:cover; }
 .pf-poster.is-circle .pf-poster-edit { inset:auto 0 14%; width:max-content; max-width:80%; margin-inline:auto; }
 .pf-poster.is-circle .pf-poster-mono b { font-size:clamp(48px, 4.2vw, 84px); }
@@ -315,21 +321,20 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-idn-prog i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
 
 /* ── Editors (side panels / full pages) ── */
-.pf-edit { display:flex; flex-direction:column; gap:16px; }
-.pf-av { flex:none; width:56px; height:56px; border-radius:50%; overflow:hidden; display:grid; place-items:center; background:var(--olive); font:600 22px/1 var(--serif); color:var(--text-on-brand); }
-.pf-av img { width:100%; height:100%; object-fit:cover; }
-.pf-edit-photo { display:flex; align-items:center; gap:14px; padding:12px; border-radius:14px; background:var(--card); border:1px solid var(--border); }
-.pf-edit-photo > div { flex:1; min-width:0; }
-.pf-edit-photo b { display:block; font:700 14px 'Manrope',var(--sans); }
-.pf-edit-photo small { font:500 12px 'Manrope',var(--sans); color:var(--text-3); }
-.pf-edit-photo-acts { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
-.pf-field { display:flex; flex-direction:column; gap:6px; }
-.pf-field-l { display:flex; justify-content:space-between; font:700 12.5px 'Manrope',var(--sans); color:var(--text); }
-.pf-count { font-weight:500; color:var(--text-3); }
-.pf-input { width:100%; box-sizing:border-box; resize:vertical; }
-.pf-field-hint { font:500 11.5px 'Manrope',var(--sans); color:var(--text-3); }
-.pf-edit-user { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:42px; padding:0 12px; border-radius:10px; background:var(--card-2); font:600 14px 'Manrope',var(--sans); }
-.pf-edit-go { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+/* Photo and header (tap your photo): how it looks, its shape, then one row per thing to change */
+.pf-ph-ed { display:flex; flex-direction:column; }
+.pf-ph-top { display:flex; align-items:center; gap:18px; padding:14px; border-radius:16px; background:var(--card); border:1px solid var(--border); }
+.pf-ph-top .tv-poster.pf-poster { width:92px; flex:none; --pf-r:12px; border-radius:12px; } .pf-ph-top .tv-poster.pf-poster.is-circle { --pf-r:50%; border-radius:50%; }
+.pf-ph-top .pf-poster-mono b { font-size:40px; } .pf-ph-top .pf-poster-mono i { font-size:8px; }
+.pf-ph-shape { flex:1; min-width:0; } .pf-ph-shape > b { display:block; margin-bottom:9px; font:700 13px 'Manrope',var(--sans); color:var(--text); }
+.pf-ph-shape .mss-choices { grid-template-columns:1fr; gap:7px; } .pf-ph-shape .mss-choice { min-height:50px; padding:6px 12px; } .pf-ph-shape .mss-choice-pic { width:20px; height:30px; } .pf-ph-shape .mss-choice-pic.is-circle { width:28px; height:28px; margin-inline:-4px; }
+.pf-ph-h { margin:20px 0 8px; font:600 13px/1.2 var(--serif); letter-spacing:1.4px; text-transform:uppercase; color:var(--olive-light); }
+.pf-ph-list { display:flex; flex-direction:column; gap:8px; }
+.pf-ph-acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pf-ph-act { display:flex; align-items:center; gap:10px; min-height:50px; padding:8px 14px; border:1px solid var(--border-2); border-radius:12px; background:var(--card); color:var(--text); font:700 13.5px/1.25 'Manrope',var(--sans); text-align:start; cursor:pointer; }
+.pf-ph-act svg { flex:none; color:var(--olive-light); } .pf-ph-act:hover { border-color:var(--border-olive); background:var(--olive-faint); } .pf-ph-act:focus-visible, .pf-go:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; } .pf-ph-act:only-child { grid-column:1 / -1; }
+.pf-ph-act.is-danger, .pf-ph-act.is-danger svg { color:var(--danger); }
+.pf-bn-up { margin:10px 0 2px; }
 .pf-go { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:14px; cursor:pointer; text-align:start; border:1px solid var(--border); background:var(--card); color:var(--text); }
 .pf-go:hover { border-color:var(--border-olive); }
 .pf-go > span:nth-child(2) { flex:1; min-width:0; }

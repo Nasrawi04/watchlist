@@ -81,7 +81,7 @@ const MSSDiscoverHome = (() => {
     // the picture: loaded first, then cross-faded
     const bdPath = d?.backdrop_path || it.backdrop_path;
     if (bdPath) {
-      const u = `https://image.tmdb.org/t/p/w1280${bdPath}`, im = new Image();
+      const u = MSSBackdrop.src(bdPath, MSSBackdrop.size(box)), im = new Image();
       im.onload = () => {
         if (F.i !== i) return;
         const layers = box.querySelectorAll('.df-bg img'), front = box.querySelector('.df-bg img.in'), back = [...layers].find(x => x !== front) || layers[0];

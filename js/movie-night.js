@@ -121,7 +121,7 @@ const MSSNight = (() => {
       b.dataset.bdOn = '1';
       const o = nights.flatMap(n => n.options).find(x => x.id === b.dataset.bd); if (!o) return;
       const ent = { tmdb_id: o.tmdb_id, tmdb_type: o.tmdb_type, ratings: o.host_backdrop || {} };
-      MSSBackdrop.url(ent, 'w1280').then(u => {
+      MSSBackdrop.url(ent, b).then(u => {
         if (!u) return;
         const im = new Image();
         im.onload = () => { const art = b.querySelector('.mn-band-art'); art.style.backgroundImage = `url('${u}')`; art.setAttribute('style', art.getAttribute('style') + MSSBackdrop.style(ent, false, 'desk')); art.classList.add('in'); };

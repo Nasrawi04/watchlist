@@ -219,7 +219,7 @@ const MSSPanel = (() => {
     if (!box) return;
     if (P.o.heroImg) return setHero(P, P.o.heroImg);
     if (!b) return;
-    const u = await MSSBackdrop.url(b);               // an entry (its owner's backdrop) or { type, id } (yours)
+    const u = await MSSBackdrop.url(b, box);               // an entry (its owner's backdrop) or { type, id } (yours)
     if (u && P.ov.isConnected) setHero(P, u);
   }
   // the poster beside the title in a title header (added when it arrives later)

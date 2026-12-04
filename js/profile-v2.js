@@ -19,7 +19,7 @@
               Top Favorites (#1 widest, #2 beside it, #3–#5 under), Top 5 by category (Movies, TV Shows, Anime,
               Cartoons), Seasons, Episodes & Characters, and Favorite People (Actors, Actresses, Directors): four side by side,
               slide for the rest; one per screen on phones) and the side column: Library, Ratings (MSSCurve), Entertainment identity.
-   Editing    MSSProfile.editProfile()  (your own) — Photo · Name · Username · Quote · Bio · Banner → · Stats →
+   Editing    MSSProfile.editPhoto()  (your own; tap your photo) — Photo · shape · Backdrop → · Stats →. Edit profile opens Settings › My Profile
               Banner: search a title, pick one of its backdrops (the Details Page's picker), Adjust framing (the
               same tool, backdrop-tools.js), save. Stats: tick 3–6, drag to order, live preview, Reset, Save.
               Rankings (Top Favorites, each Top 5): a panel to re-rank (drag), replace (tap) and remove (✕);
@@ -64,22 +64,20 @@ const MSSProfile = (() => {
     return d && !isNaN(d) ? d.toLocaleDateString(typeof MSSI18n !== 'undefined' ? MSSI18n.locale : 'en-GB', { month: 'short', year: 'numeric' }) : '';
   }
   const initialOf = p => (nameOf(p) || '?')[0].toUpperCase();
-  function avatarHTML(p) {
-    const u = safeURL(p && p.avatar_url);
-    return u ? `<img src="${u}" alt="">` : esc(initialOf(p));
-  }
   // how the owner shows their photo in the header (profile_layout.photo): 'poster' (2:3, the default) or 'circle'
   const photoShape = p => layoutOf(p).photo === 'circle' ? 'circle' : 'poster';
   // the poster: their photo (whole, over a blurred copy — square photos from before 2:3), else their initial on MSF green;
   // as a circle, the photo fills it
   function photoPosterHTML(p, own) {
     const round = photoShape(p) === 'circle', u = round ? safeURL(p && p.avatar_url) : mssPhotoPoster(p);   // each shape its own framing
-    const inner = u ? `${round ? '' : `<span class="pf-poster-fill" style="background-image:url('${u}')" aria-hidden="true"></span>`}<img src="${u}" alt="">`
+    // a photo framed as a poster, or a title's poster, is 2:3 already: no blurred copy behind it
+    const tall = !round && (mssPhotoPic(p) || /image\.tmdb\.org/.test(u));
+    const inner = u ? `${round || tall ? '' : `<span class="pf-poster-fill" style="background-image:url('${u}')" aria-hidden="true"></span>`}<img src="${u}" alt="">`
       : `<span class="pf-poster-mono" aria-hidden="true"><b>${esc(initialOf(p))}</b>${round ? '' : '<i>MSF</i>'}</span>`;
-    const cls = `tv-poster pf-poster${round ? ' is-circle' : ''}${u ? '' : ' is-default'}`;
+    const cls = `tv-poster pf-poster${round ? ' is-circle' : ''}${tall && u ? ' is-tall' : ''}${u ? '' : ' is-default'}`;
     if (!own) return `<div class="${cls}">${inner}</div>`;
-    return `<a class="${cls} is-own" href="settings.html#profile" aria-label="${u ? 'Change your profile photo' : 'Add a profile photo'}">${inner}
-      <span class="pf-poster-edit">${icon('image', 14)}<span>${u ? 'Change photo' : 'Add a photo'}</span></span></a>`;
+    return `<button type="button" class="${cls} is-own" onclick="MSSProfile.editPhoto()" aria-label="${u ? 'Change your profile photo' : 'Add a profile photo'}">${inner}
+      <span class="pf-poster-edit">${icon('image', 14)}<span>${u ? 'Change photo' : 'Add a photo'}</span></span></button>`;
   }
   // Taste match: the title page's score ring, as a percentage
   // pct null: not enough titles you've both rated yet (MSS_MATCH_MIN) → an empty ring with "—"
@@ -164,10 +162,10 @@ const MSSProfile = (() => {
   let bannerSeq = 0;
   async function bannerURL(p, entries) {
     const b = layoutOf(p).banner;
-    if (b && typeof b.path === 'string' && /^\/[\w.-]{1,120}$/.test(b.path)) return { url: `${IMG}w1280${b.path}`, pos: b.pos || null };
+    const own = mssBannerURL(p, b); if (own) return { url: own, pos: b.pos || null, own: !!b.up };
     const fav = (Array.isArray(p.top_picks) ? p.top_picks : []).map(id => (entries || []).find(e => e.id === id)).find(Boolean);
     if (!fav) return null;
-    const url = await MSSBackdrop.url(fav, 'w1280').catch(() => null);
+    const url = await MSSBackdrop.url(fav, MSSBackdrop.size(null, { full: true })).catch(() => null);
     return url ? { url, entry: fav } : null;
   }
   // root: the page's header (hero + slim bar) or a preview; every .tv-hero-bg in it gets the picture
@@ -295,7 +293,7 @@ const MSSProfile = (() => {
       const k = b.dataset.pfmake;
       if (k === 'hide') { try { localStorage.setItem(promptKey(P.head?.profile?.id), '1'); } catch {} box.innerHTML = ''; return; }
       if (k === 'banner') editBanner();
-      else if (k === 'location') editProfile();
+      else if (k === 'location') location.href = 'settings.html#profile/setLocation';
       else if (k === 'stats') editStats();
       else if (k === 'favs') { if (O()) rank('top_picks'); else if (typeof openAddModal === 'function') openAddModal(); }
     });
@@ -425,7 +423,7 @@ const MSSProfile = (() => {
   function paintFavArt() {
     O().el.querySelectorAll('.pf-fav').forEach(tile => {
       const e = byId(tile.dataset.fav), bg = tile.querySelector('.pf-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, 'w1280').then(u => {
+      MSSBackdrop.url(e, tile).then(u => {
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
         const im = new Image(); im.onload = () => { bg.style.backgroundImage = `url('${u}')`; bg.classList.add('in'); }; im.src = u;
         const st = MSSBackdrop.style(e, false, favT()); if (st) bg.setAttribute('style', st);   // its Top Favorites framing (Edit page → Adjust framing)
@@ -946,47 +944,33 @@ const MSSProfile = (() => {
     return pickGroup(t.title, list.map(c => charRow(opt, c))) || hint('TMDB lists no characters for this title.');
   };
 
-  /* ══ Edit profile (your own) ══ */
-  let E = null;
-  async function editProfile() {
+  /* ══ Your photo and header (tap your photo). Everything you write about yourself is in Settings › My Profile, where Edit profile goes ══ */
+  async function editPhoto() {
     const p = P.head?.profile; if (!p) return;
     await mssLoadScript('js/panel.js');
-    E = { start: JSON.stringify([p.display_name || '', p.location || '', p.bio || '']) };
-    const lay = layoutOf(p), b = lay.banner;
-    const field = (id, lbl, val, max, area, hint) => `<div class="pf-field"><label class="pf-field-l" for="${id}"><span>${lbl}</span><span class="pf-count" id="${id}N">${(val || '').length}/${max}</span></label>
-      ${area ? `<textarea class="lyr-field pf-input" id="${id}" rows="${area}" maxlength="${max}">${esc(val)}</textarea>` : `<input class="lyr-field pf-input" id="${id}" maxlength="${max}" value="${esc(val)}" autocomplete="off">`}
-      ${hint ? `<small class="pf-field-hint">${hint}</small>` : ''}</div>`;
-    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Edit profile', subtitle: 'What people see on your profile',
-      body: `<div class="pf-edit">
-        <div class="pf-edit-photo"><span class="pf-av">${avatarHTML(p)}</span><div><b>Profile photo</b><small>Upload one, or use a movie or show’s poster</small></div>
-          <span class="pf-edit-photo-acts"><a class="pf-btn-soft" href="settings.html#profile">${icon('image', 14)} Upload</a>
-          <button type="button" class="pf-btn-soft" data-go="poster">${icon('film', 14)} Poster</button>${mssPhotoPic(p) ? `<button type="button" class="pf-btn-soft" data-go="adjust">${icon('edit', 14)} Adjust</button>` : ''}</span></div>
-        <div class="pf-field"><span class="pf-field-l" id="pfEdShapeL"><span>Show my photo as</span></span>
-          <div class="mss-choices pf-shape" role="radiogroup" aria-labelledby="pfEdShapeL">${[['poster', 'Poster', 'Tall, like a title’s poster'], ['circle', 'Circle', 'Round, like everywhere else']].map(([k, l, d]) =>
-            `<button type="button" role="radio" class="mss-choice" aria-checked="${photoShape(p) === k}" data-shape="${k}"><span class="mss-choice-pic${k === 'circle' ? ' is-circle' : ''}" aria-hidden="true"></span><span class="mss-choice-t"><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
-          <small class="pf-field-hint">How your photo shows in your profile’s header. Saved straight away.</small></div>
-        ${field('pfEdName', 'Display name', p.display_name || '', 60, 0, 'Your main name. Leave it empty to use your username.')}
-        <div class="pf-field"><span class="pf-field-l"><span>Username</span></span>
-          <div class="pf-edit-user"><span translate="no">@${esc(p.username || '')}</span><a class="pf-link" href="settings.html#account">Change</a></div>
-          <small class="pf-field-hint">You can change it once every 14 days, in Settings.</small></div>
-        ${field('pfEdLoc', 'Location', p.location || '', 50, 0, 'Anywhere you like, real or not. Shown under your name.')}
-        ${field('pfEdBio', 'Bio', p.bio || '', 150, 3, 'Shown under your followers.')}
-        <div class="pf-field"><span class="pf-field-l"><span>Pronouns</span></span>
-          <div class="pf-edit-user"><span translate="no">${esc(MSSPeople.label(p.pronouns || 'they/them'))}</span><a class="pf-link" href="settings.html#profile/setPronouns">Change</a></div>
-          <small class="pf-field-hint">${p.show_pronouns ? 'Shown on your profile.' : 'Not shown on your profile.'} Choose both in Settings.</small></div>
-        <div class="pf-edit-go">
-          <button type="button" class="pf-go" data-go="banner"><span class="pf-go-thumb"${b && b.path ? ` style="background-image:url('${IMG}w300${esc(b.path)}')"` : ''}>${b && b.path ? '' : icon('image', 16)}</span>
-            <span><b>Profile backdrop</b><small>${b && b.title ? esc(b.title) : 'Your #1 favourite’s backdrop'}</small></span>${icon('chevright', 16)}</button>
-          <button type="button" class="pf-go" data-go="stats"><span class="pf-go-thumb is-ic">${icon('chart', 16)}</span>
-            <span><b>Profile stats</b><small>${statKeys(p).map(label).join(' · ')}</small></span>${icon('chevright', 16)}</button>
-        </div></div>`,
-      footer: { secondary: [{ label: 'Cancel', onClick: x => x.close() }], primary: { label: 'Save', onClick: saveDetails } },
-      dirty: () => !!E && JSON.stringify(['pfEdName', 'pfEdLoc', 'pfEdBio'].map(id => document.getElementById(id)?.value || '')) !== E.start,
-      onClose: () => { E = null; } });
-    E.h = h;
-    h.body.addEventListener('input', ev => { const n = document.getElementById(ev.target.id + 'N'); if (n) n.textContent = `${ev.target.value.length}/${ev.target.maxLength}`; });
-    h.body.addEventListener('click', ev => { const g = ev.target.closest('[data-go]'); if (g) ({ banner: editBanner, stats: editStats, poster: posterPhoto, adjust: adjustPhoto })[g.dataset.go]();
-      const sh = ev.target.closest('[data-shape]'); if (sh) setShape(sh.dataset.shape); });
+    const h = MSSPanel.open({ size: 'S', fit: true, kind: 'generic', title: 'Photo and header', subtitle: 'Changes save straight away', body: '<div class="pf-ph-ed" id="pfPhEd"></div>',
+      footer: { primary: { label: 'Done', onClick: x => x.close() } } });
+    photoDraw();
+    h.body.addEventListener('click', ev => {
+      const g = ev.target.closest('[data-go]'); if (g) ({ upload: uploadPhoto, poster: posterPhoto, adjust: adjustPhoto, remove: removePhoto, banner: editBanner, stats: editStats })[g.dataset.go](g);
+      const sh = ev.target.closest('[data-shape]'); if (sh) setShape(sh.dataset.shape);
+    });
+  }
+  function photoDraw() {
+    const box = document.getElementById('pfPhEd'), p = P.head?.profile; if (!box || !p) return;
+    const b = layoutOf(p).banner, has = !!safeURL(p.avatar_url), bu = mssBannerURL(p, b, 'w300');
+    const act = (k, ic, t, cls = '') => `<button type="button" class="pf-ph-act${cls}" data-go="${k}">${icon(ic, 17)}<span>${t}</span></button>`;
+    const go = (k, ic, t, d, o = {}) => `<button type="button" class="pf-go" data-go="${k}"><span class="pf-go-thumb${o.pic ? '' : ' is-ic'}"${o.pic ? ` style="background-image:url('${esc(o.pic)}')"` : ''}>${o.pic ? '' : icon(ic, 17)}</span>
+      <span><b>${t}</b><small>${d}</small></span>${icon('chevright', 16)}</button>`;
+    box.innerHTML = `<div class="pf-ph-top">${photoPosterHTML(p)}
+        <div class="pf-ph-shape"><b id="pfPhShapeL">Show my photo as</b>
+          <div class="mss-choices" role="radiogroup" aria-labelledby="pfPhShapeL">${[['poster', 'Poster', 'Tall'], ['circle', 'Circle', 'Round']].map(([k, l, d]) =>
+            `<button type="button" role="radio" class="mss-choice" aria-checked="${photoShape(p) === k}" data-shape="${k}"><span class="mss-choice-pic${k === 'circle' ? ' is-circle' : ''}" aria-hidden="true"></span><span class="mss-choice-t"><b>${l}</b><small>${d}</small></span></button>`).join('')}</div></div></div>
+      <h3 class="pf-ph-h">Photo</h3>
+      <div class="pf-ph-acts">${act('upload', 'image', 'Upload a photo')}${act('poster', 'film', 'Choose a poster')}${mssPhotoPic(p) ? act('adjust', 'edit', 'Adjust') : ''}${has ? act('remove', 'trash', 'Remove', ' is-danger') : ''}</div>
+      <h3 class="pf-ph-h">Header</h3>
+      <div class="pf-ph-list">${go('banner', 'image', 'Backdrop', b && bu ? esc(b.title || 'Chosen') : 'Your #1 favourite’s', { pic: bu })}
+        ${go('stats', 'chart', 'Stats', statKeys(p).map(label).join(' · '))}</div>`;
   }
   // Poster / Circle: saved at once (the header behind follows); the switch only moves once it's saved
   async function setShape(shape) {
@@ -994,18 +978,33 @@ const MSSProfile = (() => {
     const lay = { ...layoutOf(p) };
     if (shape === 'circle') lay.photo = 'circle'; else delete lay.photo;
     try { await saveLayout(lay); } catch { return; }
-    document.querySelectorAll('.pf-shape [data-shape]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.shape === shape)));
+    photoDraw();
+    document.querySelector(`#pfPhEd [data-shape="${shape}"]`)?.focus({ preventScroll: true });
     showToast(shape === 'circle' ? 'Your photo shows as a circle' : 'Your photo shows as a poster');
   }
-  // a title's poster as your photo: the site's picker in poster mode; the header and this panel's photo follow
-  // a title's poster as your photo (the site's picker in poster mode), or Adjust the framings you have — both end in
+  // a photo from your device, a title's poster (the site's picker in poster mode), or the framings you have — all end in
   // Adjust photo (avatar-upload.js); the header and this panel's photo follow
   const photoSaved = { onSaved: (url, row) => {
     const p = P.head?.profile; if (!p) return;
     p.avatar_url = url; if (row) p.profile_layout = row.profile_layout;
-    const av = document.querySelector('.pf-edit-photo .pf-av'); if (av) av.innerHTML = avatarHTML(p);
-    header(P.head.el, P.head);
+    header(P.head.el, P.head); photoDraw();
   } };
+  async function uploadPhoto() {
+    await mssLoadScript('js/avatar-upload.js');
+    MSSAvatarUpload.pick(photoSaved);
+  }
+  async function removePhoto(btn) {
+    const p = P.head.profile, uid = window._navUser?.id || p.id;
+    if (!(await showConfirm({ title: 'Remove your profile photo?', message: 'Your picture is deleted, and your profile goes back to showing your initial. This can’t be undone.', confirmText: 'Remove', iconName: 'trash' }))) return;
+    btn.disabled = true;
+    const { pic, ...lay } = layoutOf(p);
+    try { const row = await updateProfile(uid, { avatar_url: null, ...(pic ? { profile_layout: lay } : {}) });
+      Object.assign(p, { avatar_url: null, profile_layout: row.profile_layout });
+      if (window._navUserProfile) { Object.assign(window._navUserProfile, { avatar_url: null, profile_layout: row.profile_layout }); _shellUserPaint(window._navUserProfile); }
+      mssAvatarTidy(uid, null).catch(() => {});
+      header(P.head.el, P.head); photoDraw(); showToast('Profile photo removed');
+    } catch (err) { console.error(err); btn.disabled = false; showToast('Couldn’t remove your photo. Try again.', 'err'); }
+  }
   async function posterPhoto() {
     await mssLoadScript('js/backdrop-picker.js');
     MSSBackdropPicker.photo(photoSaved);
@@ -1014,55 +1013,45 @@ const MSSProfile = (() => {
     await mssLoadScript('js/avatar-upload.js');
     MSSAvatarUpload.adjust(photoSaved);
   }
-  async function saveDetails(h) {
-    const p = P.head.profile, uid = window._navUser?.id || p.id;
-    const v = id => document.getElementById(id).value.trim();
-    const saved = await updateProfile(uid, { display_name: v('pfEdName'), location: v('pfEdLoc'), bio: v('pfEdBio') });
-    Object.assign(p, { display_name: saved.display_name, location: saved.location, bio: saved.bio });   // the word filter may have starred something
-    if (window._navUserProfile) Object.assign(window._navUserProfile, { display_name: saved.display_name });
-    E = null; h.closeNow();
-    header(P.head.el, P.head);
-    showToast('Profile saved');
-  }
-
   /* ── Profile backdrop: the site's backdrop picker (backdrop-picker.js) — search a title → its backdrops →
      Adjust framing → Save; the header behind follows as you pick ── */
   async function editBanner() {
     const p = P.head?.profile; if (!p) return;
     await Promise.all([mssLoadScript('js/backdrop-picker.js'), mssLoadScript('js/share-card.js')]);   // Adjust framing has the share card's place too
     const cur = layoutOf(p).banner || null;
-    const follow = sel => { const page = P.head?.el; if (!page) return; if (sel) paintBanner(page, p, null, { url: `${IMG}w1280${sel.path}`, pos: sel.pos }); else paintBanner(page, p, P.head.entries); };
-    MSSBackdropPicker.open({ title: 'Profile backdrop', subtitle: 'Edit profile · any movie or show’s backdrop',
+    const follow = sel => { const page = P.head?.el; if (!page) return; if (sel) paintBanner(page, p, null, { url: MSSBackdropPicker.url(sel), pos: sel.pos }); else paintBanner(page, p, P.head.entries); };
+    MSSBackdropPicker.open({ title: 'Profile backdrop', subtitle: 'Your own picture, or any movie or show’s backdrop', upload: true,
       current: cur, saveLabel: 'Save backdrop', resetLabel: 'Use default',
-      emptyText: 'Showing your #1 Top Favorite’s backdrop. Search for any title to use one of its backdrops instead.',
+      emptyText: 'Showing your #1 Top Favorite’s backdrop. Upload your own picture, or search for any title to use one of its backdrops.',
       preview: (box, sel) => {
         if (!box.firstChild) box.innerHTML = heroPv(p, HERO_PV.desk);
         const mini = box.firstElementChild, k = box.clientWidth / HERO_PV.desk.w;
         mini.style.transform = `scale(${k})`; box.style.height = Math.round(HERO_PV.desk.h * k) + 'px';
-        if (sel) paintBanner(mini, p, null, { url: `${IMG}w1280${sel.path}`, pos: sel.pos }, true); else paintBanner(mini, p, P.head.entries, null, true);
+        if (sel) paintBanner(mini, p, null, { url: MSSBackdropPicker.url(sel), pos: sel.pos }, true); else paintBanner(mini, p, P.head.entries, null, true);
         follow(sel);
       },
       framing: {
-        targets: sel => { const url = `${IMG}w1280${sel.path}`, D = HERO_PV.desk, M = HERO_PV.phone;
+        targets: sel => { const url = MSSBackdropPicker.url(sel), D = HERO_PV.desk, M = HERO_PV.phone;
           return { desk: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a computer or tablet', device: 'desk', aspect: D.w / D.h, preview: () => heroPv(p, D, url) },
             phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: M.w / M.h, preview: () => heroPv(p, M, url) },
-            card: MSSShareCard.frameTarget(sel.path) }; },
+            ...(sel.up ? {} : { card: MSSShareCard.frameTarget(sel.path) }) }; },     // your own picture is for the header only
         live: all => { const bg = P.head?.el.querySelector('.pf-hero .tv-hero-bg'); if (bg) MSSBdTools.paint(bg, all[phoneMQ.matches ? 'phone' : 'desk']); },
       },
       onSave: async sel => {
-        const lay = { ...layoutOf(p) };
-        lay.banner = { type: sel.type, id: Number(sel.id), path: sel.path, title: sel.title || '', ...(sel.pos ? { pos: sel.pos } : {}) };
-        await saveLayout(lay);
+        const uid = window._navUser?.id || p.id, banner = await MSSBackdropPicker.saveBanner(uid, sel); if (!banner) throw new Error('refused');
+        await saveLayout({ ...layoutOf(p), banner });
+        mssAvatarTidy(uid, banner.up, 'banner').catch(() => {});
         showToast('Backdrop saved');
       },
       onReset: async () => {
         const lay = { ...layoutOf(p) }; delete lay.banner;
         await saveLayout(lay);
+        mssAvatarTidy(window._navUser?.id || p.id, null, 'banner').catch(() => {});
         showToast('Back to your #1 favourite’s backdrop');
       },
-      onClose: () => { if (P.head) header(P.head.el, P.head); } });
+      onClose: () => { if (P.head) header(P.head.el, P.head); photoDraw(); } });
   }
-  // the header's backdrop right now (the Showcase's "Use my profile backdrop" follows it): { url } | null
+  // the header's backdrop right now (the Showcase's "Use my profile backdrop" follows it): { url, own (your own upload) } | null
   const currentBackdrop = () => P.head ? bannerURL(P.head.profile || {}, P.head.entries) : Promise.resolve(null);
   async function saveLayout(lay) {
     const p = P.head.profile, before = p.profile_layout;
@@ -1083,7 +1072,7 @@ const MSSProfile = (() => {
     const chosen = statKeys(p);
     S = { order: [...chosen, ...STATS.map(x => x[0]).filter(k => !chosen.includes(k))], on: new Set(chosen), time: timeOf(p) };
     S.start = JSON.stringify([chosen, S.time]);
-    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Profile stats', subtitle: 'Edit profile · choose what shows in your header',
+    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Profile stats', subtitle: 'Choose what shows in your header',
       body: '<div id="pfStBody"></div>',
       footer: { secondary: [{ label: 'Reset', onClick: () => { S.order = [...DEF_STATS, ...STATS.map(x => x[0]).filter(k => !DEF_STATS.includes(k))]; S.on = new Set(DEF_STATS); statsDraw(); } }],
         primary: { label: 'Save', onClick: statsSave } },
@@ -1151,6 +1140,7 @@ const MSSProfile = (() => {
     if (S.time === 'span') lay.time = 'span'; else delete lay.time;
     await saveLayout(lay);
     S = null; h.closeNow();
+    photoDraw();
     showToast('Profile stats saved');
   }
 
@@ -1166,7 +1156,7 @@ const MSSProfile = (() => {
       <div class="pf-t5-rail">${['Movies', 'TV Shows', 'Anime', 'Cartoons'].map(panel).join('')}</div></section></div></div>`;
   });
 
-  return { header, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editProfile, editBanner, editStats, rank, statValues, statKeys, STATS,
+  return { header, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS,
     statLabel: label, bannerURL, timeOf,
     _open: id => O()?.openEntry && O().openEntry(id) };
 })();

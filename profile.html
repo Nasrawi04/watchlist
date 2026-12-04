@@ -203,7 +203,7 @@ function _renderPersonalTab(n) {
 // Until it's filled: the same header with sample text, masked into placeholders
 mssSkeleton.define('profhead', function() { return MSSProfile.headSkel(_profActions(), true); });
 function _profActions() {
-  return '<button type="button" class="tv-btn is-main" onclick="MSSProfile.editProfile()">' + icon('edit', 16) + '<span>Edit profile</span></button>'
+  return '<a class="tv-btn is-main" href="settings.html#profile">' + icon('edit', 16) + '<span>Edit profile</span></a>'
     + '<button type="button" class="tv-btn" onclick="openShareProfile()" aria-label="Share your profile">' + icon('share', 16) + '<span>Share</span></button>';
 }
 var _profDiary = null;
@@ -214,6 +214,9 @@ function populateHeader() {
   });
   _profTabCounts();
   _profCounts();
+  // from Settings › My Profile: ?edit=stats opens Profile stats
+  var edit = new URLSearchParams(location.search).get('edit');
+  if (edit === 'stats') { history.replaceState(null, '', 'profile.html'); MSSProfile.editStats(); }
   // Diary watches (your own diary): one count, then the stats redraw with it
   if (_profDiary == null) sb.from('diary_watches').select('id', { count: 'exact', head: true }).eq('user_id', _pUser.id)
     .then(function(r){ if (r && r.count != null && !r.error) { _profDiary = r.count; MSSProfile.refreshStats({ diary: r.count }); } }, function(){});

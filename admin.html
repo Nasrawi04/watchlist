@@ -269,6 +269,7 @@ a.adm-btn { text-decoration:none; }
 .adm-pic { margin:0; display:flex; flex-direction:column; gap:6px; min-width:0; }
 .adm-pic img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:8px; background:var(--bg-3); display:block; }
 .adm-pic.round img { aspect-ratio:1; border-radius:50%; }
+.adm-pic.wide img { aspect-ratio:16/9; }
 /* Reports (086) */
 .adm-reports .adm-card-h { align-items:center; }
 .adm-rep-toggle { margin-inline-start:auto; }
@@ -1238,9 +1239,9 @@ async function admDeleteUser(id, username) {
 /* Pictures to check: only uploads the picture check wasn't sure about */
 function _admPicturesHTML(list) {
   return `<div class="adm-card adm-filter"><div class="adm-card-h"><span class="adm-card-t">Pictures to check</span><span class="adm-card-s">uploads the picture check wasn’t sure about</span></div>
-    ${list.length ? `<div class="adm-pics">${list.map(p => `<figure class="adm-pic${p.kind === 'avatar' ? ' round' : ''}">
-        <img src="${safeURL(p.url) || ''}" alt="${p.kind === 'avatar' ? 'Profile photo' : 'Poster'} by @${esc(p.username || '?')}" loading="lazy">
-        <figcaption><span translate="no">@${esc(p.username || '?')}</span><small translate="no">${esc(p.kind === 'avatar' ? 'Profile photo' : p.title || 'Poster')}</small></figcaption>
+    ${list.length ? `<div class="adm-pics">${list.map(p => `<figure class="adm-pic${p.kind === 'avatar' ? ' round' : p.kind === 'banner' ? ' wide' : ''}">
+        <img src="${safeURL(p.url) || ''}" alt="${{ avatar: 'Profile photo', banner: 'Profile backdrop' }[p.kind] || 'Poster'} by @${esc(p.username || '?')}" loading="lazy">
+        <figcaption><span translate="no">@${esc(p.username || '?')}</span><small translate="no">${esc({ avatar: 'Profile photo', banner: 'Profile backdrop' }[p.kind] || p.title || 'Poster')}</small></figcaption>
         <span class="adm-pic-acts"><button type="button" class="adm-btn" onclick="admReviewPicture(${Number(p.id)}, false)">Fine</button><button type="button" class="adm-btn danger" onclick="admReviewPicture(${Number(p.id)}, true)">Remove</button></span>
       </figure>`).join('')}</div>` : '<div class="adm-filter-txt">Nothing to check. Clearly bad pictures are refused before they upload; ones the check isn’t sure about show up here.</div>'}</div>`;
 }

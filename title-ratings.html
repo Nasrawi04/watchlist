@@ -102,7 +102,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
     const own = r?.entry, path = (own && MSSBackdrop.chosen(own)) || d?.backdrop_path; if (!path) return;
     const framed = own ? MSSBackdrop.style(own, false, mq.matches ? 'phone' : 'desk') : '', key = path + framed;
     if (key === shown) return; shown = key;
-    const u = `https://image.tmdb.org/t/p/w1280${path}`, im = new Image();
+    const u = MSSBackdrop.src(path), im = new Image();
     im.onload = () => { const b = $('rtHero').querySelector('.tv-hero-bg'); b.style.cssText = `background-image:url('${u}');${framed || ''}`; $('rtHero').classList.add('has-bd'); };
     im.src = u;
   }

@@ -732,7 +732,7 @@ function _ppBackdrop(root) {
     if (from) from.hidden = !D.backdrop;
     if (from && D.backdrop) { from.href = _ppHref(D.backdrop); from.querySelector('span').textContent = `${D.backdrop.title}${D.backdrop.year ? ` (${D.backdrop.year})` : ''}`; }
   }
-  const b = D.backdrop, u = b ? `https://image.tmdb.org/t/p/w1280${b.backdrop}` : _ppPoster(_ppP.profile_path, 'w780');
+  const b = D.backdrop, u = b ? MSSBackdrop.src(b.backdrop) : _ppPoster(_ppP.profile_path, 'w780');
   if (!u) return;
   const im = new Image();
   im.onload = () => root.querySelectorAll('.tv-hero-bg').forEach(el => { el.style.backgroundImage = `url('${u}')`; el.parentElement.classList.add('has-bd', ...(b ? [] : ['pp-blur'])); });

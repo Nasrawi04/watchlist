@@ -566,7 +566,7 @@ async function _tpBackdrop(root) {
   const els = [...root.querySelectorAll('.tv-hero-bg')];
   const hero = root.querySelector('.tv-hero'), mini = root.querySelector('.tv-mini');
   if (!path) { const p = _tpPosterURL(d, e); if (!p) { hero?.classList.add('no-bd'); return; } }
-  const u = path ? `https://image.tmdb.org/t/p/w1280${path}` : _tpPosterURL(d, e);
+  const u = path ? MSSBackdrop.src(path) : _tpPosterURL(d, e);
   const framed = e ? MSSBackdrop.style(e, false, _tpPhone() ? 'phone' : 'desk') : '';   // how you framed it (Edit page → Adjust framing)
   const im = new Image();
   im.onload = () => els.forEach(el => { if (!el.isConnected) return; el.style.backgroundImage = `url('${u}')`; el.style.backgroundPosition = ''; el.style.transform = ''; if (framed) el.style.cssText += framed; el.parentElement.classList.add('has-bd'); });

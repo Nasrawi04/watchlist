@@ -229,7 +229,7 @@ const MSSHome = (() => {
     if (!h) return;
     const bd = h.querySelector('.mh-hero-bd'), e = entry(h.dataset.id);
     if (e && typeof mssPaintLogo === 'function') mssPaintLogo(h.querySelector('.mh-hero-t'), e);   // the title's name artwork, as Top Favorites (owner, 19 Nov 2026)
-    if (e) MSSBackdrop.url(e, 'w1280').then(u => {
+    if (e) MSSBackdrop.url(e, bd).then(u => {
       const src = u || safeURL(e.poster_url);
       if (!src) return;
       const im = new Image(); im.onload = () => { bd.style.backgroundImage = `url('${src}')`; bd.classList.add('in'); if (!u) bd.classList.add('is-poster'); }; im.src = src;
@@ -550,7 +550,7 @@ const MSSHome = (() => {
     if (typeof mssPaintLogo === 'function') root.querySelectorAll('.mh-fav[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.mh-fav-title'), entry(t.dataset.fav)));   // the titles' name artwork
     root.querySelectorAll('.mh-fav[data-fav]').forEach(tile => {
       const e = entry(tile.dataset.fav), bg = tile.querySelector('.mh-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, 'w1280').then(u => {
+      MSSBackdrop.url(e, tile).then(u => {
         if (!bg.isConnected) return;
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
         // its Top Favorites framing (Edit page → Adjust framing): narrow, the tiles are the profile's phone shapes → the phone framing

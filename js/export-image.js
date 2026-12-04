@@ -490,7 +490,7 @@ const MSSImage = (() => {
     // the titles drawn with posters, and the one whose backdrop leads the card
     const list = yv ? yv.top.map(x => x.e) : t ? t.top.slice(0, 5).map(x => x.e) : (job.entries || []).slice(0, MAX);
     const hero = list[0] || null;
-    const bdOf = e => e && typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen?.(e)) ? MSSBackdrop.url(e, 'w1280').then(load, () => null) : Promise.resolve(null);
+    const bdOf = e => e && typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen?.(e)) ? MSSBackdrop.url(e, 'w1920').then(load, () => null) : Promise.resolve(null);
     const [pics, avatar, logo, bd, first, last] = await Promise.all([Promise.all(list.map(e => load(poster(e.poster_url, 'w342')))),
       job.anon || !job.who?.avatar_url ? null : load(safeURL(job.who.avatar_url)), mssBrandLogos(), bdOf(hero),
       yv && job.slide === 'months' ? load(poster(yv.first?.poster_url)) : null, yv && job.slide === 'months' ? load(poster(yv.last?.poster_url)) : null]);

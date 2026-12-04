@@ -148,7 +148,7 @@ const MSSBdTools = (() => {
         <div class="fr-previews">${order.map(pv).join('')}</div>
         <p class="sr-only" id="frLive" aria-live="polite"></p>`,
       footer: { secondary: [{ label: 'Reset', onClick: () => { F.p = { ...DEF }; draw(true); } }, { label: 'Cancel', onClick: x => x.close() }],
-        primary: { label: 'Apply', onClick: hh => { F.applied = true; const out = F.ps; hh.closeNow(); o.onApply && o.onApply(out); } } },
+        primary: { label: 'Apply', onClick: hh => { F.applied = true; clearTimeout(F.liveT); F.o.onLive?.(F.ps, F.target); const out = F.ps; hh.closeNow(); o.onApply && o.onApply(out); } } },
       onClose: () => { const f = F; if (!f || f.h !== h) return; f.ro?.disconnect(); F = null; o.onClose && o.onClose(!!f.applied); } });
     F.h = h;
     h.body.querySelector('#frZoom').addEventListener('input', ev => zoomTo(Number(ev.target.value) / 100));
@@ -289,8 +289,13 @@ const MSSBdTools = (() => {
     else return;
     ev.preventDefault();
   }
+  // once per screen refresh, however many moves came in
   function draw(said) {
     if (!F?.h) return;
+    F.said = said;
+    const at = F; F.raf ||= requestAnimationFrame(() => { at.raf = 0; if (F === at) drawNow(at.said); });
+  }
+  function drawNow(said) {
     const p = F.p, b = F.h.body;
     b.querySelectorAll('[data-frimg]').forEach(el => { const t = el.closest('[data-frt]')?.dataset.frt; paint(el, t ? F.ps[t] : p); });
     // the place thumbnails follow, and say which places you've changed
@@ -302,7 +307,7 @@ const MSSBdTools = (() => {
     });
     const bxEl = b.querySelector('#frBox');
     if (bxEl) { const bx = box(); Object.assign(bxEl.style, { left: bx.l * 100 + '%', top: bx.t * 100 + '%', width: bx.w * 100 + '%', height: bx.h * 100 + '%' }); }
-    F.o.onLive && F.o.onLive(F.ps, F.target);
+    const at = F; clearTimeout(F.liveT); F.liveT = setTimeout(() => { if (F === at) at.o.onLive?.(at.ps, at.target); }, 120);      // the page behind (blurred, costly to redraw) follows when you pause
     const z = Math.round(p.z * 100), r = b.querySelector('#frZoom');
     r.value = z; r.setAttribute('aria-valuetext', z + '%'); b.querySelector('#frZoomV').textContent = z + '%';
     b.querySelector('[data-fr="out"]').disabled = p.z <= 1; b.querySelector('[data-fr="in"]').disabled = p.z >= ZMAX;

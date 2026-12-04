@@ -242,7 +242,7 @@ async function _ccAssets(e) {
   if (wrap && !wrap.querySelector('canvas')) wrap.innerHTML = '<div class="cc-pv-load">Getting the poster and backdrop…</div>';
   const img = u => u ? _loadImage(u).catch(() => null) : Promise.resolve(null);
   // the backdrop picked on the Edit page — or TMDB's own when none was picked (MSSBackdrop, the same everywhere)
-  const bdUrl = (typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen(e))) ? MSSBackdrop.url(e, 'w1280').catch(() => null) : Promise.resolve(null);
+  const bdUrl = (typeof MSSBackdrop !== 'undefined' && (e.tmdb_id || MSSBackdrop.chosen(e))) ? MSSBackdrop.url(e, 'w1920').catch(() => null) : Promise.resolve(null);
   const dataP = _fetchDiscoverData(e);
   const [data, poster, avatar, logo, bd, tlogo] = await Promise.all([dataP, img(e.poster_url), img(_cardAvatarUrl()), mssBrandLogos(), bdUrl.then(img),
     dataP.then(d => img(d?.titleLogo?.src))]);   // the title's own name artwork (TMDB logo); none → the written title

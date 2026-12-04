@@ -150,9 +150,9 @@ const MSSShowcase = (() => {
   async function bgOf(look = S.look) {
     if (look.use_profile_backdrop) {
       let u = null;
-      try { const c = typeof MSSProfile !== 'undefined' && MSSProfile.currentBackdrop ? await MSSProfile.currentBackdrop() : null; u = c?.url || null; } catch {}
+      try { const c = typeof MSSProfile !== 'undefined' && MSSProfile.currentBackdrop ? await MSSProfile.currentBackdrop() : null; u = c?.own ? null : c?.url || null; } catch {}      // your own uploaded picture is for the profile's header only
       if (!u && S.profileBg) u = `${IMG}w1280${S.profileBg}`;
-      return (S.bgUrl = u ? u.replace('/w1280/', '/w780/') : null);
+      return (S.bgUrl = u ? u.replace(/\/t\/p\/w\d+\//, '/t/p/w780/') : null);
     }
     return (S.bgUrl = look.bg ? `${IMG}w780${look.bg}` : null);
   }

@@ -864,22 +864,31 @@ const MSSImageCheck = (() => {
     if (!window.group1_shard1of1) await Promise.all(MODEL.map(script));
     return window.nsfwjs.load();
   })().catch(err => { modelP = null; throw err; }));
+  // in a worker (image-check-worker.js), so the page never freezes; a browser that can't → here on the page, as before
+  let workerP = null, seq = 0;
+  const worker = () => (workerP ||= new Promise((res, rej) => {
+    const w = new Worker('js/image-check-worker.js');
+    w.onerror = e => rej(e.message || 'worker');
+    w.onmessage = e => e.data.ready ? res(w) : rej(e.data.err);
+  }));
+  const ask = (w, blob) => new Promise((res, rej) => {
+    const id = ++seq, on = e => { if (e.data.id !== id) return; w.removeEventListener('message', on); e.data.scores ? res(e.data.scores) : rej(e.data.err); };
+    w.addEventListener('message', on); w.postMessage({ id, blob });
+  });
   async function image(blob) {
-    const url = URL.createObjectURL(blob);
-    try {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return img;
-    } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+    const url = URL.createObjectURL(blob), img = new Image();
+    try { img.src = url; await img.decode(); return img; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+  }
+  async function look(blob) {
+    try { return await ask(await worker(), blob); }
+    catch (err) { console.warn('Picture check: not in the background', err); return (await model()).classify(await image(blob)); }
   }
   // false = refused. Anything else = fine to upload; { review: score } = upload, then pass it to review().
   // where: 'profile photo' / 'poster' (for the admins' flag)
   async function allowed(blob, where) {
     let scores;
     try {
-      const [m, img] = await Promise.all([model(), image(blob)]);
-      scores = Object.fromEntries((await m.classify(img)).map(p => [p.className, p.probability]));
+      scores = Object.fromEntries((await look(blob)).map(p => [p.className, p.probability]));
     } catch (err) { console.warn('Picture check unavailable:', err); return true; }
     const explicit = (scores.Porn || 0) + (scores.Hentai || 0);
     if (explicit < 0.6) return explicit >= 0.15 || (scores.Sexy || 0) >= 0.4 ? { review: Math.max(explicit, scores.Sexy || 0) } : true;
@@ -891,12 +900,12 @@ const MSSImageCheck = (() => {
     });
     return false;
   }
-  // after the upload: borderline pictures go to the admins' queue (kind: 'avatar' / 'poster')
+  // after the upload: borderline pictures go to the admins' queue (kind: 'avatar' / 'poster' / 'banner')
   function review(verdict, kind, url) {
     if (verdict?.review == null || !url) return;
     sb.rpc('mss_flag_picture', { p_kind: kind, p_url: url, p_score: Number(verdict.review.toFixed(3)) }).then(() => {}, () => {});
   }
-  return { allowed, review, preload: () => model().catch(() => {}) };
+  return { allowed, review, preload: () => worker().catch(() => {}) };
 })();
 
 /* ── Toast ──
@@ -2057,15 +2066,53 @@ const mssPhotoPic = p => { const pic = p?.profile_layout?.pic; return pic && pic
 // the picture for a tall (poster-shaped) photo: the poster framing, else the photo itself (older photos, posters)
 const mssPhotoPoster = p => mssPhotoPic(p)?.poster || safeURL(p?.avatar_url) || '';
 // Older versions saved avatar.png / avatar.jpeg, so a new photo left the old file behind.
-// Removes every file in your avatars folder except the ones your profile uses (keep: a URL or a list of them —
-// the circle, the poster and the original; null = remove them all, for deleting the account).
-async function mssAvatarTidy(uid, keep) {
+// Removes the old files of one kind in your avatars folder, except the ones in use (keep: a URL or a list of them).
+// kind: 'avatar' (your photo's circle, poster and original) · 'banner' (your own profile backdrop) · 'all' (deleting the account)
+async function mssAvatarTidy(uid, keep, kind = 'avatar') {
   const names = new Set([].concat(keep || []).map(u => decodeURIComponent(String(u || '').split('?')[0].split('/').pop())));
   if (!uid) return;
   const { data } = await sb.storage.from('avatars').list(uid);
-  const old = (data || []).map(f => f.name).filter(n => n && !names.has(n));
+  const old = (data || []).map(f => f.name).filter(n => n && !names.has(n) && (kind === 'all' || n.startsWith(kind)));
   if (old.length) await sb.storage.from('avatars').remove(old.map(n => `${uid}/${n}`));
 }
+
+/* A picture you pick from your device for a wide place: shrunk to at most 2560px and under the bucket's 2 MB → { blob, url, w, h };
+   a toast and null when it can't be used. url: a light copy (1280px at most) for showing it while you choose and frame it; blob is what's uploaded */
+async function mssWidePicture(file) {
+  if (!file) return null;
+  if (file.size > 25 * 1024 * 1024) { showToast('That picture is over 25 MB. Try a smaller one.', 'err'); return null; }
+  const im = new Image(), src = URL.createObjectURL(file);
+  try { im.src = src; await im.decode(); } catch { showToast('That picture couldn’t be opened. Try a JPG or PNG.', 'err'); return null; }
+  const W = im.naturalWidth, H = im.naturalHeight;
+  if (W < 800) { showToast('That picture is too small. Use one at least 800 pixels wide.', 'err'); return null; }
+  let blob = null, w = 0, h = 0;
+  for (const [px, q] of [[2560, .86], [2560, .78], [1920, .82], [1920, .7], [1280, .8]]) {
+    const k = Math.min(1, px / Math.max(W, H));
+    w = Math.round(W * k); h = Math.round(H * k);
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
+    blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (blob && blob.size < 1.9 * 1024 * 1024) break;
+  }
+  URL.revokeObjectURL(src);
+  if (!blob) { showToast('That picture couldn’t be used. Try another one.', 'err'); return null; }
+  const k = Math.min(1, 1280 / Math.max(W, H)), c = Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: Math.round(H * k) }), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+  const lite = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+  return { blob, url: URL.createObjectURL(lite || blob), w, h };
+}
+// …saved in your own folder → its address. name: 'banner' / 'bd' (the time is added, so a new one is never a cached old one)
+async function mssWideUpload(uid, name, blob) {
+  const at = Date.now(), path = `${uid}/${name}-${at}.jpg`;
+  const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return { url: sb.storage.from('avatars').getPublicUrl(path).data.publicUrl, at };
+}
+/* A profile's backdrop (profile_layout.banner): a title's ({ path }) or the owner's own picture ({ up }, from their own folder only —
+   anything else in there is ignored). Only the profile's header shows an uploaded one, and your own menus. '' when there's none */
+const mssOwnBanner = (p, b) => { const u = b?.up, base = `${SUPABASE_URL}/storage/v1/object/public/avatars/`;
+  return typeof u === 'string' && u.startsWith(base + (p?.id || '')) && /^[0-9a-f-]{36}\/banner-\d{10,16}\.jpg$/.test(u.slice(base.length)) ? u : ''; };
+const mssBannerURL = (p, b, size) => !b ? '' : typeof b.path === 'string' && /^\/[\w.-]{1,120}$/.test(b.path) ? MSSBackdrop.src(b.path, size || MSSBackdrop.size(null, { full: true })) : mssOwnBanner(p, b);
 
 /* ── Navigation helpers ── */
 // tab: the Edit page's tab to open on ('ratings' | 'progress' | 'review'; Info otherwise)
@@ -2772,6 +2819,21 @@ const MSSBackdrop = (() => {
   try { Object.assign(mem, JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
   const okPath = p => typeof p === 'string' && /^\/[\w.-]{1,120}$/.test(p);
+  /* The site owner's own backdrop for Dune: Part Three, saved as '/msf-bd.<time>.jpg' in ratings._backdrop and shown from this
+     folder by src(). Its upload button was temporary (gone 5 Dec 2026); the picture stays. */
+  const OWNER = '7baef46e-1495-4290-a416-4b2093bdb71a';
+  /* Which TMDB size a place needs: sharp on its screen, no heavier than that (owner, 5 Dec 2026). Pictures are 16:9 and cover their
+     box, so a tall box needs a wide one. w780 ≈ 60 KB · w1280 ≈ 200 KB · w1920 ≈ 400 KB (the original can be megabytes: never).
+     el: the box it fills; none → a page's header (a phone's is taller than it's wide: 560, a profile's 900). Phones get w1280 at most (a header shows a slice of it), except o.full (a profile's
+     own header). Phones' 3× screens count as 2.5×: past that nobody sees it. Data saver on: one size down. */
+  function size(el, o = {}) {
+    const phone = innerWidth < 768, w = el ? el.clientWidth : phone ? (o.full ? 900 : 560) : Math.min(innerWidth, 1500), h = el?.clientHeight || 0;
+    if (el && !w) return 'w1280';                                       // not on screen yet
+    const need = Math.max(w, h * 16 / 9) * Math.min(2.5, devicePixelRatio || 1) * (navigator.connection?.saveData ? .5 : 1);
+    return need <= 900 ? 'w780' : need <= 1500 || (phone && !o.full) ? 'w1280' : 'w1920';
+  }
+  // a path → the picture's address at a TMDB size
+  const src = (p, s = size()) => { const m = /^\/msf-bd\.(\d{10,16})\.jpg$/.exec(p || ''); return m ? `${SUPABASE_URL}/storage/v1/object/public/avatars/${OWNER}/bd-${m[1]}.jpg` : `https://image.tmdb.org/t/p/${s}${p}`; };
   const isEntry = x => !!x && typeof x === 'object' && 'ratings' in x;
   const chosen = e => okPath(e?.ratings?._backdrop) ? e.ratings._backdrop : null;
   // 'tv:1396' for a title, or '' when it isn't linked to TMDB
@@ -2828,17 +2890,17 @@ const MSSBackdrop = (() => {
   function paint(el) {
     el.dataset.bdOn = '1';
     path(el.dataset.bd).then(p => {
-      if (p) { const u = `https://image.tmdb.org/t/p/w780${p}`, im = new Image(); im.onload = () => { el.style.backgroundImage = `url('${u}')`; el.classList.add('in'); }; im.src = u; }
+      if (p) { const u = src(p, size(el)), im = new Image(); im.onload = () => { el.style.backgroundImage = `url('${u}')`; el.classList.add('in'); }; im.src = u; }
       else if (el.dataset.poster) { el.style.backgroundImage = `url('${el.dataset.poster}')`; el.classList.add('in', 'is-poster'); }
     });
   }
   const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); paint(e.target); } }), { rootMargin: '400px 0px' }) : null;
   new MutationObserver(() => document.querySelectorAll('.msf-row__art[data-bd]:not([data-bd-seen])').forEach(el => { el.dataset.bdSeen = '1'; io ? io.observe(el) : paint(el); }))
     .observe(document.documentElement, { childList: true, subtree: true });
-  // → the picture's URL at a TMDB size, or null when there's none
-  async function url(x, size = 'w1280') {
+  // → the picture's URL, or null when there's none. s: a TMDB size, or the box it goes in (its size is worked out); none → a page's header
+  async function url(x, s) {
     const p = await path(key(x));
-    return p ? `https://image.tmdb.org/t/p/${size}${p}` : null;
+    return p ? src(p, typeof s === 'string' ? s : size(s)) : null;
   }
   /* How the owner framed it (Edit page → Adjust): ratings._backdrop_pos = { x: 0–100 (% from the left), y: 0–100 (% from the top), z: 1–2.5 (zoom) }.
      → { x, y, z } or null (the default: centred, 25% from the top, no zoom). style(e, img) → inline CSS for a background box, or for an
@@ -2867,7 +2929,7 @@ const MSSBackdrop = (() => {
     const p = pos(e, t); if (!p) return '';
     return `${img ? 'object-position' : 'background-position'}:${p.x}% ${p.y}%;${p.z > 1 ? `transform:scale(${p.z});transform-origin:${p.x}% ${p.y}%;` : ''}`;
   }
-  return { path, url, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
+  return { path, url, src, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
 })();
 
 /* A rail of cards: swipe on touch, arrows on desktop (one view per press, faded at either end) */

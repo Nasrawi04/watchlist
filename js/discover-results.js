@@ -227,11 +227,11 @@ const MSSResults = (() => {
       if (i in urls) return urls[i];
       const it = pool[i];
       let u = null;
-      if (it.backdrop_path) u = `https://image.tmdb.org/t/p/w1280${it.backdrop_path}`;
+      if (it.backdrop_path) u = MSSBackdrop.src(it.backdrop_path, MSSBackdrop.size(box));
       else {
         const k = it.show_id ? `tv:${Number(it.show_id)}` : it.id != null && it.media_type ? `${typeOf(it)}:${Number(it.id)}` : '';
         const p = k ? await MSSBackdrop.path(k).catch(() => null) : null;
-        if (p) u = `https://image.tmdb.org/t/p/w1280${p}`;
+        if (p) u = MSSBackdrop.src(p, MSSBackdrop.size(box));
       }
       return (urls[i] = u);
     }

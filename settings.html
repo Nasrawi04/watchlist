@@ -84,6 +84,7 @@
                 </div>
                 <div id="avatarRule"></div>
               </div>
+              <a class="set-btn set-pf-stats" href="profile.html?edit=stats"><span data-ic="chart"></span><span>Choose your header’s stats</span></a>
               <div class="set-fields" id="setDetails" data-edit="details">
                 <div class="set-field">
                   <label class="set-label" for="setDisplayName"><span>Display name</span><span class="set-count" id="nameCount">0 / 60</span></label>
@@ -876,11 +877,11 @@ async function _photoMenu(btn) {
 const _layoutOf = p => (p && p.profile_layout && typeof p.profile_layout === 'object') ? p.profile_layout : {};
 async function _bannerOf(p) {
   const b = _layoutOf(p).banner;
-  if (b && typeof b.path === 'string' && /^\/[\w.-]{1,120}$/.test(b.path)) return { url: `https://image.tmdb.org/t/p/w1280${b.path}`, pos: b.pos?.desk || null };
+  const own = mssBannerURL(p, b); if (own) return { url: own, pos: b.pos?.desk || null };
   const first = (Array.isArray(p?.top_picks) ? p.top_picks : [])[0];
   if (!first) return null;
   const { data } = await sb.from('entries').select('*').eq('id', first).maybeSingle().then(r => r, () => ({}));
-  const url = data ? await MSSBackdrop.url(data, 'w1280').catch(() => null) : null;
+  const url = data ? await MSSBackdrop.url(data).catch(() => null) : null;
   return url ? { url, pos: MSSBackdrop.pos(data, 'banner') } : null;
 }
 function _bannerShow(el, b) {
@@ -899,22 +900,25 @@ async function _bannerPick() {
     catch (err) { p.profile_layout = before; showToast('Couldn’t save — try again.', 'err'); throw err; }
     _bannerPaint();
   };
-  MSSBackdropPicker.open({ title: 'Profile backdrop', subtitle: 'Settings · any movie or show’s backdrop',
+  MSSBackdropPicker.open({ title: 'Profile backdrop', subtitle: 'Your own picture, or any movie or show’s backdrop', upload: true,
     current: cur, saveLabel: 'Save backdrop', resetLabel: 'Use default',
-    emptyText: 'Showing your #1 Top Favorite’s backdrop. Search for any title to use one of its backdrops instead.',
+    emptyText: 'Showing your #1 Top Favorite’s backdrop. Upload your own picture, or search for any title to use one of its backdrops.',
     preview: (box, sel) => {
       if (!box.firstChild) box.innerHTML = '<div class="set-pf-banner" aria-hidden="true" style="height:clamp(110px, 22vw, 170px);border-radius:var(--radius-sm)"></div>';
-      if (sel) { const b = { url: `https://image.tmdb.org/t/p/w1280${sel.path}`, pos: sel.pos?.desk || null }; _bannerShow(box.firstChild, b); _bannerShow(banner, b); }
+      if (sel) { const b = { url: MSSBackdropPicker.url(sel), pos: sel.pos?.desk || null }; _bannerShow(box.firstChild, b); _bannerShow(banner, b); }
       else _bannerOf({ ...p, profile_layout: { ..._layoutOf(p), banner: undefined } }).then(b => { _bannerShow(box.firstChild, b); _bannerShow(banner, b); });
     },
-    framing: null,
+    // the same places as on your profile, as plain pictures (the profile's own picker shows the whole header)
+    framing: { targets: sel => { const pic = () => `<div data-frimg style="width:100%;height:100%;background:center / cover no-repeat ${cssURL(MSSBackdropPicker.url(sel))}"></div>`;
+      return { desk: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a computer or tablet', device: 'desk', aspect: 1440 / 700, preview: () => `<div style="width:720px;height:350px;overflow:hidden">${pic()}</div>` },
+        phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: 370 / 560, preview: () => `<div style="width:370px;height:560px;overflow:hidden">${pic()}</div>` } }; } },
     onSave: async sel => {
-      const lay = { ..._layoutOf(p) };
-      lay.banner = { type: sel.type, id: Number(sel.id), path: sel.path, title: sel.title || '', ...(cur?.path === sel.path && cur.pos ? { pos: cur.pos } : {}) };
-      await save(lay);
+      const next = await MSSBackdropPicker.saveBanner(_sUser.id, sel); if (!next) throw new Error('refused');
+      await save({ ..._layoutOf(p), banner: next });
+      mssAvatarTidy(_sUser.id, next.up, 'banner').catch(() => {}); MSSUploads.draw();
       showToast('Backdrop saved');
     },
-    onReset: async () => { const lay = { ..._layoutOf(p) }; delete lay.banner; await save(lay); showToast('Back to your #1 favourite’s backdrop'); },
+    onReset: async () => { const lay = { ..._layoutOf(p) }; delete lay.banner; await save(lay); mssAvatarTidy(_sUser.id, null, 'banner').catch(() => {}); MSSUploads.draw(); showToast('Back to your #1 favourite’s backdrop'); },
     onClose: () => _bannerPaint(),
   });
 }
@@ -1213,7 +1217,7 @@ async function confirmDeleteAccount() {
     // Re-check the password before anything is deleted
     const { error: pwErr } = await sb.auth.signInWithPassword({ email: _sUser.email, password: document.getElementById('delAccPassword').value });
     if (pwErr) throw new Error('bad_password');
-    await mssAvatarTidy(_sUser.id, null).catch(() => {});   // every photo file, old names too
+    await mssAvatarTidy(_sUser.id, null, 'all').catch(() => {});   // every photo file, old names too
     const { error } = await sb.rpc('delete_my_account');
     if (error) throw error;
     MSSAccounts.forget(_sUser.id);

@@ -10150,13 +10150,16 @@ a.pw-tile:hover::after { opacity:1; }
 .pe-tabs .pn-toggle-btn { min-width:104px; min-height:36px; padding:0 18px; border:0; border-radius:calc(var(--radius-sm) - 3px); font:700 13px 'Manrope',var(--sans); }
 .pe-hint { margin:0 auto; max-width:440px; min-height:2.9em; text-align:center; font-size:12.5px; line-height:1.45; color:var(--text-muted); }
 /* the stage: always dark (a photo editor's canvas); the picture is dimmed outside the frame */
-.pe-stage { position:relative; overflow:hidden; width:100%; height:clamp(300px, 52vh, 420px); border-radius:var(--radius-sm);
+.pe-stage { position:relative; overflow:hidden; width:100%; height:clamp(230px, calc(var(--lyr-vh, 100vh) - 478px), 420px); border-radius:var(--radius-sm);
   background:var(--p-forest-950); border:1px solid var(--border-default); cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; color-scheme:dark; }
 .pe-stage.is-drag { cursor:grabbing; }
 .pe-stage:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .pe-img { position:absolute; top:0; left:0; max-width:none; transform-origin:0 0; pointer-events:none; -webkit-user-drag:none; }
 .pe-frame { position:absolute; top:50%; left:50%; translate:-50% -50%; border-radius:12px; pointer-events:none;
-  border:1.5px solid var(--text-on-photo); box-shadow:0 0 0 200vmax var(--overlay-photo); }   /* the spread is the dimming mask, not a shadow */
+  border:1.5px solid var(--text-on-photo); }
+/* the dimming round the frame: a thick see-through border (a giant shadow spread made iPhones flicker while scrolling) */
+.pe-frame::before { content:''; position:absolute; inset:-701.5px; border:700px solid var(--overlay-photo); border-radius:712px; }
+.pe-frame.is-circle::before { border-radius:50%; }
 .pe-frame.is-circle { border-radius:50%; }
 /* thirds: shown while you move the picture */
 .pe-frame i { position:absolute; background:color-mix(in srgb, var(--text-on-photo) 45%, transparent); opacity:0; transition:opacity .15s ease; }
@@ -10168,7 +10171,8 @@ a.pw-tile:hover::after { opacity:1; }
 .pe-tools { display:flex; align-items:center; gap:10px; }
 .pe-zoom { flex:1; min-width:0; }
 .pe-pct { flex:none; min-width:3.4em; text-align:end; font:400 18px/1 'Bebas Neue',var(--sans); letter-spacing:.02em; color:var(--text-2); font-variant-numeric:tabular-nums; }
-.pe-reset { flex:none; min-height:38px; }
+.pe-reset { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:0 14px; border:1px solid var(--border-2); border-radius:var(--radius-sm); background:var(--card); color:var(--text); font:700 13px 'Manrope',var(--sans); cursor:pointer; }
+.pe-reset:hover { border-color:var(--border-olive); background:var(--olive-faint); } .pe-reset:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .pe-reset svg { width:14px; height:14px; }
 .pe-warn { display:flex; align-items:flex-start; gap:8px; margin:0; padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-default); background:var(--fill-subtle); font-size:12.5px; line-height:1.45; color:var(--text-2); }
 .pe-warn[hidden] { display:none; }
@@ -10187,11 +10191,11 @@ a.pw-tile:hover::after { opacity:1; }
 .pe-pv:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .avatar-crop-rule .mss-upload-rule { margin:0; }
 @media (max-width:480px) {
-  .pe-tools { flex-wrap:wrap; }
-  .pe-zoom { flex-basis:100%; }
-  .pe-pct { order:1; text-align:start; }
-  .pe-reset { order:2; margin-inline-start:auto; }
-  .pe-pvs { gap:18px; }
+  /* everything on one screen: one row of tools (Reset is its icon), small gaps */
+  .pe { gap:10px; } .pe-hint { min-height:0; }
+  .pe-tools { gap:8px; } .pe-pct { min-width:2.6em; font-size:17px; }
+  .pe-reset { width:44px; min-height:44px; padding:0; } .pe-reset span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .pe-pvs { gap:18px; padding:10px 12px; }
 }
 @media (prefers-reduced-motion:reduce) { .pe-frame i { transition:none; } }
 
