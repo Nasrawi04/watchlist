@@ -263,9 +263,7 @@ const MSSShowPage = (() => {
     const L = document.getElementById('tpPage'), hero = document.getElementById('tpHero'); if (!L || !hero) return;
     const top = Math.max(0, document.getElementById('mainNav')?.getBoundingClientRect().bottom || 0);
     L.style.setProperty('--de-top', top + 'px');
-    const on = hero.getBoundingClientRect().bottom <= top + 9;
-    L.classList.toggle('is-scrolled', on);
-    const mini = document.getElementById('tpMini'); if (mini) mini.inert = !on;
+    mssSlim(L, document.getElementById('tpMini'), hero.getBoundingClientRect().bottom <= top + 9);
   }
 
   /* ══ Season page ══ */

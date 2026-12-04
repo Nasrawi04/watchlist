@@ -579,9 +579,7 @@ function _tpScroll() {
   const top = Math.max(0, _tpEl('mainNav')?.getBoundingClientRect().bottom || 0), hero = _tpEl('tpHero').getBoundingClientRect();
   L.style.setProperty('--de-top', top + 'px');
   if (_tpTabGap == null || !L.classList.contains('is-scrolled') && scrollY < 4) _tpTabGap = L.querySelector('.tp-tabs').getBoundingClientRect().top - hero.bottom;
-  const on = hero.bottom + _tpTabGap <= top + 9;
-  L.classList.toggle('is-scrolled', on);
-  _tpEl('tpMini').inert = !on;
+  mssSlim(L, _tpEl('tpMini'), hero.bottom + _tpTabGap <= top + 9);
 }
 // phones: the tab bar scrolls sideways — keep the chosen tab in view (without moving the page). Also run when a
 // tab's count arrives, since the counts are what make the bar wider than the screen.

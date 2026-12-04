@@ -1217,10 +1217,10 @@ function mssJumpTo(y) {
    land separately) would otherwise rebuild every element each time — the backdrop and every poster / photo
    start hidden again and fade back in: the "blink". Here unchanged nodes stay as they are (an <img> with the
    same src is kept, loaded), changed text / attributes are set, new pieces are added, gone ones removed.
-   Kept as the page's scripts left them: the classes has-bd · no-bd · is-loaded · fx-vis · is-scrolled, and an
+   Kept as the page's scripts left them: the classes has-bd · no-bd · is-loaded · fx-vis · is-scrolled · is-under, and an
    inline style when the new markup has none (the backdrop's picture and framing). */
 const mssMorph = (() => {
-  const KEEP = new Set(['has-bd', 'no-bd', 'is-loaded', 'fx-vis', 'is-scrolled']);
+  const KEEP = new Set(['has-bd', 'no-bd', 'is-loaded', 'fx-vis', 'is-scrolled', 'is-under']);
   const sig = n => n.nodeType === 1 ? n.nodeName + '#' + (n.id || '') + '.' + (n.classList[0] || '') : '#' + n.nodeType;
   function node(a, b) {
     if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }

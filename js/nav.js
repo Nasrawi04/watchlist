@@ -634,6 +634,30 @@ window.addEventListener('pagehide', () => {
   try { sessionStorage.setItem(_mssScrollKey(), String(Math.round(window.scrollY))); } catch {}
 });
 
+/* The slim bar (.tv-mini: small poster + name once a big header has scrolled away) only comes in when YOU scroll — never
+   because a page loaded, reloaded or Back put you where you were (owner, 4 Dec 2026). Its pages call mssSlim(page, bar, gone)
+   as they scroll (gone = the big header is out of view); until you scroll, .is-under only keeps the gap over the tabs covered.
+   'mss:slim' says the answer changed, for a page that watches its header without a scroll handler (title-view.js). */
+let _mssSlimOn = false, _mssSlimUser = false;
+function mssSlim(page, bar, gone) {
+  const on = gone && _mssSlimOn;
+  page.classList.toggle('is-scrolled', on);
+  page.classList.toggle('is-under', gone && !on);
+  if (bar) bar.inert = !on;
+}
+['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { _mssSlimUser = true; }, { passive: true, capture: true }));
+window.addEventListener('scroll', ev => {
+  if (_mssSlimOn || !_mssSlimUser || ev.target !== document) return;
+  _mssSlimOn = true;
+  window.dispatchEvent(new Event('mss:slim'));
+}, { passive: true, capture: true });
+window.addEventListener('pageshow', ev => {          // Back to a page the browser had kept whole
+  if (!ev.persisted) return;
+  _mssSlimOn = _mssSlimUser = false;
+  window.dispatchEvent(new Event('mss:slim'));
+  window.dispatchEvent(new Event('scroll'));         // the pages' own handlers put it away
+});
+
 let _mssScrollRestored = false;
 function _mssRestoreScroll() {
   if (_mssScrollRestored || window.MSS_OWN_SCROLL || !_mssReturning) return;

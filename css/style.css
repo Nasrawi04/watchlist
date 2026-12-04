@@ -8503,10 +8503,10 @@ a.tv-favc:focus-visible { outline:2px solid var(--olive-light); outline-offset:2
 /* the slim bar once the header has scrolled away; the tab bar sits under it */
 .tv-mini { --tv-green:var(--p-forest-300); --tv-gold:var(--p-score-top-dark); position:fixed; inset:calc(8px + env(safe-area-inset-top)) 10px auto; z-index:60; isolation:isolate; overflow:hidden;
   display:flex; align-items:center; gap:10px; height:64px; padding:0 10px; border-radius:var(--radius-lg); border:1px solid rgba(255,255,255,.12);
-  background:#121613; color:#fff; transform:translateY(calc(-100% - 12px)); transition:transform .2s var(--layer-in); }
+  background:#121613; color:#fff; transform:translateY(calc(-100% - 12px)); visibility:hidden; transition:transform .2s var(--layer-in), visibility 0s .2s; }   /* hidden, not only moved away: while a page rises in (.mss-arrive) it would show over the top */
 .tv-mini .tv-hero-shade { background:rgba(0,0,0,.58); }
 .tv-mini.has-bd .tv-hero-bg { opacity:1; }
-.tv-page.is-scrolled .tv-mini { transform:none; }
+.tv-page.is-scrolled .tv-mini { transform:none; visibility:visible; transition-delay:0s; }
 .tv-page.is-scrolled .tv-tabs { top:calc(80px + env(safe-area-inset-top)); }
 .tv-page.is-phone .tv-tabs { overflow:visible; }   /* the tabs fill the width on phones: nothing to scroll sideways */
 .tv-page.is-scrolled .tv-tabs::before { content:''; position:absolute; inset:auto 0 100%; height:calc(80px + env(safe-area-inset-top)); background:var(--bg); }   /* nothing peeks out around the small header */
@@ -8606,7 +8606,6 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .de-mini .de-save.de-desk { display:none; }
 .de-page:not(.is-phone) .de-mini .de-save.de-desk { display:inline-flex; }
 .de-page .de-mini .tv-ring { align-self:center; }
-.de-page.is-scrolled .tv-mini { transform:none; }
 /* the tab bar sticks at the top: right under the site's header, then under the slim bar once it's in */
 .de-page .de-tabs, .tv-page.de-page:not(.is-phone) .de-tabs { position:sticky; top:calc(var(--de-top) + 8px); z-index:4; transition:top .2s var(--layer-in); }
 .tv-page.de-page.is-scrolled:not(.is-phone) .de-tabs { top:calc(var(--de-top) + 84px); }
@@ -8616,6 +8615,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .de-page.is-phone.is-scrolled .de-tabs::before { display:none; }
 .de-cap { display:none; }
 .de-page.is-scrolled .de-cap { display:block; position:fixed; z-index:3; inset:0 0 auto; height:calc(var(--de-top) + 84px + 52px + 10px); background:var(--bg); }
+.de-page.is-under:not(.is-phone) .de-cap { display:block; position:fixed; z-index:3; inset:0 0 auto; height:calc(var(--de-top) + 8px + 26px); background:var(--bg); }   /* back partway down, before you scroll (mssSlim): no bar yet, only the gap over the tabs */
 .de-page.is-phone.is-scrolled .de-cap { height:calc(var(--de-top) + 80px + 49px); }
 @media (prefers-reduced-motion:reduce) { .de-page .de-tabs { transition:none; } }
 .de-tab-sum { margin-inline-start:auto; display:inline-flex; align-items:baseline; gap:6px; padding-inline-end:12px; font:600 12px 'Manrope',var(--sans); color:var(--text-3); white-space:nowrap; }

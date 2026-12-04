@@ -978,16 +978,17 @@ const MSSViews = (() => {
       ${moreItems(t).length ? `<button type="button" class="tv-round" data-a="more" aria-label="More actions" aria-haspopup="menu">${icon('moreV', 16)}</button>` : ''}
     </div>`;
   }
-  let heroObs = null;
+  let heroObs = null, heroGone = false;
+  const slim = () => {
+    const mini = page?.querySelector('.tv-mini');
+    if (mini && heroObs) mssSlim(page, mini, heroGone);
+  };
+  addEventListener('mss:slim', slim);
   function watchHero(phone) {
     heroObs?.disconnect(); heroObs = null;
     const hero = page.querySelector('.tv-hero'), mini = page.querySelector('.tv-mini');
     if (!phone || !hero || !mini || typeof IntersectionObserver !== 'function') return;
-    heroObs = new IntersectionObserver(([x]) => {
-      const on = !x.isIntersecting;
-      page.classList.toggle('is-scrolled', on);
-      mini.inert = !on;
-    }, { rootMargin: '-56px 0px 0px 0px' });     // gone once it's under the bar
+    heroObs = new IntersectionObserver(([x]) => { heroGone = !x.isIntersecting; slim(); }, { rootMargin: '-56px 0px 0px 0px' });     // gone once it's under the bar
     heroObs.observe(hero);
   }
   // the backdrop behind the header (and the phone's small header): shown once it has loaded

@@ -247,9 +247,7 @@ const MSSProfile = (() => {
     const top = Math.max(0, document.getElementById('mainNav')?.getBoundingClientRect().bottom || 0), hb = hero.getBoundingClientRect();
     L.style.setProperty('--de-top', top + 'px');
     if (PG.gap == null || !L.classList.contains('is-scrolled') && scrollY < 4) PG.gap = tabs.getBoundingClientRect().top - hb.bottom;
-    const on = hb.bottom + PG.gap <= top + 9;
-    L.classList.toggle('is-scrolled', on);
-    if (mini) mini.inert = !on;
+    mssSlim(L, mini, hb.bottom + PG.gap <= top + 9);
   }
   // the tab bar shows this tab; picked by the person while scrolled past the bar → back to the top of the tab
   function setTab(k, user) {

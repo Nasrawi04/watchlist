@@ -1634,9 +1634,7 @@ function _deScroll() {
   L.style.setProperty('--de-top', top + 'px');
   if (_deTabGap == null || !L.classList.contains('is-scrolled') && scrollY < 4) _deTabGap = L.querySelector('.de-tabs').getBoundingClientRect().top - hero.bottom;
   // the slim bar comes in the moment the tab bar reaches the header, so the two stay together at the top
-  const on = hero.bottom + _deTabGap <= top + 9;
-  L.classList.toggle('is-scrolled', on);
-  _deEl('deMini').inert = !on;
+  mssSlim(L, _deEl('deMini'), hero.bottom + _deTabGap <= top + 9);
 }
 
 /* ── Who can see this title: saved straight away (no Save changes), like Title Info ── */

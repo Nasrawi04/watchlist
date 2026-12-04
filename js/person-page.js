@@ -744,9 +744,7 @@ function _ppScroll() {
   const top = Math.max(0, _ppEl('mainNav')?.getBoundingClientRect().bottom || 0), hero = _ppEl('tpHero').getBoundingClientRect();
   L.style.setProperty('--de-top', top + 'px');
   if (_ppTabGap == null || !L.classList.contains('is-scrolled') && scrollY < 4) _ppTabGap = L.querySelector('.tp-tabs').getBoundingClientRect().top - hero.bottom;
-  const on = hero.bottom + _ppTabGap <= top + 9;
-  L.classList.toggle('is-scrolled', on);
-  _ppEl('tpMini').inert = !on;
+  mssSlim(L, _ppEl('tpMini'), hero.bottom + _ppTabGap <= top + 9);
 }
 function _ppGoTab(x, user) {
   if (!_ppEl('tpPanel-' + x)) x = 'overview';
