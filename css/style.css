@@ -5562,25 +5562,6 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
 .ch-new-plain { padding:9px 14px; }
 .chf-sec-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-family:var(--serif); font-size:13px; font-weight:500; letter-spacing:2.5px; text-transform:uppercase; color:var(--olive-light); }
 .chf-list { display:flex; flex-direction:column; gap:14px; }
-.chf { position:relative; overflow:hidden; isolation:isolate; display:flex; gap:22px; align-items:flex-start; padding:20px 22px; border-radius:var(--radius);
-  background:radial-gradient(120% 140% at 0% 0%, var(--olive-faint), transparent 60%), var(--card); border:0.5px solid var(--border-olive); scroll-margin-top:calc(var(--page-pt) + 88px); }
-.chf.is-hidden { border-style:dashed; }
-.chf.is-ended { opacity:.75; }
-.chf-medal { flex-shrink:0; }
-.chf-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
-.chf-eyebrow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; font-size:12px; font-weight:600; color:var(--text-3); }
-.chf-state { padding:3px 8px; border-radius:4px; font-size:11px; font-weight:800; letter-spacing:.4px; text-transform:uppercase; background:var(--bg-3); color:var(--text-2); }
-.chf-state.live { background:var(--olive); color:var(--text-on-brand); }
-.chf-state.soon { background:var(--gold-accent); color:#151c17; }
-html[data-theme="light"] .chf-state.soon { color:#fff; }
-.chf-title { margin:0; font-family:var(--serif); font-size:24px; font-weight:600; line-height:1.2; color:var(--text-heading); overflow-wrap:anywhere; }
-.chf-desc { margin:0; font-size:14px; line-height:1.55; color:var(--text-2); }
-.chf-foot { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin-top:4px; }
-.chf-foot .ch-mine { flex:1 1 260px; }
-.chf-join { padding:10px 18px; }
-.chf-count { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text-3); }
-.chf-count b { font-family:var(--bebas); font-weight:400; font-size:16px; color:var(--text-2); letter-spacing:.3px; }
-.chf-done { display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:var(--radius-sm); background:var(--olive); color:var(--text-on-brand); font-size:13.5px; font-weight:700; }
 /* the official form */
 .chf-ta { resize:vertical; min-height:76px; line-height:1.5; padding:10px 14px; }
 .chf-medals { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
@@ -5604,16 +5585,11 @@ html[data-theme="light"] .chf-state.soon { color:#fff; }
 .chf-chosen .poll-opt-text { align-items:flex-start; }
 .chf-chosen-tip { font-size:12px; color:var(--text-3); margin:8px 2px 0; line-height:1.45; }
 .chf-chosen-tip b { color:var(--text-2); font-weight:600; }
-.chf-tagline { font-weight:700; color:var(--olive-light); }
 .chf-chosen-empty { font-size:12.5px; color:var(--text-3); padding:10px 0; }
 .chf-spots { grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); }
 #chFormBody .chf-spots + .soc-tip, #chFormBody .ch-spans + .soc-tip { margin-top:14px; }
 @media(max-width:640px) {
-  .chf { flex-direction:column; align-items:center; text-align:center; padding:18px 16px; gap:14px; }
-  .chf-body { align-items:center; width:100%; }
-  .chf-eyebrow, .chf-foot, .spot-tags, .spot-posters, .spot-note { justify-content:center; }
-  .chf-foot .ch-mine { width:100%; text-align:start; }
-  .chf-title { font-size:21px; }
+  .spot-tags, .spot-posters, .spot-note { justify-content:center; }
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -5749,6 +5725,78 @@ html[data-theme="light"] .chf-state.soon { color:#fff; }
   .yrb-foot { flex-direction:column; gap:0; } .yr-title { font-size:22px; } .yr-hero { padding-top:18px; margin-bottom:14px; } .yr-hero .yr-num { font-size:92px; }
 }
 @media(prefers-reduced-motion:reduce) { .yr-medals span { animation:none; } .yr-pick, .yr-btn { transition:none; } }
+/* ── Official challenges (owner, 6 Dec 2026): each on a dark stage in its medal's own world — its card on Challenges, the top of its
+   panel and Details, and "You finished!". The --cx- values come from MSSMedal.stage(); the same in light and dark ── */
+.cx-stage { position:relative; isolation:isolate; overflow:hidden; color:var(--p-ivory-brand); background:radial-gradient(90% 110% at 50% 0%, var(--cx-bg), var(--cx-bg2) 78%); border:1px solid color-mix(in srgb, var(--cx-a) 55%, transparent); }
+.cx-stage::before { content:''; position:absolute; inset:0; z-index:-2; background:var(--cx-art, none) var(--cx-pos, center) / cover no-repeat; }
+.cx-stage::after { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(46% 60% at 50% 44%, color-mix(in srgb, var(--cx-a) 26%, transparent), transparent), linear-gradient(180deg, color-mix(in srgb, var(--cx-bg2) 12%, transparent), color-mix(in srgb, var(--cx-bg2) 62%, transparent)); }
+.cx { display:grid; grid-template-columns:minmax(250px, 34%) minmax(0, 1fr); border-radius:20px; scroll-margin-top:calc(var(--page-pt) + 88px); }
+.cx::after { background:linear-gradient(90deg, color-mix(in srgb, var(--cx-bg2) 10%, transparent) 0, color-mix(in srgb, var(--cx-bg2) 30%, transparent) 24%, color-mix(in srgb, var(--cx-bg2) 92%, transparent) 44%, var(--cx-bg2)); }
+.cx.is-hidden { border-style:dashed; }
+.cx-top { display:grid; place-items:center; padding:26px 16px; }
+.cx-medal { display:block; filter:drop-shadow(0 10px 22px rgba(0,0,0,.5)); transition:transform .35s var(--ease); } .cx-medal svg { width:190px; max-width:100%; height:auto; }
+@media (hover:hover) { .cx:hover .cx-medal { transform:scale(1.04) rotate(-2deg); } }
+.cx-body { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:26px 56px 18px 12px; }
+.cx-eyebrow { display:flex; align-items:center; gap:6px; font:600 12px/1.2 var(--serif); letter-spacing:2.2px; text-transform:uppercase; color:var(--cx-a); }
+.cx-title { margin:0; font:600 34px/1.12 var(--serif); } .cx-title .ch-title-btn { color:var(--p-ivory-50); }
+.cx-desc { margin:0; max-width:640px; font-size:14.5px; line-height:1.58; color:var(--p-ivory-100); text-wrap:pretty; }
+.cx-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.cx-chips span { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; font-size:12px; font-weight:600; color:var(--p-ivory-100); border:1px solid color-mix(in srgb, var(--p-ivory-100) 28%, transparent); background:color-mix(in srgb, var(--cx-bg2) 60%, transparent); }
+.cx-chips .is-state { background:var(--cx-btn); border-color:var(--cx-btn); color:var(--cx-on); font-weight:700; }
+.cx .spot-poster { width:54px; border-radius:6px; border:1px solid color-mix(in srgb, var(--p-ivory-100) 24%, transparent); background:color-mix(in srgb, var(--p-ivory-100) 12%, transparent); color:var(--p-ivory-100); }
+.cx .spot-poster.done { border-color:var(--cx-a); }
+.cx .spot-poster-mark:not(.any) { background:var(--cx-btn); color:var(--cx-on); }
+.cx .spot-note, .cx .spot-note svg, .cx .chf-teams-names, .cx .chf-myteam { color:var(--p-ivory-200); } .cx .chf-teams-names b { color:var(--p-ivory-50); } .cx .chf-teams { width:100%; max-width:640px; }
+.cx-act { width:100%; max-width:640px; } .cx-act:empty { display:none; }
+.cx-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-width:190px; min-height:46px; padding:0 22px; border:1px solid var(--cx-btn); border-radius:var(--radius-sm); background:var(--cx-btn); color:var(--cx-on); font:700 14.5px 'Manrope',var(--sans); cursor:pointer; transition:filter .15s; } .cx-btn:hover { filter:brightness(1.1); }
+.cx-n { display:flex; align-items:baseline; gap:5px; font:400 18px/1 var(--bebas); letter-spacing:.4px; color:var(--p-ivory-200); } .cx-n b { font-weight:400; font-size:32px; color:var(--p-ivory-50); } .cx-n span { margin-inline-start:auto; font:600 13px 'Manrope',var(--sans); letter-spacing:0; color:var(--p-ivory-100); }
+.cx-bar { height:9px; margin-top:8px; border-radius:5px; overflow:hidden; background:color-mix(in srgb, var(--p-ivory-100) 20%, transparent); } .cx-bar i { display:block; height:100%; border-radius:inherit; background:var(--cx-btn); }
+.cx-done { display:flex; align-items:center; gap:8px; min-height:44px; font-size:14.5px; font-weight:700; color:var(--cx-a); }
+.cx-foot { display:flex; align-items:center; flex-wrap:wrap; gap:4px 18px; width:100%; margin-top:auto; font-size:12.5px; color:var(--p-ivory-200); } .cx-foot > span { display:inline-flex; align-items:center; gap:5px; margin-inline-start:auto; }
+.cx-link { min-height:36px; padding:0; border:0; background:none; color:var(--cx-a); font:700 13px 'Manrope',var(--sans); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.cx :is(.cx-btn, .cx-link, .ch-title-btn, .ch-more):focus-visible { outline:2px solid var(--p-ivory-50); outline-offset:2px; }
+.cx .ch-more { background:color-mix(in srgb, var(--cx-bg2) 70%, transparent); border-color:color-mix(in srgb, var(--p-ivory-100) 30%, transparent); color:var(--p-ivory-100); }
+/* one of a pair: the medal on its world, the words under it */
+.cx.is-duo { display:flex; flex-direction:column; }
+.cx.is-duo::after { background:linear-gradient(180deg, transparent 0, transparent 130px, color-mix(in srgb, var(--cx-bg2) 60%, transparent) 208px, color-mix(in srgb, var(--cx-bg2) 94%, transparent) 262px, var(--cx-bg2) 310px); }
+.cx.is-duo .cx-top { padding:26px 16px 8px; } .cx.is-duo .cx-body { flex:1; align-items:center; text-align:center; padding:8px 22px 14px; gap:11px; }
+.cx.is-duo :is(.cx-chips, .spot-posters, .spot-note) { justify-content:center; } .cx.is-duo .cx-title { font-size:32px; } .cx.is-duo .cx-act { margin-top:auto; } .cx.is-duo .cx-btn { width:100%; } .cx.is-duo .cx-foot { margin-top:0; }
+.cx.is-duo .cx-done { justify-content:center; }
+/* the desert's sun sits right behind its medal (the painting is 1216 × 760 here, its sun 875px in and 151px down) */
+.cx.is-duo.is-arrakis::before { inset:-27px auto auto 50%; width:1216px; height:760px; margin-inline-start:-875px; background-size:100% 100%; background-position:0 0; }
+/* the pair's block: the desert on one side, steel on the other */
+.cxd { border-radius:24px; padding:22px; color:var(--p-ivory-brand); border:1px solid color-mix(in srgb, var(--p-ivory-100) 26%, transparent);
+  background:linear-gradient(90deg, #4A200E, #24120A 40%, #0B110B 62%, #16290F); }
+.cxd.is-hidden { border-style:dashed; }
+.cxd-head { display:flex; align-items:center; gap:24px; margin:2px 4px 20px; }
+.cxd-name { font:400 76px/.84 var(--bebas); letter-spacing:2px; color:#F4C069; background:linear-gradient(96deg, #FFE7B5 4%, #F0A64E 40%, #E8F0D8 54%, #B8E07A 64%, #7CC23E); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.cxd-tx { flex:1; min-width:0; } .cxd-tx h3 { margin:0; font:600 22px/1.2 var(--serif); color:var(--p-ivory-50); } .cxd-tx p { margin:5px 0 0; font-size:14px; line-height:1.5; color:var(--p-ivory-200); }
+.cxd-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.cxd .yr-btn { background:var(--p-ivory-brand); border-color:var(--p-ivory-brand); color:var(--p-charcoal-pine); } .cxd .yr-btn:hover { background:var(--p-ivory-50); } .cxd .yr-btn:focus-visible { outline:2px solid var(--p-ivory-50); outline-offset:2px; }
+/* …and its panel: the two worlds side by side, the name across them */
+.cxd-hero { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:3px; height:236px; margin-bottom:18px; border-radius:16px; overflow:hidden; background:var(--p-ivory-brand); border:1px solid color-mix(in srgb, var(--p-ivory-100) 40%, transparent); }
+.cxd-hero > .cx-stage { border:0; display:flex; justify-content:center; padding-top:18px; } .cxd-hero > .cx-stage::after { background:linear-gradient(180deg, transparent 34%, color-mix(in srgb, var(--cx-bg2) 88%, transparent) 78%, var(--cx-bg2)); }
+.cxd-hero > .is-arrakis::before { inset:-32px auto auto 50%; width:1216px; height:760px; margin-inline-start:-875px; background-size:100% 100%; background-position:0 0; }
+.cxd-hero svg { width:142px; height:auto; filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)); } .cxd-hero .cx-stage > span { animation:yrIn .6s var(--spring) 80ms both; } .cxd-hero .cx-stage + .cx-stage > span { animation-delay:190ms; }
+.cxd-hero .cxd-name { position:absolute; inset:auto 0 10px; text-align:center; font-size:66px; }
+.cxd-mini { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
+.cxd-mini > div { min-width:0; display:flex; flex-direction:column; align-items:center; gap:9px; padding:13px 6px 11px; border-radius:14px; color:var(--p-ivory-brand); background:linear-gradient(180deg, var(--cx-bg), var(--cx-bg2)); border:1px solid color-mix(in srgb, var(--cx-a) 55%, transparent); }
+.cxd-mini b { font:600 16px/1.2 var(--serif); color:var(--p-ivory-50); } .cxd-mini small { font-size:12px; font-weight:600; color:var(--cx-a); }
+.cxd-mini .spot-posters { justify-content:center; gap:4px; flex-wrap:nowrap; min-width:0; width:100%; } .cxd-mini .spot-poster { flex:0 1 34px; min-width:0; width:auto; border-radius:4px; } .cxd-mini .spot-poster-mark { width:13px; height:13px; bottom:2px; inset-inline-end:2px; background:var(--cx-btn); color:var(--cx-on); } .cxd-mini .spot-poster-mark.any { display:none; }
+@media(max-width:860px) {
+  .cx { display:flex; flex-direction:column; } .cx::after { background:linear-gradient(180deg, transparent 0, transparent 120px, color-mix(in srgb, var(--cx-bg2) 60%, transparent) 198px, color-mix(in srgb, var(--cx-bg2) 94%, transparent) 250px, var(--cx-bg2) 300px); }
+  .cx-top { padding:24px 16px 6px; } .cx .cx-body { align-items:center; text-align:center; padding:8px 16px 12px; } .cx :is(.cx-chips, .spot-posters, .spot-note) { justify-content:center; } .cx-btn { width:100%; } .cx-done { justify-content:center; }
+}
+@media(max-width:640px) {
+  .cx-medal svg { width:170px; } .cx.is-duo.is-arrakis::before { top:-40px; } .cx-title, .cx.is-duo .cx-title { font-size:28px; } .cx .spot-poster { width:48px; }
+  .cxd { padding:18px 10px 10px; border-radius:20px; background:linear-gradient(180deg, #4A200E, #1C0F08 45%, #0B110B 60%, #16290F); } .cxd-grid { grid-template-columns:1fr; gap:10px; }
+  .cxd-head { flex-direction:column; gap:10px; text-align:center; margin-bottom:16px; } .cxd-head .yrb-chips { justify-content:center; } .cxd-head .yr-btn { width:100%; }
+}
+/* the top of its panel, Details and "You finished!" */
+.spot-card .spot-hero.cx-stage { border-radius:16px; padding:30px 20px 26px; } .spot-hero.cx-stage .spot-medal { filter:drop-shadow(0 10px 20px rgba(0,0,0,.45)); }
+.chi-hero.cx-stage { border-radius:16px; padding:18px; } .chi-hero.cx-stage::after { background:linear-gradient(90deg, color-mix(in srgb, var(--cx-bg2) 25%, transparent), color-mix(in srgb, var(--cx-bg2) 90%, transparent) 46%); }
+.chi-hero.cx-stage :is(.chi-title, .chi-desc) { color:var(--p-ivory-50); } .chi-hero.cx-stage .chi-chips span { background:color-mix(in srgb, var(--cx-bg2) 70%, transparent); border-color:color-mix(in srgb, var(--p-ivory-100) 28%, transparent); color:var(--p-ivory-100); } .chi-hero.cx-stage .chi-chips .chi-when { background:var(--cx-btn); border-color:var(--cx-btn); color:var(--cx-on); }
+@media(prefers-reduced-motion:reduce) { .cxd-hero .cx-stage > span { animation:none; } .cx-medal { transition:none; } .cx:hover .cx-medal { transform:none; } }
 /* "Let me choose" (061): picks on the card + the "Does this count?" popup (nav.js) */
 .ch-pick-tag { color:var(--olive-light); font-weight:600; }
 .ch-picks { padding:12px 0 2px; border-top:0.5px solid var(--border); }
@@ -5779,7 +5827,6 @@ html[data-theme="light"] .chf-state.soon { color:#fff; }
 .ch-title-btn { all:unset; cursor:pointer; border-radius:4px; }
 .ch-title-btn:hover { color:var(--olive-light); }
 .ch-title-btn:focus-visible { outline:2px solid var(--olive-light); outline-offset:3px; }
-.chf-info { padding:7px 12px; font-size:12.5px; }
 .chi-hero { display:flex; gap:16px; align-items:center; margin-bottom:14px; }
 .chi-medal { flex-shrink:0; }
 .chi-ic { width:64px; height:64px; border-radius:18px; }
@@ -6844,8 +6891,6 @@ body.mss-ss-running .toast { z-index:3100; bottom:calc(112px + env(safe-area-ins
 /* Library: the marker where more cards get drawn as you scroll (library-view.js _libCards) */
 .lib-more { flex:0 0 1px; width:1px; height:1px; min-height:1px; pointer-events:none; }
 /* ── Challenges: "You finished" the same size as Details; Delete red and as tall as Edit ── */
-.chf-foot .chf-done, .chf-foot .chf-info { box-sizing:border-box; min-height:38px; padding:7px 14px; font-size:13px; line-height:1.2; }
-.chf-foot .chf-done { font-weight:600; }
 .ch-head .rec-icon-x { width:32px; height:32px; min-height:32px; }
 /* ── Movie Night: the head on phones — date · name, the status chip over ⋯ on the right ── */
 @media (max-width:640px) {

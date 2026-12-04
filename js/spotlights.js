@@ -24,7 +24,8 @@
 
    MSSSpotlight.check()     on app open, home page (nav.js) — shows one if it's due
    MSSSpotlight.preview(c)  the official account's "Preview spotlight"
-   MSSSpotlight.tags(c) / posters(c)   the chips + poster strip (Challenges reuses them)
+   MSSSpotlight.what(c) / posters(c)   "3 titles" + the poster strip (Challenges reuses them)
+   MSSSpotlight.DUOS        pairs (Dunesday): while neither is joined they come as one panel, with Join both
    MSSSpotlight.pickTeam(c)  → 'a' | 'b' | null — the "Pick your side" popup (064)
    MSSSpotlight.member(b)   the MSF Member medal's one-time popup (075): gold rays,
             confetti and a shine across the medal — new accounts get a welcome,
@@ -34,7 +35,7 @@
             then "See my medals". Official challenges wear their spotlight's colours
             and its `done` line; friends' challenges the site's own look.
 
-   MSSSpotlight.year(y, list, preview)   the year's challenges (157): a side panel S, on phones a sheet that slides up —
+   MSSSpotlight.year(y, list, preview, D)   the year's challenges (157): a side panel S, on phones a sheet that slides up —
             Join all, or View challenges to tick the ones you want. Shown by itself once a year per account, the first
             time you open MSF that year (nav.js _navYearChallenges → checkYear); the ⋯ in Challenges previews it.
 
@@ -63,23 +64,21 @@ const MSSSpotlight = (() => {
   const fmt = s => day(s).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
   const KINDS = { movies: 'movies', tv: 'shows', anime: 'anime', cartoons: 'cartoons' };
 
-  // Official · 6 titles · Everyone who finishes gets this medal
-  function tags(c) {
+  // "6 titles" · "10 horror movies"
+  function what(c) {
     const n = (c.titles || []).length;
-    const what = c.count_mode === 'list' ? `${n} ${n === 1 ? 'title' : 'titles'}`
-      : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}`;
-    const rated = c.count_mode === 'rated' ? ', finished and rated' : '';
-    return `<span class="spot-tag is-official">${icon('crown', 12)} Official</span><span class="spot-tag">${what}${rated}</span>${c.teams ? `<span class="spot-tag">${icon('users', 12)} Pick a side: ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}</span>` : ''}<span class="spot-tag">Everyone who finishes gets this medal</span>`;
+    return c.count_mode === 'list' ? `${n} ${n === 1 ? 'title' : 'titles'}` : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
   }
   // ✓ = you've got it already · ↻ = counts even if watched before the challenge
-  function posters(c, max = 8) {
+  // note: the line under them — your head start, and that already watched ones count (not once you've joined)
+  function posters(c, max = 8, note = true) {
     const t = c.titles || []; if (!t.length) return '';
     const any = t.some(x => x.anytime), got = t.filter(x => x.done).length;
     const tip = x => `${x.title}${x.done ? ' — you’ve got this one' : x.anytime ? ' — counts if you’ve already watched it' : ' — watch it during the challenge'}`;
     return `<div class="spot-posters" aria-label="${t.length} ${t.length === 1 ? 'title' : 'titles'}">${t.slice(0, max).map(x =>
       `<span class="spot-poster${x.done ? ' done' : ''}" title="${esc(tip(x))}">${x.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(x.poster_path)}" alt="" loading="lazy">` : `<b>${esc((x.title || '?')[0])}</b>`}${x.done ? `<i class="spot-poster-mark">${icon('check', 11)}</i>` : x.anytime ? `<i class="spot-poster-mark any">${icon('refresh', 10)}</i>` : ''}</span>`).join('')}
       ${t.length > max ? `<span class="spot-poster more">+${t.length - max}</span>` : ''}</div>
-      ${any || got ? `<div class="spot-note">${got ? `${icon('check', 12)} You’ve got ${got} of ${t.length}` : ''}${got && any ? ' · ' : ''}${any ? `${icon('refresh', 12)} Already watched? Those count` : ''}</div>` : ''}`;
+      ${note && (any || got) ? `<div class="spot-note">${got ? `${icon('check', 12)} You’ve got ${got} of ${t.length}` : ''}${got && any ? ' · ' : ''}${any ? `${icon('refresh', 12)} Already watched? Those count` : ''}</div>` : ''}`;
   }
   // "Starts in 3 days" / "Live · 5 days left" (short: without "Live · ", for cards that show the state already)
   function when(c, short) {
@@ -89,7 +88,7 @@ const MSSSpotlight = (() => {
     return short ? left[0].toUpperCase() + left.slice(1) : `Live · ${left}`;
   }
 
-  /* ── The spotlights: side panels L (full pages on phones) in the challenge's colours. Joining a team
+  /* ── The spotlights: side panels S (a sheet that slides up on phones), the medal on its stage; "You finished!" is an L. Joining a team
      challenge opens "Pick your side" on top (Back returns), then joins. ── */
   const panels = {};   // 'spot' | 'team' | 'done' | 'member' → panel handle
   const vars = (spot, glow, on) => `--spot:${spot};--spot-glow:${glow};--spot-on:${on}`;
@@ -106,15 +105,15 @@ const MSSSpotlight = (() => {
   function show(c, e, preview) {
     cur = c;
     const lt = document.documentElement.getAttribute('data-theme') === 'light' && e.light;   // light mode: the darker set
-    openPanel('spot', { title: 'Official challenge', subtitle: preview ? 'Preview — this is what people will see' : '', label: e.headline || c.title, vars: vars((lt ? e.light.accent : e.accent) || 'var(--olive-light)', (lt ? e.light.glow : e.glow) || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-      html: `<div class="spot-hero"><div class="spot-medal">${MSSMedal.official(c.medal, { size: 168, label: `${c.title} medal` })}</div></div>
+    openPanel('spot', { size: 'S', fit: true, title: 'Official challenge', subtitle: preview ? 'Preview — this is what people will see' : '', label: e.headline || c.title, vars: vars((lt ? e.light.accent : e.accent) || 'var(--olive-light)', (lt ? e.light.glow : e.glow) || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
+      html: `<div class="spot-hero cx-stage" style="${esc(MSSMedal.stage(c.medal))}"><div class="spot-medal">${MSSMedal.official(c.medal, { size: 190, label: `${c.title} medal` })}</div></div>
       <div class="spot-main">
         <div class="spot-eyebrow">${icon('crown', 13)} Official challenge${e.eyebrow ? ` · ${esc(e.eyebrow)}` : ''}</div>
         <h2 class="spot-title" id="spotTitle" translate="no">${esc(e.headline || c.title)}</h2>
         ${e.pitch || c.description ? `<p class="spot-desc">${esc(e.pitch || c.description)}</p>` : ''}
-        <div class="spot-chips"><span>${icon('clock', 13)} ${fmt(c.starts_on)} – ${fmt(c.ends_on)}</span><span class="is-when">${when(c)}</span>${c.joined ? `<span>${icon('users', 13)} ${c.joined} joined</span>` : ''}</div>
+        <div class="spot-chips"><span>${icon('clock', 13)} ${fmt(c.starts_on)} – ${fmt(c.ends_on)}</span><span class="is-when">${when(c)}</span><span>${what(c)}</span>${c.joined ? `<span>${icon('users', 13)} ${c.joined} joined</span>` : ''}</div>
         ${posters(c, 6)}
-        <div class="spot-tags">${tags(c)}</div>
+        ${c.teams ? `<div class="spot-tags"><span class="spot-tag">${icon('users', 12)} Pick a side: ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}</span></div>` : ''}
       </div>`,
       footer: preview ? { primary: { label: 'Close', onClick: () => close() } }
         : { secondary: [{ label: 'Maybe later', onClick: () => close() }], primary: { label: 'Join', lead: icon('check', 16), onClick: () => join() } },
@@ -166,23 +165,33 @@ const MSSSpotlight = (() => {
     done?.(team || null);
   }
 
-  /* ── The year's challenges (157) ── */
+  /* ── Two official challenges that belong together: one block on Challenges, one panel (below) ── */
+  const DUOS = [{ keys: ['arrakis', 'doomsday-clock'], name: 'Dunesday', h: 'Two challenges, one day', p: 'Sand on one side, steel on the other. Take on either, or finish both and see what happens.' }];
+  const duoOf = (c, list) => { const D = DUOS.find(d => d.keys.includes(c.medal)), l = D && D.keys.map(k => list.find(x => x.medal === k && !x.teams)); return l && l.every(Boolean) ? { D, l } : null; };
+
+  /* ── The year's challenges (157), and a pair's (Dunesday): the same panel — join them all, or tick the ones you want ── */
   const WORDS = { 1: 'one', 2: 'both', 3: 'all three', 4: 'all four' }, NUM = { 1: 'One goal', 2: 'Two goals', 3: 'Three goals', 4: 'Four goals' };
   const allN = n => WORDS[n] || `all ${n}`;
   const goalOf = c => `${c.goal} ${KINDS[c.cat] || 'titles'}`.replace('shows', 'TV shows');
-  let Y = null;    // { y, list, sel (ids ticked), preview, pick (choosing which) }
+  let Y = null;    // { y (the year) or D (the pair), list, sel (ids ticked), preview, pick (choosing which) }
   const yearIn = c => c.my_status === 'joined' || !!c.my_finished_at;
   function yearHTML() {
-    const { y, list, sel, pick } = Y;
-    const hero = `<div class="yr-hero${pick ? ' is-small' : ''}"><span class="yr-num" aria-hidden="true">${y}</span>
+    const { y, D, list, sel, pick } = Y;
+    const hero = D ? `<div class="cxd-hero">${list.map(c => `<div class="cx-stage is-${c.medal}" style="${esc(MSSMedal.stage(c.medal))}"><span aria-hidden="true">${MSSMedal.official(c.medal, { size: 150 })}</span></div>`).join('')}<span class="cxd-name" aria-hidden="true">${D.name}</span></div>`
+      : `<div class="yr-hero"><span class="yr-num" aria-hidden="true">${y}</span>
       <div class="yr-medals" aria-hidden="true">${list.map((c, i) => `<span style="--i:${i}">${MSSMedal.official(c.medal, { size: 96 })}</span>`).join('')}</div></div>`;
     if (pick) return `<h2 class="yr-title">Which ones are you in for?</h2>
       <p class="yr-text">You can join the others later, or leave one, in Challenges.</p>
-      <div class="yr-picks" role="group" aria-label="The ${y} challenges">${list.map(c => { const is = yearIn(c), on = is || sel.has(c.id);
+      <div class="yr-picks" role="group" aria-label="The ${D ? D.name : y} challenges">${list.map(c => { const is = yearIn(c), on = is || sel.has(c.id);
         return `<button type="button" role="checkbox" class="yr-pick${on ? ' is-on' : ''}" aria-checked="${on}" data-id="${esc(c.id)}"${is ? ' disabled' : ''} onclick="MSSSpotlight._yearTick(this)">
           <span class="yr-pick-m" aria-hidden="true">${MSSMedal.official(c.medal, { size: 62 })}</span>
           <span class="yr-pick-t"><b translate="no">${esc(c.title)}</b><small>${is ? 'You’re in' : c.joined ? `${c.joined} joined` : 'Be the first to join'}</small></span>
           <i class="yr-tick" aria-hidden="true">${icon('check', 14)}</i></button>`; }).join('')}</div>`;
+    if (D) { const all = list.flatMap(c => c.titles || []), got = all.filter(t => t.done).length;
+      return `${hero}
+      <h2 class="yr-title">${D.h}</h2>
+      <p class="yr-text">${D.p} They run from <b>${fmt(list[0].starts_on)}</b> to <b>${fmt(list[0].ends_on)}</b>.${got ? ` You’ve already got <b>${got} of the ${all.length}</b> titles.` : ''}</p>
+      <div class="cxd-mini">${list.map(c => `<div style="${esc(MSSMedal.stage(c.medal))}"><b translate="no">${esc(c.title)}</b>${posters(c, 5, false)}<small>${what(c)}${c.joined ? ` · ${c.joined} joined` : ''}</small></div>`).join('')}</div>`; }
     return `${hero}
       <h2 class="yr-title">Join our ${y} official challenge${list.length > 1 ? 's' : ''}</h2>
       <p class="yr-text">${NUM[list.length] || list.length + ' goals'}, one year. Finish a title and rate it between <b>${fmt(list[0].starts_on)}</b> and <b>${fmt(list[0].ends_on)}</b>, and it counts by itself. Reach a goal and its gold medal is yours. Nobody can earn it once the year is over.</p>
@@ -194,9 +203,9 @@ const MSSSpotlight = (() => {
       : { secondary: [{ label: 'View challenges', onClick: () => { Y.pick = true; drawYear(); } }], primary: { label: `Join ${allN(list.length)}`, lead: icon('check', 16), onClick: () => joinYear(list.filter(c => !yearIn(c)).map(c => c.id)) } };
   }
   function drawYear() { const h = panels.year; if (!h || !Y) return; h.setBody(`<div class="spot-card yr-card">${yearHTML()}</div>`); h.setFooter(yearFoot()); h.body.scrollTop = 0; h.body.querySelector('.yr-pick:not([disabled])')?.focus({ preventScroll: true }); }
-  function year(y, list, preview) {
-    Y = { y, list, preview, pick: false, sel: new Set(list.filter(c => !yearIn(c)).map(c => c.id)) };
-    return openPanel('year', { size: 'S', fit: true, title: 'Official challenges', subtitle: preview ? 'Preview — this is what people will see' : '', label: `Join our ${y} official challenges`, cls: 'yr-card',
+  function year(y, list, preview, D) {
+    Y = { y, D, list, preview, pick: false, sel: new Set(list.filter(c => !yearIn(c)).map(c => c.id)) };
+    return openPanel('year', { size: 'S', fit: true, title: 'Official challenges', subtitle: preview ? 'Preview — this is what people will see' : '', label: D ? `${D.name}: ${D.h}` : `Join our ${y} official challenges`, cls: 'yr-card',
       html: yearHTML(), footer: yearFoot(), onClose: () => { Y = null; } });
   }
   function yearTick(b) {
@@ -244,14 +253,14 @@ const MSSSpotlight = (() => {
       const col = yr ? (lt ? yr.light : yr.accent) : '';
       const pal = yr ? { accent: col, glow: `color-mix(in srgb, ${col} 34%, transparent)` } : e ? (lt && e.light ? e.light : e) : null;
       const team = c.team_name ? { name: c.team_name, color: c.team_color } : null;
-      const medal = c.official ? MSSMedal.official(c.medal, { size: 168, team, label: `${c.title} medal` })
+      const medal = c.official ? MSSMedal.official(c.medal, { size: 190, team, label: `${c.title} medal` })
         : MSSMedal.challenge(c.place || 3, c.cat, { size: 150, label: `${c.place === 1 ? 'Gold' : c.place === 2 ? 'Silver' : 'Bronze'} medal` });
       const line = yr ? YEAR_DONE[yr.cat].replace('A hundred films', c.goal === 100 ? 'A hundred films' : c.goal + ' films') : c.official ? (e?.done || 'Another one for the cabinet.')
         : c.place === 1 ? `First to the finish — out of ${c.racers}!` : c.place ? `You came ${ord(c.place)} out of ${c.racers}.` : 'You reached the goal.';
       const date = new Date(c.finished_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
       openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: yr ? 'spot-done spot-member' : 'spot-done',
         vars: vars(pal?.accent || (lt ? 'var(--olive)' : 'var(--olive-light)'), pal?.glow || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-        html: `<div class="spot-hero"><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
+        html: `<div class="spot-hero${c.official ? ' cx-stage' : ''}"${c.official ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
         <div class="spot-main">
           <div class="spot-eyebrow">${icon(c.official ? 'crown' : 'trophy', 13)} ${c.official ? 'Official challenge · ' : ''}Complete</div>
           <h2 class="spot-title" id="spotDoneTitle"><span class="spot-done-kicker">You finished</span><span translate="no">${esc(c.title)}</span></h2>
@@ -300,16 +309,18 @@ const MSSSpotlight = (() => {
     if (!due.length) return;
     let turn = 0;
     try { turn = Number(localStorage.getItem('mss_spot_turn') || 0); localStorage.setItem('mss_spot_turn', String(turn + 1)); } catch {}
-    const c = due[turn % due.length];
+    const c = due[turn % due.length], duo = duoOf(c, due);
+    if (duo) { year(null, duo.l, false, duo.D); return; }      // neither joined: both in one panel
     show(c, entry(c.spotlight), false);
   }
   function preview(c, list) {
-    const y = MSSMedal.year(c.medal)?.year;
+    const y = MSSMedal.year(c.medal)?.year, duo = duoOf(c, list || []);
+    if (duo) return year(null, duo.l, true, duo.D);
     if (y) return year(y, (list || [c]).filter(x => MSSMedal.year(x.medal)?.year === y), true);
     const e = entry(c.spotlight) || { accent: 'var(--olive-light)', glow: 'var(--olive-faint)' };
     show(c, e, true);
   }
 
-  return { check, preview, tags, posters, when, entry, pickTeam, complete, member, year, checkYear, joinMany, allN, _yearTick: yearTick, _close: close,
+  return { check, preview, what, posters, when, entry, pickTeam, complete, member, year, checkYear, joinMany, allN, DUOS, _yearTick: yearTick, _close: close,
     _team: k => { teamSel = k; drawTeam(); } };
 })();

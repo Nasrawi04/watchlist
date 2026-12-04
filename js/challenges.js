@@ -144,8 +144,10 @@ const MSSChallenges = (() => {
   /* ── Official cards; a year's challenges (157) sit together in one gold-edged block, first ── */
   const yearOf = c => off.list.includes(c) ? MSSMedal.year(c.medal)?.year : null;
   function offHTML(l) {
-    const ys = [...new Set(l.map(yearOf).filter(Boolean))], rest = l.filter(c => !yearOf(c));
-    return `<div class="chf-list">${ys.map(y => yearBlock(y, l.filter(c => yearOf(c) === y))).join('')}${rest.map(c => off.list.includes(c) ? featured(c) : card(c)).join('')}</div>`;
+    const ys = [...new Set(l.map(yearOf).filter(Boolean))], rest = l.filter(c => !yearOf(c)), used = new Set();
+    // a pair with no teams to pick sits together; on its own, each is a wide card
+    const duos = MSSSpotlight.DUOS.map(D => { const p = D.keys.map(k => rest.find(c => off.list.includes(c) && c.medal === k && !c.teams)); if (!p.every(Boolean) || p[0].state !== p[1].state) return ''; p.forEach(c => used.add(c)); return duoBlock(D, p); });
+    return `<div class="chf-list">${ys.map(y => yearBlock(y, l.filter(c => yearOf(c) === y))).join('')}${duos.join('')}${rest.filter(c => !used.has(c)).map(c => off.list.includes(c) ? featured(c) : card(c)).join('')}</div>`;
   }
   function yearBlock(y, l) {
     const c0 = l[0], st = c0.state, open = l.filter(c => c.my_status !== 'joined' && !c.my_finished_at), got = l.filter(c => c.my_finished_at).length;
@@ -172,43 +174,47 @@ const MSSChallenges = (() => {
       <div class="yrb-foot"><button type="button" class="yrb-link" onclick="MSSChallenges.details(${id})">Details</button><span>${icon('users', 12)} ${c.joined} joined${c.finished ? ` · ${c.finished} finished` : ''}</span></div>
     </article>`;
   }
-  async function joinYear(y, btn) {
-    const l = off.list.filter(c => yearOf(c) === y), ids = l.filter(c => c.my_status !== 'joined' && !c.my_finished_at).map(c => c.id);
+  const joinYear = (y, btn) => { const l = off.list.filter(c => yearOf(c) === y); return joinAll(l.filter(c => c.my_status !== 'joined' && !c.my_finished_at).map(c => c.id), btn, l.length); };
+  async function joinAll(ids, btn, total = ids.length) {
     btn.disabled = true;
-    try { await MSSSpotlight.joinMany(ids, l.length); } catch (err) { btn.disabled = false; showToast(errText(err, 'Couldn’t join — try again.'), 'err'); }
+    try { await MSSSpotlight.joinMany(ids, total); } catch (err) { btn.disabled = false; showToast(errText(err, 'Couldn’t join — try again.'), 'err'); }
   }
 
   /* ── An official challenge: medal, story, tags, posters, join / your progress ── */
-  function featured(c) {
-    const id = attrJSON(c.id), joined = c.my_status === 'joined', done = !!c.my_finished_at;
-    const pct = Math.min(100, Math.round((c.my_progress || 0) / c.goal * 100));
+  // on a dark stage in its medal's own world, as rich as the year's challenges. duo: one of a pair, side by side (its story is in Details)
+  function featured(c, duo) {
+    const id = attrJSON(c.id), joined = c.my_status === 'joined', done = !!c.my_finished_at, n = c.my_progress || 0, pct = Math.min(100, Math.round(n / c.goal * 100));
     const state = c.state === 'hidden' ? [`Hidden until ${fmtDay(iso(new Date(day(c.starts_on).getTime() - 7 * 864e5)))}`, 'hidden']
-      : c.state === 'soon' ? ['Coming soon', 'soon'] : c.state === 'ended' ? ['Ended', 'ended'] : ['Live', 'live'];
-    // a head start: titles of the set list you've already got (they count once you join)
-    const got = (c.titles || []).filter(t => t.done).length;
-    const head = !joined && !done && c.state !== 'ended' && got ? `<span class="chf-head-start">${icon('check', 12)} You’ve got ${got} of ${(c.titles || []).length} already</span>` : '';
-    const foot = done ? `<div class="chf-done">${icon('check', 15)} You finished — the medal is yours</div>`
-      : joined ? `<div class="ch-mine chf-mine">
-            <div class="ch-mine-n"><b>${c.my_progress || 0}</b><span>/ ${c.goal}</span></div>
-            <div class="ch-mine-main"><div class="ch-bar big" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${c.my_progress || 0}" aria-label="Your progress"><i style="width:${pct}%"></i></div>
-              <div class="ch-mine-text">${c.state === 'soon' ? 'You’re in — it starts soon.' : `${c.goal - (c.my_progress || 0)} to go · ${pct}%`}</div></div>
-          </div>`
-      : c.state === 'soon' || c.state === 'live' ? `<button type="button" class="btn-add-entry chf-join" onclick="MSSChallenges._joinOfficial(${id})">${icon('check', 15)} Join the challenge</button>` : '';
+      : c.state === 'soon' ? [MSSSpotlight.when(c, true), 'soon'] : c.state === 'ended' ? ['Ended', 'ended'] : [MSSSpotlight.when(c, true), 'live'];
+    const open = c.state === 'soon' || c.state === 'live';
+    const eyebrow = duo ? 'Official challenge' : MSSSpotlight.entry(c.spotlight)?.eyebrow || 'Official challenge';
+    const bar = `<div class="cx-prog"><div class="cx-n"><b>${n}</b> / ${c.goal}<span>${c.state === 'soon' ? 'You’re in' : c.state === 'ended' ? 'It’s over' : `${c.goal - n} to go`}</span></div><div class="cx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${n}" aria-label="Your progress in ${esc(c.title)}"><i style="width:${pct}%"></i></div></div>`;
+    const foot = done ? `<div class="cx-done">${icon('check', 16)} You finished. The medal is yours</div>` : joined ? bar
+      : open ? `<button type="button" class="cx-btn" onclick="MSSChallenges._joinOfficial(${id})">${icon('check', 16)} Join<span class="sr-only"> ${esc(c.title)}</span></button>` : '';
     const myT = c.teams?.find(t => t.key === c.my_team);
-    return `<article class="chf is-${state[1]}" id="ch-${c.id}">
-      <div class="chf-medal">${MSSMedal.official(c.medal, { size: 132, team: myT, label: `${c.title} medal${myT ? ' — ' + myT.name : ''}` })}</div>
-      <div class="chf-body">
-        <div class="chf-eyebrow"><span class="chf-state ${state[1]}">${state[0]}</span>${MSSSpotlight.entry(c.spotlight)?.eyebrow && c.state !== 'ended' ? `<span class="chf-tagline">${esc(MSSSpotlight.entry(c.spotlight).eyebrow)}</span>` : ''}${c.state !== 'hidden' && c.state !== 'ended' ? `<span>${MSSSpotlight.when(c, true)}</span>` : ''}<span>${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</span></div>
-        <h3 class="chf-title" translate="no"><button type="button" class="ch-title-btn" onclick="MSSChallenges.details(${id})">${esc(c.title)}</button></h3>
-        ${c.description ? `<p class="chf-desc">${esc(c.description)}</p>` : ''}
-        <div class="spot-tags">${MSSSpotlight.tags(c)}${head}</div>
-        ${MSSSpotlight.posters(c, 10)}
+    return `<article class="cx cx-stage is-${state[1]}${duo ? ` is-duo is-${c.medal}` : ''}${done ? ' is-done' : ''}" id="ch-${c.id}" style="${esc(MSSMedal.stage(c.medal))}">
+      <div class="cx-top"><span class="cx-medal">${MSSMedal.official(c.medal, { size: 190, team: myT, label: `${MSSMedal.officialName(c.medal)} medal${myT ? ' — ' + myT.name : ''}` })}</span></div>
+      <div class="cx-body">
+        <div class="cx-eyebrow">${icon('crown', 13)} ${esc(eyebrow)}</div>
+        <h3 class="cx-title" translate="no"><button type="button" class="ch-title-btn" onclick="MSSChallenges.details(${id})">${esc(c.title)}</button></h3>
+        ${c.description && !duo ? `<p class="cx-desc">${esc(c.description)}</p>` : ''}
+        <div class="cx-chips"><span class="is-state">${state[0]}</span>${duo ? '' : `<span>${icon('calendar', 13)} ${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</span>`}<span>${MSSSpotlight.what(c)}</span></div>
+        ${MSSSpotlight.posters(c, 10, open && !joined && !done)}
         ${c.teams ? teamsBar(c, myT) : ''}
-        <div class="chf-foot">${foot}<button type="button" class="fm-btn chf-info" onclick="MSSChallenges.details(${id})">${icon('info', 14)} Details</button><span class="chf-count">${icon('users', 13)} <b>${c.joined}</b> joined${c.finished ? ` · <b>${c.finished}</b> finished` : ''}</span>
-          ${joined && !done && c.state !== 'ended' ? `<button type="button" class="poll-link poll-danger" onclick="MSSChallenges.respond(${id}, 'leave')">Leave</button>` : ''}</div>
+        <div class="cx-act">${foot}</div>
+        <div class="cx-foot"><button type="button" class="cx-link" onclick="MSSChallenges.details(${id})">Details</button>${joined && !done && c.state !== 'ended' ? `<button type="button" class="cx-link" onclick="MSSChallenges.respond(${id}, 'leave')">Leave</button>` : ''}<span>${icon('users', 13)} ${c.joined} joined${c.finished ? ` · ${c.finished} finished` : ''}</span></div>
       </div>
       ${c.can_manage ? `<button type="button" class="fm-icon-btn ch-more" aria-label="Admin actions for ${esc(c.title)}" aria-haspopup="menu" onclick="MSSChallenges._more(this, ${id})">${icon('moreV', 15)}</button>` : ''}
     </article>`;
+  }
+  // Two that belong together: one block with its own name, each in its own world
+  function duoBlock(D, l) {
+    const c0 = l[0], open = l.filter(c => c.my_status !== 'joined' && !c.my_finished_at), same = l.every(c => c.starts_on === c0.starts_on && c.ends_on === c0.ends_on);
+    return `<section class="cxd is-${c0.state}" aria-label="${D.name} challenges">
+      <header class="cxd-head"><span class="cxd-name" translate="no">${D.name}</span>
+        <div class="cxd-tx"><h3>${D.h}</h3><p>${D.p}</p>${same ? `<div class="yrb-chips"><span>${icon('calendar', 13)} ${fmtDay(c0.starts_on)} – ${fmtDay(c0.ends_on)}</span></div>` : ''}</div>
+        ${open.length === 2 && (c0.state === 'live' || c0.state === 'soon') ? `<button type="button" class="yr-btn" onclick="MSSChallenges._joinAll(${attrJSON(l.map(c => c.id))}, this)">${icon('check', 15)} Join both</button>` : ''}</header>
+      <div class="cxd-grid">${l.map(c => featured(c, true)).join('')}</div></section>`;
   }
   /* ── Details popup: everything about one challenge, in plain words ── */
   let infoId = null;
@@ -262,8 +268,8 @@ const MSSChallenges = (() => {
       : (fin => `${joinedN(c)} racing${fin ? ` · ${fin} finished` : ''}`)(c.finished_count ?? (c.members || []).filter(m => m.finished_at).length);
     const h = await _socDialog('chInfo', isOff ? 'Official challenge' : 'Challenge', closeInfo, 'L');
     document.getElementById('chInfoBody').innerHTML = `
-      <div class="chi-hero">
-        <div class="chi-medal">${isOff ? MSSMedal.official(c.medal, { size: 96 }) : `<span class="ch-ic chi-ic" aria-hidden="true">${icon('trophy', 26)}</span>`}</div>
+      <div class="chi-hero${isOff ? ' cx-stage' : ''}"${isOff ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}>
+        <div class="chi-medal">${isOff ? MSSMedal.official(c.medal, { size: 132 }) : `<span class="ch-ic chi-ic" aria-hidden="true">${icon('trophy', 26)}</span>`}</div>
         <div class="chi-hero-main">
           <div class="chi-chips"><span class="chi-when${ended ? ' ended' : !started ? ' soon' : ''}">${when}</span><span>${icon('clock', 12)} ${fmtDay(c.starts_on)} – ${fmtDay(c.ends_on)}</span><span>${icon('users', 12)} ${people}</span></div>
           <h3 class="chi-title" translate="no">${esc(c.title)}</h3>
@@ -727,6 +733,6 @@ const MSSChallenges = (() => {
 
   return { mount, create, official, invite, respond, remove, details, reload: load, _unpick: unpick, _team: team, _any: toggleAny, _closeInfo: closeInfo, _infoJoin: infoJoin,
     _all: id => { showAll[id] = true; draw(); }, _f: f, _drop: id => { form?.picked.delete(id); drawPicker(true); }, _moreOpen: moreOpen, _save: save, _close: closeForm,
-    _joinOfficial: joinOfficial, _joinYear: joinYear, _tab: k => { tab = k; draw(); }, _more: more, _board: loadBoard,
+    _joinOfficial: joinOfficial, _joinYear: joinYear, _joinAll: joinAll, _tab: k => { tab = k; draw(); }, _more: more, _board: loadBoard,
     _q: search, _pick: pick, _rm: i => { form?.titles.splice(i, 1); drawChosen(); } };
 })();

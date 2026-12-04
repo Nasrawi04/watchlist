@@ -495,7 +495,7 @@ const MSS_GUIDE = [
   { id: 'official-challenges', s: 'together', t: 'Official challenges',
     what: 'Challenges from MSF itself, open to everyone, with their own medal artwork.',
     why: 'Join the whole community in a goal.',
-    how: ['They show in Challenges › Featured from a week before they start until they end, then in Ended for a week.'],
+    how: ['They show in Challenges › Featured from a week before they start until they end, then in Ended for a week.', 'Until you join, a panel on Home tells you about them when you open MSF. Some come as a pair, like Dunesday’s Walked the Desert and Survived Doomsday: Join both, or View challenges to tick one.', 'Tap Details for the story, how it counts, its titles and the leaderboard.'],
     where: [['Challenges', 'challenges.html']], k: 'official challenge featured community event medal', rel: ['challenges', 'year-challenges'] },
   { id: 'year-challenges', s: 'together', t: 'The 2027 challenges',
     what: 'Four official challenges that run all year: 100 movies, 25 TV shows, 30 anime and 30 cartoons.',

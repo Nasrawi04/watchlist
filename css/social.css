@@ -643,14 +643,9 @@ button.mn-am-cell:hover { border-color:var(--border-brand); }
    the Details panel's titles as a poster grid and the leaderboard ══ */
 .ch-tabs { width:fit-content; max-width:100%; box-sizing:border-box; margin:0 0 18px; }
 .ch-sec-head { margin-bottom:14px; }
-.chf, .ch-card { position:relative; border-radius:18px; }
-.chf-medal { background:none; border:0; box-shadow:none; }
-.chf-medal svg, .chf-medal img { width:110px; height:auto; }
+.ch-card { position:relative; border-radius:18px; }
 .ch-more { position:absolute; top:14px; inset-inline-end:14px; width:36px; height:36px; }
 .ch-card .ch-head { padding-inline-end:46px; }
-.chf-body { padding-inline-end:40px; }
-.chf-head-start { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:6px; font-size:11.5px; font-weight:700;
-  color:var(--score-mine); background:var(--olive-faint); border:0.5px solid var(--border-olive); }
 .chi-grid { list-style:none; margin:0 0 14px; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:14px 12px; }
 .chi-tile { all:unset; box-sizing:border-box; width:100%; display:flex; flex-direction:column; gap:4px; cursor:pointer; }
 .chi-tile-poster { position:relative; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:var(--bg-3); display:grid; place-items:center; color:var(--text-3); border:0.5px solid var(--border); }
@@ -677,8 +672,6 @@ button.mn-am-cell:hover { border-color:var(--border-brand); }
   /* the tabs share the row; with Hidden (admins) they're five, so a little smaller */
   .ch-tabs { width:100%; } .ch-tabs .fr-tab { flex:1 1 auto; min-width:0; justify-content:center; height:38px; gap:4px; padding:0 4px; font-size:clamp(12px, 3.5vw, 14px); }
   .ch-tabs.is-5 { gap:1px; } .ch-tabs.is-5 .fr-tab { gap:3px; padding:0 3px; font-size:clamp(11px, 3.05vw, 13px); } .ch-tabs.is-5 .fr-people-n { font-size:13px; }
-  .chf-medal svg, .chf-medal img { width:86px; }
-  .chf-body { padding-inline-end:0; }
   .chi-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; }
   .ch-more { top:10px; inset-inline-end:10px; }
 }
