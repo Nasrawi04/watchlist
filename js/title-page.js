@@ -1302,7 +1302,7 @@ async function _tdLoadNotes() {
   const wrap = _tpEl('tdNotesList');
   if (!wrap) return;
   try {
-    const { data, error } = await sb.rpc('get_notes_for_title', { p_tmdb_id: Number(_tdId), p_tmdb_type: _tdType });
+    const { data, error } = await MSSNote.rpc('get_notes_for_title', { p_tmdb_id: Number(_tdId), p_tmdb_type: _tdType });
     if (error) throw error;
     const shown = await mssTitlePeople((data || []).map(n => n.user_id), _tdUser?.id);   // private accounts only if they allow it (155)
     _tdNotesRaw = (data || []).filter(n => shown[n.user_id]);
@@ -1352,10 +1352,10 @@ function _tdRenderNotes() {
     return;
   }
   const sorted = [..._tdNotesRaw].sort((a, b) => {
-    if (_tdNotesSort === 'newest') return new Date(b.created_at) - new Date(a.created_at);
-    if (_tdNotesSort === 'least_popular') { const dA = Number(a.dislike_count), dB = Number(b.dislike_count); return dB !== dA ? dB - dA : new Date(b.created_at) - new Date(a.created_at); }
+    if (_tdNotesSort === 'newest') return MSSNote.newer(a, b);
+    if (_tdNotesSort === 'least_popular') { const dA = Number(a.dislike_count), dB = Number(b.dislike_count); return dB !== dA ? dB - dA : MSSNote.newer(a, b); }
     const sA = Number(a.like_count) - Number(a.dislike_count), sB = Number(b.like_count) - Number(b.dislike_count);
-    return sB !== sA ? sB - sA : new Date(b.created_at) - new Date(a.created_at);
+    return sB !== sA ? sB - sA : MSSNote.newer(a, b);
   });
   const d = _tdDetail || {}, info = {
     title: d.title || d.name || '', poster_url: d.poster_path ? TMDB_IMG + d.poster_path : null,

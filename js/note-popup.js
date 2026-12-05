@@ -18,7 +18,7 @@
        (profiles.pinned_note_id, sql/123; this device until it runs). 'mss:notepin' fires on a change.
      MSSNote.more(n) → the View more button (20 at a time) · MSSNote.PAGE
 
-   Small helpers: MSSNote.words · date · watchedDate · readMins
+   Small helpers: MSSNote.words · date · watchedDate · newer · rpc · readMins
    Styles: nc-* and nf-* in style.css. A note is read and written in the title's panel / page (title-view.js).
 ═══════════════════════════════════════════════════════════════ */
 
@@ -30,6 +30,22 @@ const MSSNote = (() => {
   const readMins = t => Math.max(1, Math.round(words(t) / 220));
   // Date the title was watched (finished), falling back to when it was added
   const watchedDate = e => e.completed_date || e.created_at || e.updated_at;
+  // Newest first: the watched day, then the exact moment it was marked watched (completed_at), so notes
+  // from the same day keep the order they were saved in (owner, 6 Dec 2026)
+  const at = e => new Date(e.completed_at || e.created_at || 0);
+  const newer = (a, b) => (new Date(watchedDate(b) || 0) - new Date(watchedDate(a) || 0)) || (at(b) - at(a));
+  // Community notes (sql/160 adds completed_at): the _v2 function, the old one until 160 has run
+  async function rpc(name, args) {
+    const r = await sb.rpc(name + '_v2', args);
+    if (!r.error || (r.error.code !== 'PGRST202' && r.error.code !== '42883')) return r;
+    const old = await sb.rpc(name, args), rows = old.data || [];
+    if (old.error || !rows.length) return old;
+    // the old functions have no completed_at: read it from the entries (all public notes, so readable)
+    const { data: when } = await sb.from('entries').select('id, completed_date, completed_at').in('id', rows.map(n => n.entry_id)).then(x => x, () => ({}));
+    const by = {}; (when || []).forEach(w => { by[w.id] = w; });
+    rows.forEach(n => { const w = by[n.entry_id]; if (w) { n.completed_at = w.completed_at; n.completed_date = w.completed_date; } });
+    return old;
+  }
   const has = e => !!(e && e.notes && String(e.notes).trim());
   function date(d, withDay) {
     if (!d) return '';
@@ -85,7 +101,7 @@ const MSSNote = (() => {
 
   /* ── The featured note: pinned, else the latest (owner: the Library's Watching card look, the Edit page's ring) ── */
   const featured = (list, pinId) => (pinId && list.find(e => e.id === pinId && has(e)))
-    || [...list].filter(has).sort((a, b) => new Date(watchedDate(b)) - new Date(watchedDate(a)))[0] || null;
+    || [...list].filter(has).sort(newer)[0] || null;
   function featuredHTML(e, { open = '', pinned, blur } = {}) {
     const w = words(e.notes), s = liveScore(e), sp = mssIsSpoiler(e);
     const bd = e.tmdb_id || e.ratings?._backdrop ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
@@ -146,5 +162,5 @@ const MSSNote = (() => {
     if (!has(e) && (await pinnedId(window._navUser?.id)) === e.id) await setPin(null);
   }
 
-  return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate };
+  return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc };
 })();

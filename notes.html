@@ -219,7 +219,7 @@ SF.register('notesSocial', {
   addedDate: MSSNote.watchedDate,
   compare: {
     ..._noteLenCompare,
-    popular: (a, b) => (_snScore(b) - _snScore(a)) || (new Date(MSSNote.watchedDate(b)) - new Date(MSSNote.watchedDate(a))),
+    popular: (a, b) => (_snScore(b) - _snScore(a)) || MSSNote.newer(a, b),
     least_popular: (a, b) => (Number(b.dislike_count) - Number(a.dislike_count)) || (_snScore(a) - _snScore(b)),
   },
   choiceFilters: () => [{
@@ -352,7 +352,7 @@ SF.register('notesFriends', {
   searchText: e => `${_noteText(e)} ${_friendsNotesWho[e.user_id]?.username || ''} ${_friendsNotesWho[e.user_id]?.display_name || ''}`,
   watched: () => true,          // Year Watched filter
   defaultSort: 'newest',
-  addedDate: e => e.completed_date || e.updated_at,
+  addedDate: MSSNote.watchedDate,
   presets: {
     added: { header: 'Date', opts: [['newest', 'Latest'], ['oldest', 'Oldest']] },
     ..._NOTE_LEN_PRESET,
@@ -388,7 +388,7 @@ let _socialNotesPromise = null, _socialNotesCache = null;
 function _fetchSocialNotes(force) {
   if (_socialNotesPromise && !force) return _socialNotesPromise;
   _socialNotesPromise = (async () => {
-    const { data, error } = await sb.rpc('get_social_notes', { p_limit: 100 });
+    const { data, error } = await MSSNote.rpc('get_social_notes', { p_limit: 100 });
     if (error) throw error;
     const notes = data || [];
     if (_notesUser && notes.length) {
@@ -579,7 +579,7 @@ async function _nuLoadTitleNotes(title) {
 
   try {
     const { data: entries, error } = await sb.from('entries')
-      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, user_id, ratings')
+      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings')
       .ilike('title', title)
       .or('notes.not.is.null,note_visibility.neq.anyone')       // Friends / Private notes (069) live elsewhere
       .order('created_at', { ascending: false });
@@ -598,7 +598,7 @@ async function _nuLoadTitleNotes(title) {
       return {
         entry_id: e.id, user_id: e.user_id, username: p.username || 'user', avatar_url: p.avatar_url || null,
         title: e.title, year: e.year, genres: e.genres, tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type, poster_url: e.poster_url,
-        notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, spoiler: mssIsSpoiler(e),
+        notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e),
         like_count: 0, dislike_count: 0,
       };
     });
@@ -651,7 +651,7 @@ async function _nuLoadTmdbNotes() {
   document.getElementById('notesUserSearchInput').value = '';
   try {
     const [{ data, error }, { data: one }] = await Promise.all([
-      sb.rpc('get_notes_for_title', { p_tmdb_id: t.id, p_tmdb_type: t.type }),
+      MSSNote.rpc('get_notes_for_title', { p_tmdb_id: t.id, p_tmdb_type: t.type }),
       sb.from('entries').select('title, poster_url, cat, genres, year').eq('tmdb_id', t.id).eq('tmdb_type', t.type).not('poster_url', 'is', null).limit(1).maybeSingle(),
     ]);
     if (error) throw error;
@@ -681,7 +681,7 @@ async function _nuLoadUserNotes() {
 
   try {
     const { data: entries, error } = await sb.from('entries')
-      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, user_id, ratings')
+      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings')
       .eq('user_id', _nuFilterUser.id)
       .or('notes.not.is.null,note_visibility.neq.anyone')       // Friends / Private notes (069) live elsewhere
       .order('created_at', { ascending: false });
@@ -691,7 +691,7 @@ async function _nuLoadUserNotes() {
     _socialNotesRaw = withNotes.map(e => ({
       entry_id: e.id, user_id: e.user_id, username: _nuFilterUser.username, avatar_url: _nuFilterUser.avatar_url,
       title: e.title, year: e.year, genres: e.genres, tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type, poster_url: e.poster_url,
-      notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, spoiler: mssIsSpoiler(e),
+      notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e),
       like_count: 0, dislike_count: 0,
     }));
 
