@@ -140,7 +140,9 @@ function mssDataChangedSince(t) { try { return Number(localStorage.getItem('mss_
 // Coming back to a page counts as Back (nav.js _mssBackForward): your sort, filters, search and type picks stay as you left them
 // (owner, 5 Dec 2026). A page that reloads itself on the way back (something changed while you were away) or a Back that has
 // to go by link (the browser lost the way) marks the page it's returning to first; only that one load reads the mark.
-function mssMarkReturn(url) { try { const u = new URL(url || location.href, location.href); sessionStorage.setItem('mssReturnTo', u.pathname + u.search); } catch {} }
+// The page itself, whatever popup is open on it (panel.js keeps the open panel in ?panel=&pid=)
+function mssPageKey(url, drop = []) { const u = new URL(url || location.href, location.href); ['panel', 'pid', ...drop].forEach(k => u.searchParams.delete(k)); return u.pathname + u.search; }
+function mssMarkReturn(url) { try { sessionStorage.setItem('mssReturnTo', mssPageKey(url)); } catch {} }
 function mssReloadKept() { mssMarkReturn(); location.reload(); }
 const _MSS_READ_RPC = /\/rest\/v1\/rpc\/(get_|is_|search|check|list_|count_|admin_(find|overview|user_detail|recent|flagged|picture_queue|unstarred|language_requests|title)|(session_alive|mss_my_status|my_age|member_medal|shell_summary|msg_unread_count|challenge_finishes|challenge_pick_options)\b)/;
 // Writes that can change your titles → MSFStore catches up: those tables (directly, or through their diary / episode

@@ -833,9 +833,9 @@ const SF = (() => {
   }
   /* What you had on this page: your sort, filters and search, per scope, for this tab only. Saved as you leave; put back only
      when you come back to the page (Back, or back from a title / its Edit page: _mssBackForward, nav.js) — opening a title
-     and returning never resets them; any other visit starts fresh (owner, 5 Dec 2026). The status / section tabs aren't
-     part of the key (the Library keeps ?sec= in its address). */
-  const keptKey = () => { const u = new URL(location.href); u.searchParams.delete('sec'); u.searchParams.delete('tab'); return 'msf_sf:' + u.pathname + u.search; };
+     and returning never resets them; any other visit starts fresh (owner, 5 Dec 2026). The status / section tabs and an open
+     panel aren't part of the key (the Library keeps ?sec= in its address; panel.js ?panel=&pid=). */
+  const keptKey = () => 'msf_sf:' + mssPageKey(location.href, ['sec', 'tab']);   // an open side panel isn't part of it either
   function keptState(scope) {
     if (typeof _mssBackForward === 'undefined' || !_mssBackForward) return null;
     try { return (JSON.parse(sessionStorage.getItem(keptKey()) || 'null') || {})[scope] || null; } catch { return null; }

@@ -643,7 +643,7 @@ async function initPage(onReady) {
 const _mssScrollKey = () => 'mss_scroll:' + location.pathname + location.search;   // read live: pages keep their tab in the URL
 const _mssNavType = (performance.getEntriesByType('navigation')[0] || {}).type;
 // A return marked by the page you came back from, or by this page reloading itself after Back (config.js mssMarkReturn)
-const _mssMarked = (() => { try { const k = sessionStorage.getItem('mssReturnTo'); if (k == null) return false; sessionStorage.removeItem('mssReturnTo'); return k === location.pathname + location.search; } catch { return false; } })();
+const _mssMarked = (() => { try { const k = sessionStorage.getItem('mssReturnTo'); if (k == null) return false; sessionStorage.removeItem('mssReturnTo'); return k === mssPageKey(); } catch { return false; } })();
 const _mssReturning = _mssNavType === 'back_forward' || _mssNavType === 'reload' || _mssMarked;
 // Filters, sorts, search, type picks (owner, 17 Nov · 5 Dec 2026): every visit to a page starts from its defaults (a link, the nav,
 // a reload); coming back to it (Back / Forward, or back from a title or its Edit page, even when it reloads to show your edit)
