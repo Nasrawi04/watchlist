@@ -277,10 +277,6 @@
         <div class="de-col">
           <div class="tv-box de-box" id="dNotesSection">
             <div class="de-box-h"><h2 class="de-eyebrow">Personal notes</h2><small>Shown on the title page as your review</small></div>
-            <div id="deNoteGate" class="de-gate" hidden>
-              <p>Rate it first — your review goes with your ratings.</p>
-              <button type="button" class="tv-btn" data-de="tab" data-tab="ratings">Go to Ratings</button>
-            </div>
             <div id="deNoteEditor">
               <div id="dNotesTools"></div>
               <textarea class="de-input de-textarea is-note" id="dNotes" placeholder="Your thoughts…" aria-label="Personal notes" oninput="_notesUpdateWordCount()"></textarea>
@@ -1987,17 +1983,11 @@ function _deScore() {
   const sum = `<span>Core</span><b class="${mssTierCls(parts.core).trim()}">${f(parts.core)}</b><span>Bonus</span><b>${f(parts.bonus)}</b><span>Enjoyment</span><b class="${mssTierCls(parts.enjoyment).trim()}">${parts.enjoyment != null ? mssR1(parts.enjoyment) : '—'}</b>`;
   _deEl('deTabSum').innerHTML = sum; _deEl('deSumPhone').innerHTML = sum;
   _deSwitches();
-  _deReviewGate(v);
   _deCalib();
 }
 function _deSwitches() {
   _deEl('deEpRate').setAttribute('aria-checked', draftRatings._ep_rate === 'on');
   _deEl('deAnim').setAttribute('aria-checked', !!draftRatings._animEnabled);
-}
-// Review: your review goes with your ratings — rate it first (an older note still shows)
-function _deReviewGate(v) {
-  const open = v != null || !!_deEl('dNotes').value.trim();
-  _deEl('deNoteGate').hidden = open; _deEl('deNoteEditor').hidden = !open;
 }
 
 /* ── Progress ── */

@@ -144,19 +144,22 @@ function _libMainId(list){
 
 /* ── list / grid / focus, per status ── */
 // Defaults (owner): Watching as a list; Watched, Watchlist and Dropped as grids. Change one and it's saved for your
-// account (with your default sorts — _libSavePrefs: profiles.sort_defaults.views, this device until sql/121 has run),
+// account (with your default sorts — _libSavePrefs: profiles.sort_defaults, this device until sql/121 has run),
 // one choice per status for the Library, the category pages and your profile's tab. A friend's profile: this device only.
-// On phones every status starts as a list (owner). A choice you make wins on any screen.
+// Phones and bigger screens keep their own choices (owner, 5 Dec 2026: list on the phone, grid on the laptop):
+// sort_defaults.views for screens wider than 700px, sort_defaults.views_phone for phones. On phones every status starts as a list.
 var _LIB_VIEW = { watching:'list', queue:'grid', completed:'grid', dropped:'grid' };
-function _libViewDefault(key){ return matchMedia('(max-width:700px)').matches ? 'list' : _LIB_VIEW[key]; }
+function _libIsPhone(){ return matchMedia('(max-width:700px)').matches; }
+function _libViewDefault(key){ return _libIsPhone() ? 'list' : _LIB_VIEW[key]; }
+function _libViewsKey(){ return _libIsPhone() ? 'views_phone' : 'views'; }
 var _libViewNow = {};   // a friend's (or the example) library: your pick for this visit, also when “Remember my choices” is off
 function _libView(key){
   if (LIB_READONLY) { try { return _libViewNow[key] || localStorage.getItem('pv_view_' + key) || _libViewDefault(key); } catch (_) { return _libViewDefault(key); } }
-  return (_libDefaults().views || {})[key] || _libViewDefault(key);
+  return (_libDefaults()[_libViewsKey()] || {})[key] || _libViewDefault(key);
 }
 function _libSetView(key, view){
   if (LIB_READONLY) { _libViewNow[key] = view; try { localStorage.setItem('pv_view_' + key, view); } catch (_) {} }
-  else { var d = _libDefaults(); d.views = Object.assign({}, d.views, { [key]: view }); _libSavePrefs(d); }
+  else { var d = _libDefaults(), k = _libViewsKey(); d[k] = Object.assign({}, d[k], { [key]: view }); _libSavePrefs(d); }
   renderLibrary();
   if (view === 'focus') MSSFocus.reveal(_libFocusId(key));
 }
@@ -735,10 +738,12 @@ function _libMoreGo(key){
   var live=document.getElementById('libLive'); if(live) live.textContent='Showing '+now+' of '+total;
 }
 // a wider or narrower window changes how many fit in a row: draw whole rows again
-var _libResizeT=0;
+// (or, crossing the phone width, a different saved view)
+var _libResizeT=0, _libPhoneWas=_libIsPhone();
 addEventListener('resize',function(){ clearTimeout(_libResizeT); _libResizeT=setTimeout(function(){
   if(!_libTab||!document.getElementById('libPanel')) return;
-  var was=_libColsAt[_libTab]; if(was&&_libCols(_libTab)!==was) renderLibrary();
+  var phone=_libIsPhone(), flip=phone!==_libPhoneWas; _libPhoneWas=phone;
+  var was=_libColsAt[_libTab]; if(flip||(was&&_libCols(_libTab)!==was)) renderLibrary();
 },200); },{passive:true});
 // Someone else's library: a title above your age limit shows blurred with a lock (088)
 function _libAge(e,html){

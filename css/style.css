@@ -8916,9 +8916,6 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .de-calib-none { align-self:center; margin:0; padding:0 10px; font:600 13px/1.5 'Manrope',var(--sans); color:var(--text-3); white-space:normal; width:260px; }
 
 /* Review: favourites as photo cards, lowlights as "+ pick" slots */
-.de-gate { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding:18px; border-radius:var(--radius-sm); border:1px dashed var(--border-2); }
-.de-gate[hidden], #deNoteEditor[hidden] { display:none; }
-.de-gate p { margin:0; font:600 14px/1.5 'Manrope',var(--sans); color:var(--text-2); }
 #deNoteEditor { display:flex; flex-direction:column; gap:10px; }
 .de-favs { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
 .de-fav { position:relative; min-width:0; }
