@@ -29,7 +29,7 @@ const _tpTwo = v => Number(v).toFixed(2);
 
 // Returning via back / forward can restore this page from the bfcache with stale data
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted && mssDataChangedSince(window._mssPageAt)) location.reload();
+  if (event.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept();
 });
 
 document.addEventListener('DOMContentLoaded', () => {

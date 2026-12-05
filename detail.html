@@ -1703,7 +1703,7 @@ function _deGo(url) {
     const r = new URL(document.referrer), u = new URL(url, location.href);
     back = history.length > 1 && r.origin === location.origin && r.pathname === u.pathname && r.search === u.search;
   } catch {}
-  if (back) history.back(); else location.replace(url);
+  if (back) history.back(); else { mssMarkReturn(url); location.replace(url); }
 }
 async function _deLeave(url) {
   if (_deDirty && !(await showConfirm({ title: 'Discard your changes?', message: `${_deDirty} unsaved change${_deDirty === 1 ? '' : 's'} to “${_deEl('dTitle').value || 'this entry'}” will be lost.`,

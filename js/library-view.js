@@ -917,7 +917,7 @@ mssSkeleton.define('library', function(){
 /* ── library.html and the category pages: sign-in, load, ?focus=, the + Add hand-off from a profile ── */
 function _libInitPage(){
   // Back / Forward can restore this page from the bfcache with old data: reload if something changed meanwhile
-  window.addEventListener('pageshow', function(ev){ if (ev.persisted && mssDataChangedSince(window._mssPageAt)) location.reload(); });
+  window.addEventListener('pageshow', function(ev){ if (ev.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept(); });
   document.addEventListener('DOMContentLoaded', function(){
     initPage(async function(user, profile){
       // A guest (owner, 19 Nov 2026): the page as it will look, with the example library (the Home preview's titles), read-only

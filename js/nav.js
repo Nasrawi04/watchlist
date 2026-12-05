@@ -77,7 +77,7 @@ function mssGoBack() {
   const ev = window.event;
   if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) return true;   // a new tab / window: the link itself
   const f = mssCameFrom();
-  if (f?.kept) { location.href = f.href; return false; }   // the browser lost the way back (or it's the Edit page): go there
+  if (f?.kept) { mssMarkReturn(f.href); location.href = f.href; return false; }   // the browser lost the way back (or it's the Edit page): go there
   if (f && history.length > 1) { history.back(); return false; }
   return true;
 }
@@ -642,10 +642,13 @@ async function initPage(onReady) {
 ══════════════════════════════════════════ */
 const _mssScrollKey = () => 'mss_scroll:' + location.pathname + location.search;   // read live: pages keep their tab in the URL
 const _mssNavType = (performance.getEntriesByType('navigation')[0] || {}).type;
-const _mssReturning = _mssNavType === 'back_forward' || _mssNavType === 'reload';
-// Filters, sorts, type picks (owner, 17 Nov 2026): every visit to a page starts from its defaults (a link, the nav, a
-// reload); only Back / Forward brings back what you had. Saved defaults and list / grid views (your choices) aren't filters.
-const _mssBackForward = _mssNavType === 'back_forward';
+// A return marked by the page you came back from, or by this page reloading itself after Back (config.js mssMarkReturn)
+const _mssMarked = (() => { try { const k = sessionStorage.getItem('mssReturnTo'); if (k == null) return false; sessionStorage.removeItem('mssReturnTo'); return k === location.pathname + location.search; } catch { return false; } })();
+const _mssReturning = _mssNavType === 'back_forward' || _mssNavType === 'reload' || _mssMarked;
+// Filters, sorts, search, type picks (owner, 17 Nov · 5 Dec 2026): every visit to a page starts from its defaults (a link, the nav,
+// a reload); coming back to it (Back / Forward, or back from a title or its Edit page, even when it reloads to show your edit)
+// brings back what you had. Saved defaults and list / grid views (your choices) aren't filters.
+const _mssBackForward = _mssNavType === 'back_forward' || _mssMarked;
 if (_mssReturning && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('pagehide', () => {
   if (window.MSS_OWN_SCROLL) return;

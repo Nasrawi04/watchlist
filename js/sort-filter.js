@@ -824,7 +824,28 @@ const SF = (() => {
       throw new Error(`SF.register("${scope}"): base() and render() are required`);
     }
     scopes[scope] = { cfg, sort: cfg.sortState || {}, filter: {}, personNames: {}, query: '', sections: new Set() };
+    const kept = keptState(scope);
+    if (kept) {
+      Object.assign(scopes[scope].sort, kept.sort || {});
+      Object.assign(scopes[scope].filter, kept.filter || {});
+      scopes[scope].query = kept.query || '';
+    }
   }
+  /* What you had on this page: your sort, filters and search, per scope, for this tab only. Saved as you leave; put back only
+     when you come back to the page (Back, or back from a title / its Edit page: _mssBackForward, nav.js) — opening a title
+     and returning never resets them; any other visit starts fresh (owner, 5 Dec 2026). The status / section tabs aren't
+     part of the key (the Library keeps ?sec= in its address). */
+  const keptKey = () => { const u = new URL(location.href); u.searchParams.delete('sec'); u.searchParams.delete('tab'); return 'msf_sf:' + u.pathname + u.search; };
+  function keptState(scope) {
+    if (typeof _mssBackForward === 'undefined' || !_mssBackForward) return null;
+    try { return (JSON.parse(sessionStorage.getItem(keptKey()) || 'null') || {})[scope] || null; } catch { return null; }
+  }
+  addEventListener('pagehide', () => {
+    const out = {};
+    Object.keys(scopes).forEach(k => { const x = scopes[k]; out[k] = { sort: x.sort, filter: x.filter, query: x.query }; });
+    if (!Object.keys(out).length) return;
+    try { sessionStorage.setItem(keptKey(), JSON.stringify(out)); } catch {}
+  });
   // The search box. data-scope ties it to its scope; it's drawn once and left alone,
   // so typing never loses focus while the sections redraw underneath.
   function searchHTML(scope, placeholder) {

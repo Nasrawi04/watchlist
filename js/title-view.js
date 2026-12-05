@@ -1236,7 +1236,7 @@ const MSSViews = (() => {
   function back() {
     const f = crumbFrom();
     if (history.length > 1 && document.referrer && new URL(document.referrer).origin === location.origin) history.back();
-    else location.href = f.url;
+    else { mssMarkReturn(f.url); location.href = f.url; }
   }
 
   /* ── events (one listener per root: the panel card, item.html's root) ── */
