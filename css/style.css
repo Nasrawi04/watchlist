@@ -10315,8 +10315,11 @@ a.pw-tile:hover::after { opacity:1; }
 /* ══ Rounded corners that stay round (owner, 5 Dec 2026: "some are pointy, some are curved") ══
    Safari doesn't always cut a blurred, zoomed or fading picture to its box's rounded corners: overflow:hidden alone lets it
    poke out of some of them. clip-path:border-box cuts the whole box to its own corners, whatever its radius is.
-   Any new rounded box with such a picture behind it joins this list. Off while a box has the keyboard's focus ring,
+   Any new rounded box with such a picture behind it joins this list (not a fixed one: see below). Off while a box has the keyboard's focus ring,
    which is drawn outside it. */
-:is(.tv-hero, .tv-mini, .sp-upnext, .mh-hero, .mh-fav, .pf-fav, .es-fav, .pf-bn-pv, .lh, .lib-pod-in, .lp-card, .msf-row, .df, .dk-tile,
+:is(.tv-hero, .sp-upnext, .mh-hero, .mh-fav, .pf-fav, .es-fav, .pf-bn-pv, .lh, .lib-pod-in, .lp-card, .msf-row, .df, .dk-tile,
   .cp-hero, .mn-band, .fm-card, .ex-hero, .fr-stage, .fr-pv, .dm-hero,
   :is(.is-dropped, .mss-teen) :is(.msf-card__poster, .msf-row__poster, .lp-poster)):not(:focus-visible), .sc3, .mc { clip-path:border-box; }
+/* Never on a box pinned to the screen (position:fixed): Safari then draws it in the wrong place — the slim title / Editing bar
+   floated over the page (owner, 5 Dec 2026). Its picture layers are cut to its corners instead. */
+.tv-mini > :is(.tv-hero-bg, .tv-hero-shade) { clip-path:inset(0 round calc(var(--radius-lg) - 1px)); }
