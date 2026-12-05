@@ -2434,12 +2434,14 @@ const _MSS_VIS_SETS = { note: MSS_NOTE_VIS, title: MSS_TITLE_VIS, epnote: MSS_EP
 // global function called with the new value (e.g. to save straight away).
 function _mssVisHTML(kind, id, value, o = {}) {
   const set = _MSS_VIS_SETS[kind], v = set.some(x => x[0] === value) ? value : (o.fallback || 'anyone');
+  if (o.hide && v === 'friends') setTimeout(() => mssHideInit(id));     // already on Friends: fill its "hide from" list once it's on the page
   return `<div class="mss-vis-box" id="${id}Box" data-kind="${kind}"${o.onPick ? ` data-pick="${o.onPick}"` : ''}${o.toggle ? ` data-toggle="1" data-empty="${escHTML(o.empty || '')}"` : ''}>
       <div class="mss-vis-head"><span class="mss-vis-l" id="${id}L">${o.label || 'Who can view'}</span></div>
       <div class="mss-vis-seg" role="radiogroup" aria-labelledby="${id}L" onkeydown="mssVisKey(event, '${id}')">${set.map(([k, ic, l]) =>
         `<button type="button" role="radio" class="mss-vis-opt${v === k ? ' on' : ''}" aria-checked="${v === k}" tabindex="${v === k ? 0 : -1}" data-v="${k}" onclick="mssVisSet('${id}', '${k}')">${icon(ic, 14)}<span>${l}</span></button>`).join('')}</div>
       <input type="hidden" id="${id}" value="${v}">
       <p class="mss-vis-hint" id="${id}Hint">${(set.find(x => x[0] === v) || [])[3] || escHTML(o.empty || '')}</p>
+      ${o.hide ? `<div class="mss-hide" id="${id}Hide" data-kind="${o.hide}" data-entry="${escHTML((o.hideEntry ?? o.entryId) || '')}"${v === 'friends' ? '' : ' hidden'}></div>` : ''}
       ${o.entryId !== undefined ? `<div class="mss-vis-links" id="${id}Link" data-entry="${escHTML(o.entryId || '')}"${v === 'anyone' || !o.entryId ? ' hidden' : ''}>
         <button type="button" class="mss-vis-link" onclick="mssCopyShareLink('note', ${attrJSON(o.entryId || '')})">${icon('link', 13)} Copy private link</button>
         <button type="button" class="mss-vis-link mss-vis-new" aria-label="Make a new link" title="Make a new link — the old one stops working" onclick="mssCopyShareLink('note', ${attrJSON(o.entryId || '')}, true)">${icon('refresh', 13)}<span>New link</span></button>
@@ -2447,7 +2449,13 @@ function _mssVisHTML(kind, id, value, o = {}) {
     </div>`;
 }
 function mssNoteVisHTML(id, value, entryId) { return _mssVisHTML('note', id, value, { entryId: entryId || '' }); }
-function mssTitleVisHTML(id, value, onPick) { return _mssVisHTML('title', id, value, { label: 'Who can see this title', onPick }); }
+// o.entryId: the title it's for ('' = not added yet — MSSHideFrom.commit saves the picks after); adds "Friends, except…" (159)
+function mssTitleVisHTML(id, value, onPick, o = {}) { return _mssVisHTML('title', id, value, { label: 'Who can see this title', onPick, hide: 'title', hideEntry: o.entryId }); }
+// Friends, except… (159): the list under Friends (js/hide-from.js, loaded when it's needed)
+function mssHideInit(id) {
+  const el = document.getElementById(id + 'Hide'); if (!el || el.hidden) return;
+  mssLoadScript('js/hide-from.js').then(() => MSSHideFrom.init(id)).catch(() => { el.hidden = true; });
+}
 function mssEpNoteVisHTML(id, value, onPick) { return _mssVisHTML('epnote', id, value, { onPick }); }
 function mssVisSet(id, v, focus) {
   const box = document.getElementById(id + 'Box'), set = _MSS_VIS_SETS[box.dataset.kind];
@@ -2461,6 +2469,8 @@ function mssVisSet(id, v, focus) {
   document.getElementById(id + 'Hint').textContent = (set.find(x => x[0] === v) || [])[3] || box.dataset.empty || '';
   const links = document.getElementById(id + 'Link');
   if (links) links.hidden = v === 'anyone' || !links.dataset.entry;
+  const hide = document.getElementById(id + 'Hide');
+  if (hide) { hide.hidden = v !== 'friends'; mssHideInit(id); }
   if (box.dataset.pick) window[box.dataset.pick]?.(v);
 }
 // arrow keys move between the three, like any radio group

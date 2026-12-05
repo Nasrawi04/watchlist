@@ -433,10 +433,10 @@ const MSSViews = (() => {
   function visHTML(t) {
     if (!t.e || !t.own) return '';
     const prio = t.e.status === 'queue' ? `<section class="tv-sec tv-vis">${MSSPriority.pickerHTML('tvPrio', MSSPriority.of(t.e), '_tvPrioPick')}</section>` : '';
-    return `${prio}<section class="tv-sec tv-vis">${mssTitleVisHTML('tvVis', t.e.visibility, '_tvVisPick')}</section>`;
+    return `${prio}<section class="tv-sec tv-vis">${mssTitleVisHTML('tvVis', t.e.visibility, '_tvVisPick', { entryId: t.e.id })}</section>`;
   }
   // Who can view this note: under At a glance, above the favourite character (saved straight away, saveNoteVis)
-  const noteVisHTML = t => t.e && t.own ? `<section class="tv-sec tv-vis">${_mssVisHTML('note', 'tvRevVis', t.e.note_visibility, { entryId: t.e.id, label: 'Who can view this note' })}</section>` : '';
+  const noteVisHTML = t => t.e && t.own ? `<section class="tv-sec tv-vis">${_mssVisHTML('note', 'tvRevVis', t.e.note_visibility, { entryId: t.e.id, label: 'Who can view this note', hide: 'note' })}</section>` : '';
 
   /* My Ratings: each group with its average and full-width bars; bonus groups two by two */
   function ratingsHTML(t, m) {
@@ -529,7 +529,7 @@ const MSSViews = (() => {
       ${t.restored ? `<p class="tv-restored" role="status">${icon('refresh', 13)} Your unsaved draft from ${esc(t.restored)} is back. <button type="button" class="tv-link" data-a="discardDraft">Discard it</button></p>` : ''}
       <div class="tv-opts">
         <div class="tv-opt">${mssSpoilerToggleHTML('tvNoteSpoiler', e)}<small>Blurred for others until they tap</small></div>
-        <div class="tv-opt">${_mssVisHTML('note', 'tvNoteVis', t.draftVis ?? e.note_visibility, { label: 'Who can read' })}</div>
+        <div class="tv-opt">${_mssVisHTML('note', 'tvNoteVis', t.draftVis ?? e.note_visibility, { label: 'Who can read', hide: 'note', hideEntry: e.id })}</div>
       </div>
     </div>`;
   }
@@ -579,7 +579,7 @@ const MSSViews = (() => {
       ${t.own ? `<section class="tv-note-set" aria-label="Note settings">
         <div class="tv-set-spoiler">${mssSpoilerToggleHTML('tvSpoiler', e)}<small>Blurred for others until they tap</small></div>
         <div class="tv-set-div" aria-hidden="true"></div>
-        ${_mssVisHTML('note', 'tvRevVis', e.note_visibility, { entryId: e.id, label: 'Who can view this note' })}
+        ${_mssVisHTML('note', 'tvRevVis', e.note_visibility, { entryId: e.id, label: 'Who can view this note', hide: 'note' })}
       </section>` : ''}
     </article>`;
   }

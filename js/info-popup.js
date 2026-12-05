@@ -168,6 +168,7 @@ const MSSInfo = (() => {
     }
     try {
       const entry = await quickCreate(payload, c.user.id);
+      if (typeof MSSHideFrom !== 'undefined' && !(await MSSHideFrom.commit('mssAddVis', entry.id))) showToast('Added — but who it’s hidden from didn’t save. Change it in Title Info.', 'err');
       const prio = c.status === 'queue' ? document.getElementById('mssAddPrio')?.value : null;
       addClose();
       if (prio) await MSSPriority.set(entry, prio).catch(err => { console.error('Watchlist priority:', err); showToast('Added — but its priority didn’t save. Set it from ⋯ Actions.', 'err'); });
