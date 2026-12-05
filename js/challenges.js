@@ -88,7 +88,7 @@ const MSSChallenges = (() => {
   async function load() {
     v3 = true;                                  // asked again each time, so the page has it as soon as 156 has run
     const [[a, b], pk, of, oc] = await Promise.all([fetchBoth(), rpc('my_challenge_picks', {}).then(v => ({ value: v }), () => ({})), fetchOpen('friends'), fetchOpen('community')]);
-    open_ = { friends: of, community: oc }; openMore = oc.length === 20;
+    open_ = { friends: of, community: oc }; openMore = oc.length === 20; askAhead();
     for (const k of Object.keys(boards)) delete boards[k];
     picks = pk.value && typeof pk.value === 'object' && !Array.isArray(pk.value) ? pk.value : {};
     if (a.status === 'rejected') showToast('Couldn’t load challenges — try again.', 'err');
@@ -134,10 +134,15 @@ const MSSChallenges = (() => {
     else box.innerHTML = head('Ended', 'Gone a week after they end')
       + (ended_.length ? offHTML(ended_) : empty('Nothing ended lately', 'Challenges stay here for a week after they end.'));
   }
+  // Show more: the next 20, usually asked for already (ahead) while you looked at these
+  let ahead = null;
+  const askAhead = () => { ahead = openMore ? { at: open_.community.length, p: fetchOpen('community', open_.community.length) } : null; };
   async function moreOpen(btn) {
     btn.disabled = true;
-    const next = await fetchOpen('community', open_.community.length), have = new Set(open_.community.map(c => c.id));
+    const a = ahead?.at === open_.community.length ? ahead : null;
+    const next = await (a ? a.p : fetchOpen('community', open_.community.length)), have = new Set(open_.community.map(c => c.id));
     open_.community.push(...next.filter(c => !have.has(c.id))); openMore = next.length === 20;
+    askAhead();
     draw();
   }
 

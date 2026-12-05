@@ -91,6 +91,7 @@ const MSSPolls = (() => {
     return `<div class="fr-tabs poll-tabs" role="tablist" aria-label="Which polls">${SCOPES.map(([k, l]) =>
       `<button type="button" class="fr-tab${scope === k ? ' active' : ''}" role="tab" aria-selected="${scope === k}" onclick="MSSPolls.setScope('${k}')">${l}</button>`).join('')}</div>`;
   }
+  let ahead = null;
   async function load(reset) {
     if (loading) return;
     loading = true;
@@ -99,8 +100,9 @@ const MSSPolls = (() => {
       el.innerHTML = toolbar() + `<div id="pollFeed"><div class="page-loading" style="padding:2rem"><div class="spinner"></div></div></div>`;
     }
     try {
+      const early = !reset && ahead?.key === `${scope}:${offset}` ? ahead.p : null;   // Show more: asked for already, usually
       const [page, one] = await Promise.all([
-        rpc2('get_polls', { p_scope: scope, p_offset: offset }),
+        early || rpc2('get_polls', { p_scope: scope, p_offset: offset }),
         reset && focusId ? rpc2('get_poll', { p_id: focusId }).catch(() => null) : null,
       ]);
       if (reset) focused = one || null;
@@ -108,6 +110,8 @@ const MSSPolls = (() => {
       await MSSPeople.load([...(page || []), one].map(p => p?.author?.id));
       polls = polls.concat(page || []);
       more = (page || []).length === 20; offset += (page || []).length;
+      ahead = more ? { key: `${scope}:${offset}`, p: rpc2('get_polls', { p_scope: scope, p_offset: offset }).then(async pg => { await MSSPeople.load((pg || []).map(p => p?.author?.id)); return pg; }) } : null;   // the next 20, while you read these
+      ahead?.p.catch(() => { ahead = null; });
       await Promise.all(Object.keys(open).filter(id => open[id] && !comments[id]).map(loadComments));
     } catch (err) { console.error('Polls:', err); showToast('Couldn’t load polls — try again.', 'err'); }
     loading = false;

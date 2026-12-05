@@ -723,11 +723,10 @@ function _libMoreHTML(key,shown,total){
   return '<div class="msf-more"><button type="button" class="msf-more-btn" onclick="_libMoreGo(\''+key+'\')">Show '+n+' more <small>· '+(total-shown)+' left</small></button></div>';
 }
 function _libMoreGo(key){
-  var body=document.getElementById('libPanel'), from=body?body.querySelectorAll('.lib-item').length:0;
   var view=_libView(key)==='grid'?'grid':'list';
   _libRows[key]=(_libRows[key]||LIB_ROWS[view][0])+LIB_ROWS[view][1];
-  renderLibrary();
-  body=document.getElementById('libPanel');
+  var from=mssShowMore(function(){ return document.getElementById('libPanel'); }, renderLibrary, '.lib-item');   // the cards on show stay as they are
+  var body=document.getElementById('libPanel');
   var items=body?body.querySelectorAll('.lib-item'):[];
   var total=SF.list(LIB_SCOPE,key).length, now=items.length;
   var first=items[from];

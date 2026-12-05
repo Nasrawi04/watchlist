@@ -108,9 +108,12 @@ const MSSFollow = (() => {
     if (!more) body.innerHTML = `<div class="page-loading" style="padding:2rem"><div class="spinner"></div></div>`;
     L.busy = true;
     let got = [];
-    try { got = await getFollowList(L.userId, L.kind, L.offset); await MSSPeople.load([L.userId, ...got.map(p => p.id)]); } catch { body.innerHTML = `<div class="fl-empty">Couldn’t load this — try again.</div>`; L.busy = false; return; }
+    const ask = (k, at) => getFollowList(L.userId, k, at).then(async g => { await MSSPeople.load([L.userId, ...g.map(p => p.id)]); return g; });
+    try { got = await (more && L.next?.at === L.offset && L.next.kind === L.kind ? L.next.p : ask(L.kind, L.offset)); } catch { body.innerHTML = `<div class="fl-empty">Couldn’t load this — try again.</div>`; L.busy = false; return; }
     if (!L || L.kind !== kind) return;
     L.busy = false; L.items = L.items.concat(got); L.offset += got.length; L.more = got.length === 60; L.hidden = got.hidden || null;
+    L.next = L.more ? { kind, at: L.offset, p: ask(kind, L.offset) } : null;          // Show more's 60, asked for while you look at these
+    L.next?.p.catch(() => { if (L) L.next = null; });
     draw();
   }
   function draw() {

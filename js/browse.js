@@ -456,8 +456,11 @@ const MSSBrowse = (() => {
       }
       step('search');
     }
-    // the next 20 in order, pulling pages from each source as needed
-    S.more = async () => {
+    // the next 20 in order, pulling pages from each source as needed. One at a time: Show more waits for the batch
+    // being fetched in the background instead of asking TMDB for the same pages again
+    let queue = Promise.resolve();
+    S.more = () => (queue = queue.catch(() => {}).then(next));
+    const next = async () => {
       if (S.hide) await MSSHide.load();
       const target = Math.min(S.items.length + PAGE, CAP);
       while (S.items.length < target) {

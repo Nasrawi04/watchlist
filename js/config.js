@@ -1179,6 +1179,24 @@ function mssJumpTo(y) {
   root.style.scrollBehavior = prev;
 }
 
+/* ── Show more on a page that has everything already (Library, a list, notes) ── owner, 5 Dec 2026: what's on show is
+   never drawn again. draw() draws the page as usual; then the cards that were on show before are put back in place of
+   their new copies (same title in the same place), so their pictures stay as they are and only the new cards are new.
+   root() → the element the cards are in (it may be a new one after draw) · sel: one card */
+function mssShowMore(root, draw, sel) {
+  const was = [...(root()?.querySelectorAll(sel) || [])];
+  draw();
+  const now = root()?.querySelectorAll(sel) || [], key = el => el.textContent.replace(/\s+/g, ' ').trim();
+  was.forEach((el, i) => { const n = now[i]; if (n && n !== el && key(n) === key(el)) n.replaceWith(el); });
+  return was.length;
+}
+// the pictures of cards not drawn yet (their HTML), loaded quietly now so Show more shows them at once
+function mssPreloadPics(html) {
+  if (!html) return;
+  const box = document.createElement('div'); box.innerHTML = html;
+  box.querySelectorAll('img[src]').forEach(im => { const p = new Image(); p.src = im.src; });
+}
+
 /* ── Poster images that fail to load ──
    TMDB's image server occasionally drops requests when a page asks for
    dozens of posters at once (Safari especially), leaving a broken-image

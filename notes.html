@@ -245,7 +245,9 @@ mssSkeleton.define('notes-page', () => {
 // "View more": the next 20
 function _notesMore() {
   _notesShow += MSSNote.PAGE;
-  ({ mine: renderNotesPage, friends: renderFriendsNotes, community: renderSocialNotes })[_notesMode]();
+  const y = scrollY;
+  mssShowMore(() => document.body, ({ mine: renderNotesPage, friends: renderFriendsNotes, community: renderSocialNotes })[_notesMode], '.nc-card');
+  mssJumpTo(y);
 }
 // The grid: the first _notesShow cards, then View more
 function _notesGrid(list, card) {

@@ -283,28 +283,41 @@ async function _frLoadPeople(more) {
   if (d.busy) return;
   d.busy = true;
   try {
-    const got = await getFollowList(who, _frPeople, more ? d.items.length : 0);
-    const ids = got.map(p => p.id);
-    const [ents, profs] = ids.length ? await Promise.all([
-      sb.from('entries').select('*').in('user_id', ids).order('updated_at', { ascending: false }).limit(3000).then(r => r.data || [], () => []),
-      sb.from('profiles').select('id, top_picks, profile_layout').in('id', ids).then(r => r.data || [], () => []),
-      MSSPeople.load([...ids, _frOf]),
-    ]) : [[], []];
-    if (!ids.length) await MSSPeople.load([_frOf]);
-    const tp = Object.fromEntries(profs.map(x => [x.id, x.top_picks]));
-    const extras = await _frStatExtras(profs), profOf = Object.fromEntries(profs.map(x => [x.id, x]));
-    got.forEach(p => {
-      const mine = ents.filter(e => e.user_id === p.id);
-      mine.forEach(e => { window._frEntryMap[e.id] = e; });
-      d.stats[p.id] = { show: _frStatsOf(profOf[p.id], mine, extras[p.id]), watchingNow: mine.find(e => e.status === 'watching') || null,
-        latest: mine[0] || null, posters: _frCoverPosters({ top_picks: tp[p.id] }, mine), locked: p.is_private && p.i_follow !== 'accepted' && p.id !== _fUser.id };
-    });
-    d.items = more ? d.items.concat(got) : got;
-    d.hidden = got.hidden || null;
-    d.more = got.length === 60;
+    const at = more ? d.items.length : 0, early = more && d.next?.at === at ? d.next.p : null;
+    const page = await (early || _frPeoplePage(who, _frPeople, at));
+    _frPeopleKeep(d, page, more);
+    d.next = d.more ? { at: d.items.length, p: _frPeoplePage(who, _frPeople, d.items.length) } : null;   // Show more's 60, while you look at these
+    d.next?.p.catch(() => { d.next = null; });
   } catch (e) { console.warn(e); showToast('Couldn’t load these — try again.', 'err'); }
   d.busy = false; d.loaded = true;
   if (_frPKey() === key && _frTab === 'friends') _frRenderPeople();
+}
+// one page of 60 people with what their cards show
+async function _frPeoplePage(who, kind, at) {
+  const got = await getFollowList(who, kind, at);
+  const ids = got.map(p => p.id);
+  const [ents, profs] = ids.length ? await Promise.all([
+    sb.from('entries').select('*').in('user_id', ids).order('updated_at', { ascending: false }).limit(3000).then(r => r.data || [], () => []),
+    sb.from('profiles').select('id, top_picks, profile_layout').in('id', ids).then(r => r.data || [], () => []),
+    MSSPeople.load([...ids, _frOf]),
+  ]) : [[], []];
+  if (!ids.length) await MSSPeople.load([_frOf]);
+  const tp = Object.fromEntries(profs.map(x => [x.id, x.top_picks]));
+  const extras = await _frStatExtras(profs), profOf = Object.fromEntries(profs.map(x => [x.id, x]));
+  const stats = {};
+  got.forEach(p => {
+    const mine = ents.filter(e => e.user_id === p.id);
+    mine.forEach(e => { window._frEntryMap[e.id] = e; });
+    stats[p.id] = { show: _frStatsOf(profOf[p.id], mine, extras[p.id]), watchingNow: mine.find(e => e.status === 'watching') || null,
+      latest: mine[0] || null, posters: _frCoverPosters({ top_picks: tp[p.id] }, mine), locked: p.is_private && p.i_follow !== 'accepted' && p.id !== _fUser.id };
+  });
+  return { got, stats };
+}
+function _frPeopleKeep(d, { got, stats }, more) {
+  Object.assign(d.stats, stats);
+  d.items = more ? d.items.concat(got) : got;
+  d.hidden = got.hidden || null;
+  d.more = got.length === 60;
 }
 function _frRenderPeople() {
   const d = _frPeopleData[_frPKey()];

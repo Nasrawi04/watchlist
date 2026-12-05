@@ -234,9 +234,9 @@ function _lvCols() {
 }
 // Show more: the next rows come in under the ones you've seen — the page stays where you are (owner)
 function _lvMore() {
-  const y = scrollY, from = $('lvGrid').querySelectorAll('.lv-card, .lv-lp').length;
+  const y = scrollY;
   _lvRows.n += _LV_ROWS[_lvView][1];
-  _lvRenderGrid();
+  const from = mssShowMore(() => $('lvGrid'), _lvRenderGrid, '.lv-card, .lv-lp');   // the cards on show stay as they are
   const cards = $('lvGrid').querySelectorAll('.lv-card, .lv-lp');
   scrollTo({ top: y, behavior: 'instant' });   // (the page scrolls smoothly otherwise)
   cards[from]?.focus?.({ preventScroll: true });

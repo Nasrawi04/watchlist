@@ -203,7 +203,8 @@ function _dlCols() {
 }
 const _dlWant = () => (_dlRows.n || _DL_ROWS[_dlView][0]) * _dlCols();
 let _dlShown = 0;
-function _dlRenderAll() {
+// from: Show more's — the titles before it are on show already, only the new ones are added
+function _dlRenderAll(from) {
   const grid = $dl('dlGrid');
   const list = _dlSfActive() ? SF.list('dl', 'all') : _dlAllItems;
   const rankOf = _dlRankOf(list.length);
@@ -224,37 +225,59 @@ function _dlRenderAll() {
   } else {
     const w = MSSResults.wrap(_dlView, '');
     grid.className = w.cls;                                   // the real grid first, so its columns can be counted
-    const cols = _dlCols(); _dlRows.cols = cols;
+    const cols = _dlCols(), colsWas = _dlRows.cols; _dlRows.cols = cols;
     const count = Math.min(list.length, _dlRows.n * cols);
     _dlShown = count;
     const more = list.length > count || (!_dlDone && !_dlSfActive());
     const left = _dlSfActive() ? list.length - count : (_dlCategory.cap && !_dlIsMss ? Math.min(_dlCategory.cap, _dlDone ? list.length : _dlCategory.cap) - count : list.length - count);
     const step = _DL_ROWS[_dlView][1] * cols;
-    grid.innerHTML = list.slice(0, count).map((it, i) => _dlItemHTML(it, rankOf(i))).join('')
-      + (more ? `<div class="msf-more dl-more"><button type="button" class="msf-more-btn" onclick="_dlMore()">Show ${left > 0 ? Math.min(left, step) : step} more${left > 0 ? ` <small>· ${left.toLocaleString(MSSI18n.locale)} left</small>` : ''}</button></div>` : '');
+    const keep = from != null && cols === colsWas && grid.dataset.sig === sig && grid.querySelector(':scope > .dl-more');
+    grid.dataset.sig = sig;
+    if (keep) keep.remove();
+    if (keep) grid.insertAdjacentHTML('beforeend', list.slice(from, count).map((it, i) => _dlItemHTML(it, rankOf(from + i))).join(''));
+    else grid.innerHTML = list.slice(0, count).map((it, i) => _dlItemHTML(it, rankOf(i))).join('');
+    grid.insertAdjacentHTML('beforeend', more ? `<div class="msf-more dl-more"><button type="button" class="msf-more-btn" onclick="_dlMore()">Show ${left > 0 ? Math.min(left, step) : step} more${left > 0 ? ` <small>· ${left.toLocaleString(MSSI18n.locale)} left</small>` : ''}</button></div>` : '');
+    _dlAhead();
   }
   $dl('dlSfBar').innerHTML = SF.bar('dl', 'all');
   _dlCount();
 }
-// Show more: the next rows come in under the ones you've seen — the page stays where you are
+// Show more: the next rows come in under the ones you've seen — the page stays where you are. The titles on show aren't
+// drawn again; the new ones are usually here already (_dlAhead), else this waits for them
 async function _dlMore() {
   const btn = document.querySelector('.dl-more .msf-more-btn');
-  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
   const y = scrollY, from = _dlShown;
   _dlRows.n += _DL_ROWS[_dlView][1];
-  await _dlFill();
-  _dlRenderAll();
+  if (!_dlDone && !_dlSfActive() && _dlAllItems.length < _dlWant()) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+    await _dlFill();
+  }
+  _dlRenderAll(from);
   scrollTo({ top: y, behavior: 'instant' });
   const el = $dl('dlGrid').children[from];
   (el?.matches('[role="button"]') ? el : el?.querySelector('[role="button"]'))?.focus({ preventScroll: true });
 }
-// loads TMDB pages until there are enough titles for the rows on show
-async function _dlFill() {
+// loads TMDB pages until there are enough titles for the rows on show (rows: more than that)
+async function _dlFill(rows) {
   let guard = 0;
-  while (!_dlDone && !_dlSfActive() && _dlAllItems.length < _dlWant() && guard++ < 20) {
+  while (!_dlDone && !_dlSfActive() && _dlAllItems.length < (rows ? rows * _dlCols() : _dlWant()) && guard++ < 20) {
     if (_dlLoading) { await new Promise(res => setTimeout(res, 120)); continue; }
     await _dlLoadMore();
   }
+}
+/* The next Show more's titles, fetched quietly while you look at these, and their posters loaded, so Show more is instant
+   (owner, 5 Dec 2026). One batch ahead; every Show more starts the next one. (Signed in, the whole list is loading anyway.) */
+let _dlAheadOn = false;
+async function _dlAhead() {
+  if (_dlAheadOn || _dlView === 'focus') return;
+  _dlAheadOn = true;
+  try {
+    const rows = (_dlRows.n || _DL_ROWS[_dlView][0]) + _DL_ROWS[_dlView][1];
+    await _dlFill(rows);
+    const list = _dlSfActive() ? SF.list('dl', 'all') : _dlAllItems, box = document.createElement('div');
+    box.innerHTML = list.slice(_dlShown, rows * _dlCols()).map(it => _dlItemHTML(it, 0)).join('');
+    box.querySelectorAll('img[src]').forEach(im => { new Image().src = im.src; });
+  } catch {} finally { _dlAheadOn = false; }
 }
 // a wider or narrower window changes how many fit in a row: whole rows again
 let _dlResizeT = 0;

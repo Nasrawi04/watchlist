@@ -115,9 +115,20 @@ function _bxCols() {
   const n = g.classList.contains('msf-grid') ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(t => /^[\d.]+px$/.test(t)).length : 0;
   return Math.max(1, n || 5);
 }
-async function _bxFill(onEach) {
+async function _bxFill(onEach, rows = _bxRowsN) {
   const S = _bxS; let guard = 0;
-  while (S && !S.end && S.items.length < _bxRowsN * _bxCols() && guard++ < 30) { await S.more(); onEach?.(); }
+  while (S && S === _bxS && !S.end && S.items.length < rows * _bxCols() && guard++ < 30) { await S.more(); onEach?.(); }
+}
+/* The next Show more's titles, fetched quietly while you look at these, and their posters loaded, so Show more is instant
+   (owner, 5 Dec 2026). One batch ahead; every Show more starts the next one. A failure here stays quiet: Show more asks again. */
+async function _bxAhead() {
+  const S = _bxS, my = _bxSeq; if (!S || S.end || _bxView === 'focus') return;
+  const rows = _bxRowsN + _BX_ROWS[_bxView][1];
+  try { await _bxFill(null, rows); } catch { return; }
+  if (my !== _bxSeq) return;
+  const box = document.createElement('div');
+  box.innerHTML = S.items.slice(_bxShown, rows * _bxCols()).map(_bxItemHTML).join('');
+  box.querySelectorAll('img[src]').forEach(im => { new Image().src = im.src; });
 }
 /* While Browse searches (it can take a while: many TMDB pages, and every show's length when you filter by seasons):
    a line that says what it's doing and how far it's got, and the titles found so far appear straight away with
@@ -167,6 +178,7 @@ function _bxDraw() {
     _bxShown = count;
     grid.innerHTML = S.items.slice(0, count).map(_bxItemHTML).join('');
     $bx('bxMore').innerHTML = _bxMoreHTML(count);
+    _bxAhead();
   }
   _bxHead();
 }
@@ -201,15 +213,27 @@ async function _bxRun() {
   _bxLoading(false);
   _bxDraw();
 }
-// Show more: the next rows come in under the ones you've seen — the page stays where you are
+// Show more: the next rows come in under the ones you've seen — the page stays where you are. The titles on show aren't
+// drawn again; the new ones are usually here already (_bxAhead), else this waits for them
 async function _bxLoadMore() {
-  const btn = $bx('bxMoreBtn'), from = _bxShown, my = _bxSeq, y = scrollY;
-  if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+  const btn = $bx('bxMoreBtn'), from = _bxShown, my = _bxSeq, y = scrollY, S = _bxS;
   _bxRowsN += _BX_ROWS[_bxView][1];
-  _bxS.onStep = S => { _bxProgress(S); if (btn) btn.textContent = $bx('bxLoadT').textContent; };
-  try { await _bxFill(); } catch (e) { console.error('Browse:', e); showToast(isRateLimitError(e) ? 'TMDB is busy right now — try again in a moment.' : 'Couldn’t load more — try again.', 'err'); }
-  if (my !== _bxSeq) return;
-  _bxDraw();
+  if (!S.end && S.items.length < _bxRowsN * _bxCols()) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+    S.onStep = s => { _bxProgress(s); if (btn?.isConnected) btn.textContent = $bx('bxLoadT').textContent; };
+    try { await _bxFill(); } catch (e) { console.error('Browse:', e); showToast(isRateLimitError(e) ? 'TMDB is busy right now — try again in a moment.' : 'Couldn’t load more — try again.', 'err'); }
+    S.onStep = _bxProgress;
+    if (my !== _bxSeq) return;
+  }
+  const count = Math.min(S.items.length, _bxRowsN * _bxCols());
+  if (_bxView === 'focus' || count < from) _bxDraw();
+  else {
+    $bx('bxGrid').insertAdjacentHTML('beforeend', S.items.slice(from, count).map(_bxItemHTML).join(''));
+    _bxShown = count;
+    $bx('bxMore').innerHTML = _bxMoreHTML(count);
+    _bxHead();
+    _bxAhead();
+  }
   scrollTo({ top: y, behavior: 'instant' });
   // keyboard users carry on from the first new title
   const first = $bx('bxGrid').children[from];
