@@ -146,7 +146,7 @@ const _dlSfActive = () => SF.getSort('dl', 'all') !== 'rank' || SF.filterCount('
 
 /* ── Returning to a list lands exactly where you left: everything loaded, the sort / filter and the scroll ── */
 const _DL_STATE_KEY = 'dl_state_' + _dlCategory.key + (_dlCategory.v ? '_v' + _dlCategory.v : '');
-const _dlIsBack = (performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward';
+const _dlIsBack = _mssBackForward;   // Back, or back from a title / its Edit page (nav.js)
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.MSS_OWN_SCROLL = true;
 function _dlSaveState() {
@@ -168,7 +168,7 @@ function _dlRestoreState() {
     _dlRenderAll();
     if (st.rows && st.view === _dlView) { _dlRows.n = st.rows; _dlRenderAll(); }   // the rows you'd opened with Show more
     _dlHero();
-    mssJumpTo(st.y || 0);
+    mssJumpToKeep(st.y || 0);
     return true;
   } catch { return false; }
 }

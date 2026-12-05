@@ -1185,6 +1185,19 @@ function mssJumpTo(y) {
   window.scrollTo(0, y);
   root.style.scrollBehavior = prev;
 }
+// Back to a long page of results (Browse, a Discover list): the cards are drawn before their posters size the page, so a
+// single jump can stop short. Keeps jumping as the page grows, for up to 3 s, until it's there or you scroll yourself.
+function mssJumpToKeep(y) {
+  mssJumpTo(y);
+  if (!y) return;
+  let stop = false;
+  const end = () => { stop = true; ro.disconnect(); clearTimeout(timer); };
+  const again = () => { if (stop) return; mssJumpTo(y); if (Math.abs(scrollY - y) < 4) end(); };
+  const ro = new ResizeObserver(() => requestAnimationFrame(again));
+  ro.observe(document.body);
+  const timer = setTimeout(end, 3000);
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev => addEventListener(ev, end, { passive: true, once: true }));
+}
 
 /* ── Show more on a page that has everything already (Library, a list, notes) ── owner, 5 Dec 2026: what's on show is
    never drawn again. draw() draws the page as usual; then the cards that were on show before are put back in place of

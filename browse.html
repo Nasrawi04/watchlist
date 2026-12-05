@@ -285,18 +285,18 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.MSS_OWN_SCROLL = true;
 window.addEventListener('pagehide', () => {
   if (!_bxS?.items?.length) return;
-  try { sessionStorage.setItem(_BX_STATE, JSON.stringify({ t: Date.now(), key: location.search, y: scrollY, S: { ..._bxS, q: undefined, more: undefined }, rows: _bxRowsN, view: _bxView })); } catch {}
+  try { sessionStorage.setItem(_BX_STATE, JSON.stringify({ t: Date.now(), key: mssPageKey(), y: scrollY, S: { ..._bxS, q: undefined, more: undefined }, rows: _bxRowsN, view: _bxView })); } catch {}
 });
 function _bxRestore() {
-  if ((performance.getEntriesByType('navigation')[0] || {}).type !== 'back_forward') return false;
+  if (!_mssBackForward) return false;   // Back, or back from a title / its Edit page (nav.js)
   try {
     const st = JSON.parse(sessionStorage.getItem(_BX_STATE) || 'null');
-    if (!st || st.key !== location.search || Date.now() - st.t > 30 * 60 * 1000 || !st.S?.items?.length) return false;
+    if (!st || st.key !== mssPageKey() || Date.now() - st.t > 30 * 60 * 1000 || !st.S?.items?.length) return false;
     _bxS = MSSBrowse.results(_bxQ, st.S);
     if (st.view) { _bxView = st.view; $bx('bxView').innerHTML = mssGridSwitchHTML(_bxView, '_bxSetView'); }
     _bxRowsN = st.rows || _BX_ROWS[_bxView][0];
     _bxDraw();
-    mssJumpTo(st.y || 0);
+    mssJumpToKeep(st.y || 0);
     return true;
   } catch { return false; }
 }
