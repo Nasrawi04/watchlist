@@ -1040,7 +1040,8 @@ const MSSDiaryPage = (() => {
           <div class="dy-add-ep" id="dyAddEp"><label class="lyr-sec-h" for="dyAddS">Season</label><select class="lyr-field" id="dyAddS"></select>
             <label class="lyr-sec-h" for="dyAddE">Episode</label><select class="lyr-field" id="dyAddE"></select></div>`}
         <div class="lyr-sec"><h3 class="lyr-sec-h" id="dyAddDayH">Day</h3><button type="button" class="dy-chip dy-add-day" id="dyAddDay" aria-describedby="dyAddDayH">${icon('calendar', 14)}<span>${esc(shortDate(when))}</span></button></div>
-        <div class="lyr-sec"><label class="lyr-sec-h" for="dyAddTime">Time <small>optional</small></label><div class="dy-time"><input class="lyr-field dy-time-in" id="dyAddTime" type="time"></div></div>`);
+        <div class="lyr-sec"><label class="lyr-sec-h" for="dyAddTime">Time <small>optional</small></label><div class="dy-time-row"><input class="lyr-field dy-time-in" id="dyAddTime" type="time"></div></div>`);
+      MSSDiary.timeField(body.querySelector('#dyAddTime'));
       h.setFooter({ secondary: [{ label: 'Back', onClick: () => searchStep() }], primary: { label: 'Add to Diary', onClick: () => go() } });
       body.querySelector('#dyAddDay').onclick = ev => mssLoadScript('js/date-range.js').then(() => MSSDateRange.pickDate({ value: when, label: 'When did you watch it?', anchor: ev.currentTarget,
         onPick: v => { when = v; body.querySelector('#dyAddDay span').textContent = shortDate(v); h.setTitle(s ? `Log something on ${dayMonth(v)}` : 'Log a watch', sub()); body.querySelector('#dyAddDay').focus(); } }));

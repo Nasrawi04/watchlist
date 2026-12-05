@@ -378,6 +378,7 @@ const MSSPanel = (() => {
      The bottom bar (Apply…) stays on the screen's bottom edge while the sheet is above half. Full: the content scrolls,
      and pulling down from its very top moves the sheet. */
   const vh = P => Number(P.ov.style.getPropertyValue('--lyr-vh').replace('px', '')) || innerHeight;
+  const NEEDS_ROOM = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"], [role="listbox"] [role="option"]';   // typing or choosing in a list
   const SHEET_GAP = 56;                // full height still leaves this much of the screen above it: the handle never leaves the screen
   const SHEET_HALF = .52;              // a long sheet opens at about half the screen
   const SETTLE = 'transform .38s cubic-bezier(.2,.9,.25,1), height .38s cubic-bezier(.2,.9,.25,1)';
@@ -436,7 +437,9 @@ const MSSPanel = (() => {
     // its content changes (results arrive, a section opens): the stops follow
     P.sh.ro = new ResizeObserver(() => {
       const S = P.sh; if (!S || S.closing || S.dragging || !P.ov.classList.contains('open')) return;
-      sheetMeasure(P); sheetPlace(P, S.stops[S.at], true);
+      sheetMeasure(P);
+      if (S.stops.full != null && card.contains(document.activeElement) && document.activeElement.matches(NEEDS_ROOM)) S.at = 'full';   // grew while you're in it (a list opened)
+      sheetPlace(P, S.stops[S.at], true);
     });
     P.sh.ro.observe(card.querySelector('.lyr-content'));
     P.sh.ro.observe(card.querySelector('.lyr-foot'));
@@ -498,9 +501,9 @@ const MSSPanel = (() => {
     });
     // a drag isn't a tap on whatever it started on
     card.addEventListener('click', ev => { if (dragged) { ev.preventDefault(); ev.stopPropagation(); } dragged = false; }, true);
-    // typing needs the room: a field taking focus opens the sheet to its full height
+    // typing (or choosing in a list, e.g. a time field's) needs the room: a field taking focus opens the sheet to its full height
     card.addEventListener('focusin', ev => {
-      if (P.sh?.stops.full != null && P.sh.at !== 'full' && ev.target.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"]')) settle(P, 'full');
+      if (P.sh?.stops.full != null && P.sh.at !== 'full' && ev.target.matches(NEEDS_ROOM)) settle(P, 'full');
     });
   }
   // the keyboard (phones): the sheet sits on top of it — the page doesn't shrink for it on iPhone, so it follows the

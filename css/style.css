@@ -3601,7 +3601,8 @@ button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offs
 /* Laptops: the side stats scroll inside themselves so the curve under them is always in view */
 @media(min-width:901px) {
   .overview-side { display:flex; flex-direction:column; max-height:calc(100vh - 194px); }
-  .overview-side .stats-box { flex:1 1 auto; min-height:140px; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:thin; }
+  .overview-side .stats-box { flex:1 1 auto; min-height:140px; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:none; }
+.dy-tl-col::-webkit-scrollbar { display:none; }   /* like the browsers' own lists: scroll, no bar */
   .overview-side .rc-box { flex:none; }
 }
 @media(min-width:901px) and (max-width:1199px) { .overview-side { max-height:calc(100vh - 194px - 84px); } }   /* room for the bottom bar */
@@ -5571,7 +5572,6 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
 .chf-medal-opt:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 #chfListBox, #chfAutoBox { margin-top:10px; }
 .chf-search { margin-bottom:10px; }
-.chf-search input { font-size:16px; }
 .mn-hits .pf-r:disabled { opacity:.5; cursor:default; }
 .chf-chosen-head { font-size:12.5px; color:var(--text-3); margin-bottom:8px; }
 .chf-chosen-head b { font-family:var(--bebas); font-weight:400; font-size:16px; color:var(--olive-light); }
@@ -7272,19 +7272,41 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .pin-del { color:var(--text-2); }
 @media (prefers-reduced-motion: reduce) { .pin-field.is-wrong { animation:none; } .pin-dots i { transition:none; } }
 /* Diary: when did you watch it? (js/diary.js — a side panel S after a log, or Change) */
-.dy-days { display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px; }
-.dy-days .dy-chip { justify-content:center; }
-@media (max-width:480px) { .dy-days { grid-template-columns:1fr 1fr; } .dy-days .dy-chip[data-day="pick"]:last-child, .dy-days .dy-chip[data-day="none"] { grid-column:1 / -1; } }
+.dy-days { display:flex; flex-wrap:wrap; gap:8px; }   /* each choice on one line; a long one moves to the next row */
+.dy-days .dy-chip { flex:1 1 auto; justify-content:center; white-space:nowrap; }
+@media (max-width:480px) { .dy-days { display:grid; grid-template-columns:1fr 1fr; } .dy-days .dy-chip:last-child:nth-child(odd) { grid-column:1 / -1; } }
 .dy-chip { display:inline-flex; align-items:center; gap:6px; min-height:42px; padding:8px 14px; border-radius:var(--radius-sm); cursor:pointer;
   background:transparent; border:1px solid var(--border-2); color:var(--text-2); font:500 13px 'Manrope',var(--sans); transition:background-color .15s, border-color .15s; }
+.dy-chip svg { flex-shrink:0; }
 .dy-chip:hover:not(:disabled) { color:var(--text); background:var(--olive-faint); }
 .dy-chip:hover:not(:disabled) { border-color:var(--border-olive); }
 .dy-chip[aria-pressed="true"] { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); font-weight:600; }
 .dy-chip:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 .dy-chip:disabled { opacity:.5; cursor:default; }
-.dy-time { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
-.dy-time-in { width:auto; flex:1; min-width:140px; }
+/* the time: the field, its clock button and MSF's own time list (MSSDiary.timeField), then No time */
+.dy-time-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.dy-tbox { position:relative; display:flex; flex:1; min-width:170px; }
+.dy-tbox .dy-time-in { flex:1; min-width:0; padding-inline-end:50px; }
+.dy-time-in::-webkit-calendar-picker-indicator { display:none; }   /* Chrome / Edge: the clock button opens MSF's list instead */
 .dy-time-in:disabled { opacity:.5; }
+.dy-tbtn { position:absolute; inset-block:2px; inset-inline-end:2px; width:44px; display:flex; align-items:center; justify-content:center; padding:0;
+  border:0; border-inline-start:1px solid var(--border); border-radius:0 calc(var(--radius-sm) - 2px) calc(var(--radius-sm) - 2px) 0; background:none; color:var(--text-2); cursor:pointer; }
+[dir="rtl"] .dy-tbtn { border-radius:calc(var(--radius-sm) - 2px) 0 0 calc(var(--radius-sm) - 2px); }
+.dy-tbtn:hover:not(:disabled), .dy-tbtn[aria-expanded="true"] { color:var(--olive-light); background:var(--olive-faint); }
+.dy-tbtn:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.dy-tbtn:disabled { opacity:.5; cursor:default; }
+.dy-tl { display:flex; width:fit-content; margin-top:8px; padding:6px;
+  background:var(--surface-dropdown); border:1px solid var(--border-strong); border-radius:12px; animation:lyrMenu .14s var(--layer-in); }
+.dy-tl[hidden] { display:none; }
+.dy-tl-col { display:flex; flex-direction:column; gap:2px; width:64px; padding:3px; max-height:min(266px, 42dvh); overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:none; }
+.dy-tl-col::-webkit-scrollbar { display:none; }   /* like the browsers' own lists: scroll, no bar */
+.dy-tl-col + .dy-tl-col { margin-inline-start:4px; padding-inline-start:7px; border-inline-start:1px solid var(--border); }
+.dy-tl-opt { flex-shrink:0; display:flex; align-items:center; justify-content:center; min-height:42px; border:1px solid transparent; border-radius:8px;
+  color:var(--text); font:500 15px 'Manrope',var(--sans); font-variant-numeric:tabular-nums; cursor:pointer; user-select:none; -webkit-user-select:none; }
+@media (hover:hover) { .dy-tl-opt:hover { background:var(--olive-faint); } }
+.dy-tl-opt[aria-selected="true"] { background:var(--olive); border-color:var(--border-selected); color:var(--text-on-brand); font-weight:700; }
+.dy-tl-opt:focus-visible { outline:2px solid var(--focus-ring); outline-offset:1px; }
+@media (prefers-reduced-motion: reduce) { .dy-tl { animation:none; } }
 .dy-warn { min-height:1.3em; margin:14px 0 0; font-size:12.5px; font-weight:600; color:#92400e; }
 [data-theme="dark"] .dy-warn { color:#fbbf24; }
 /* ═════════════════════════════════════════════════════════════

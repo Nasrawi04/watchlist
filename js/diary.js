@@ -12,6 +12,7 @@
      MSSDiary.pick({ label, date, time, release, noDate, onSave(date | null, time | null) })
      MSSDiary.seasons(el, rows, { mode, day, onChange })   a day per season (see "Days per season")
      MSSDiary.savePlan(plan)   MSSDiary.unknownIds()
+     MSSDiary.timeField(input)   a time field's MSF dropdown (the clock button) → { sync() } after enabling / disabling it
 ══════════════════════════════════════════ */
 const MSSDiary = (() => {
   const pad = n => String(n).padStart(2, '0');
@@ -51,6 +52,76 @@ const MSSDiary = (() => {
     } catch { return null; }
   }
 
+  /* ── The time list: the field's own dropdown (5 Dec 2026, owner: always there, in MSF's look) ──
+     Browsers' own time lists can't be themed (Chrome / Edge paint theirs blue; Safari and Firefox on a computer
+     have none), so the clock button opens this one everywhere. Typing in the field still works, and a phone's
+     own wheel still opens from the field. Hours follow the language's clock (12 h with AM / PM, or 24 h). */
+  function timeField(input) {
+    const h12 = new Intl.DateTimeFormat(lang(), { hour: 'numeric' }).resolvedOptions().hour12 !== false;
+    const period = H => new Intl.DateTimeFormat(lang(), { hour: 'numeric', hour12: true }).formatToParts(new Date(2024, 0, 1, H)).find(x => x.type === 'dayPeriod')?.value || (H < 12 ? 'AM' : 'PM');
+    const range = n => [...Array(n).keys()];
+    const cols = h12 ? [['h', 'Hour', [12, ...range(12).slice(1)].map(v => [v, pad(v)])], ['m', 'Minute', range(60).map(v => [v, pad(v)])], ['p', period(1) + ' or ' + period(13), [[0, period(1)], [12, period(13)]]]]
+      : [['h', 'Hour', range(24).map(v => [v, pad(v)])], ['m', 'Minute', range(60).map(v => [v, pad(v)])]];
+    const box = document.createElement('div'); box.className = 'dy-tbox';
+    input.before(box); box.append(input);
+    const id = input.id + 'List';
+    box.insertAdjacentHTML('beforeend', `<button type="button" class="dy-tbtn" aria-label="Choose a time" aria-expanded="false" aria-controls="${id}">${icon('clock', 18)}</button>
+      <div class="dy-tl" id="${id}" role="group" aria-label="Choose a time" hidden>${cols.map(([k, name, opts]) => `<div class="dy-tl-col" role="listbox" aria-label="${escHTML(name)}">${
+        opts.map(([v, t]) => `<div class="dy-tl-opt" role="option" data-k="${k}" data-v="${v}" aria-selected="false" tabindex="-1">${escHTML(t)}</div>`).join('')}</div>`).join('')}</div>`);
+    const btn = box.querySelector('.dy-tbtn'), list = box.querySelector('.dy-tl');
+    box.parentElement.after(list);                                         // under the field's row, in the flow: a sheet grows to fit it
+    const inside = n => box.contains(n) || list.contains(n);
+    // the field's time as the columns show it: { h, m, p }
+    const now = () => { const [H, M] = (input.value || hhmm(Date.now())).split(':').map(Number); return h12 ? { h: H % 12 || 12, m: M, p: H < 12 ? 0 : 12 } : { h: H, m: M }; };
+    function mark() {
+      const v = now();
+      list.querySelectorAll('.dy-tl-opt').forEach(o => { const on = Number(o.dataset.v) === v[o.dataset.k]; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; });
+    }
+    function choose(o) {
+      const v = { ...now(), [o.dataset.k]: Number(o.dataset.v) };
+      const H = h12 ? v.h % 12 + v.p : v.h;
+      input.value = `${pad(H)}:${pad(v.m)}`;
+      input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+      mark();
+    }
+    const outside = ev => { if (!inside(ev.target)) close(false); };
+    function open() {
+      mark(); list.hidden = false; btn.setAttribute('aria-expanded', 'true'); box.dataset.escCloses = list.dataset.escCloses = '';
+      document.addEventListener('pointerdown', outside, true);
+      list.querySelectorAll('.dy-tl-col').forEach(c => { const o = c.querySelector('[aria-selected="true"]'); if (o) c.scrollTop = o.offsetTop - c.offsetTop - (c.clientHeight - o.offsetHeight) / 2; });
+      list.querySelector('[aria-selected="true"]')?.focus({ preventScroll: true });   // on a phone this opens the sheet to full height (panel.js)
+      setTimeout(() => list.isConnected && !list.hidden && list.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 400);
+    }
+    function close(focus) {
+      if (list.hidden) return;
+      list.hidden = true; btn.setAttribute('aria-expanded', 'false'); delete box.dataset.escCloses; delete list.dataset.escCloses;
+      document.removeEventListener('pointerdown', outside, true);
+      if (focus) btn.focus();
+    }
+    btn.addEventListener('click', () => (list.hidden ? open() : close(true)));
+    list.addEventListener('click', ev => { const o = ev.target.closest('.dy-tl-opt'); if (o) { choose(o); o.focus(); } });
+    list.addEventListener('keydown', ev => {
+      const o = ev.target.closest('.dy-tl-opt'); if (!o) return;
+      const col = o.parentElement, opts = [...col.children], i = opts.indexOf(o);
+      const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[ev.key];
+      if (step || ev.key === 'Home' || ev.key === 'End') {
+        ev.preventDefault();
+        const next = ev.key === 'Home' ? opts[0] : ev.key === 'End' ? opts[opts.length - 1] : opts[Math.max(0, Math.min(opts.length - 1, i + step))];
+        choose(next); next.focus(); next.scrollIntoView({ block: 'nearest' });
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        const rtl = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
+        const cs = [...list.children], c = cs[cs.indexOf(col) + (ev.key === 'ArrowRight' ? 1 : -1) * rtl];
+        c?.querySelector('[aria-selected="true"]')?.focus();
+      } else if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(true); }
+    });
+    [box, list].forEach(n => {
+      n.addEventListener('mss:close-list', () => close(true));             // Esc inside a popup (MSSDialog closes this first)
+      n.addEventListener('focusout', ev => { if (ev.relatedTarget && !inside(ev.relatedTarget)) close(false); });
+    });
+    return { sync() { btn.disabled = input.disabled; if (input.disabled) close(false); } };
+  }
+
   /* ── The picker ── */
   // a side panel S (full page on phones): Today / Yesterday / a date, the time, Save
   async function pick(o) {
@@ -59,13 +130,14 @@ const MSSDiary = (() => {
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: o.title || 'When did you watch it?', subtitle: o.label || '',
       body: `<div class="lyr-sec"><h3 class="lyr-sec-h" id="dyPickDayH">Day</h3><div class="dy-days" role="group" aria-labelledby="dyPickDayH"></div></div>
         <div class="lyr-sec"><label class="lyr-sec-h" for="dyPickTime">Time</label>
-          <div class="dy-time"><input class="lyr-field dy-time-in" id="dyPickTime" type="time">
+          <div class="dy-time-row"><input class="lyr-field dy-time-in" id="dyPickTime" type="time">
             <button type="button" class="dy-chip dy-notime" aria-pressed="false">No time</button></div></div>
         <p class="dy-warn" id="dyPickW" aria-live="polite"></p>`,
       footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }],
         primary: { label: 'Save', onClick: async x => { await o.onSave(st.date, st.date ? st.time : null); x.closeNow(); } } } });
     const ov = h.body;
     const days = ov.querySelector('.dy-days'), timeIn = ov.querySelector('#dyPickTime'), noTime = ov.querySelector('.dy-notime'), warn = ov.querySelector('#dyPickW');
+    const clock = timeField(timeIn);
     function paint() {
       const t = todayISO(), y = yesterdayISO(), other = st.date && st.date !== t && st.date !== y;
       const chip = (k, label, on) => `<button type="button" class="dy-chip" data-day="${k}" aria-pressed="${on}">${label}</button>`;
@@ -73,7 +145,7 @@ const MSSDiary = (() => {
         + chip('pick', `${icon('calendar', 14)}<span>${other ? escHTML(dayText(st.date)) : 'Pick a date'}</span>`, !!other)
         + (o.noDate ? chip('none', 'No date', !st.date) : '');
       const timeless = !st.date || st.time == null;
-      timeIn.disabled = timeless; timeIn.value = st.time || '';
+      timeIn.disabled = timeless; timeIn.value = st.time || ''; clock.sync();
       noTime.setAttribute('aria-pressed', String(st.time == null)); noTime.disabled = !st.date;
       // soft warnings: never blocking
       warn.textContent = !st.date ? '' : st.date > t ? 'This date is in the future — log it anyway?'
@@ -238,5 +310,5 @@ const MSSDiary = (() => {
     const ctl = await seasons(h.body.querySelector('.dy-sd'), rows, { mode: 'all', day: rows[0].watched_date });
   }
 
-  return { noticed, pick, seasons, savePlan, unknownIds };
+  return { noticed, pick, seasons, savePlan, unknownIds, timeField };
 })();

@@ -3867,6 +3867,8 @@ const MSSDialog = (() => {
       ev.preventDefault(); ev.stopImmediatePropagation();
       if (MSSPicker.closeOpen()) return;              // an open picker in it closes first
       if (typeof MSSPopover !== 'undefined' && MSSPopover.closeOpen()) return;   // …a ⋯ menu over it
+      const own = document.activeElement?.closest?.('[data-esc-closes]');   // …a list that closes itself (a time field's, MSSDiary.timeField)
+      if (own) { own.dispatchEvent(new Event('mss:close-list')); return; }
       const cb = document.activeElement;
       if (cb?.getAttribute('role') === 'combobox' && cb.getAttribute('aria-expanded') === 'true') { cb.dispatchEvent(new Event('mss:close-list')); return; }   // …a search's result list
       const dd = cardOf(ov).querySelector('.sf-dd.open');   // …and so does an open dropdown (Filter, Pick for me's genre…)

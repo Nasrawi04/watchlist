@@ -364,7 +364,10 @@ textarea:-webkit-autofill, select:-webkit-autofill {
   -webkit-box-shadow:0 0 0 1000px var(--surface-card) inset; box-shadow:0 0 0 1000px var(--surface-card) inset;
   transition:background-color 9999s ease-out 0s;                                   /* keeps Chrome/Edge from repainting it yellow/blue */
 }
-::placeholder { color:var(--text-muted); opacity:1; }                              /* Firefox fades placeholders by default */
+::placeholder { color:var(--text-muted); opacity:1; }
+::-webkit-datetime-edit-hour-field:focus, ::-webkit-datetime-edit-minute-field:focus, ::-webkit-datetime-edit-ampm-field:focus,
+::-webkit-datetime-edit-day-field:focus, ::-webkit-datetime-edit-month-field:focus, ::-webkit-datetime-edit-year-field:focus {
+  background:var(--selected-bg); color:var(--selected-fg); border-radius:4px; outline:none; }   /* Chrome / Edge / Safari: the part of a date or time you're typing in, not system blue */                              /* Firefox fades placeholders by default */
 @media (forced-colors: active) { :root { accent-color:auto; } }                    /* Windows high-contrast: let the system colours win */
 
 
