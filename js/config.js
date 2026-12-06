@@ -4868,6 +4868,8 @@ const MSSLang = (() => {
     if (code === DEFAULT || typeof url !== 'string' || !url.startsWith(TMDB_BASE + '/')) return url;   // TMDB requests (through our proxy — nav.js)
     try {
       const u = new URL(url), b = base(code);
+      // the poster / backdrop pickers ask for /images with no language: every language TMDB has, for everyone (owner, 6 Dec 2026)
+      if (/\/images$/.test(u.pathname) && !u.searchParams.has('include_image_language')) return url;
       u.searchParams.set('language', code);
       if (/videos/.test(u.pathname + u.search)) u.searchParams.set('include_video_language', `${b},en,null`);
       if (/images/.test(u.pathname + u.search)) u.searchParams.set('include_image_language', `${b},en,null`);
