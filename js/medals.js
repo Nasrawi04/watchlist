@@ -281,8 +281,8 @@ const MSSMedal = (() => {
   /* The stage an official challenge is shown on (its card, its panel, "You finished!"): always dark, in the medal's own world.
      bg → bg2 the stage · accent (lines, progress, small text) · btn / on the Join button · art: a painting behind it (from the events folder) */
   const STAGE = {
-    arrakis:          { bg: '#3A1A0C', bg2: '#140804', accent: '#F4C069', btn: '#E9A94E', on: '#241003', art: 'events/dunesday/art/desert-card.svg', pos: 'center 0', scene: true },
-    'doomsday-clock': { bg: '#12260F', bg2: '#050905', accent: '#B8E07A', btn: '#9BD45A', on: '#0A140C', art: 'events/dunesday/art/doom-tablet.webp', pos: '80% 0%' },
+    arrakis:          { bg: '#3A1A0C', bg2: '#140804', accent: '#F4C069', btn: '#E9A94E', on: '#241003', art: 'assets/dunesday/desert-card.svg', pos: 'center 0', scene: true },
+    'doomsday-clock': { bg: '#12260F', bg2: '#050905', accent: '#B8E07A', btn: '#9BD45A', on: '#0A140C', art: 'assets/dunesday/doom-tablet.webp', pos: '80% 0%' },
     halloween:        { bg: '#3A2163', bg2: '#0E0719', accent: '#F9B063', btn: '#F59A3A', on: '#241003' },
     'melting-mask':   { bg: '#56181D', bg2: '#170507', accent: '#EDB083', btn: '#E09A68', on: '#2A0C06' },
   };

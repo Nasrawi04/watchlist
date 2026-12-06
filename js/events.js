@@ -36,7 +36,7 @@
      MSSEvents.preview(slug|null)   → admins: preview on this device / stop
      MSSEvents.refresh()            → asks again (Admin › Events after a change)
      MSSEvents.settings(el)         → Settings › Appearance: the live event's block (hidden when none)
-   A title's skin: mssSkin(type, tmdbId) / mssSkinAttr(type, tmdbId) in config.js (from 'msf_event_skins', painted early).
+   A title's skin: mssSkin(type, tmdbId) / mssSkinAttr(type, tmdbId) in config.js (MSS_TITLE_SKINS for good, plus 'msf_event_skins').
    Fires mss:events on document whenever what's live changes.
 ══════════════════════════════════════════════════════════════════════ */
 const MSSEvents = (() => {
@@ -135,7 +135,7 @@ const MSSEvents = (() => {
     }
     write(SKINS, k);
     window.mssEventSkins = k;
-    if (window.mssPageSkin && !k?.map) window.mssPageSkin = null;   // the event ended while you were on its title
+    if (window.mssPageSkin && !MSS_SKIN_MODES[window.mssPageSkin] && !k?.map) window.mssPageSkin = null;   // an event-only skin ended while you were on its title (the two permanent ones stay)
     document.documentElement.setAttribute('data-theme', mssPageTheme());
     mssEventSkinSync();
     mssThemeBar();

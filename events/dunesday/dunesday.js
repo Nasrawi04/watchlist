@@ -11,8 +11,8 @@
    e.g. a re-release, asks again: "It's back", with your last choice already picked). Closing it keeps the
    default. Off when its switch is off.
    Session 2 — the two titles (event_titles: doom / dune), each behind its own switch:
-     title_skins        their pages, panels, cards, rows, Edit page, notes and save toasts wear the skin (dunesday.css;
-                        roots marked by config.js mssSkin / mssSetPageSkin); "Will you survive …?" with your real scores
+     title_skins        "Will you survive …?" with your real scores and the event's save-toast words. Their look itself is
+                        permanent (owner, 6 Dec 2026): css/title-skins.css, config.js MSS_TITLE_SKINS / mssSkin / mssSetPageSkin
      character_replies  Doctor Doom / Paul Atreides answer a saved rating or note with every line of that mood, one by one
                         (lines.json — add lines there);
                         your "Character replies" switch (Settings › Appearance) turns them off
@@ -35,13 +35,18 @@
   const run = () => MSSEvents.state(SLUG).run;                 // [from, to] while live; null in a preview
   const runStart = () => run()?.[0] || new Date().toLocaleDateString('en-CA');
 
-  /* ── The four options: a radiogroup (the pop-up and Settings) ── */
+  /* ── The four options: a radiogroup (the pop-up and Settings) — each a tile with a picture of its world ── */
   function optsHTML(cur, labelledBy) {
     return `<div class="dd-opts" role="radiogroup" aria-labelledby="${labelledBy}">${OPTS.map(([v, name, sub]) =>
       `<button type="button" class="dd-opt" role="radio" data-v="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}">
         <span class="dd-sw" data-o="${v}" aria-hidden="true"></span>
-        <span class="dd-opt-txt"><b>${name}</b><small>${sub}</small></span><span class="dd-radio" aria-hidden="true"></span></button>`).join('')}</div>`;
+        <span class="dd-opt-txt"><b>${name}</b><small>${sub}</small></span><span class="dd-radio" aria-hidden="true">${icon('check', 12)}</span></button>`).join('')}</div>`;
   }
+  /* The event's stage, as on its challenges (docs/official-challenges-design.md): the desert and Doomsday's window,
+     their two medals in front, DUNESDAY across them. js/medals.js draws the medals. */
+  const MEDALS = ['arrakis', 'doomsday-clock'];
+  const heroHTML = size => `<div class="cxd-hero dd-hero" aria-hidden="true">${MEDALS.map(k =>
+    `<div class="${MSSMedal.stageCls(k)}" style="${escHTML(MSSMedal.stage(k))}"><span>${MSSMedal.official(k, { size })}</span></div>`).join('')}<span class="cxd-name" translate="no">Dunesday</span></div>`;
   // click / arrow keys move the choice; onPick(v) says what it does
   function wireOpts(box, onPick) {
     const pick = (b, focus) => {
@@ -72,7 +77,9 @@
     ask(c.popup_seen_on && c.theme ? 'back' : 'first');
   }
   // mode: 'first' (a new window) · 'back' (a re-release: your last choice) · 'change' (the chip, the footer)
-  function ask(mode) {
+  async function ask(mode) {
+    await mssLoadScript('js/medals.js');
+    if (document.getElementById('ddPick')) return;
     let picked = mode === 'first' ? DEFAULT : themeOf();
     const end = run()?.[1];
     const ov = document.createElement('div');
@@ -80,11 +87,12 @@
     ov.innerHTML = `<div class="dd-pick" role="dialog" aria-labelledby="ddPickT" aria-describedby="ddPickM">
         <span class="dd-pick-grab" aria-hidden="true"></span>
         <button type="button" class="dp-close dd-pick-x" aria-label="Close">${icon('x', 18)}</button>
-        <div class="dd-pick-hero" aria-hidden="true"><span>Dunes</span><span>day</span></div>
+        ${heroHTML(130)}
+        <span class="dd-pick-k">Event theme${end ? ` · until ${short(end)}` : ''}</span>
         <h2 class="dd-pick-t" id="ddPickT">${mode === 'back' ? 'Dunesday is back. Same side of the screen?' : mode === 'change' ? 'Event theme' : 'It’s Dunesday week. Pick your side of the screen.'}</h2>
-        <p class="dd-pick-m" id="ddPickM">Changes MSF’s look${end ? ` until ${short(end)}` : ''}. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
+        <p class="dd-pick-m" id="ddPickM">Changes MSF’s look while the event is on. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'ddPickT')}
-        <button type="button" class="lyr-btn is-primary dd-pick-go">Use ${nameOf(picked)}</button>
+        <button type="button" class="dd-pick-go">Use ${nameOf(picked)}</button>
       </div>`;
     const go = ov.querySelector('.dd-pick-go');
     wireOpts(ov.querySelector('.dd-opts'), v => { picked = v; go.textContent = 'Use ' + nameOf(v); });
@@ -113,8 +121,9 @@
     else if (right) {
       if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'ddChip'; el.className = 'dd-chip'; el.onclick = () => ask('change'); right.prepend(el); }
       const end = run()?.[1], n = end ? daysLeft(end) : null;
-      el.textContent = n == null ? 'Dunesday · preview' : n <= 1 ? 'Dunesday · last day' : `Dunesday · ${n} days left`;
-      el.setAttribute('aria-label', `${el.textContent}. Change the event theme`);
+      const when = n == null ? 'preview' : n <= 1 ? 'last day' : `${n} days left`;
+      el.innerHTML = `<span class="dd-chip-n" translate="no">Dunesday</span><span class="dd-chip-d">${when}</span>`;
+      el.setAttribute('aria-label', `Dunesday, ${when}. Change the event theme`);
     }
     if (!on) { document.querySelectorAll('.dd-foot').forEach(x => x.remove()); return; }
     spots.forEach(spot => {
@@ -148,12 +157,16 @@
   }
 
   /* ── Settings › Appearance › Event theme (only while it's live) ── */
-  function settings(el) {
+  async function settings(el) {
+    await mssLoadScript('js/medals.js');
     const end = run()?.[1], replies = MSSEvents.on(SLUG, 'character_replies');
     el.innerHTML = `<div class="dd-set">
-        <div class="dd-set-head"><h2 class="set-sub" id="ddSetT">Event theme</h2><span class="dd-until">${end ? `Until ${short(end)}` : 'Preview'}</span></div>
-        ${optsHTML(themeOf(), 'ddSetT')}
-        <p class="dd-note">Doomsday and Dune keep MSF on dark or light; Dunesday follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
+        <h2 class="set-sub" id="ddSetT">Event theme</h2>
+        <div class="dd-stage">${heroHTML(96)}
+          <span class="dd-until">${end ? `Until ${short(end)}` : 'Preview'}</span>
+          ${optsHTML(themeOf(), 'ddSetT')}
+          <p class="dd-note">Doomsday and Dune keep MSF on dark or light; Dunesday follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
+        </div>
         ${replies ? `<div class="set-card"><div class="set-row">
           <span class="set-ic">${icon('comment', 18)}</span>
           <div class="set-txt"><div class="set-name" id="ddRepL">Character replies</div><div class="set-desc" id="ddRepD">On the event’s two films, a character answers when you save a rating or a note.</div></div>
@@ -184,15 +197,10 @@
   const answers = (skin, kind) => !!WHO[skin] && skinsOn() && (kind === 'rating' || kind === 'note')
     && MSSEvents.on(SLUG, 'character_replies') && MSSEvents.choice(SLUG).replies !== false;
 
-  /* ── A save: the page's save moment, then (once the page has settled) the character's reply ── */
+  /* ── A save: (once the page has settled) the character's reply ── */
   function onSaved(ev) {
     const { entry: e, kind, skin, carried } = ev.detail || {};
-    if (!skin || !skinsOn()) return;
-    if (document.documentElement.dataset.titleSkin === skin) {          // Dune: a ripple of sand; Doom: the clamp + flash
-      document.documentElement.classList.add('dd-saved');
-      setTimeout(() => document.documentElement.classList.remove('dd-saved'), 900);
-    }
-    if (carried) return;                                               // the reply comes on the page you go back to
+    if (!skin || !skinsOn() || carried) return;                       // (the save moment itself is config.js mssSkinSaved)                                               // the reply comes on the page you go back to
     if (answers(skin, kind)) reply(skin, e, kind);
   }
 
@@ -309,7 +317,10 @@
     const n = all.filter(c => (c.titles || []).length && c.titles.every(t => t.done)).length;
     if (n >= all.length) return;                                       // both earned: nothing left to ask
     const end = run_()?.[1], d = end ? daysLeft(end) : null;
+    await mssLoadScript('js/medals.js');
+    if (document.getElementById('ddBanner')) return;
     grid.insertAdjacentHTML('beforebegin', `<a class="dd-banner" id="ddBanner" href="challenges.html">
+        <span class="dd-banner-m" aria-hidden="true">${MEDALS.map(k => MSSMedal.official(k, { size: 52 })).join('')}</span>
         <span class="dd-banner-t"><span class="dd-banner-k">Dunesday week${d != null ? ` · ${d <= 1 ? 'last day' : d + ' days left'}` : ''}</span>
           <span class="dd-banner-h">Watch both${end ? ` before ${short(end)}` : ''} for the medals</span></span>
         <span class="dd-banner-n" aria-label="${n} of ${all.length} medals">${n}/${all.length}</span></a>`);
@@ -333,7 +344,7 @@
         <span class="dd-hist-k">Secret medal</span>
         <h2 class="dd-pick-t" id="ddRevT">Both Sides of the Screen</h2>
         <p class="dd-pick-m" id="ddRevM">${esc(MSSMedal.SECRET['both-sides'].about)} It’s in your Achievement Cabinet now, and it stays.</p>
-        <a class="lyr-btn is-primary dd-pick-go" href="cabinet.html">Open the cabinet</a></div>`;
+        <a class="dd-pick-go" href="cabinet.html">Open the cabinet</a></div>`;
     const close = () => { MSSDialog.close(ov); ov.remove(); };
     ov.querySelector('.dd-pick-x').onclick = close; ov._mssClose = close;
     ov.addEventListener('click', ev => { if (ev.target === ov) close(); });
@@ -380,7 +391,6 @@
     },
     mode: wipe,
     settings,
-    skinModes: { dune: 'light', doom: 'dark' },
     savedLine,
     answers,
   });
