@@ -2557,6 +2557,14 @@ function mssR1(v) {
   const t = Math.trunc(n * 10 + (n < 0 ? -1e-9 : 1e-9)) / 10;
   return (Object.is(t, -0) ? 0 : t).toFixed(1);
 }
+// The same with two decimals, also never rounded up: an outside score (TMDB, MSF's community) in a full page's big
+// score tiles (a title page beside your ring) — 7.786 → "7.78" (owner, 6 Dec 2026). Small cards use mssR1.
+function mssR2(v) {
+  const n = Number(v);
+  if (!isFinite(n)) return String(v);
+  const t = Math.trunc(n * 100 + (n < 0 ? -1e-7 : 1e-7)) / 100;
+  return (Object.is(t, -0) ? 0 : t).toFixed(2);
+}
 /* ── THE RATING SCALE — 9 tiers, the one place every score's colour comes from ──
    CSS: --st-<key> (the colour) / --st-<key>-on (text on it) in css/theme.css, light + dark.
    The class .st-<key> (or the filled .ep-band-<key>) sets --st / --st-on / --st-fill on an element: rings,
@@ -2601,7 +2609,8 @@ function mssSetTier(el, v, o) {
 function mssIsGold(v) { return v != null && v !== '' && !isNaN(v) && Number(Number(v).toFixed(2)) >= 9.9; }
 // 9.80+ — an event's title skin swaps MSF gold for its own special glow from here (events/<slug>/)
 const mssHiCls = v => v != null && v !== '' && !isNaN(v) && Number(Number(v).toFixed(2)) >= 9.8 ? ' is-hi' : '';
-// MSF's rating number: "★ 9.65" (yours, 2 decimals) · TMDB: already formatted (1 decimal). Coloured by its tier
+// MSF's rating number: "★ 9.65" (a member's own score, 2 decimals) · o.tmdb: an outside score (TMDB, MSF's community),
+// 1 decimal rounded down (mssR1: 6.653 → "6.6" — owner, 6 Dec 2026). Coloured by its tier
 /* A title as the Library's list card (.lp-card): its backdrop on the right, poster (with the rank badge in a ranked list),
    type · year, title, runtime / seasons, and your score as the ring on the right — every list view (a list page, Ratings)
    uses it, so they look like the Library on every screen size.
@@ -2615,7 +2624,7 @@ function mssListCard(e, o = {}) {
   // the year sits in the kicker (Movie · 2014) on a computer and right after the title on a phone (.lp-yr — owner, 19 Nov 2026)
   const kicker = `${escHTML(o.type || '')}${yr ? `<span class="lp-k-yr">${o.type ? ' · ' : ''}${yr}</span>` : ''}`;
   const r = o.rank || 0, badge = r ? `<span class="cg-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>` : '';
-  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score' : 'score'} ${Number(sc).toFixed(2)}` : ''].filter(Boolean).join(', ');
+  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score ' + Number(sc).toFixed(2) : 'TMDB score ' + mssR1(sc)}` : ''].filter(Boolean).join(', ');
   return `<article class="lp-card lv-lp${o.cls ? ' ' + o.cls : ''}" role="button" tabindex="0" onclick="${o.onclick || ''}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click()}" aria-label="${escHTML(label)}"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}${mssSkinAttr(e.tmdb_type || e.media_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
     ${bd || art ? `<span class="msf-row__art lp-art${bd ? ' is-bd' : ''}"${bd ? ` data-bd="${escHTML(bd)}"` : ''}${art ? ` data-poster="${escHTML(art)}"` : ''}${!bd && art ? ` style="background-image:url('${art}')"` : frame ? ` style="${escHTML(frame)}"` : ''} aria-hidden="true"></span>` : ''}
     <span class="lp-shade" aria-hidden="true"></span>
@@ -2625,20 +2634,20 @@ function mssListCard(e, o = {}) {
       <div class="lp-titlerow"><h3 class="lp-title" translate="no">${escHTML(e.title)}</h3>${yr ? `<span class="lp-yr">${yr}</span>` : ''}</div>
       ${m.long ? `<div class="lp-scoreline"><span class="lp-meta">${escHTML(m.long)}</span></div>` : ''}
     </div>
-    ${real || sc != null ? `<div class="lp-ringbox">${mssScoreRing(sc)}</div>` : ''}
+    ${real || sc != null ? `<div class="lp-ringbox">${mssScoreRing(own ?? (sc != null ? Number(mssR1(sc)) : null), '', own == null)}</div>` : ''}
   </article>`;
 }
 // Your score as the site's ring (.tv-ring) — the Library's list cards (.lp-ring), its podium, and every list view
-// that uses those cards (a list page, Ratings), so they all look the same
-function mssScoreRing(v, cls){
-  var has = v != null && !isNaN(v), r = 44, c = 2 * Math.PI * r, f = has ? Math.max(0, Math.min(1, Number(v) / 10)) : 0, s = has ? Number(v).toFixed(2) : '';
-  return '<div class="tv-ring '+(cls || 'lp-ring')+(has ? mssTierCls(v)+(mssIsGold(v) ? ' is-gold' : '') : ' is-empty')+'" role="img" aria-label="'+(has ? 'Your score '+s+' out of 10' : 'Not rated')+'">'
+// that uses those cards (a list page, Ratings), so they all look the same. tmdb: an outside score — 1 decimal, rounded down
+function mssScoreRing(v, cls, tmdb){
+  var has = v != null && !isNaN(v), r = 44, c = 2 * Math.PI * r, f = has ? Math.max(0, Math.min(1, Number(v) / 10)) : 0, s = has ? (tmdb ? mssR1(v) : Number(v).toFixed(2)) : '';
+  return '<div class="tv-ring '+(cls || 'lp-ring')+(has ? mssTierCls(v)+(mssIsGold(v) ? ' is-gold' : '') : ' is-empty')+'" role="img" aria-label="'+(has ? (tmdb ? 'TMDB score ' : 'Your score ')+s+' out of 10' : 'Not rated')+'">'
     + '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tv-ring-track" cx="50" cy="50" r="'+r+'"/><circle class="tv-ring-fill" cx="50" cy="50" r="'+r+'" stroke-dasharray="'+(c * f).toFixed(2)+' '+c.toFixed(2)+'"/></svg>'
     + '<b aria-hidden="true">'+(has ? s : '—')+'</b></div>';
 }
 function mssScoreHTML(v, o = {}) {
   if (v == null || v === '' || isNaN(v)) return '';
-  if (o.tmdb) return `<span class="msf-score is-tmdb${mssTierCls(v)}${mssIsGold(v) ? ' is-gold' : ''}${o.cls ? ' ' + o.cls : ''}" aria-label="TMDB score ${escHTML(String(v))}">★ ${escHTML(String(v))}</span>`;
+  if (o.tmdb) { const t = mssR1(v); return `<span class="msf-score is-tmdb${mssTierCls(t)}${mssIsGold(t) ? ' is-gold' : ''}${o.cls ? ' ' + o.cls : ''}" aria-label="TMDB score ${t}">★ ${t}</span>`; }
   const s = Number(v).toFixed(2);
   return `<span class="msf-score${o.off ? ' is-off' : mssTierCls(v) + (mssIsGold(v) ? ' is-gold' : '') + mssHiCls(v)}${o.cls ? ' ' + o.cls : ''}"${o.off ? ' title="Doesn’t count"' : ''}>★ ${s}</span>`;
 }
@@ -2787,7 +2796,7 @@ const MSSCard = (() => {
     if (o.status) p.push(STATUS[o.status][0]);
     if (o.progress) p.push([o.progress.badge, o.progress.count, o.progress.pct != null ? `${o.progress.pct}% watched` : ''].filter(Boolean).join(', '));
     if (o.score != null) p.push(`your score ${Number(o.score).toFixed(2)}${o.off ? ', doesn’t count' : ''}`);
-    else if (o.tmdb != null) p.push(`TMDB score ${o.tmdb}`);
+    else if (o.tmdb != null) p.push(`TMDB score ${mssR1(o.tmdb)}`);
     if (o.labelExtra) p.push(o.labelExtra);
     if (o.rewatch > 1) p.push(`watched ${o.rewatch} times`);
     if (o.rank) p.push(`rank ${o.rank}`);

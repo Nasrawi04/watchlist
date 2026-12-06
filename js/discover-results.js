@@ -93,8 +93,9 @@ const MSSResults = (() => {
      where it is in your library), genres and votes, two lines of overview · score chips You · MSF · TMDB
      in the episode colour bands (TMDB always on the far right). Not in your library: + Add where your score goes. */
   const band = v => mssScoreTier(v).key;   // the rating scale's tier → .ep-band-<key>
+  // your own score: 2 decimals; TMDB / MSF: 1, rounded down (owner, 6 Dec 2026)
   const chip = (v, label, title, attrs = '') => v != null && !isNaN(v)
-    ? `<span class="eg-chip dx-chip ep-band-${band(v)}" title="${esc(title)}"${attrs}>${esc(mssR1(Number(v)))}<small>${label}</small></span>`
+    ? `<span class="eg-chip dx-chip ep-band-${band(v)}" title="${esc(title)}"${attrs}>${esc(label === 'You' ? Number(v).toFixed(2) : mssR1(Number(v)))}<small>${label}</small></span>`
     : `<span class="eg-chip tp-chip-none dx-chip" title="${esc(title)}"${attrs}>—<small>${label}</small></span>`;
   // MyScreenFolio's average for each title on show: one request for all of them (get_tmdb_avg_scores, sql/122),
   // or one per title when that isn't there; the chips fill in when it arrives
@@ -147,7 +148,7 @@ const MSSResults = (() => {
     const metaTxt = [genres, o.mss || small ? '' : fmtVotes(it.votes)].filter(Boolean).join(' · ');
     const you = s && s.score != null ? s.score : null;
     const mssV = o.mss ? tmdb : (!small && it.id != null && !it.href ? msfOf(it) : null);
-    const label = [r ? `#${r}` : '', it.title, it.year, typeL, s ? s.label : '', you != null ? `your score ${mssR1(Number(you))}` : '',
+    const label = [r ? `#${r}` : '', it.title, it.year, typeL, s ? s.label : '', you != null ? `your score ${Number(you).toFixed(2)}` : '',
       mssV != null ? `MyScreenFolio ${mssR1(Number(mssV))}` : '', !o.mss && tmdb != null ? `TMDB ${mssR1(tmdb)}` : ''].filter(Boolean).join(', ');
     const chips = small
       ? `${you != null ? chip(you, 'You', 'Your score') : ''}${chip(tmdb, 'TMDB', it.votes ? `TMDB · ${fmtVotes(it.votes)}` : 'TMDB')}`

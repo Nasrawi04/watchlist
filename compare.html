@@ -41,7 +41,7 @@
     <div>
       <div class="soc-kicker">People</div>
       <h1 class="cat-page-title">Compare</h1>
-      <div class="cat-page-sub" id="socPageSub" data-phone="Your taste next to a friend’s.">Line your taste up with a friend’s, side by side.</div>
+      <div class="cat-page-sub" id="socPageSub" data-phone="Your taste next to your friends’.">Line your taste up with one friend’s or up to six, side by side.</div>
     </div>
   </div>
 
@@ -111,43 +111,56 @@ SF.register('frShared', {
 // Taste match with one friend: how closely your scores line up
 // (shared formula: mssTasteMatch, config.js — also on friend cards and profiles)
 let _cmpPickQ = '';
-// The friend picker: sorted by taste match (no data last), a search for long friend lists
-function _cmpPickerHTML(uid) {
+// The friend picker: sorted by taste match (no data last), a search for long friend lists; pick 1 to _CMP_MAX
+const _CMP_MAX = 6;
+function _cmpPickerHTML() {
   const q = _cmpPickQ.trim().toLowerCase();
   const fr = _frAccepted.filter(f => !q || [_frName(f.friendId), f.friendProfile?.username].some(t => (t || '').toLowerCase().includes(q)))
     .sort((x, y) => (_frMatchPct(y.friendId) ?? -1) - (_frMatchPct(x.friendId) ?? -1) || _frName(x.friendId).localeCompare(_frName(y.friendId)));
   return `<section class="cp-pick" aria-label="Compare with">
     <div class="cp-pick-head"><h2 class="cp-pick-title">Compare with</h2>
       <label class="cp-pick-search"><span class="sr-only">Find a friend</span>${icon('search', 14)}<input type="search" placeholder="Find a friend…" value="${escHTML(_cmpPickQ)}" autocomplete="off" spellcheck="false" oninput="_cmpPickQ=this.value;_cmpPaintPicker()"></label>
-      <span class="cp-pick-hint">Sorted by taste match</span></div>
-    <div class="cp-pick-row" id="cmpPickRow">${fr.length ? fr.map(f => { const on = f.friendId === uid, m = _frMatchPct(f.friendId);
+      <span class="cp-pick-hint">${_cmpWith.length ? `${_cmpWith.length} selected · up to ${_CMP_MAX}` : `Pick one, or up to ${_CMP_MAX}`} · sorted by taste match</span></div>
+    <div class="cp-pick-row" id="cmpPickRow">${fr.length ? fr.map(f => { const on = _cmpWith.includes(f.friendId), m = _frMatchPct(f.friendId);
       return `<button type="button" class="cp-person${on ? ' on' : ''}" aria-pressed="${on}" onclick="_cmpToggle(${attrJSON(f.friendId)})">${_frAvHTML(f.friendProfile, 52)}${on ? `<i aria-hidden="true">${icon('check', 10)}</i>` : ''}<span translate="no">${escHTML(_frName(f.friendId))}</span><small>${m != null ? m + '%' : '—'}</small></button>`; }).join('')
       : `<div class="cp-pick-none">No friend called “${escHTML(_cmpPickQ)}”</div>`}</div>
   </section>`;
 }
 function _cmpPaintPicker() {
   const row = document.getElementById('cmpPickRow'); if (!row) return;
-  const tmp = document.createElement('div'); tmp.innerHTML = _cmpPickerHTML(_cmpWith[0]);
+  const tmp = document.createElement('div'); tmp.innerHTML = _cmpPickerHTML();
   row.replaceWith(tmp.querySelector('#cmpPickRow'));
 }
 // The two people, side by side — the same spots before and after a friend is picked
 function _cmpSide(p, name, cls = '') {
   return `<div class="cp-side${cls}">${p ? _frAvHTML(p, 72) : `<span class="cp-slot" aria-hidden="true">${icon('user', 26)}</span>`}<b translate="no">${escHTML(name)}</b></div>`;
 }
+// Several friends: their faces overlapping (up to 4, then +N) and how many
+function _cmpGroupSide(ids) {
+  const shown = ids.length > 4 ? ids.slice(0, 3) : ids, more = ids.length - shown.length;
+  return `<div class="cp-side is-group"><span class="cp-stack" aria-hidden="true">${shown.map(u => _frAvHTML(_frProfiles[u], 44)).join('')}${more ? `<span class="cp-stack-more">+${more}</span>` : ''}</span><b>${ids.length} friends</b></div>`;
+}
+// "Ana, Ben and Cai"; 4 or more: "Ana, Ben and 3 more" (their cards under it name everyone)
+function _cmpNames(ids) {
+  const n = ids.map(u => escHTML(_frName(u)));
+  if (n.length > 3) return `${n.slice(0, 2).join(', ')} and ${n.length - 2} more`;
+  return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
+}
 // An empty Agreements / Splits list: the same card, an icon, what it means
 function _cmpNone(ic, title, text) {
   return `<div class="cp-pairs cp-empty"><span class="cp-empty-ic" aria-hidden="true">${icon(ic, 18)}</span><div><b>${title}</b><p>${text}</p></div></div>`;
 }
 function _cmpFact(ic, html) { return `<li>${icon(ic, 14)}<span>${html}</span></li>`; }
-// Rows for Biggest agreements / Biggest splits: poster, title, your score vs theirs (bars on wide screens), the gap
-function _cmpPairRow(p, uid) {
+// Rows for Biggest agreements / Biggest splits: poster, title, your score vs theirs (bars on wide screens), the gap.
+// who: the name under their score (a friend, or "Group avg")
+function _cmpPairRow(p, who) {
   const gap = Math.abs(p.a - p.b), e = p.m;
-  return `<li class="cp-pair" role="button" tabindex="0" onclick="_cmpOpen(${attrJSON(_cmpKeyOf(e))})" onkeydown="if(event.key==='Enter')this.click()">
+  return `<li class="cp-pair" role="button" tabindex="0" onclick="_cmpOpen(${attrJSON(p.key || _cmpKeyOf(e))})" onkeydown="if(event.key==='Enter')this.click()">
     ${_frPosterHTML(e, 'cp-pair-poster')}
     <div class="cp-pair-main"><b class="cp-pair-title" translate="no">${escHTML(e.title)}</b>
       <div class="cp-pair-bars"><span class="me" style="--w:${p.a * 10}%"></span><span class="them" style="--w:${p.b * 10}%"></span></div></div>
     <div class="cp-pair-sc"><b class="me">${p.a.toFixed(2)}</b><small>You</small></div>
-    <div class="cp-pair-sc"><b class="them">${p.b.toFixed(2)}</b><small translate="no">${escHTML(_frName(uid))}</small></div>
+    <div class="cp-pair-sc"><b class="them">${p.b.toFixed(2)}</b><small translate="no">${escHTML(who)}</small></div>
     <div class="cp-pair-gap">${gap < .005 ? 'Same' : '±' + gap.toFixed(2)}</div>
   </li>`;
 }
@@ -155,10 +168,11 @@ async function _frRenderCompare() {
   const c = document.getElementById('frContent');
   document.getElementById('frToolbar').style.display = 'none';
   if (!_cmpMine) { c.innerHTML = `<div class="page-loading"><div class="spinner"></div></div>`; await _cmpLoad(); if (_frTab !== 'compare') return; }
-  _cmpWith = _cmpWith.filter(u => _frProfiles[u]).slice(0, 1);
+  _cmpWith = _cmpWith.filter(u => _frProfiles[u]).slice(0, _CMP_MAX);
   const uid = _cmpWith[0], me = _cmpProfiles[_fUser.id] || _fProfile;
-  const picker = _cmpPickerHTML(uid);
+  const picker = _cmpPickerHTML();
   if (uid && _cmpKey) return _cmpShowTitle(picker);
+  if (_cmpWith.length > 1) return _cmpRenderGroup(picker, me);
   const m = uid ? _cmpMatch(uid) : null;
   const name = uid ? _frName(uid) : '';
   // The hero: you · the match ring · them (an empty spot until you pick someone)
@@ -177,7 +191,7 @@ async function _frRenderCompare() {
     </div>
     <div class="cp-hero2-body">
       <h2 class="cp-hero2-title">${m ? `You & <span translate="no">${escHTML(name)}</span>` : 'Line your taste up with a friend’s'}</h2>
-      ${m ? '' : `<p class="cp-hero2-lead">Pick someone above and this fills in: your match, the titles you share, where you agree and where you split.</p>`}
+      ${m ? '' : `<p class="cp-hero2-lead">Pick someone above (or up to six) and this fills in: your match, the titles you share, where you agree and where you split.</p>`}
       <ul class="cp-facts">${facts}</ul>
       ${m && m.pct == null ? `<p class="cp-hero2-lead">Rate a few more of the same titles to get a match — ${MSS_MATCH_MIN} rated by both are needed.</p>` : ''}
     </div>
@@ -194,24 +208,64 @@ async function _frRenderCompare() {
   agree = agree.slice(0, 5);
   const splits = rated.filter(p => gap(p) >= 1).sort((x, y) => gap(y) - gap(x)).slice(0, 5);
   const lists = rated.length ? `<div class="cp-lists">
-      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest agreements</h2>${agree.length ? `<ul class="cp-pairs">${agree.map(p => _cmpPairRow(p, uid)).join('')}</ul>`
+      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest agreements</h2>${agree.length ? `<ul class="cp-pairs">${agree.map(p => _cmpPairRow(p, name)).join('')}</ul>`
         : _cmpNone('heart', 'No agreements yet', `Rate a few more of the titles you’ve both watched and the ones you see the same way show up here.`)}</section>
-      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest splits</h2>${splits.length ? `<ul class="cp-pairs">${splits.map(p => _cmpPairRow(p, uid)).join('')}</ul>`
+      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest splits</h2>${splits.length ? `<ul class="cp-pairs">${splits.map(p => _cmpPairRow(p, name)).join('')}</ul>`
         : _cmpNone('check', 'No real splits', `You and ${escHTML(name)} are within a point of each other on all ${rated.length} ${rated.length === 1 ? 'title' : 'titles'} you’ve both rated${(() => { const w = rated.slice().sort((x, y) => gap(y) - gap(x))[0]; return w ? ` — the widest gap is <b translate="no">${escHTML(w.m.title)}</b> (±${gap(w).toFixed(2)})` : ''; })()}.`)}</section>
     </div>` : '';
-  // Shared titles: every title you've both watched and rated, searchable
+  c.innerHTML = picker + hero + `<div class="cp-fade">${lists}${_cmpSharedHTML()}</div>`;
+  _cmpRenderList();
+}
+// Shared titles: every title you've both watched and rated, searchable
+function _cmpSharedHTML() {
   const list = SF.list('frShared', 'all');
-  c.innerHTML = picker + hero + `<div class="cp-fade">${lists}
-    <div class="cp-shared-head"><div class="fr-sec-head"><h2 class="fr-sec-title">Shared titles</h2><span class="fr-sec-sub" id="cmpCount">${list.length} ${list.length === 1 ? 'title' : 'titles'}</span></div>${SF.bar('frShared', 'all')}</div>
+  return `<div class="cp-shared-head"><div class="fr-sec-head"><h2 class="fr-sec-title">Shared titles</h2><span class="fr-sec-sub" id="cmpCount">${list.length} ${list.length === 1 ? 'title' : 'titles'}</span></div>${SF.bar('frShared', 'all')}</div>
     <div class="sf-search cp-search2${_cmpQuery ? ' has-q' : ''}" role="search"><span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
       <input type="search" id="cmpInput" class="sf-search-input" placeholder="Search shared titles…" aria-label="Search shared titles" autocomplete="off" spellcheck="false" value="${escHTML(_cmpQuery)}" oninput="_cmpQuery=this.value;this.parentElement.classList.toggle('has-q',!!this.value);SF.invalidate&&SF.invalidate('frShared');_cmpRenderList()">
       <button type="button" class="sf-search-clear" aria-label="Clear search" onclick="const i=document.getElementById('cmpInput');i.value='';i.dispatchEvent(new Event('input'));i.focus()">${icon('x', 14)}</button></div>
-    <div id="cmpList"></div></div>`;
+    <div id="cmpList"></div>`;
+}
+// 2 to 6 friends: you · the group's match · their faces, then a card for each friend (their match, what you share),
+// agreements / splits against the group's average, and every title you share with any of them
+function _cmpRenderGroup(picker, me) {
+  const c = document.getElementById('frContent'), ids = _cmpWith;
+  const each = ids.map(u => ({ u, m: _cmpMatch(u) })), pcts = each.map(x => x.m.pct).filter(v => v != null);
+  const pct = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
+  const groups = _cmpGroups(), all = groups.filter(g => ids.every(u => g.byUser[u])).length;
+  const crew = each.map(({ u, m }) => `<li class="cp-crew-card">${_frAvHTML(_frProfiles[u], 40)}<div class="cp-crew-txt"><b translate="no">${escHTML(_frName(u))}</b>
+      <span>${m.rated} rated by both${m.avgDiff != null ? ` · ±${mssR1(m.avgDiff)} apart` : ''}</span></div>
+      <span class="cp-crew-pct${m.pct == null ? ' is-none' : ''}">${m.pct != null ? m.pct + '%' : '—'}<small>match</small></span></li>`).join('');
+  const hero = `<section class="cp-hero2 is-group" aria-label="You and ${escHTML(ids.length + ' friends')}">
+    <div class="cp-duo">
+      ${_cmpSide(me, 'You')}
+      <div class="cp-match"><div class="cp-ring cp-ring-big" style="--p:${pct ?? 0}"><div><b>${pct != null ? pct + '%' : '—'}</b></div></div><span class="cp-match-l">Group match</span></div>
+      ${_cmpGroupSide(ids)}
+    </div>
+    <div class="cp-hero2-body">
+      <h2 class="cp-hero2-title">You & <span translate="no">${_cmpNames(ids)}</span></h2>
+      <ul class="cp-facts">${_cmpFact('bookmark', `<b>${groups.length}</b> ${groups.length === 1 ? 'title' : 'titles'} you share with at least one of them · <b>${all}</b> everyone has`)}</ul>
+      <ul class="cp-crew">${crew}</ul>
+    </div>
+    <div class="cp-hero2-act"><a class="btn-add-entry" href="blend.html?with=${ids.map(encodeURIComponent).join(',')}">${icon('shuffle', 14)} Blend with all ${ids.length}</a></div>
+  </section>`;
+  // agreements / splits: your score against the group's average (the friends who rated it)
+  const rated = groups.filter(g => g._mine != null && g._theirs != null).map(g => ({ a: g._mine, b: g._theirs, m: g, key: g.key }));
+  const gap = p => Math.abs(p.a - p.b);
+  let agree = rated.filter(p => p.a >= 9 && p.b >= 9).sort((x, y) => gap(x) - gap(y) || (y.a + y.b) - (x.a + x.b));
+  if (agree.length < 3) agree = rated.slice().sort((x, y) => gap(x) - gap(y) || (y.a + y.b) - (x.a + x.b));
+  agree = agree.slice(0, 5);
+  const splits = rated.filter(p => gap(p) >= 1).sort((x, y) => gap(y) - gap(x)).slice(0, 5);
+  const lists = rated.length ? `<div class="cp-lists">
+      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest agreements</h2><ul class="cp-pairs">${agree.map(p => _cmpPairRow(p, 'Group avg')).join('')}</ul></section>
+      <section class="cp-listsec"><h2 class="fr-sec-title">Biggest splits</h2>${splits.length ? `<ul class="cp-pairs">${splits.map(p => _cmpPairRow(p, 'Group avg')).join('')}</ul>`
+        : _cmpNone('check', 'No real splits', `You’re within a point of the group’s average on all ${rated.length} ${rated.length === 1 ? 'title' : 'titles'} you’ve rated together.`)}</section>
+    </div>` : '';
+  c.innerHTML = picker + hero + `<div class="cp-fade">${lists}${_cmpSharedHTML()}</div>`;
   _cmpRenderList();
 }
 function _cmpRenderList() {
   const el = document.getElementById('cmpList'); if (!el) return;
-  const list = SF.list('frShared', 'all'), uid = _cmpWith[0];
+  const list = SF.list('frShared', 'all'), uid = _cmpWith[0], n = _cmpWith.length, who = n > 1 ? 'Group avg' : _frName(uid);
   const cnt = document.getElementById('cmpCount'); if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'title' : 'titles'}`;
   // the same rows as the agreements / splits: you vs them, the gap ("—" where one of you hasn't rated it)
   el.innerHTML = list.length ? `<ul class="cp-pairs cp-pairs-all">${list.slice(0, 120).map(g => {
@@ -219,18 +273,20 @@ function _cmpRenderList() {
     return `<li class="cp-pair" role="button" tabindex="0" onclick="_cmpOpen(${attrJSON(g.key)})" onkeydown="if(event.key==='Enter')this.click()">
       ${_frPosterHTML(g, 'cp-pair-poster')}
       <div class="cp-pair-main"><b class="cp-pair-title" translate="no">${escHTML(g.title)}${g.year ? ` <span class="cp-pair-year">${escHTML(String(g.year).slice(0, 4))}</span>` : ''}</b>
-        <div class="cp-pair-meta">${_frTypeBadge(g)}</div></div>
+        <div class="cp-pair-meta">${_frTypeBadge(g)}${n > 1 ? `<span class="cp-pair-who">${_cmpWith.filter(u => g.byUser[u]).length} of ${n} have it</span>` : ''}</div></div>
       <div class="cp-pair-sc"><b class="me">${a != null ? a.toFixed(2) : '—'}</b><small>You</small></div>
-      <div class="cp-pair-sc"><b class="them">${b != null ? b.toFixed(2) : '—'}</b><small translate="no">${escHTML(_frName(uid))}</small></div>
+      <div class="cp-pair-sc"><b class="them">${b != null ? b.toFixed(2) : '—'}</b><small translate="no">${escHTML(who)}</small></div>
       <div class="cp-pair-gap">${d == null ? '' : Math.abs(d) < .005 ? 'Same' : '±' + Math.abs(d).toFixed(2)}</div>
     </li>`;
   }).join('')}</ul>` : _frEmptyHTML('search', _cmpQuery ? 'No shared titles match' : 'Nothing shared yet', _cmpQuery ? 'Try a different search.' : 'Once you both log the same title, it shows up here.');
 }
-// One friend at a time (comparing several is Blend's job); tapping the one picked clears it
+// One friend, or up to _CMP_MAX (owner, 6 Dec 2026); tapping someone picked takes them out. The URL keeps them (?with=a,b)
 function _cmpToggle(uid) {
-  _cmpWith = _cmpWith[0] === uid ? [] : [uid];
+  if (_cmpWith.includes(uid)) _cmpWith = _cmpWith.filter(u => u !== uid);
+  else if (_cmpWith.length >= _CMP_MAX) { showToast(`Compare can have up to ${_CMP_MAX} friends.`, 'err'); return; }
+  else _cmpWith = [..._cmpWith, uid];
   const url = new URL(location.href);
-  if (_cmpWith[0]) url.searchParams.set('with', _cmpWith[0]); else url.searchParams.delete('with');
+  if (_cmpWith.length) url.searchParams.set('with', _cmpWith.join(',')); else url.searchParams.delete('with');
   history.replaceState(history.state, '', url.pathname + url.search);
   _cmpKey = null; SF.invalidate && SF.invalidate('frShared'); _frRender();
 }
@@ -331,7 +387,7 @@ function _frRender() {
   if (_frGateAuth() || _frGateData()) return;
   _frRenderCompare();
 }
-MSSSocial.boot('compare', { friends: true, render: true, start: (user, q) => { if (q.get('with')) _cmpWith = [q.get('with')]; } });
+MSSSocial.boot('compare', { friends: true, render: true, start: (user, q) => { if (q.get('with')) _cmpWith = q.get('with').split(',').filter(Boolean).slice(0, _CMP_MAX); } });
 </script>
 <script>
 if ('serviceWorker' in navigator) {

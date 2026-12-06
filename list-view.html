@@ -139,10 +139,10 @@ function _lvOpenInfo(id) {
 
 /* ── Grid view: the standard card, 5 a row (phones 3); a ranked list keeps the card's rank badge ── */
 function _lvCardHTML(e, rank) {
-  const real = !_lvIsTmdbOnly(e), sc = _lvScore(e);
+  const real = !_lvIsTmdbOnly(e), sc = _lvMine(e), tm = _lvTmdb(e);   // their own score (2 decimals), else TMDB's (1 decimal)
   return MSSCard.poster({ cls: 'lv-card', onclick: `_lvOpenInfo(${attrJSON(e.id)})`, title: e.title, year: e.year, poster: e.poster_url, age: [e.tmdb_type || e.media_type, e.tmdb_id],
     rank: rank == null ? 0 : rank + 1, type: _lvTypeLabel(e) ? { label: _lvTypeLabel(e), tv: !_lvIsMovie(e) } : null,
-    score: sc != null ? sc : undefined, meta: real ? mssMetaOf(e) : null, rewatch: real ? mssRewatchCount(e) : 0 });
+    score: sc != null ? sc : undefined, tmdb: tm != null ? tm : undefined, meta: real ? mssMetaOf(e) : null, rewatch: real ? mssRewatchCount(e) : 0 });
 }
 /* ── List view: the Library's card (mssListCard, config.js) — the same on Ratings and in the Library ── */
 function _lvRowHTML(e, rank) {

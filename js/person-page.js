@@ -214,7 +214,7 @@ function _ppScoresHTML(it) {
   const tm = _ppScoreTxt(it), msf = _ppMsfOf(it), you = _ppYou(it), e = _ppMineOf(it);
   const t = esc(it.title);
   const youChip = !_ppUser ? ''
-    : you != null ? `<button type="button" class="eg-chip pp-chip${_ppBand(you)}${e?.status === 'dropped' ? ' is-dropped' : ''}" onclick="_ppOpenK('${it.k}')" aria-label="Your score ${mssR1(you)} — open ${t}" title="Your score">${mssR1(you)}<small>You</small></button>`
+    : you != null ? `<button type="button" class="eg-chip pp-chip${_ppBand(you)}${e?.status === 'dropped' ? ' is-dropped' : ''}" onclick="_ppOpenK('${it.k}')" aria-label="Your score ${you.toFixed(2)} — open ${t}" title="Your score">${you.toFixed(2)}<small>You</small></button>`
     : e ? `<span class="eg-chip tp-chip-none pp-chip" title="In your library, not rated yet">—<small>You</small></span>`
     : `<button type="button" class="eg-chip tp-chip-rate pp-chip pp-add" onclick="_ppAdd('${it.k}')" aria-label="Add ${t} to your library">+<small>Add</small></button>`;
   const msfChip = msf != null
@@ -223,7 +223,7 @@ function _ppScoresHTML(it) {
   const tmChip = tm
     ? `<button type="button" class="eg-chip pp-chip${_ppBand(tm)}" onclick="_ppScore('${it.k}')" aria-haspopup="dialog" aria-label="TMDB ${tm} from ${_ppN(it.vc)} votes — see how MyScreenFolio rates ${t}" title="TMDB · ${_ppN(it.vc)} votes">${tm}<small>TMDB</small></button>`
     : `<span class="eg-chip tp-chip-none pp-chip" title="Not enough votes on TMDB yet">—<small>TMDB</small></span>`;
-  const bar = (v, cls, label) => v != null ? `<span class="pp-cmp ${cls}" title="${label} ${mssR1(Number(v))}"><i style="width:${Math.max(2, Math.min(100, v * 10))}%"></i></span>` : '';
+  const bar = (v, cls, label) => v != null ? `<span class="pp-cmp ${cls}" title="${label} ${label === 'You' ? Number(v).toFixed(2) : mssR1(Number(v))}"><i style="width:${Math.max(2, Math.min(100, v * 10))}%"></i></span>` : '';
   const bars = bar(you, 'is-you', 'You') + bar(msf, 'is-msf', 'MSF') + bar(tm ? Number(tm) : null, 'is-tmdb', 'TMDB');
   return `${bars ? `<button type="button" class="pp-cmps" onclick="_ppScore('${it.k}')" tabindex="-1" aria-hidden="true">${bars}</button>` : '<span class="pp-cmps is-empty" aria-hidden="true"></span>'}
     <span class="pp-scores-r">${youChip}${msfChip}${tmChip}</span>`;

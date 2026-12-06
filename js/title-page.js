@@ -265,11 +265,11 @@ async function _tpLoadAud() {
   } catch (e) { _tdAud = null; console.warn('Title audience not available (run sql/141_title_audience.sql):', e?.message || e); }
   _tpPaintAud();
 }
-// MSF · TMDB · Friends (filled in as they arrive)
+// MSF · TMDB · Friends (filled in as they arrive) — two decimals here, beside your ring (mssR2: never rounded up)
 function _tpTilesHTML(d) {
-  const tmdb = d.vote_average ? _discFloorScore(d.vote_average) : null, m = _tdMss;
+  const tmdb = d.vote_average ? mssR2(d.vote_average) : null, m = _tdMss;
   return `<div class="tp-tile${m.avg == null ? ' is-none' : ''}" data-tile="msf" title="${m.count ? `MyScreenFolio average · ${m.count} rating${m.count === 1 ? '' : 's'} (who rated: Community)` : 'No MyScreenFolio ratings yet'}">
-      <b>${m.avg != null ? _discFloorScore(m.avg) : '—'}</b><small>MSF${m.count ? ' · ' + m.count : ''}</small></div>
+      <b>${m.avg != null ? mssR2(m.avg) : '—'}</b><small>MSF${m.count ? ' · ' + m.count : ''}</small></div>
     <div class="tp-tile${tmdb ? '' : ' is-none'}" title="${d.vote_count ? Number(d.vote_count).toLocaleString(MSSI18n.locale) + ' votes on TMDB' : 'TMDB'}"><b>${tmdb || '—'}</b><small>TMDB</small></div>
     <div class="tp-tile${_tdFriendAvg == null ? ' is-none' : ''}" data-tile="friends"><b>${_tdFriendAvg != null ? _tdFriendAvg.toFixed(2) : '—'}</b><small>Friends</small></div>`;
 }

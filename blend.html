@@ -236,7 +236,7 @@ function _frRender() {
   if (_frGateAuth() || _frGateData()) return;
   _frRenderBlend();
 }
-MSSSocial.boot('blend', { friends: true, render: true, start: (user, q) => { if (q.get('with')) _blendGroup = [q.get('with')]; } });
+MSSSocial.boot('blend', { friends: true, render: true, start: (user, q) => { if (q.get('with')) _blendGroup = q.get('with').split(',').filter(Boolean).slice(0, 8); } });
 </script>
 <script>
 if ('serviceWorker' in navigator) {
