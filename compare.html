@@ -72,18 +72,19 @@
 /* ══ COMPARE ══
    1) choose who to compare with   2) see your taste match + shared titles
    (sortable / filterable)   3) open a title for the full side-by-side. */
-// Titles you share with the selected friend(s) — one group per title
+// Titles you share with the selected friend(s) — one group per title. A group (2+ friends) only counts titles every one of
+// you has, and the group's average only when all of them rated it (owner, 6 Dec 2026): never one friend standing in for the rest
 function _cmpGroups() {
   const me = _fUser.id, pick = new Set(_cmpWith);
   const idx = {};
   const add = e => { const k = _cmpKeyOf(e); (idx[k] ||= { id: k, key: k, title: e.title, year: e.year, cat: e.cat, poster_url: e.poster_url, ratings: e.ratings, byUser: {} }); if (!idx[k].byUser[e.user_id]) idx[k].byUser[e.user_id] = e; if (!idx[k].poster_url) idx[k].poster_url = e.poster_url; };
   _cmpMine.forEach(add);
   _frEntries.filter(e => pick.has(e.user_id)).forEach(add);
-  return Object.values(idx).filter(g => g.byUser[me] && _cmpWith.some(u => g.byUser[u])).map(g => {
+  return Object.values(idx).filter(g => g.byUser[me] && _cmpWith.every(u => g.byUser[u])).map(g => {
     const mine = _frScore(g.byUser[me]);
-    const theirs = _cmpWith.map(u => g.byUser[u]).filter(Boolean).map(_frScore).filter(v => v != null);
-    const avgTheirs = theirs.length ? theirs.reduce((a, b) => a + b, 0) / theirs.length : null;
-    return { ...g, _mine: mine, _theirs: avgTheirs, _diff: mine != null && avgTheirs != null ? avgTheirs - mine : null };
+    const theirs = _cmpWith.map(u => _frScore(g.byUser[u])).filter(v => v != null);
+    const avgTheirs = theirs.length === _cmpWith.length ? theirs.reduce((a, b) => a + b, 0) / theirs.length : null;
+    return { ...g, _mine: mine, _theirs: avgTheirs, _rated: theirs.length, _diff: mine != null && avgTheirs != null ? avgTheirs - mine : null };
   });
 }
 SF.register('frShared', {
@@ -231,7 +232,7 @@ function _cmpRenderGroup(picker, me) {
   const c = document.getElementById('frContent'), ids = _cmpWith;
   const each = ids.map(u => ({ u, m: _cmpMatch(u) })), pcts = each.map(x => x.m.pct).filter(v => v != null);
   const pct = pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null;
-  const groups = _cmpGroups(), all = groups.filter(g => ids.every(u => g.byUser[u])).length;
+  const groups = _cmpGroups(), all = groups.filter(g => g._mine != null && g._theirs != null).length;
   const crew = each.map(({ u, m }) => `<li class="cp-crew-card">${_frAvHTML(_frProfiles[u], 40)}<div class="cp-crew-txt"><b translate="no">${escHTML(_frName(u))}</b>
       <span>${m.rated} rated by both${m.avgDiff != null ? ` · ±${mssR1(m.avgDiff)} apart` : ''}</span></div>
       <span class="cp-crew-pct${m.pct == null ? ' is-none' : ''}">${m.pct != null ? m.pct + '%' : '—'}<small>match</small></span></li>`).join('');
@@ -243,7 +244,7 @@ function _cmpRenderGroup(picker, me) {
     </div>
     <div class="cp-hero2-body">
       <h2 class="cp-hero2-title">You & <span translate="no">${_cmpNames(ids)}</span></h2>
-      <ul class="cp-facts">${_cmpFact('bookmark', `<b>${groups.length}</b> ${groups.length === 1 ? 'title' : 'titles'} you share with at least one of them · <b>${all}</b> everyone has`)}</ul>
+      <ul class="cp-facts">${_cmpFact('bookmark', `<b>${groups.length}</b> ${groups.length === 1 ? 'title' : 'titles'} all of you have · <b>${all}</b> rated by everyone`)}</ul>
       <ul class="cp-crew">${crew}</ul>
     </div>
     <div class="cp-hero2-act"><a class="btn-add-entry" href="blend.html?with=${ids.map(encodeURIComponent).join(',')}">${icon('shuffle', 14)} Blend with all ${ids.length}</a></div>
@@ -273,12 +274,12 @@ function _cmpRenderList() {
     return `<li class="cp-pair" role="button" tabindex="0" onclick="_cmpOpen(${attrJSON(g.key)})" onkeydown="if(event.key==='Enter')this.click()">
       ${_frPosterHTML(g, 'cp-pair-poster')}
       <div class="cp-pair-main"><b class="cp-pair-title" translate="no">${escHTML(g.title)}${g.year ? ` <span class="cp-pair-year">${escHTML(String(g.year).slice(0, 4))}</span>` : ''}</b>
-        <div class="cp-pair-meta">${_frTypeBadge(g)}${n > 1 ? `<span class="cp-pair-who">${_cmpWith.filter(u => g.byUser[u]).length} of ${n} have it</span>` : ''}</div></div>
+        <div class="cp-pair-meta">${_frTypeBadge(g)}${n > 1 && g._rated < n ? `<span class="cp-pair-who">${g._rated} of ${n} rated</span>` : ''}</div></div>
       <div class="cp-pair-sc"><b class="me">${a != null ? a.toFixed(2) : '—'}</b><small>You</small></div>
       <div class="cp-pair-sc"><b class="them">${b != null ? b.toFixed(2) : '—'}</b><small translate="no">${escHTML(who)}</small></div>
       <div class="cp-pair-gap">${d == null ? '' : Math.abs(d) < .005 ? 'Same' : '±' + Math.abs(d).toFixed(2)}</div>
     </li>`;
-  }).join('')}</ul>` : _frEmptyHTML('search', _cmpQuery ? 'No shared titles match' : 'Nothing shared yet', _cmpQuery ? 'Try a different search.' : 'Once you both log the same title, it shows up here.');
+  }).join('')}</ul>` : _frEmptyHTML('search', _cmpQuery ? 'No shared titles match' : 'Nothing shared yet', _cmpQuery ? 'Try a different search.' : (_cmpWith.length > 1 ? 'Once all of you log the same title, it shows up here.' : 'Once you both log the same title, it shows up here.'));
 }
 // One friend, or up to _CMP_MAX (owner, 6 Dec 2026); tapping someone picked takes them out. The URL keeps them (?with=a,b)
 function _cmpToggle(uid) {

@@ -473,7 +473,7 @@ const MSS_GUIDE = [
   { id: 'compare', s: 'social', shot: 'compare', t: 'Compare',
     what: 'Your taste next to one friend’s, or up to six at once: titles you share, where you agree and where you split.',
     why: 'Settle debates and find out who has the bad taste — or line the whole group up before a movie night.',
-    how: ['Open Social › Compare and pick a friend. Tap more friends to add them (up to 6); tap someone again to take them out.', 'With a group you see the group match, a card for each friend, and your score against the group’s average on every title you share.', 'Open any shared title to see everyone’s scores and ratings side by side. Blend with all of them in one tap.'],
+    how: ['Open Social › Compare and pick a friend. Tap more friends to add them (up to 6); tap someone again to take them out.', 'With a group you see the group match, a card for each friend, and the titles all of you have — with your score against the group’s average once everyone has rated it.', 'Open any shared title to see everyone’s scores and ratings side by side. Blend with all of them in one tap.'],
     where: [['Compare', 'compare.html']], k: 'compare friend friends group several people six side by side agree disagree shared titles group match average', rel: ['taste-match', 'blend'] },
   { id: 'blend', s: 'social', shot: 'blend', t: 'Blend',
     what: 'A mix of you and your friends’ watchlists and favourites.',
