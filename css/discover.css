@@ -311,7 +311,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .df-in.is-out { opacity:0; transform:translateY(6px); }
 .df-eyebrow { font:800 11px/1 'Manrope',var(--sans); letter-spacing:.18em; text-transform:uppercase; color:var(--p-forest-300); }   /* MSF green over the picture (owner: green, not gold) */
 .df-title { margin:0; font:600 52px/1.02 var(--serif); color:#fff; text-wrap:balance; overflow-wrap:anywhere; }
-.df-title.mss-logo-title:not(.mss-logo-failed) { line-height:0; }
+.df-title.mss-logo-ready { line-height:0; }
 .df .mss-logo { max-height:clamp(60px, 7vw, 120px); max-width:min(100%, 440px); }
 .df .mss-logo-tall .mss-logo { max-height:clamp(84px, 9vw, 150px); max-width:260px; }
 .df-chips { display:flex; flex-wrap:wrap; gap:6px; }
