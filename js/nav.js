@@ -3138,21 +3138,23 @@ async function mssSyncEntryGenres(entry, detail, userId = window._navUser?.id) {
    title where a title has one. Fetch details with append_to_response=…,images and
    include_image_language=en,null (MSSLang.localize puts the content language first).
    Pick: content language → English → no-text logo; best voted first.
-   The written name stays in the heading for screen readers, and shows if the image fails. */
+   The written name stays in the heading for screen readers, and shows if the image fails or has nothing to draw;
+   no logo at all → the written name. */
 function tmdbLogo(d) {
   const base = (MSSLang.code || 'en-US').split('-')[0];
   const rank = l => l.iso_639_1 === base ? 0 : l.iso_639_1 === 'en' ? 1 : l.iso_639_1 == null ? 2 : 3;
   const best = (d?.images?.logos || []).filter(l => l.file_path && rank(l) < 3)
     .sort((a, b) => rank(a) - rank(b) || (b.vote_average || 0) - (a.vote_average || 0))[0];
   if (!best) return null;
-  const svg = /\.svg$/i.test(best.file_path);
-  return { src: `https://image.tmdb.org/t/p/${svg ? 'original' : 'w500'}${best.file_path}`, ratio: best.aspect_ratio || (best.width && best.height ? best.width / best.height : 3) };
+  // SVG logos often have no width/height of their own, so an <img> (or a canvas) draws them at 0×0 — e.g. The End of
+  // Oak Street. TMDB serves every SVG as a sized PNG too, so always ask for that.
+  return { src: `https://image.tmdb.org/t/p/w500${best.file_path.replace(/\.svg$/i, '.png')}`, ratio: best.aspect_ratio || (best.width && best.height ? best.width / best.height : 3) };
 }
 function tmdbTitleHTML(d, name, cls, tag = 'div') {
   const logo = tmdbLogo(d);
   if (!logo) return `<${tag} class="${cls}" translate="no">${escHTML(name)}</${tag}>`;
   const shape = logo.ratio < 1.8 ? ' mss-logo-tall' : logo.ratio > 5 ? ' mss-logo-wide' : '';
-  return `<${tag} class="${cls} mss-logo-title${shape}" translate="no"><img class="mss-logo" src="${logo.src}" alt="" onerror="this.parentNode.classList.add('mss-logo-failed')"><span class="mss-logo-name">${escHTML(name)}</span></${tag}>`;
+  return `<${tag} class="${cls} mss-logo-title${shape}" translate="no"><img class="mss-logo" src="${logo.src}" alt="" onload="if(!this.naturalWidth)this.parentNode.classList.add('mss-logo-failed')" onerror="this.parentNode.classList.add('mss-logo-failed')"><span class="mss-logo-name">${escHTML(name)}</span></${tag}>`;
 }
 
 /* A library entry's name artwork, fetched on its own (TMDB /images, kept for the visit) → Promise<{ src, ratio } | null>.
@@ -3178,7 +3180,7 @@ function mssPaintLogo(el, e) {
     if (!l || !el.isConnected || el.classList.contains('mss-logo-title')) return;
     const im = new Image(); im.className = 'mss-logo'; im.alt = ''; im.decoding = 'async';
     im.onload = () => {
-      if (!el.isConnected || el.classList.contains('mss-logo-title')) return;
+      if (!im.naturalWidth || !el.isConnected || el.classList.contains('mss-logo-title')) return;   // nothing to draw → the text stays
       const name = el.textContent;
       el.classList.add('mss-logo-title', ...(l.ratio < 1.8 ? ['mss-logo-tall'] : l.ratio > 5 ? ['mss-logo-wide'] : []));
       const sp = document.createElement('span'); sp.className = 'mss-logo-name'; sp.textContent = name;
