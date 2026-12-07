@@ -1127,7 +1127,7 @@ async function _fetchDiscoverData(e) {
     const data = await res.json();
 
     // directors (movies) / creators (shows), with their TMDB photos for the Discover card
-    const people = (e.tmdb_type === 'movie' ? (data.credits?.crew || []).filter(c => c.job === 'Director') : (data.created_by || []))
+    const people = (e.tmdb_type === 'movie' ? (data.credits?.crew || []).filter(c => c.job === 'Director') : mssShowCreators(data, 99))
       .filter((c, i, a) => a.findIndex(x => x.id === c.id) === i).slice(0, 2)
       .map(c => ({ name: c.name, photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : '' }));
     const director = people.map(p => p.name).join(', ');

@@ -195,7 +195,7 @@ function _tpStatusWord(d) {
 const _tpEpLen = d => d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || null;
 function _tpPeople(d) {
   const seen = new Set();
-  return (_tpMovie() ? (d.credits?.crew || []).filter(c => c.job === 'Director') : (d.created_by || [])).filter(p => p.name && !seen.has(p.id) && seen.add(p.id));
+  return _tpMovie() ? (d.credits?.crew || []).filter(c => c.job === 'Director' && c.name && !seen.has(c.id) && seen.add(c.id)) : mssShowCreators(d, 99);
 }
 const _tpCast = d => _tpMovie() ? (d.credits?.cast || []) : (d.aggregate_credits?.cast || d.credits?.cast || []);
 function _tpCrew(d) {
@@ -362,10 +362,10 @@ function _tpCastPreviewHTML(d) {
 // more: [label, plain text] pairs added after the key facts (a show's details — owner, 2 Dec 2026)
 function _tpKeysHTML(d, more = []) {
   const dir = _tpPeople(d);
-  const link = (list, isDir) => list.slice(0, 2).map(p => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}${isDir ? '&mode=directing' : ''}">${esc(p.name)}</a>`).join(', ');
+  const link = list => list.slice(0, 2).map(p => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}&mode=${p.mode || 'directing'}">${esc(p.name)}</a>`).join(', ');
   const rows = _tpMovie()
-    ? [[dir.length > 1 ? 'Directors' : 'Director', link(dir, true)], ['Released', esc(_tpDate(d.release_date))], ['Studio', esc((d.production_companies || [])[0]?.name || '')], ['Status', esc(d.status || '')]]
-    : [[dir.length > 1 ? 'Creators' : 'Creator', link(dir, true)], ['Network', esc((d.networks || []).map(n => n.name).slice(0, 2).join(', '))],
+    ? [[dir.length > 1 ? 'Directors' : 'Director', link(dir)], ['Released', esc(_tpDate(d.release_date))], ['Studio', esc((d.production_companies || [])[0]?.name || '')], ['Status', esc(d.status || '')]]
+    : [[dir.length > 1 ? 'Creators' : 'Creator', link(dir)], ['Network', esc((d.networks || []).map(n => n.name).slice(0, 2).join(', '))],
        ['Episode length', _tpEpLen(d) ? `~${_tpEpLen(d)} min` : '']];   // a show's status is on its card (_tpShowCardHTML)
   const ok = rows.filter(r => r[1]).concat(more.map(([l, v]) => [l, esc(v)]));
   return ok.length ? `<div class="tp-keys${more.length ? ' is-more' : ''}">${ok.map(([l, v]) => `<div class="tv-tile"><small>${l}</small><b>${v}</b></div>`).join('')}</div>` : '';
@@ -406,7 +406,7 @@ function _tpDetailRows(d) {
   const rows = _tpMovie()
     ? [['Rated', _tpCert(d)], ['Language', lang], ['Country', ctry], ['Production', (d.production_companies || []).slice(0, 2).map(c => c.name).join(', ')],
        ['Budget', money(d.budget)], ['Box office', money(d.revenue)], ['TMDB votes', d.vote_count ? Number(d.vote_count).toLocaleString(MSSI18n.locale) : '']]
-    : [['First aired', _tpDate(d.first_air_date)], ['Last aired', _tpDate(d.last_air_date)], ['Rated', _tpCert(d)], ['Language', lang], ['Country', ctry],
+    : [['First aired', _tpDate(d.first_air_date)], ['Last aired', _tpDate(d.last_air_date)], ['Language', lang], ['Country', ctry],   // Rated is in the Overview's tiles
        ['Production', (d.production_companies || []).slice(0, 2).map(c => c.name).join(', ')], ['TMDB votes', d.vote_count ? Number(d.vote_count).toLocaleString(MSSI18n.locale) : '']];
   return rows.filter(r => r[1]);
 }
@@ -418,8 +418,8 @@ function _tpCurSeason(d) {
   return want && real.includes(want) ? want : real.includes(1) ? 1 : real[0];
 }
 /* The Overview tab on a computer (owner, 2 Dec 2026): Overview across the top, then Cast (exactly two rows) | Fan
-   favourite (+ a movie's Details), never taller than Cast — _tpOvFit leaves out what doesn't fit, and what's left grows to
-   end level with it. A show's details sit with the Overview's facts instead (its fan favourites already fill the side).
+   favourite + Details (a show's too, since 7 Dec 2026 — they were missing on every show), never taller than Cast — _tpOvFit
+   leaves out what doesn't fit, and what's left grows to end level with it.
    Phones: one column. No Friends & this title box any more (owner) — friends' scores are in the header tiles and Community. */
 function _tpOverviewHTML(d, e) {
   // a show: its card (seasons, years, status) and four tiles — Creator, Network, Episode length, Rated — in one line, like a movie
@@ -427,7 +427,7 @@ function _tpOverviewHTML(d, e) {
   const ov = _tpSec('Overview', `<p class="tv-overview" translate="no">${esc(d.overview) || mssT('No description available.')}</p><div class="tp-facts">${_tpRuntimeHTML(d)}${_tpShowCardHTML(d)}${_tpKeysHTML(d, rated ? [['Rated', rated]] : [])}</div>`);
   return `<div class="tv-cols tp-ov">
       <div class="tv-main tp-ov-top">${ov}</div>
-      <div class="tv-main">${_tpCastPreviewHTML(d)}</div><aside class="tv-side"><div id="tdFans"></div>${_tpMovie() ? _tpDetailsHTML(d) : ''}</aside>
+      <div class="tv-main">${_tpCastPreviewHTML(d)}</div><aside class="tv-side"><div id="tdFans"></div>${_tpDetailsHTML(d)}</aside>
     </div>
     <div class="tp-full"><div id="tdRecs"></div><div id="tdCollection"></div></div>`;
 }

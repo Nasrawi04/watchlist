@@ -345,8 +345,7 @@ const MSSViews = (() => {
   function directors(t) {
     const d = t.d; if (!d) return [];
     const seen = new Set();
-    return (isMovie(t) ? (d.credits?.crew || []).filter(c => c.job === 'Director') : (d.created_by || []))
-      .filter(p => p.name && !seen.has(p.id) && seen.add(p.id)).slice(0, 2);
+    return isMovie(t) ? (d.credits?.crew || []).filter(c => c.job === 'Director' && c.name && !seen.has(c.id) && seen.add(c.id)).slice(0, 2) : mssShowCreators(d);
   }
   const titlePage = t => t.it.tmdb_id ? `title.html?type=${t.it.media_type}&id=${Number(t.it.tmdb_id)}` : '';
   // the director(s) (a show: its creators — two at most) first, then the cast: n people in all, so a
@@ -358,7 +357,7 @@ const MSSViews = (() => {
     const h = isMovie(t) ? (dir.length > 1 ? 'Directors & cast' : 'Director & cast') : 'Creators & cast';
     if (!t.cast && t.loading !== false) return sec(h, `<div class="tv-people is-loading" style="--n:${n}">${'<div class="tv-person"><span class="tv-face"></span><b></b></div>'.repeat(n)}</div>`);
     if (!dir.length && !cast.length) return '';
-    const people = dir.map(p => person(p.name, isMovie(t) ? 'Director' : 'Creator', p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, `person.html?id=${encodeURIComponent(p.id)}&mode=directing`)).join('')
+    const people = dir.map(p => person(p.name, isMovie(t) ? 'Director' : 'Creator', p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, `person.html?id=${encodeURIComponent(p.id)}&mode=${p.mode || 'directing'}`)).join('')
       + cast.map(c => person(c.actor || c.character, c.actor ? c.character : '', c.photo, c.personId ? `person.html?id=${encodeURIComponent(c.personId)}` : '', c.isCharacterImage)).join('');
     const all = titlePage(t) ? `<a class="tv-link" href="${esc(titlePage(t))}">Full cast <span aria-hidden="true">→</span></a>` : '';
     return sec(h, `<div class="tv-people" style="--n:${dir.length + cast.length}">${people}</div>`, '', all);
@@ -367,7 +366,7 @@ const MSSViews = (() => {
     const d = t.d; if (!d) return '';
     // director / creators and writer link to their page (a director's opens on Directing); the rest are names
     const crew = d.credits?.crew || [], one = jobs => crew.filter(c => jobs.includes(c.job)).slice(0, 1);
-    const link = (p, dir) => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}${dir ? '&mode=directing' : ''}">${esc(p.name)}</a>`;
+    const link = (p, dir) => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}${dir ? `&mode=${p.mode || 'directing'}` : ''}">${esc(p.name)}</a>`;
     const names = (list, dir) => list.map(p => link(p, dir)).join(', ');
     const plain = list => esc(list.map(p => p.name).join(', '));
     const rows = isMovie(t)
@@ -757,7 +756,7 @@ const MSSViews = (() => {
   const statusWord = t => { const s = t.d?.status || ''; return isMovie(t) ? s : ({ 'Returning Series': 'Currently airing', Canceled: 'Cancelled', 'In Production': 'In production' }[s] || s); };
   function keysHTML(t) {
     const d = t.d; if (!d) return '';
-    const dir = directors(t), link = list => list.map(p => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}&mode=directing">${esc(p.name)}</a>`).join(', ');
+    const dir = directors(t), link = list => list.map(p => `<a class="tv-name" href="person.html?id=${encodeURIComponent(p.id)}&mode=${p.mode || 'directing'}">${esc(p.name)}</a>`).join(', ');
     const epLen = d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || null;
     const rows = isMovie(t)
       ? [[dir.length > 1 ? 'Directors' : 'Director', link(dir)], ['Released', esc(fmtDate(d.release_date, { day: 'numeric', month: 'long', year: 'numeric' }))], ['Studio', esc((d.production_companies || [])[0]?.name || '')], ['Status', esc(statusWord(t))]]

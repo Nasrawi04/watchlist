@@ -3117,6 +3117,20 @@ async function tmdbFetch(url, opts = {}) {
 }
 
 /* A title's TMDB genres → the site's names (MSS_GENRES, config.js) */
+/* A show's creators: TMDB's "created by", or — anime often leave it empty (Attack on Titan, One Piece) — the original
+   author from the crew (Original Concept / Comic Book / Novel …), so a show still names who made it.
+   Each: { id, name, profile_path, mode } — mode is the person page's tab: Directing for a creator, Writing for an author. */
+const _MSS_ORIGIN_JOBS = ['Creator', 'Original Concept', 'Original Creator', 'Original Story', 'Comic Book', 'Manga', 'Novel', 'Author', 'Book'];
+function mssShowCreators(d, max = 2) {
+  const seen = new Set(), keep = p => p?.name && !seen.has(p.id) && seen.add(p.id);
+  const made = (d?.created_by || []).filter(keep);
+  if (made.length) return made.slice(0, max).map(p => ({ ...p, mode: 'directing' }));
+  const jobs = c => c.jobs ? c.jobs.map(j => j.job) : [c.job];
+  const rank = c => Math.min(99, ...jobs(c).map(j => _MSS_ORIGIN_JOBS.includes(j) ? _MSS_ORIGIN_JOBS.indexOf(j) : 99));
+  return (d?.aggregate_credits?.crew || d?.credits?.crew || []).filter(c => rank(c) < 99)
+    .sort((a, b) => rank(a) - rank(b) || (b.total_episode_count || 0) - (a.total_episode_count || 0))
+    .filter(keep).slice(0, max).map(p => ({ id: p.id, name: p.name, profile_path: p.profile_path, mode: 'writing' }));
+}
 const tmdbGenreNames = genres => [...new Set((genres || []).flatMap(g => _mssGenreById[g.id] || [g.name]).filter(Boolean))];
 // Your own saved title, opened for the first time since this existed (095): adds the genres TMDB has
 // that it's missing, once, so a genre you remove later stays removed. → the new list, or null if unchanged.
