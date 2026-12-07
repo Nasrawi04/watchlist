@@ -4710,7 +4710,8 @@ async function mssJoin(o = 'do that') {
    JUST WATCHED — mssWatchedPopup(entry, { onRate, onLater })
    After you finish something that isn't rated yet: the poster with a tick,
    "Added to Watched" (or To Be Continued), and Rate it · Later.
-   Computers / tablets: a wide card — the poster on its own blurred art, words and buttons beside it.
+   The whole card sits on the title's backdrop (its poster until that loads), blurred and softened.
+   Computers / tablets: a wide card — the poster on the left, words and buttons beside it.
    Phones (MSS_CF_SHEET): a sheet from the bottom you can drag down.
    Closing it (✕, backdrop, Esc, dragging the sheet down) counts as Later.
    (Already rated → pages skip it and just carry on.)
@@ -4723,11 +4724,10 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
   ov.id = 'mssDone';
   ov.innerHTML = `<div class="mss-done" role="dialog" aria-modal="true" aria-labelledby="mssDoneT" aria-describedby="mssDoneM">
       <span class="mss-done-grab" aria-hidden="true"></span>
+      <div class="mss-done-bg" aria-hidden="true">${url ? `<img src="${url}" alt="">` : ''}</div>
       <button type="button" class="dp-close mss-done-x" aria-label="Close">${icon('x', 18)}</button>
       <div class="mss-done-art" aria-hidden="true">
-        ${url ? `<img class="mss-done-blur" src="${url}" alt="">` : ''}
         <div class="mss-done-stage">
-          <span class="mss-done-glow"></span>
           ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<i class="mss-done-spark" style="--a:${i * 45}deg"></i>`).join('')}
           <div class="mss-done-poster">${url ? `<img src="${url}" alt="">` : `<span>${escHTML((entry.title || '?')[0].toUpperCase())}</span>`}</div>
           <span class="mss-done-tick">${icon('check', 18)}</span>
@@ -4744,6 +4744,13 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
       </div>
     </div>`;
   document.body.appendChild(ov);
+  // the backdrop replaces the blurred poster once it has loaded (none → the poster stays)
+  if (typeof MSSBackdrop !== 'undefined' && (entry.tmdb_id || MSSBackdrop.chosen(entry))) MSSBackdrop.url(entry, 'w780').then(u => {
+    if (!u) return;
+    const im = new Image();
+    im.onload = () => { const bg = ov.querySelector('.mss-done-bg'); if (bg) bg.innerHTML = `<img src="${u}" alt="">`; };
+    im.src = u;
+  }).catch(() => {});
   let done = false;
   const finish = go => {
     if (done) return;

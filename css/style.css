@@ -2895,16 +2895,20 @@ body.notif-sheet-open { overflow:hidden; }
 .mss-done { position:relative; width:100%; max-width:640px; max-height:calc(100dvh - 48px); overflow:hidden; box-sizing:border-box;
   display:grid; grid-template-columns:232px minmax(0, 1fr); grid-template-areas:"art main" "art acts"; grid-template-rows:1fr auto;
   border-radius:var(--radius-lg, 16px); background:var(--panel); border:1px solid var(--border-2); outline:none;
+  isolation:isolate; clip-path:inset(0 round var(--radius-lg, 16px));   /* Safari lets a blurred picture spill past rounded corners: clip it */
   animation:mssDoneIn .42s cubic-bezier(.2,.9,.25,1.15) both; }
+/* behind everything: the backdrop (the poster until it loads), blurred, under a veil of the card's own colour —
+   thinner behind the poster, thicker behind the words so they stay easy to read */
+.mss-done-bg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; }
+.mss-done-bg img { position:absolute; inset:-40px; width:calc(100% + 80px); height:calc(100% + 80px); object-fit:cover; filter:blur(26px) saturate(1.15); }
+.mss-done-bg::after { content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--panel) 45%, transparent) 0, color-mix(in srgb, var(--panel) 88%, transparent) 40%, color-mix(in srgb, var(--panel) 94%, transparent)); }
+[dir="rtl"] .mss-done-bg::after { background:linear-gradient(-90deg, color-mix(in srgb, var(--panel) 45%, transparent) 0, color-mix(in srgb, var(--panel) 88%, transparent) 40%, color-mix(in srgb, var(--panel) 94%, transparent)); }
 .mss-done-grab { display:none; }
 .mss-done-x { position:absolute; top:14px; inset-inline-end:14px; z-index:2; }
-/* the art: the poster on a blurred, darkened copy of itself (Forest when there's no poster) */
-.mss-done-art { grid-area:art; position:relative; overflow:hidden; display:grid; place-items:center; padding:36px 0;
-  background:linear-gradient(160deg, var(--olive), var(--olive-2)); border-inline-end:1px solid var(--border-2); }
-.mss-done-blur { position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(22px) saturate(1.2); opacity:.75; }
-.mss-done-art::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, var(--scrim)); pointer-events:none; }
+/* the art: just the poster with its tick, on the card's blurred picture */
+.mss-done-art { grid-area:art; position:relative; display:grid; place-items:center; padding:36px 0; }
 .mss-done-stage { position:relative; z-index:1; width:136px; }
-.mss-done-glow { position:absolute; inset:-30px; border-radius:50%; background:radial-gradient(circle, var(--olive-glow), transparent 68%); }
 .mss-done-poster { position:relative; aspect-ratio:2/3; border-radius:var(--radius-sm); overflow:hidden; transform:rotate(-3deg);
   background:linear-gradient(160deg, var(--olive), var(--olive-2)); border:1px solid var(--border-2);
   animation:mssDonePoster .6s cubic-bezier(.2,.9,.25,1.2) .05s both; }
@@ -2945,15 +2949,15 @@ body.notif-sheet-open { overflow:hidden; }
 @media (max-width:559px) {
   .mss-done-overlay { padding:0; align-items:flex-end; }
   .mss-done { max-width:none; max-height:calc(100dvh - 24px); overflow-y:auto; border-bottom:0; border-radius:20px 20px 0 0;
+    clip-path:inset(0 round 20px 20px 0 0);
     grid-template-columns:96px minmax(0, 1fr); grid-template-areas:"grab grab" "art main" "acts acts"; grid-template-rows:auto auto auto; column-gap:18px;
     padding:10px 18px calc(18px + env(safe-area-inset-bottom)); animation:lyrRise .3s var(--layer-in); }
   .mss-done.is-dragging { animation:none; }
   .mss-done-grab { grid-area:grab; display:block; width:36px; height:4px; margin:0 auto 18px; border-radius:2px; background:var(--border-2); }
   .mss-done-x { top:12px; }
-  .mss-done-art { align-self:start; padding:0; overflow:visible; background:none; border:0; margin:6px 0 0 4px; }
-  .mss-done-blur, .mss-done-art::after { display:none; }
+  .mss-done-art { align-self:start; padding:0; margin:6px 0 0 4px; }
+  .mss-done-bg::after, [dir="rtl"] .mss-done-bg::after { background:linear-gradient(180deg, color-mix(in srgb, var(--panel) 70%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 55%); }
   .mss-done-stage { width:84px; }
-  .mss-done-glow { inset:-18px; }
   .mss-done-tick { width:32px; height:32px; right:-10px; bottom:-8px; }
   .mss-done-tick svg { width:15px; height:15px; }
   .mss-done-main { align-self:center; padding:4px 36px 0 0; overflow:visible; }
