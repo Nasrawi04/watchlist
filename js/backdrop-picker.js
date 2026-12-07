@@ -48,7 +48,7 @@ const MSSBackdropPicker = (() => {
         <div class="pf-bn-tools" id="bpTools"></div>
         <div class="pf-bn-find"><div class="lyr-search"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>
           <input class="lyr-field" type="search" id="bpQ" placeholder="Search movies and shows…" aria-label="Search movies and shows" autocomplete="off" enterkeyhint="search"></div>
-          ${o.upload ? `<button type="button" class="pf-go pf-bn-up" data-bpup><span class="pf-go-thumb is-ic">${icon('image', 18)}</span><span><b>Upload your own picture</b><small>JPG or PNG. Best size: 2560 × 1440</small></span>${icon('chevright', 16)}</button>` : ''}
+          ${o.upload ? `<button type="button" class="pf-go pf-bn-up" data-bpup><span class="pf-go-thumb is-ic">${icon('image', 18)}</span><span><b>Upload your own picture</b><small>JPG or PNG. Best size: 1920 × 1080 (16:9)</small></span>${icon('chevright', 16)}</button>` : ''}
           <div id="bpHits"></div>
           <div class="pp-tools"><div class="pp-lang" id="ppLang"></div></div></div>
         <div class="pp-sel" id="ppSel" hidden></div><div id="ppGrid"></div></div>`,

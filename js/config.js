@@ -926,7 +926,7 @@ const MSSImageCheck = (() => {
     });
     return false;
   }
-  // after the upload: borderline pictures go to the admins' queue (kind: 'avatar' / 'poster' / 'banner')
+  // after the upload: borderline pictures go to the admins' queue (kind: 'avatar' / 'poster' / 'banner' / 'backdrop' — a title's, sql/161)
   function review(verdict, kind, url) {
     if (verdict?.review == null || !url) return;
     sb.rpc('mss_flag_picture', { p_kind: kind, p_url: url, p_score: Number(verdict.review.toFixed(3)) }).then(() => {}, () => {});
@@ -2143,8 +2143,10 @@ async function mssAvatarTidy(uid, keep, kind = 'avatar') {
   if (old.length) await sb.storage.from('avatars').remove(old.map(n => `${uid}/${n}`));
 }
 
-/* A picture you pick from your device for a wide place: shrunk to at most 2560px and under the bucket's 2 MB → { blob, url, w, h };
-   a toast and null when it can't be used. url: a light copy (1280px at most) for showing it while you choose and frame it; blob is what's uploaded */
+/* A picture you pick from your device for a wide place (a profile's or a title's backdrop): shrunk to at most 1920px — the biggest
+   backdrop MSF shows, like TMDB's w1920 — and about 1 MB at most, so it uploads and opens quickly (owner, 7 Dec 2026) → { blob, lite, url, w, h };
+   a toast and null when it can't be used. lite: a light copy (1280px at most) — url shows it while you choose and frame it; blob is what's uploaded
+   (a title's backdrop uploads lite too, for small places) */
 async function mssWidePicture(file) {
   if (!file) return null;
   if (file.size > 25 * 1024 * 1024) { showToast('That picture is over 25 MB. Try a smaller one.', 'err'); return null; }
@@ -2153,27 +2155,37 @@ async function mssWidePicture(file) {
   const W = im.naturalWidth, H = im.naturalHeight;
   if (W < 800) { showToast('That picture is too small. Use one at least 800 pixels wide.', 'err'); return null; }
   let blob = null, w = 0, h = 0;
-  for (const [px, q] of [[2560, .86], [2560, .78], [1920, .82], [1920, .7], [1280, .8]]) {
+  for (const [px, q] of [[1920, .85], [1920, .76], [1600, .78], [1280, .8]]) {
     const k = Math.min(1, px / Math.max(W, H));
     w = Math.round(W * k); h = Math.round(H * k);
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
     g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);
     blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-    if (blob && blob.size < 1.9 * 1024 * 1024) break;
+    if (blob && blob.size < 1.2 * 1024 * 1024) break;
   }
   URL.revokeObjectURL(src);
   if (!blob) { showToast('That picture couldn’t be used. Try another one.', 'err'); return null; }
   const k = Math.min(1, 1280 / Math.max(W, H)), c = Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: Math.round(H * k) }), g = c.getContext('2d');
   g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
   const lite = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  return { blob, url: URL.createObjectURL(lite || blob), w, h };
+  return { blob, lite, url: URL.createObjectURL(lite || blob), w, h };
 }
-// …saved in your own folder → its address. name: 'banner' / 'bd' (the time is added, so a new one is never a cached old one)
-async function mssWideUpload(uid, name, blob) {
-  const at = Date.now(), path = `${uid}/${name}-${at}.jpg`;
+// …saved in your own folder → its address. name: 'banner' / 'bd' (the time is added, so a new one is never a cached old one);
+// tail: '-s' for a backdrop's small copy, saved with the same time (at)
+async function mssWideUpload(uid, name, blob, at = Date.now(), tail = '') {
+  const path = `${uid}/${name}-${at}${tail}.jpg`;
   const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (error) throw error;
   return { url: sb.storage.from('avatars').getPublicUrl(path).data.publicUrl, at };
+}
+/* Your own picture as a title's backdrop (from mssWidePicture): checked, then uploaded with its small copy (both at once) →
+   the ratings._backdrop path (MSSBackdrop.ownPath); null when the picture check refuses it */
+async function mssTitleBackdropUpload(uid, pic) {
+  const verdict = await MSSImageCheck.allowed(pic.blob, 'title backdrop'); if (!verdict) return null;
+  const at = Date.now();
+  const [{ url }] = await Promise.all([mssWideUpload(uid, 'bd', pic.blob, at), mssWideUpload(uid, 'bd', pic.lite || pic.blob, at, '-s')]);
+  MSSImageCheck.review(verdict, 'backdrop', url);
+  return MSSBackdrop.ownPath(uid, at);
 }
 /* A profile's backdrop (profile_layout.banner): a title's ({ path }) or the owner's own picture ({ up }, from their own folder only —
    anything else in there is ignored). Only the profile's header shows an uploaded one, and your own menus. '' when there's none */
@@ -2659,9 +2671,9 @@ function mssListSide(hero) {
   const place = () => ph.matches ? hero.after(side) : home.append(side);
   ph.addEventListener('change', place); place();
 }
-// Movie / TV Show / Anime / Cartoon, coloured by format (film brown, TV blue — .type-label)
+// The type tag says the format — Movie or TV Show — for anime and cartoons too (owner, 7 Dec 2026), coloured by it (film brown, TV blue — .type-label)
 function mssTypeOf(cat, isMovie) {
-  return { label: cat === 'anime' ? 'Anime' : cat === 'cartoons' ? 'Cartoon' : isMovie ? 'Movie' : 'TV Show', tv: !isMovie };
+  return { label: isMovie ? 'Movie' : 'TV Show', tv: !isMovie };
 }
 // The badges under a title on the big backdrop cards (profile & Home Top Favorites, the Watched podium) — one look everywhere:
 // the type tag (Movie brown / TV blue, .type-label), then year, seasons (shows) and o.genres genres as glass chips (.mss-tag)
@@ -2909,8 +2921,10 @@ const MSSBackdrop = (() => {
   try { Object.assign(mem, JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
   const okPath = p => typeof p === 'string' && /^\/[\w.-]{1,120}$/.test(p);
-  /* The site owner's own backdrop for Dune: Part Three, saved as '/msf-bd.<time>.jpg' in ratings._backdrop and shown from this
-     folder by src(). Its upload button was temporary (gone 5 Dec 2026); the picture stays. */
+  /* Your own picture as a title's backdrop (Edit page › Backdrop › Upload your own, 7 Dec 2026): saved in your own folder as
+     bd-<time>.jpg (+ bd-<time>-s.jpg, 1280px, for rows and cards — src() picks it when a place asks for w780 / w1280) and kept in
+     ratings._backdrop as '/msf-bd.<your id>.<time>.jpg', so src() finds it. The older '/msf-bd.<time>.jpg' (no small copy)
+     is the site owner's Dune: Part Three picture (5 Dec 2026), from his folder. */
   const OWNER = '7baef46e-1495-4290-a416-4b2093bdb71a';
   /* Which TMDB size a place needs: sharp on its screen, no heavier than that (owner, 5 Dec 2026). Pictures are 16:9 and cover their
      box, so a tall box needs a wide one. w780 ≈ 60 KB · w1280 ≈ 200 KB · w1920 ≈ 400 KB (the original can be megabytes: never).
@@ -2923,7 +2937,8 @@ const MSSBackdrop = (() => {
     return need <= 900 ? 'w780' : need <= 1500 || (phone && !o.full) ? 'w1280' : 'w1920';
   }
   // a path → the picture's address at a TMDB size
-  const src = (p, s = size()) => { const m = /^\/msf-bd\.(\d{10,16})\.jpg$/.exec(p || ''); return m ? `${SUPABASE_URL}/storage/v1/object/public/avatars/${OWNER}/bd-${m[1]}.jpg` : `https://image.tmdb.org/t/p/${s}${p}`; };
+  const src = (p, s = size()) => { const m = /^\/msf-bd\.(?:([0-9a-f-]{36})\.)?(\d{10,16})\.jpg$/.exec(p || ''); return m ? `${SUPABASE_URL}/storage/v1/object/public/avatars/${m[1] || OWNER}/bd-${m[2]}${m[1] && s !== 'w1920' ? '-s' : ''}.jpg` : `https://image.tmdb.org/t/p/${s}${p}`; };
+  const ownPath = (uid, at) => `/msf-bd.${uid}.${at}.jpg`;   // an uploaded picture → what ratings._backdrop keeps
   const isEntry = x => !!x && typeof x === 'object' && 'ratings' in x;
   const chosen = e => okPath(e?.ratings?._backdrop) ? e.ratings._backdrop : null;
   // 'tv:1396' for a title, or '' when it isn't linked to TMDB
@@ -3019,7 +3034,7 @@ const MSSBackdrop = (() => {
     const p = pos(e, t); if (!p) return '';
     return `${img ? 'object-position' : 'background-position'}:${p.x}% ${p.y}%;${p.z > 1 ? `transform:scale(${p.z});transform-origin:${p.x}% ${p.y}%;` : ''}`;
   }
-  return { path, url, src, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
+  return { path, url, src, ownPath, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
 })();
 
 /* A rail of cards: swipe on touch, arrows on desktop (one view per press, faded at either end) */

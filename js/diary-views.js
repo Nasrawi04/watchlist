@@ -38,7 +38,7 @@
 const MSSDiaryPage = (() => {
   const VIEWS = ['timeline', 'day', 'week', 'month', 'year'];
   const COLS = 'id,entry_id,tmdb_id,tmdb_type,cat,title,poster_url,season,episode,watched_at,watched_date,has_time,is_rewatch,rewatch_no,completes_title,rating_at_watch,batch_id,source,created_at';
-  const CAT_LABEL = { movies: 'Movie', tv: 'TV Show', anime: 'Anime', cartoons: 'Cartoon' };
+  const typeWord = r => isMovie(r) ? 'Movie' : 'TV Show';   // the format, for anime and cartoons too
   const TL_PAGE = 60;
   const LS = k => 'msf_diary_' + k;
   const pad = n => String(n).padStart(2, '0');
@@ -389,7 +389,7 @@ const MSSDiaryPage = (() => {
   }
   const num = v => v == null ? null : Number(v);
   const scoreChip = (v, cls = '') => v == null ? '' : `<span class="dy-sc ep-band-${mssScoreTier(v).key}${mssIsGold(v) ? ' is-gold' : ''}${cls ? ' ' + cls : ''}" aria-label="Your score ${mssR1(v)}">${icon('star', 11)}${mssR1(v)}</span>`;
-  const typeTag = r => `<span class="dy-type${isMovie(r) ? ' is-movie' : ''}">${esc(CAT_LABEL[r.cat] || (isMovie(r) ? 'Movie' : 'TV Show'))}</span>`;
+  const typeTag = r => `<span class="dy-type${isMovie(r) ? ' is-movie' : ''}">${esc(typeWord(r))}</span>`;
   const rewatchTag = r => r.is_rewatch && r.rewatch_no > 1 ? `<span class="dy-tag is-re">${icon('refresh', 11)}${ord(r.rewatch_no)} watch</span>` : '';
   const art = (r, cls = 'dy-art') => `<span class="${cls}">${r.poster_url ? `<img src="${esc(small(r.poster_url))}" alt="" loading="lazy">` : `<span class="dy-art-ph" aria-hidden="true">${esc((r.title || '?')[0])}</span>`}</span>`;
   const moreBtn = (ids, label) => ro() ? '' : `<button type="button" class="dy-more" data-act="more" data-ids="${esc(ids.join(','))}" aria-label="Options for ${esc(label)}">${icon('moreV', 17)}</button>`;
@@ -551,7 +551,7 @@ const MSSDiaryPage = (() => {
           <span class="dy-wk-wd">${esc(fmt(d, { weekday: 'short' }))}</span><span class="dy-wk-date">${esc(dayMonth(d))}</span>${rs.length ? `<b class="dy-wk-n">${rs.length > 9 ? '9+' : rs.length}</b>` : ''}</button>`;
       const body = items.length ? `<div class="dy-wk-list">${shown.map(it => {
           const r = it.lead, many = it.rows.length > 1;
-          const sub = many ? `${rangeText(it.rows)} · ${plural(it.eps, 'episode')}` : [r.season != null ? `S${r.season} E${r.episode}` : CAT_LABEL[r.cat] || 'Movie', it.first ? timeOf(it.first) : ''].filter(Boolean).join(' · ');
+          const sub = many ? `${rangeText(it.rows)} · ${plural(it.eps, 'episode')}` : [r.season != null ? `S${r.season} E${r.episode}` : typeWord(r), it.first ? timeOf(it.first) : ''].filter(Boolean).join(' · ');
           return `<button type="button" class="dy-wk-item" data-d="${d}" data-open="1" aria-label="${esc(`${r.title}, ${sub}${it.score != null ? `, your score ${mssR1(it.score)}` : ''}`)}">
               <span class="dy-wk-art">${art(r, 'dy-art')}${many ? `<b class="dy-m-badge is-ep">${it.rows.length} ep</b>` : scoreChip(it.score, 'dy-m-sc')}${rewatchTag(r)}</span>
               <span class="dy-wk-t" translate="no">${esc(r.title)}</span><span class="dy-wk-s">${esc(sub)}</span>
@@ -594,7 +594,7 @@ const MSSDiaryPage = (() => {
     const href = hrefOf(r), ep = r.season != null && !isMovie(r), sc = num(r.rating_at_watch), time = hasTime(r) ? timeOf(r) : '';
     const label = `${r.title}${ep ? ` · S${r.season} E${r.episode}` : ''}`;
     const sub = ep ? `<span class="tl-ep"><b>${se(r)}</b><span class="dy-ep-name"></span></span>`
-      : `<span class="tl-ep">${esc([CAT_LABEL[r.cat] || 'Movie', r.year].filter(Boolean).join(' · '))}</span>`;
+      : `<span class="tl-ep">${esc([typeWord(r), r.year].filter(Boolean).join(' · '))}</span>`;
     const tags = `${time ? `<span class="tl-mtime">${icon('clock', 11)}${esc(time)}</span>` : ''}${rewatchTag(r)}${r.completes_title ? `<span class="dy-done">${icon('check', 11)}Finished</span>` : ''}`;
     const inner = `<span class="tl-time" aria-hidden="true">${esc(time)}</span>${art(r, 'tl-art')}
         <span class="tl-main"><span class="tl-title" translate="no">${esc(r.title)}</span>${sub}${tags ? `<span class="tl-meta">${tags}</span>` : ''}</span>`;
