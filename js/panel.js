@@ -453,10 +453,17 @@ const MSSPanel = (() => {
   function sheetDrag(P, ov) {
     const card = ov.firstElementChild, body = card.querySelector('.lyr-body');
     let g = null, dragged = false;
+    // a box inside the content that scrolls on its own (Recommend to Friends' friend list…): it keeps its swipes
+    const scroller = el => {
+      for (; el && el !== body && el !== card; el = el.parentElement)
+        if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+      return null;
+    };
     const begin = (x, y, target) => {
       if (!ov.classList.contains('is-sheet') || !P.sh || P.sh.closing) return;
       if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;   // fields keep their touches
-      g = { x0: x, y0: y, off0: P.sh.off, own: null, inBody: !target.closest('.lyr-top, .lyr-grab, .lyr-foot'), pts: [] };
+      const inBody = !target.closest('.lyr-top, .lyr-grab, .lyr-foot');
+      g = { x0: x, y0: y, off0: P.sh.off, own: null, inBody, sc: inBody ? scroller(target) : null, pts: [] };
     };
     const move = (x, y, ev) => {
       if (!g) return;
@@ -464,6 +471,8 @@ const MSSPanel = (() => {
       if (g.own === null) {
         if (Math.abs(dy) < 5 && Math.abs(dx) < 5) return;
         if (Math.abs(dx) > Math.abs(dy)) { g = null; return; }                 // sideways: a row of chips scrolls
+        // an inner list scrolls, at any stop — the sheet only takes a pull down from that list's very top
+        if (g.sc && !(dy > 0 && g.sc.scrollTop <= 0)) { g = null; return; }
         // full: the content scrolls — the sheet only takes a pull down from the content's very top
         const scrolls = P.sh.at === 'full' && g.inBody && body.scrollHeight > body.clientHeight + 1;
         if (scrolls && !(dy > 0 && body.scrollTop <= 0)) { g = null; return; }

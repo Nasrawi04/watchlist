@@ -86,38 +86,40 @@ a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-
 .tp-frow-v svg { color:var(--text-3); }
 .tp-friends-foot { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .tp-friends-foot .tv-btn { flex:1; min-height:38px; }
-.tp-fan { display:flex; align-items:center; gap:12px; padding:8px 0; border-top:1px solid var(--border); color:inherit; text-decoration:none; }
-.tp-fan:first-child { border-top:none; }
-.tp-fan[href]:hover b, button.tp-fan:hover b { text-decoration:underline; }
-button.tp-fan { width:100%; border-inline:none; border-bottom:none; background:none; font:inherit; text-align:start; cursor:pointer; padding-inline:0; }
-.tp-fan:first-child { border-top:none; }
+/* Community › Fan favourites: ranked cards, two or three a row (one on phones), like the ratings' rows */
+.tp-favs-lede { margin:-6px 0 14px; font:500 13px/1.5 'Manrope',var(--sans); color:var(--text-3); }
+.tp-favs { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px; }
+.tp-favs > li { min-width:0; display:flex; }
+.tp-favs-n { font:400 14px/1 var(--bebas); margin-inline-start:4px; opacity:.85; }
+.tp-fan { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:10px 14px 10px 10px; border:1px solid var(--border); border-radius:var(--radius-sm);
+  background:var(--surface-card, var(--panel)); color:inherit; text-decoration:none; transition:border-color .15s, background-color .15s; }
+a.tp-fan:hover { border-color:var(--border-olive); background:var(--olive-faint); }
+a.tp-fan:hover b { text-decoration:underline; }
 .tp-fan:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
-.tp-fan-img { flex:none; width:44px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; background:var(--raised); display:grid; place-items:center; font:600 16px var(--serif); color:var(--olive-light); }
-.tp-fan-img.is-wide { width:72px; aspect-ratio:16/9; }
-.tp-fan-img.is-face { width:44px; aspect-ratio:1; border-radius:50%; }
+.tp-fan-rank { flex:none; width:22px; text-align:center; font:400 22px/1 var(--bebas); color:var(--text-3); }
+.tp-fan-rank.is-top { color:var(--olive-light); }
+[data-theme="light"] .tp-fan-rank.is-top { color:var(--olive); }
+.tp-fan-img { flex:none; width:44px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; background:var(--raised); border:1px solid var(--border); display:grid; place-items:center; font:600 16px var(--serif); color:var(--olive-light); }
+.tp-fan-img.is-wide { width:88px; aspect-ratio:16/9; }
+.tp-fan-img.is-face { width:52px; aspect-ratio:1; border-radius:50%; }
 .tp-fan-img img { width:100%; height:100%; object-fit:cover; display:block; }
-.tp-fan-b { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.tp-fan-b small { font:800 9.5px/1.2 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); }
-.tp-fan-b b { font:700 13.5px/1.3 'Manrope',var(--sans); color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tp-fan-b span { font:500 12px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tp-fan-n { flex:none; font:400 20px/1 var(--bebas); color:var(--olive-light); }
-.tp-fan-n small { font:700 10px 'Manrope',var(--sans); color:var(--text-3); margin-inline-start:3px; }
+.tp-fan-b { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.tp-fan-b small { font:800 10px/1.2 'Manrope',var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--text-3); }
+.tp-fan-b b { font:700 14.5px/1.3 'Manrope',var(--sans); color:var(--text); overflow:hidden; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.tp-fan-b span { font:500 12.5px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tp-fan-n { flex:none; display:flex; flex-direction:column; align-items:flex-end; font:400 24px/1 var(--bebas); color:var(--olive-light); }
+[data-theme="light"] .tp-fan-n { color:var(--olive); }
+.tp-fan-n small { font:700 10px 'Manrope',var(--sans); color:var(--text-3); }
+.tp-page.is-phone .tp-favs { grid-template-columns:minmax(0, 1fr); }
+.tp-page.is-phone .tp-comm-h:has(.td-notes-controls) .td-notes-controls { flex-wrap:wrap; }
 
-/* the wider side column (as on a title's own page): bigger friends, fan favourites and details */
+/* the wider side column (as on a title's own page): bigger friends and details */
 .tp-page:not(.is-phone) .tv-side .tp-frow { gap:12px; min-height:60px; }
 .tp-page:not(.is-phone) .tv-side .tp-frow .tv-av { width:46px; height:46px; font-size:16px; }
 .tp-page:not(.is-phone) .tv-side .tp-frow-b .mss-user-link { font-size:15px; }
 .tp-page:not(.is-phone) .tv-side .tp-frow-b small { font-size:13px; }
 .tp-page:not(.is-phone) .tv-side .tp-frow-v b { font-size:26px; }
 .tp-page:not(.is-phone) .tv-side .tp-friends-avg b { font-size:36px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan { gap:14px; padding:10px 0; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-img { width:56px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-img.is-face { width:60px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-img.is-wide { width:116px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-b small { font-size:10px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-b b { font-size:16px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-b span { font-size:13px; }
-.tp-page:not(.is-phone) .tv-side .tp-fan-n { font-size:24px; }
 .tp-page:not(.is-phone) .tv-side .tv-dl dt, .tp-page:not(.is-phone) .tv-side .tv-dl dd { font-size:14px; }
 .tp-page:not(.is-phone) .tv-side .tv-dl > div { padding:11px 0; }
 /* Seasons & Episodes tab: the seasons as posters, the season you picked, its episodes */
@@ -658,15 +660,12 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
    Cast (two rows) | Fan favourite + Details, as tall as each other. _tpOvFit leaves out the
    details that don't fit (.is-cut); the boxes that end short grow to match. Phones and one-column windows: stacked. */
 .tp-ov { align-items:stretch; }
-.tp-ov.is-measure { align-items:start; }
-.tp-ov .is-cut { display:none; }
-.tp-ov .tv-dl > div:not(:has(~ div:not(.is-cut))) { border-bottom:none; }   /* the last one still shown */
 .tp-ov > .tv-side > :empty { display:none; }
 .tp-ov > .tp-ov-top { grid-column:1 / -1; }   /* Overview across the top (no Friends box beside it — owner) */
 .tp-ov > .tv-main > .tv-sec { flex:1 0 auto; }
 .tp-ov > .tv-side > .tv-sec:last-child { flex:1 0 auto; display:flex; flex-direction:column; }
 .tp-ov > .tv-side > .tv-sec:last-child > .tv-dl { flex:1; display:flex; flex-direction:column; justify-content:space-between; }
-.tp-ov.is-measure > * > .tv-sec { flex:0 0 auto; }
+.tp-ov .tv-dl > div:last-child { border-bottom:none; }
 @media (min-width:1101px) {
   .tp-ov .tp-cast:not(:has(> :nth-child(8))) { grid-template-columns:repeat(auto-fit, minmax(64px, 1fr)); }   /* fewer than 8 people: spread over the row */
 }
@@ -688,11 +687,6 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
   .tp-ov > .tv-side:not(:has(> :not(:empty))) { display:none; }
   .tp-ov:has(> .tv-side:not(:has(> :not(:empty)))) > .tv-main:not(.tp-ov-top) { grid-column:1 / -1; }
 }
-/* Fan favourite last in the side (a show): it grows to Cast's height, its picks spread evenly */
-.tp-ov > .tv-side > #tdFans:last-child { flex:1 0 auto; display:flex; flex-direction:column; }
-.tp-ov > .tv-side > #tdFans:last-child > .tv-sec { flex:1 0 auto; display:flex; flex-direction:column; }
-.tp-ov > .tv-side > #tdFans:last-child .tp-fan:not(.is-cut) { flex:1 0 auto; }
-.tp-ov.is-measure > .tv-side > #tdFans, .tp-ov.is-measure > .tv-side > #tdFans > .tv-sec, .tp-ov.is-measure .tp-fan { flex:0 0 auto; }
 /* a show's card says more (seasons, episodes, years, status, how long to watch): a wider first column */
 @media (min-width:1101px) {
   .tp-page:not(.is-phone) .tp-ov-top .tp-facts:has(> .tp-runtime.is-show) { grid-template-columns:minmax(440px, 1.6fr) minmax(0, 4fr); }

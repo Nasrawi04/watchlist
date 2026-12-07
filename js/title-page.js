@@ -417,9 +417,8 @@ function _tpCurSeason(d) {
   const want = e && ['watching', 'paused', 'dropped', 'ongoing'].includes(e.status) ? Number(e.season) || 1 : null;
   return want && real.includes(want) ? want : real.includes(1) ? 1 : real[0];
 }
-/* The Overview tab on a computer (owner, 2 Dec 2026): Overview across the top, then Cast (exactly two rows) | Fan
-   favourite + Details (a show's too, since 7 Dec 2026 — they were missing on every show), never taller than Cast — _tpOvFit
-   leaves out what doesn't fit, and what's left grows to end level with it.
+/* The Overview tab on a computer (owner, 2 Dec 2026): Overview across the top, then Cast (exactly two rows) | Details —
+   every line of them, a show's too (owner, 7 Dec 2026: Fan favourite moved to Community so nothing here is cut).
    Phones: one column. No Friends & this title box any more (owner) — friends' scores are in the header tiles and Community. */
 function _tpOverviewHTML(d, e) {
   // a show: its card (seasons, years, status) and four tiles — Creator, Network, Episode length, Rated — in one line, like a movie
@@ -427,27 +426,11 @@ function _tpOverviewHTML(d, e) {
   const ov = _tpSec('Overview', `<p class="tv-overview" translate="no">${esc(d.overview) || mssT('No description available.')}</p><div class="tp-facts">${_tpRuntimeHTML(d)}${_tpShowCardHTML(d)}${_tpKeysHTML(d, rated ? [['Rated', rated]] : [])}</div>`);
   return `<div class="tv-cols tp-ov">
       <div class="tv-main tp-ov-top">${ov}</div>
-      <div class="tv-main">${_tpCastPreviewHTML(d)}</div><aside class="tv-side"><div id="tdFans"></div>${_tpDetailsHTML(d)}</aside>
+      <div class="tv-main">${_tpCastPreviewHTML(d)}</div><aside class="tv-side">${_tpDetailsHTML(d)}</aside>
     </div>
     <div class="tp-full"><div id="tdRecs"></div><div id="tdCollection"></div></div>`;
 }
 // how many details fit beside Cast — measured again when something arrives or the window changes
-function _tpOvFit() {
-  const g = document.querySelector('#tpPage .tp-ov'); if (!g) return;
-  if (!g._fit) { let raf = 0; g._fit = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => g.isConnected && _tpOvFit()); }); g._fit.observe(g); }
-  g.querySelectorAll('.is-cut').forEach(x => x.classList.remove('is-cut'));
-  if (innerWidth <= 1100 || _tpPhone()) return;
-  g.classList.add('is-measure');                       // each box at its own height while measuring
-  const [, ca, sd] = g.children;
-  const trim = (cell, target, items, min) => { for (let i = items.length - 1; i >= min && cell.offsetHeight > target + 1; i--) items[i].classList.add('is-cut'); };
-  // details: the least useful go first, the rest stay in their order
-  const CUT = ['TMDB votes', 'Language', 'Country', 'Production', 'Last aired', 'Rated', 'Episode length', 'First aired', 'Box office', 'Budget'];
-  const dl = [...sd.querySelectorAll('.tv-dl > div')].sort((a, b) => CUT.indexOf(b.dataset.k) - CUT.indexOf(a.dataset.k));
-  // never taller than Cast: details down to 2, then fan favourites down to 1, then details down to 1
-  const fans = [...sd.querySelectorAll('.tp-fan')];
-  if (ca.offsetHeight) { trim(sd, ca.offsetHeight, dl, 2); trim(sd, ca.offsetHeight, fans, 1); trim(sd, ca.offsetHeight, dl, 1); }
-  g.classList.remove('is-measure');
-}
 
 /* ── Cast & crew tab ── */
 // Cast & crew always in whole rows (owner, 14 Nov 2026): cast starts with 2 full rows and View more adds 5;
@@ -493,10 +476,11 @@ function _tpPeopleMore(k, less) {
   if (less) _tpEl('tpPeople-' + k)?.scrollIntoView({ block: 'nearest' });
 }
 
-/* ── Community tab: Notes and Lists ── */
+/* ── Community tab: Ratings, Fan favourites, Notes and Lists ── */
 function _tpCommunityHTML() {
   return `<div class="tv-cols tp-comm" style="grid-template-columns:minmax(0,1fr)">
     <div id="tpRatings" class="tp-comm-rt"><div class="td-notes-loading">Loading ratings…</div></div>
+    <section class="tv-sec tp-favs-sec" id="tpFavs" hidden></section>
     <section class="tv-sec"><div class="tp-comm-h"><h3>Notes <span id="tdNotesCount"></span></h3>
       <div class="td-notes-controls">
         <button class="td-notes-sort-btn active" data-sort="popular" onclick="_tdSetNotesSort('popular')">Most popular</button>
@@ -557,7 +541,6 @@ function _tpMount() {
       if (_tpEps.on && _tpEps.season != null) _tpEpsPaint();
     });
   }
-  _tpOvFit();
   _tpScroll();
 }
 async function _tpBackdrop(root) {
@@ -719,7 +702,6 @@ let _tpFriendsCount = 0;
 function _tpFriendsEmpty() {
   const box = _tpEl('tdFriends'); if (!box) return;
   box.innerHTML = _tpSec('Friends &amp; this title', `<p class="tv-muted">None of your friends have this one yet.</p><div class="tp-friends-foot">${_B('Recommend to friends', 'send', `onclick="_tpRecommend()" aria-haspopup="dialog"`)}</div>`);
-  _tpOvFit();
 }
 function _tpFriendRowHTML(e) {
   const p = e._profile, av = safeURL(p.avatar_url), name = p.username || 'friend', sc = liveScore(e), eps = _tdFriendEps[e.id];
@@ -739,8 +721,7 @@ function _tpFriendRowHTML(e) {
 }
 function _tpRenderFriends() {
   const box = _tpEl('tdFriends'); if (!box) return;
-  // the top friends (watched first, best score first): on a computer _tpOvFit keeps as many as fit beside Overview,
-  // phones show 5 — no Show all (owner, 2 Dec 2026)
+  // the top friends (watched first, best score first); phones show 5 — no Show all (owner, 2 Dec 2026)
   const rows = _tpFriendRows, shown = _tpPhone() ? rows.slice(0, 5) : rows;
   const want = rows.filter(e => e.status === 'queue').length, seen = rows.filter(e => ['completed', 'ongoing'].includes(e.status)).length;
   box.innerHTML = _tpSec('Friends &amp; this title', `
@@ -748,7 +729,6 @@ function _tpRenderFriends() {
     <div class="tp-friends">${shown.map(_tpFriendRowHTML).join('')}</div>
     <div class="tp-friends-foot">${_B('Recommend to friends', 'send', `onclick="_tpRecommend()" aria-haspopup="dialog"`)}</div>`,
     `<small class="tv-muted" style="font-size:12px">${[seen ? `${seen} watched` : '', want ? `${want} want${want === 1 ? 's' : ''} to watch` : ''].filter(Boolean).join(' · ')}</small>`);
-  _tpOvFit();
 }
 function _tdOpenFriendEps(id) {
   const e = _tdFriendEntries[id];
@@ -887,24 +867,32 @@ async function _tdLoadFans(d) {
     });
   }
   _tdFanGroups = tabs;
-  const box = _tpEl('tdFans'); if (!box) return;
-  box.innerHTML = _tpSec('Fan favourite on MSF', tabs.map(t => _tpFanHTML(t.key, t.label, t.items[0])).join(''));
-  _tpOvFit();
+  _tpFavsPaint(tabs[0].key);
 }
-function _tpFanHTML(kind, label, g) {
+/* Community › Fan favourites (owner, 7 Dec 2026 — moved from the Overview's side): the most picked of each kind, ranked,
+   up to 10. A movie has only Characters (no switch); a show switches Characters · Seasons · Episodes like Notes' sort. */
+function _tpFavsPaint(kind) {
+  const box = _tpEl('tpFavs'), tabs = _tdFanGroups; if (!box || !tabs.length) return;
+  const cur = tabs.find(t => t.key === kind) || tabs[0];
+  const PLURAL = { character: 'Characters', season: 'Seasons', episode: 'Episodes' };
+  const sw = tabs.length > 1 ? `<div class="td-notes-controls" role="group" aria-label="Show fan favourite">${tabs.map(t =>
+    `<button type="button" class="td-notes-sort-btn${t === cur ? ' active' : ''}" aria-pressed="${t === cur}" onclick="_tpFavsPaint('${t.key}')">${PLURAL[t.key]} <span class="tp-favs-n">${t.items.length}</span></button>`).join('')}</div>` : '';
+  box.hidden = false;
+  box.innerHTML = `<div class="tp-comm-h"><h3>Fan favourites</h3>${sw}</div>
+    <p class="tp-favs-lede">What MSF members picked as their favourite ${tabs.length > 1 ? PLURAL[cur.key].toLowerCase().slice(0, -1) : 'character'} when they rated ${_tpMovie() ? 'this movie' : 'this show'}.</p>
+    <ol class="tp-favs is-${cur.key}">${cur.items.map((g, i) => `<li>${_tpFanHTML(cur.key, i + 1, g)}</li>`).join('')}</ol>`;
+}
+function _tpFanHTML(kind, rank, g) {
   const picks = `<span class="tp-fan-n">${g.picks}<small>pick${g.picks === 1 ? '' : 's'}</small></span>`;
   const letter = esc((g.name || '?').trim()[0]?.toUpperCase() || '?');
   const img = (path, cls, size) => `<span class="tp-fan-img${cls}">${path ? `<img src="${TMDB_IMG.replace('w185', size)}${path}" alt="" loading="lazy">` : letter}</span>`;
-  if (kind === 'character') {
-    const inner = `${img(g.photo, ' is-face', 'w185')}<span class="tp-fan-b"><small>${label}</small><b translate="no">${esc(g.name)}</b>${g.actor ? `<span>${esc(g.actor)}</span>` : ''}</span>${picks}`;
-    return g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="person.html?id=${Number(g.actorId)}">${inner}</a>`;
-  }
-  if (kind === 'season') {
-    const inner = `${img(g.poster, '', 'w185')}<span class="tp-fan-b"><small>${label}</small><b translate="no">${esc(g.name)}</b>${g.sub ? `<span>${esc(g.sub)}</span>` : ''}</span>${picks}`;
-    return g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="season.html?show=${_tdId}&s=${g.season}" onclick="return _tpOpenSeason(${g.season}, event)">${inner}</a>`;
-  }
-  const inner = `${img(g.still, ' is-wide', 'w300')}<span class="tp-fan-b"><small>${label}${g.raw ? '' : ` · S${g.season} E${g.episode}`}</small><b translate="no">${esc(g.name)}</b></span>${picks}`;
-  return g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="episode.html?show=${_tdId}&s=${g.season}&e=${g.episode}" onclick="return _tpOpenEp(${g.season}, ${g.episode}, event)">${inner}</a>`;
+  const no = `<span class="tp-fan-rank${rank === 1 ? ' is-top' : ''}" aria-label="Number ${rank}">${rank}</span>`;
+  const body = (small, sub) => `<span class="tp-fan-b">${small ? `<small>${small}</small>` : ''}<b translate="no">${esc(g.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>`;
+  const wrap = (inner, href, click = '') => g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="${href}"${click}>${inner}</a>`;
+  if (kind === 'character') return wrap(`${no}${img(g.photo, ' is-face', 'w185')}${body('', g.actor)}${picks}`, `person.html?id=${Number(g.actorId)}`);
+  if (kind === 'season') return wrap(`${no}${img(g.poster, '', 'w185')}${body('', g.sub)}${picks}`, `season.html?show=${_tdId}&s=${g.season}`, ` onclick="return _tpOpenSeason(${g.season}, event)"`);
+  return wrap(`${no}${img(g.still, ' is-wide', 'w300')}${body(g.raw ? '' : `S${g.season} E${g.episode}`, '')}${picks}`,
+    `episode.html?show=${_tdId}&s=${g.season}&e=${g.episode}`, ` onclick="return _tpOpenEp(${g.season}, ${g.episode}, event)"`);
 }
 
 /* ══ Related: the movie's collection (in release order) and If you like this (TMDB recommendations, else
