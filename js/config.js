@@ -2144,9 +2144,8 @@ async function mssAvatarTidy(uid, keep, kind = 'avatar') {
 }
 
 /* A picture you pick from your device for a wide place (a profile's or a title's backdrop): shrunk to at most 1920px — the biggest
-   backdrop MSF shows, like TMDB's w1920 — and about 1 MB at most, so it uploads and opens quickly (owner, 7 Dec 2026) → { blob, lite, url, w, h };
-   a toast and null when it can't be used. lite: a light copy (1280px at most) — url shows it while you choose and frame it; blob is what's uploaded
-   (a title's backdrop uploads lite too, for small places) */
+   backdrop MSF shows, like TMDB's w1920 — and about 1 MB at most, so it uploads and opens quickly (owner, 7 Dec 2026) → { blob, url, w, h };
+   a toast and null when it can't be used. url: a light copy (1280px at most) for showing it while you choose and frame it; blob is what's uploaded */
 async function mssWidePicture(file) {
   if (!file) return null;
   if (file.size > 25 * 1024 * 1024) { showToast('That picture is over 25 MB. Try a smaller one.', 'err'); return null; }
@@ -2168,24 +2167,23 @@ async function mssWidePicture(file) {
   const k = Math.min(1, 1280 / Math.max(W, H)), c = Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: Math.round(H * k) }), g = c.getContext('2d');
   g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
   const lite = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  return { blob, lite, url: URL.createObjectURL(lite || blob), w, h };
+  return { blob, url: URL.createObjectURL(lite || blob), w, h };
 }
-// …saved in your own folder → its address. name: 'banner' / 'bd' (the time is added, so a new one is never a cached old one);
-// tail: '-s' for a backdrop's small copy, saved with the same time (at)
-async function mssWideUpload(uid, name, blob, at = Date.now(), tail = '') {
-  const path = `${uid}/${name}-${at}${tail}.jpg`;
+// …saved in your own folder → its address. name: 'banner' (the time is added, so a new one is never a cached old one)
+async function mssWideUpload(uid, name, blob) {
+  const at = Date.now(), path = `${uid}/${name}-${at}.jpg`;
   const { error } = await sb.storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
   if (error) throw error;
   return { url: sb.storage.from('avatars').getPublicUrl(path).data.publicUrl, at };
 }
-/* Your own picture as a title's backdrop (from mssWidePicture): checked, then uploaded with its small copy (both at once) →
-   the ratings._backdrop path (MSSBackdrop.ownPath); null when the picture check refuses it */
-async function mssTitleBackdropUpload(uid, pic) {
+/* Your own picture as a title's backdrop (from mssWidePicture): checked, then uploaded to Cloudinary like your own posters
+   (owner, 7 Dec 2026 — mssCloudinaryUpload, db.js) → the ratings._backdrop path (MSSBackdrop.clPath); null when the picture check refuses it */
+async function mssTitleBackdropUpload(pic) {
   const verdict = await MSSImageCheck.allowed(pic.blob, 'title backdrop'); if (!verdict) return null;
-  const at = Date.now();
-  const [{ url }] = await Promise.all([mssWideUpload(uid, 'bd', pic.blob, at), mssWideUpload(uid, 'bd', pic.lite || pic.blob, at, '-s')]);
-  MSSImageCheck.review(verdict, 'backdrop', url);
-  return MSSBackdrop.ownPath(uid, at);
+  const path = MSSBackdrop.clPath((await mssCloudinaryUpload(pic.blob)).secure_url);
+  if (!path) throw new Error('Unexpected upload address');
+  MSSImageCheck.review(verdict, 'backdrop', MSSBackdrop.clURL(path));
+  return path;
 }
 /* A profile's backdrop (profile_layout.banner): a title's ({ path }) or the owner's own picture ({ up }, from their own folder only —
    anything else in there is ignored). Only the profile's header shows an uploaded one, and your own menus. '' when there's none */
@@ -2921,10 +2919,11 @@ const MSSBackdrop = (() => {
   try { Object.assign(mem, JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(mem)); } catch {} };
   const okPath = p => typeof p === 'string' && /^\/[\w.-]{1,120}$/.test(p);
-  /* Your own picture as a title's backdrop (Edit page › Backdrop › Upload your own, 7 Dec 2026): saved in your own folder as
-     bd-<time>.jpg (+ bd-<time>-s.jpg, 1280px, for rows and cards — src() picks it when a place asks for w780 / w1280) and kept in
-     ratings._backdrop as '/msf-bd.<your id>.<time>.jpg', so src() finds it. The older '/msf-bd.<time>.jpg' (no small copy)
-     is the site owner's Dune: Part Three picture (5 Dec 2026), from his folder. */
+  /* Your own picture as a title's backdrop (Edit page › Change backdrop › Upload your own, 7 Dec 2026): on Cloudinary, like your
+     own posters (msf/posters/<your id>/<name>.jpg), kept in ratings._backdrop as '/msf-cl.<cloud>.<your id>.<name>.jpg'. src() asks
+     Cloudinary for the size a place needs (c_limit,w_780 / 1280 / 1920, q_auto, f_auto), so one upload serves every place.
+     Also read: '/msf-bd.<your id>.<time>.jpg' (+ a -s small copy) — the first hour of uploads (msf-v251), in Supabase storage —
+     and '/msf-bd.<time>.jpg', the site owner's Dune: Part Three picture (5 Dec 2026), from his folder. */
   const OWNER = '7baef46e-1495-4290-a416-4b2093bdb71a';
   /* Which TMDB size a place needs: sharp on its screen, no heavier than that (owner, 5 Dec 2026). Pictures are 16:9 and cover their
      box, so a tall box needs a wide one. w780 ≈ 60 KB · w1280 ≈ 200 KB · w1920 ≈ 400 KB (the original can be megabytes: never).
@@ -2937,8 +2936,12 @@ const MSSBackdrop = (() => {
     return need <= 900 ? 'w780' : need <= 1500 || (phone && !o.full) ? 'w1280' : 'w1920';
   }
   // a path → the picture's address at a TMDB size
-  const src = (p, s = size()) => { const m = /^\/msf-bd\.(?:([0-9a-f-]{36})\.)?(\d{10,16})\.jpg$/.exec(p || ''); return m ? `${SUPABASE_URL}/storage/v1/object/public/avatars/${m[1] || OWNER}/bd-${m[2]}${m[1] && s !== 'w1920' ? '-s' : ''}.jpg` : `https://image.tmdb.org/t/p/${s}${p}`; };
-  const ownPath = (uid, at) => `/msf-bd.${uid}.${at}.jpg`;   // an uploaded picture → what ratings._backdrop keeps
+  const src = (p, s = size()) => { if (CL.test(p || '')) return clURL(p, String(s).slice(1)); const m = /^\/msf-bd\.(?:([0-9a-f-]{36})\.)?(\d{10,16})\.jpg$/.exec(p || ''); return m ? `${SUPABASE_URL}/storage/v1/object/public/avatars/${m[1] || OWNER}/bd-${m[2]}${m[1] && s !== 'w1920' ? '-s' : ''}.jpg` : `https://image.tmdb.org/t/p/${s}${p}`; };
+  const CL = /^\/msf-cl\.([a-z0-9_-]{1,40})\.([0-9a-f-]{36})\.([a-z0-9]{8,40})\.jpg$/i;
+  // a Cloudinary upload's address → what ratings._backdrop keeps ('' when it isn't one of ours)
+  const clPath = u => { const m = /^https:\/\/res\.cloudinary\.com\/([a-z0-9_-]{1,40})\/image\/upload\/(?:v\d+\/)?msf\/posters\/([0-9a-f-]{36})\/([a-z0-9]{8,40})\.\w+$/i.exec(u || ''); return m ? `/msf-cl.${m[1]}.${m[2]}.${m[3]}.jpg` : ''; };
+  // …and back: its address at a width (none → the plain address, as the admins' queue and My uploads' delete know it)
+  const clURL = (p, w) => { const m = CL.exec(p || ''); return m ? `https://res.cloudinary.com/${m[1]}/image/upload/${w ? `c_limit,w_${w},q_auto,f_auto/` : ''}msf/posters/${m[2]}/${m[3]}.jpg` : ''; };
   const isEntry = x => !!x && typeof x === 'object' && 'ratings' in x;
   const chosen = e => okPath(e?.ratings?._backdrop) ? e.ratings._backdrop : null;
   // 'tv:1396' for a title, or '' when it isn't linked to TMDB
@@ -3034,7 +3037,7 @@ const MSSBackdrop = (() => {
     const p = pos(e, t); if (!p) return '';
     return `${img ? 'object-position' : 'background-position'}:${p.x}% ${p.y}%;${p.z > 1 ? `transform:scale(${p.z});transform-origin:${p.x}% ${p.y}%;` : ''}`;
   }
-  return { path, url, src, ownPath, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
+  return { path, url, src, clPath, clURL, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
 })();
 
 /* A rail of cards: swipe on touch, arrows on desktop (one view per press, faded at either end) */

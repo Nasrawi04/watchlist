@@ -805,13 +805,13 @@ function _usePoster(h) {
   _dePaintBackdrop(); _deMiniPoster(); _deChanged();
   showToast(`${name[0].toUpperCase() + name.slice(1)} updated — Save changes to keep it.`);
 }
-// Your own picture as this title's backdrop (owner, 7 Dec 2026): shrunk on the device (1920px, ~1 MB), checked, uploaded to your
-// own folder with a small copy (mssTitleBackdropUpload, config.js), then kept like a picked one — Save changes keeps it
+// Your own picture as this title's backdrop (owner, 7 Dec 2026): shrunk on the device (1920px, ~1 MB), checked, uploaded to
+// Cloudinary like your own posters (mssTitleBackdropUpload, config.js), then kept like a picked one — Save changes keeps it
 function _ownBackdrop() {
   const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
   MSSImageCheck.preload();
   f.onchange = async () => {
-    const at = _pp, uid = _detUser?.id || window._navUser?.id; if (!f.files[0] || !at || !uid) return;
+    const at = _pp; if (!f.files[0] || !at) return;
     const prog = document.getElementById('ppProgress'), say = t => { const el = document.getElementById('ppProgressT'); if (el) el.textContent = t; };
     if (prog) prog.hidden = false;
     at.h.busy(true); say('Getting your picture ready…');
@@ -819,7 +819,7 @@ function _ownBackdrop() {
       await new Promise(r => setTimeout(r, 30));         // let the message show first
       const pic = await mssWidePicture(f.files[0]); if (!pic || _pp !== at) return;
       say('Uploading your backdrop…');
-      const path = await mssTitleBackdropUpload(uid, pic); if (!path || _pp !== at) return;
+      const path = await mssTitleBackdropUpload(pic); if (!path || _pp !== at) return;
       draftRatings._backdrop = path; delete draftRatings._backdrop_pos;
       at.used = true; at.h.closeNow();
       _dePaintBackdrop(); _deChanged();

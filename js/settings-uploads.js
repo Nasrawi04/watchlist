@@ -1,9 +1,9 @@
 /* ══════════════════════════════════════════
    settings-uploads.js — My Uploads (Settings → Data)
-   Every picture you uploaded yourself, in one place: your profile photo, your own profile backdrop and your own title
-   backdrops (Supabase Storage, the avatars bucket — a title's is in its ratings._backdrop as '/msf-bd.<you>.<time>.jpg')
-   and your own posters (Cloudinary: an entry's poster_url). Opening it also deletes title backdrop files no title uses
-   any more (replaced, or never saved) once they're a day old.
+   Every picture you uploaded yourself, in one place: your profile photo and your own profile backdrop (Supabase Storage,
+   the avatars bucket), your own posters (Cloudinary: an entry's poster_url) and your own title backdrops (Cloudinary: an
+   entry's ratings._backdrop '/msf-cl.…'; the first hour's were '/msf-bd.<you>.<time>.jpg' in Supabase storage — opening this
+   page deletes those files once no title uses them and they're a day old).
    Removing one takes it off the site straight away and deletes the file. A poster goes back
    to the title's TMDB poster, or to its first letter when the title isn't linked to TMDB;
    a profile photo goes back to your initial.
@@ -23,7 +23,7 @@ const MSSUploads = (() => {
       sb.from('entries').select('id, title, cat, poster_url, tmdb_id, tmdb_type')
         .eq('user_id', me).ilike('poster_url', '%res.cloudinary.com%').order('title', { ascending: true }),
       sb.from('entries').select('id, title, tmdb_id, tmdb_type, ratings')
-        .eq('user_id', me).like('ratings->>_backdrop', '/msf-bd.%').order('title', { ascending: true })]);   // also the site owner's older '/msf-bd.<time>.jpg'
+        .eq('user_id', me).like('ratings->>_backdrop', '/msf-%').order('title', { ascending: true })]);   // '/msf-cl.…', '/msf-bd.…' (TMDB's paths never have a '-')
     if (error || b.error) { box().innerHTML = '<li class="sess-note">Couldn’t load your uploads — try again in a moment.</li>'; return; }
     posters = data || []; bds = b.data || [];
     tidyBackdrops();
@@ -139,8 +139,8 @@ const MSSUploads = (() => {
     } catch (err) { console.error(err); btn.disabled = false; showToast('Couldn’t remove your backdrop. Try again.', 'err'); }
   }
 
-  // a title backdrop's two files (the picture and its small copy) from its ratings._backdrop path
-  const bdFiles = path => { const t = /\.(\d{10,16})\.jpg$/.exec(path || '')?.[1]; return t ? [`${me}/bd-${t}.jpg`, `${me}/bd-${t}-s.jpg`] : []; };
+  // a Supabase-stored title backdrop's two files (the picture and its small copy) from its '/msf-bd.…' path
+  const bdFiles = path => { const t = /^\/msf-bd\.(?:[0-9a-f-]{36}\.)?(\d{10,16})\.jpg$/.exec(path || '')?.[1]; return t ? [`${me}/bd-${t}.jpg`, `${me}/bd-${t}-s.jpg`] : []; };
   async function removeBackdrop(btn, id) {
     const e = bds.find(x => x.id === id); if (!e) return;
     if (!(await showConfirm({ title: 'Remove this backdrop?', message: `Your picture is deleted, and “${e.title || 'this title'}” goes back to its normal backdrop everywhere. This can’t be undone.`, confirmText: 'Remove', iconName: 'trash' }))) return;
@@ -152,11 +152,13 @@ const MSSUploads = (() => {
       MSSBackdrop.remember({ ...e, ratings });
       bds = bds.filter(x => x.id !== id);
       draw();
-      await sb.storage.from('avatars').remove(bdFiles(old)).catch(err => console.warn('My Uploads: the backdrop file stayed', err));
+      const cl = MSSBackdrop.clURL(old);
+      if (cl) { const { data } = await sb.functions.invoke('cloudinary-sign', { body: { action: 'delete', url: cl } }).catch(() => ({})); if (!data?.deleted) console.warn('My Uploads: the backdrop wasn’t deleted from Cloudinary', data); }
+      else await sb.storage.from('avatars').remove(bdFiles(old)).catch(err => console.warn('My Uploads: the backdrop file stayed', err));
       showToast('Backdrop removed.');
     } catch (err) { console.error(err); btn.disabled = false; showToast('Couldn’t remove that backdrop. Try again.', 'err'); }
   }
-  // title backdrop files no title uses (replaced, or uploaded and never saved), a day after they were uploaded
+  // Supabase-stored title backdrop files no title uses (replaced, or uploaded and never saved), a day after they were uploaded
   async function tidyBackdrops() {
     try {
       const keep = new Set(bds.flatMap(e => bdFiles(e.ratings._backdrop).map(f => f.split('/')[1])));

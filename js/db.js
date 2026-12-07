@@ -635,14 +635,21 @@ async function uploadPoster(file, userId, entryId) {
   // Picture check (config.js): refused pictures never upload, borderline ones go to the admins' review
   const verdict = await MSSImageCheck.allowed(compressed, 'poster');
   if (!verdict) throw Object.assign(new Error('PICTURE_REFUSED'), { refused: true });
-
+  const data = await mssCloudinaryUpload(compressed);
+  const url = data.secure_url.replace('/upload/', '/upload/w_500,q_auto,f_auto/');
+  MSSImageCheck.review(verdict, 'poster', url);
+  return url;
+}
+// One picture to your own Cloudinary folder (msf/posters/<your id>) → Cloudinary's answer ({ secure_url, … }).
+// Posters (above) and your own title backdrops (mssTitleBackdropUpload, config.js) use it.
+async function mssCloudinaryUpload(blob) {
   // Signed upload: our Edge Function (supabase/functions/cloudinary-sign) checks you're
   // signed in and signs this one upload with the Cloudinary secret, which never leaves
   // the server — so nobody can upload to the account without being a signed-in user.
   const { data: sig, error: sigErr } = await sb.functions.invoke('cloudinary-sign', { body: {} });
   if (sigErr || !sig?.signature) throw new Error('Couldn’t start the upload — try again.');
   const formData = new FormData();
-  formData.append('file', compressed);
+  formData.append('file', blob);
   // public_id: the file's signed name (each signature makes one file) — sent only when the function gives one
   ['api_key', 'timestamp', 'signature', 'folder', 'public_id', 'allowed_formats'].forEach(k => { if (sig[k] != null) formData.append(k, sig[k]); });
 
@@ -658,9 +665,7 @@ async function uploadPoster(file, userId, entryId) {
     clearTimeout(timeout);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || 'Upload failed');
-    const url = data.secure_url.replace('/upload/', '/upload/w_500,q_auto,f_auto/');
-    MSSImageCheck.review(verdict, 'poster', url);
-    return url;
+    return data;
   } catch(e) {
     clearTimeout(timeout);
     if (e.name === 'AbortError') throw new Error('Upload timed out. Check your connection.');
