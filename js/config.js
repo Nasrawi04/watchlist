@@ -488,7 +488,9 @@ const CAT_META = {
      show 'all' · 'live' (TV and movies) · 'animated' (anime and cartoons) · 'shows' (never for a movie)
    Animation Quality is part of the core for anime and cartoons, and an extra a live-action title can
    switch on (toggle). Keys are what's saved in entries.ratings: a renamed rating keeps its old key, so
-   every saved score, export and comparison keeps working. Two ratings have a separate key for anime and cartoons,
+   every saved score, export and comparison keeps working. Art & Visuals (art_visuals, 7 Dec 2026) is anime and cartoons'
+   own look rating, named apart from live action's Cinematography & Visuals; a title rated before it existed simply has
+   no value for it, and the core average only counts what's rated, so its score doesn't change. Two ratings have a separate key for anime and cartoons,
    as they always have: Acting (voice_acting) and Action (action; spectacle for live action, so an old anime score
    on a title moved to TV never starts counting). */
 const MSS_RATING_GROUPS = [
@@ -507,6 +509,7 @@ const MSS_RATING_GROUPS = [
   { id: 'visual', kind: 'core', name: 'Visual & Technical Craft', items: [
     { key: 'cinematography', label: 'Cinematography & Visuals', hint: 'How it looks: shots, colour, lighting, effects.', show: 'live' },
     { key: 'animation', label: 'Animation Quality', hint: 'The animation itself: movement, detail and style.', toggle: true },
+    { key: 'art_visuals', label: 'Art & Visuals', hint: 'How it looks: art style, backgrounds, colour and lighting.', show: 'animated' },
     { key: 'char_designs', label: 'Character Designs', hint: 'Memorable, well-made character designs.', show: 'animated' },
   ] },
   { id: 'overall', kind: 'core', name: 'Overall Experience', items: [

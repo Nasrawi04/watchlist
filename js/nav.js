@@ -347,6 +347,21 @@ function _navYearChallenges(uid) {
   }, 1400);
 }
 
+/* Art & Visuals, the new look rating for anime and cartoons (js/art-visuals.js): 7–14 Dec 2026 a member with anime or
+   cartoons to rate is asked once (Later → next visit), and ?panel=artvisuals opens its quick rater on any page, any time.
+   The module only loads when one of them is due. */
+function _navArtVisuals(uid) {
+  if (/(login|admin|404|offline|detail)\.html$/.test(location.pathname)) return;
+  const asked = new URLSearchParams(location.search).get('panel') === 'artvisuals';
+  if (!asked) {
+    if (Date.now() >= new Date(2026, 11, 15).getTime()) return;
+    try { if (localStorage.getItem('msf_artvis_' + uid) || sessionStorage.getItem('msf_artvis_later')) return; } catch { return; }
+  }
+  setTimeout(() => mssLoadScript('js/art-visuals.js').then(() => {
+    if (!asked && typeof MSSArtVisuals !== 'undefined') MSSArtVisuals.check(window._navUser);   // asked: the module opens its own route
+  }), asked ? 0 : 1800);
+}
+
 function _navSpotlight() {
   // Home page only, once each time the app is opened (sessionStorage resets when it's closed)
   if (!/\/(index\.html)?$/.test(location.pathname)) return;
@@ -400,6 +415,7 @@ async function _fillNavUser(user) {
   _navSessionCheck();
   _navReleaseCheck(user);
   _navYearChallenges(user.id);
+  _navArtVisuals(user.id);
   _navSpotlight();
   _navMemberMedal(user.id);
   _navAvatarShrink(user.id, profile);

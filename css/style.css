@@ -7234,6 +7234,35 @@ a.fl-count:focus-visible, button.fl-count:focus-visible { outline:2px solid var(
   .rf-step.ep-step { width:40px; height:36px; }
 }
 
+/* ══ Art & Visuals catch-up (js/art-visuals.js): one anime / cartoon at a time in a side panel (a full page on phones) —
+   progress, the poster and title with your score (it updates as you pick), then only the new rating's row ══ */
+.av-q { display:flex; flex-direction:column; gap:18px; padding-bottom:8px; }
+.av-prog { display:flex; align-items:center; gap:12px; }
+.av-prog-t { flex-shrink:0; font:600 13px 'Manrope',var(--sans); color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.av-prog-t b { color:var(--text-heading); font-weight:800; }
+.av-prog-bar { position:relative; flex:1; height:6px; border-radius:3px; background:var(--border-default); overflow:hidden; }
+.av-prog-bar i { position:absolute; inset:0 auto 0 0; border-radius:3px; background:var(--border-selected); transition:width .25s ease; }
+[data-theme="light"] .av-prog-bar i { background:var(--brand); }
+@media (prefers-reduced-motion:reduce) { .av-prog-bar i { transition:none; } }
+.av-title { display:flex; align-items:center; gap:16px; padding:14px; border:1px solid var(--border-default); border-radius:var(--radius); background:var(--surface-card); }
+/* Safari: the poster has its own width and height (no aspect-ratio on a stretched item); the picture fills it absolutely */
+.av-poster { position:relative; flex:0 0 auto; display:grid; place-items:center; width:92px; height:138px; min-width:92px; border-radius:var(--radius-sm); overflow:hidden;
+  border:1px solid var(--border-subtle); background:var(--surface-section); color:var(--text-muted); }
+.av-poster img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.av-title-txt { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.av-kind { font-size:10.5px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:var(--text-link); }
+.av-name { margin:0; font:600 20px/1.2 var(--serif); color:var(--text-heading); overflow-wrap:anywhere; }
+.av-score { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin:4px 0 0; font:600 12.5px 'Manrope',var(--sans); color:var(--text-muted); }
+.av-num { font:400 24px/1 var(--bebas); letter-spacing:.3px; color:var(--st, var(--text-heading)); }
+.av-tier { font-weight:700; color:var(--text-supporting); }
+.av-rate { padding:14px 16px 8px; border:1px solid var(--border-default); border-radius:var(--radius); background:var(--surface-card); }
+.av-what { margin:0 0 6px; font-size:13.5px; line-height:1.5; color:var(--text-supporting); }
+.av-rate .rf-rows { margin-top:0; }
+.av-tip { display:flex; gap:8px; margin:0; font-size:12.5px; line-height:1.5; color:var(--text-muted); }
+.av-tip svg { flex-shrink:0; margin-top:2px; }
+.av-done { padding:28px 0 12px; }
+@media (max-width:420px) { .av-poster { width:76px; min-width:76px; height:114px; } .av-name { font-size:18px; } }
+
 /* ══ Choice cards: a pick-one of two or three (role="radio"), each a card with a picture or an example and a line —
    Show my photo as (Settings, Edit profile), Show times as (Profile stats). The picked one is olive. ══ */
 .mss-choices { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
