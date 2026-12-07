@@ -813,7 +813,7 @@ async function _tdLoadFans(d) {
     if (error) throw error;
     rows = data || [];
   } catch (err) { console.error('Fan favorites:', err); return; }
-  if (rows.length < 2) return;
+  if (!rows.length) return;
   const isTV = !_tpMovie();
   const groups = { episode: {}, season: {}, character: {} };
   const add = (kind, key, item, typed) => {
@@ -851,8 +851,8 @@ async function _tdLoadFans(d) {
       x.n ? add('episode', `e${x.n[0]}:${x.n[1]}`, { season: x.n[0], episode: x.n[1] }, x.r.pick) : raw('episode', x.r.pick);
     });
   }
-  const top = kind => Object.values(groups[kind]).filter(g => g.picks >= 2)
-    .sort((a, b) => b.picks - a.picks || (a.raw ? 1 : 0) - (b.raw ? 1 : 0)).slice(0, 10)
+  const top = kind => Object.values(groups[kind])   // one pick counts (owner, 7 Dec 2026)
+    .sort((a, b) => b.picks - a.picks || (a.raw ? 1 : 0) - (b.raw ? 1 : 0)).slice(0, 5)
     .map(g => g.raw ? { ...g, name: Object.entries(g.typed).sort((a, b) => b[1] - a[1])[0][0] } : g);
   const tabs = [['character', 'Character'], ['episode', 'Episode'], ['season', 'Season']]
     .map(([key, label]) => ({ key, label, items: top(key) })).filter(t => t.items.length);
@@ -867,26 +867,31 @@ async function _tdLoadFans(d) {
     });
   }
   _tdFanGroups = tabs;
-  _tpFavsPaint(tabs[0].key);
+  _tpFavsPaint();
 }
-/* Community › Fan favourites (owner, 7 Dec 2026 — moved from the Overview's side): the most picked of each kind, ranked,
-   up to 10. A movie has only Characters (no switch); a show switches Characters · Seasons · Episodes like Notes' sort. */
-function _tpFavsPaint(kind) {
+/* Community › Fan favourites (owner, 7 Dec 2026 — moved from the Overview's side): a section per kind side by side —
+   Characters, and for a show Seasons and Episodes — each its top 5 (one pick counts). Equal picks share a place
+   ("=1"), and the next count takes the next place (2, 2, 1 picks → =1, =1, 2). */
+function _tpFavsPaint() {
   const box = _tpEl('tpFavs'), tabs = _tdFanGroups; if (!box || !tabs.length) return;
-  const cur = tabs.find(t => t.key === kind) || tabs[0];
   const PLURAL = { character: 'Characters', season: 'Seasons', episode: 'Episodes' };
-  const sw = tabs.length > 1 ? `<div class="td-notes-controls" role="group" aria-label="Show fan favourite">${tabs.map(t =>
-    `<button type="button" class="td-notes-sort-btn${t === cur ? ' active' : ''}" aria-pressed="${t === cur}" onclick="_tpFavsPaint('${t.key}')">${PLURAL[t.key]} <span class="tp-favs-n">${t.items.length}</span></button>`).join('')}</div>` : '';
+  const col = t => {
+    let place = 0, last = null;
+    const ranks = t.items.map(g => (g.picks !== last ? (last = g.picks, ++place) : place));
+    const joint = r => ranks.filter(x => x === r).length > 1;
+    return `<section class="tp-favs-col" aria-labelledby="tpFavs-${t.key}"><h4 class="tp-favs-h" id="tpFavs-${t.key}">${PLURAL[t.key]}</h4>
+      <ol class="tp-favs">${t.items.map((g, i) => `<li>${_tpFanHTML(t.key, ranks[i], joint(ranks[i]), g)}</li>`).join('')}</ol></section>`;
+  };
   box.hidden = false;
-  box.innerHTML = `<div class="tp-comm-h"><h3>Fan favourites</h3>${sw}</div>
-    <p class="tp-favs-lede">What MSF members picked as their favourite ${tabs.length > 1 ? PLURAL[cur.key].toLowerCase().slice(0, -1) : 'character'} when they rated ${_tpMovie() ? 'this movie' : 'this show'}.</p>
-    <ol class="tp-favs is-${cur.key}">${cur.items.map((g, i) => `<li>${_tpFanHTML(cur.key, i + 1, g)}</li>`).join('')}</ol>`;
+  box.innerHTML = `<div class="tp-comm-h"><h3>Fan favourites</h3></div>
+    <p class="tp-favs-lede">What MSF members picked as their favourites when they rated ${_tpMovie() ? 'this movie' : 'this show'}.</p>
+    <div class="tp-favs-cols">${tabs.map(col).join('')}</div>`;
 }
-function _tpFanHTML(kind, rank, g) {
+function _tpFanHTML(kind, rank, joint, g) {
   const picks = `<span class="tp-fan-n">${g.picks}<small>pick${g.picks === 1 ? '' : 's'}</small></span>`;
   const letter = esc((g.name || '?').trim()[0]?.toUpperCase() || '?');
   const img = (path, cls, size) => `<span class="tp-fan-img${cls}">${path ? `<img src="${TMDB_IMG.replace('w185', size)}${path}" alt="" loading="lazy">` : letter}</span>`;
-  const no = `<span class="tp-fan-rank${rank === 1 ? ' is-top' : ''}" aria-label="Number ${rank}">${rank}</span>`;
+  const no = `<span class="tp-fan-rank${rank === 1 ? ' is-top' : ''}" aria-label="${joint ? 'Joint ' : ''}number ${rank}">${joint ? '=' : ''}${rank}</span>`;
   const body = (small, sub) => `<span class="tp-fan-b">${small ? `<small>${small}</small>` : ''}<b translate="no">${esc(g.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>`;
   const wrap = (inner, href, click = '') => g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="${href}"${click}>${inner}</a>`;
   if (kind === 'character') return wrap(`${no}${img(g.photo, ' is-face', 'w185')}${body('', g.actor)}${picks}`, `person.html?id=${Number(g.actorId)}`);

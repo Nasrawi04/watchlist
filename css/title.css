@@ -86,17 +86,22 @@ a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-
 .tp-frow-v svg { color:var(--text-3); }
 .tp-friends-foot { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .tp-friends-foot .tv-btn { flex:1; min-height:38px; }
-/* Community › Fan favourites: ranked cards, two or three a row (one on phones), like the ratings' rows */
+/* Community › Fan favourites: a column per kind (Characters · Seasons · Episodes) side by side, top 5 ranked cards each;
+   stacked on phones and narrow screens */
 .tp-favs-lede { margin:-6px 0 14px; font:500 13px/1.5 'Manrope',var(--sans); color:var(--text-3); }
-.tp-favs { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:10px; }
+.tp-favs-cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; align-items:start; }
+.tp-favs-h { margin:0 0 10px; padding-bottom:8px; border-bottom:1px solid var(--border); font:800 11px/1.2 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; color:var(--olive-light); }
+[data-theme="light"] .tp-favs-h { color:var(--olive); }
+.tp-favs { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
 .tp-favs > li { min-width:0; display:flex; }
-.tp-favs-n { font:400 14px/1 var(--bebas); margin-inline-start:4px; opacity:.85; }
+/* only one kind (a movie: Characters): its cards spread across the row */
+.tp-favs-cols:has(> :only-child) .tp-favs { grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); }
 .tp-fan { flex:1; min-width:0; display:flex; align-items:center; gap:12px; padding:10px 14px 10px 10px; border:1px solid var(--border); border-radius:var(--radius-sm);
   background:var(--surface-card, var(--panel)); color:inherit; text-decoration:none; transition:border-color .15s, background-color .15s; }
 a.tp-fan:hover { border-color:var(--border-olive); background:var(--olive-faint); }
 a.tp-fan:hover b { text-decoration:underline; }
 .tp-fan:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
-.tp-fan-rank { flex:none; width:22px; text-align:center; font:400 22px/1 var(--bebas); color:var(--text-3); }
+.tp-fan-rank { flex:none; width:28px; text-align:center; white-space:nowrap; font:400 22px/1 var(--bebas); color:var(--text-3); }
 .tp-fan-rank.is-top { color:var(--olive-light); }
 [data-theme="light"] .tp-fan-rank.is-top { color:var(--olive); }
 .tp-fan-img { flex:none; width:44px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; background:var(--raised); border:1px solid var(--border); display:grid; place-items:center; font:600 16px var(--serif); color:var(--olive-light); }
@@ -110,8 +115,8 @@ a.tp-fan:hover b { text-decoration:underline; }
 .tp-fan-n { flex:none; display:flex; flex-direction:column; align-items:flex-end; font:400 24px/1 var(--bebas); color:var(--olive-light); }
 [data-theme="light"] .tp-fan-n { color:var(--olive); }
 .tp-fan-n small { font:700 10px 'Manrope',var(--sans); color:var(--text-3); }
-.tp-page.is-phone .tp-favs { grid-template-columns:minmax(0, 1fr); }
-.tp-page.is-phone .tp-comm-h:has(.td-notes-controls) .td-notes-controls { flex-wrap:wrap; }
+.tp-page.is-phone .tp-favs-cols, .tp-page.is-phone .tp-favs-cols .tp-favs { grid-template-columns:minmax(0, 1fr); }
+.tp-page.is-phone .tp-favs-cols { gap:22px; }
 
 /* the wider side column (as on a title's own page): bigger friends and details */
 .tp-page:not(.is-phone) .tv-side .tp-frow { gap:12px; min-height:60px; }
