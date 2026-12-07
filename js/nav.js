@@ -3150,10 +3150,17 @@ function tmdbLogo(d) {
   // Oak Street. TMDB serves every SVG as a sized PNG too, so always ask for that.
   return { src: `https://image.tmdb.org/t/p/w500${best.file_path.replace(/\.svg$/i, '.png')}`, ratio: best.aspect_ratio || (best.width && best.height ? best.width / best.height : 3) };
 }
-const _mssLogoOK = new Set();   // logos already loaded on this page → drawn at once when a view is redrawn
+// Logos that have loaded in this tab (kept across pages in sessionStorage): the browser has them, so they're drawn at
+// once — no flash of the written name on every page or redraw. Only new logos show the name while they load.
+const _mssLogoOK = (() => { try { return new Set(JSON.parse(sessionStorage.getItem('msf_logos_ok') || '[]')); } catch { return new Set(); } })();
+function _mssLogoKeep(src) {
+  if (_mssLogoOK.has(src)) return;
+  _mssLogoOK.add(src);
+  try { sessionStorage.setItem('msf_logos_ok', JSON.stringify([..._mssLogoOK].slice(-400))); } catch {}
+}
 function mssLogoLoaded(im) {
   if (!im.naturalWidth) return;   // nothing to draw → the written name stays
-  _mssLogoOK.add(im.src);
+  _mssLogoKeep(im.src);
   im.parentNode.classList.add('mss-logo-ready');
 }
 function tmdbTitleHTML(d, name, cls, tag = 'div') {
@@ -3186,15 +3193,17 @@ function mssPaintLogo(el, e) {
   mssTitleLogo(e).then(l => {
     if (!l || !el.isConnected || el.classList.contains('mss-logo-title')) return;
     const im = new Image(); im.className = 'mss-logo'; im.alt = ''; im.decoding = 'async';
-    im.onload = () => {
-      if (!im.naturalWidth || !el.isConnected || el.classList.contains('mss-logo-title')) return;   // nothing to draw → the text stays
+    const swap = () => {
+      if (!el.isConnected || el.classList.contains('mss-logo-title')) return;
       const name = el.textContent;
-      _mssLogoOK.add(im.src);
       el.classList.add('mss-logo-title', 'mss-logo-ready', ...(l.ratio < 1.8 ? ['mss-logo-tall'] : l.ratio > 5 ? ['mss-logo-wide'] : []));
       const sp = document.createElement('span'); sp.className = 'mss-logo-name'; sp.textContent = name;
       el.replaceChildren(im, sp);
     };
+    const seen = _mssLogoOK.has(l.src);
+    im.onload = () => { if (!im.naturalWidth) return; _mssLogoKeep(im.src); if (!seen) swap(); };   // nothing to draw → the text stays
     im.src = l.src;
+    if (seen) swap();   // loaded before in this tab: straight in
   });
 }
 
