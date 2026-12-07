@@ -737,7 +737,8 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
 // Favourites (green rule) and least favourites (grey rule) → height
 function _ccFavs(ctx, e, Z, S, y, draw) {
   const { W, M, T } = Z, r = e.ratings || {}, f = r._favorites || {}, lo = r._lowlights || f._lowlights || {};
-  const pick = (o, pre) => ['character', 'episode', 'season'].filter(k => String(o?.[k] || '').trim()).map(k => [`${pre} ${k}`, String(o[k]).trim()]);
+  const val = (o, k) => k === 'character' ? mssCharName(o?.[k]) : String(o?.[k] || '').trim();
+  const pick = (o, pre) => ['character', 'episode', 'season'].filter(k => val(o, k)).map(k => [`${pre} ${k}`, val(o, k)]);
   const rows = [];
   if (_ccPrefs.fav) { const a = pick(f, 'Favourite'); if (a.length) rows.push({ items: a, rule: S.green }); }
   if (_ccPrefs.low) { const a = pick(lo, 'Least favourite'); if (a.length) rows.push({ items: a, rule: S.low }); }

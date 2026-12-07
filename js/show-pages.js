@@ -203,13 +203,31 @@ const MSSShowPage = (() => {
     if (!P.user) return B(`Sign in to ${what}`, 'user', `onclick="mssJoin('${what}')"`, 'is-main');
     return B('Add to library', 'plus', `onclick="MSSShowPage._add()"`, 'is-main');
   }
-  const castCardHTML = p => `<a class="tv-person" href="person.html?id=${encodeURIComponent(p.id)}">
-      <span class="tv-face">${p.profile_path ? `<img src="${TMDB_IMG}${p.profile_path}" alt="" loading="lazy" onerror="mssImgError(this)" data-letter="${esc((p.name || '?')[0])}">` : esc((p.name || '?')[0].toUpperCase())}</span>
-      <b translate="no">${esc(p.name)}</b><small translate="no">${esc(p.character || p.roles?.[0]?.character || p.job || '')}</small></a>`;
+  // an anime: AniList's picture of the character, named first with the voice actor under it (owner, 7 Dec 2026) —
+  // a character without one keeps the voice actor's photo (still named first)
+  const castCardHTML = p => {
+    const ch = mssCharName(p.character || p.roles?.[0]?.character), art = P.art && ch ? P.art(ch) : null;
+    const ph = art || (p.profile_path ? TMDB_IMG + p.profile_path : null), [top, under] = P.art && ch ? [ch, p.name] : [p.name, ch || p.job || ''];
+    return `<a class="tv-person" href="person.html?id=${encodeURIComponent(p.id)}">
+      <span class="tv-face">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="mssImgError(this)" data-letter="${esc((top || '?')[0])}">` : esc((p.name || '?')[0].toUpperCase())}</span>
+      <b translate="no">${esc(top)}</b><small translate="no">${esc(under)}</small></a>`;
+  };
+  // the pictures arrive after the page: the cast grid is drawn again with them, as many people as it shows
+  function castArt() {
+    if (P.art !== undefined || !mssIsAnime(null, P.show)) return;
+    P.art = null;
+    mssAniCharArt(P.show.name, (P.show.first_air_date || '').slice(0, 4)).then(a => {
+      if (!a) return;
+      P.art = a;
+      const box = P.cast && document.getElementById(P.cast.id);
+      if (box) box.innerHTML = P.cast.list.slice(0, box.children.length).map(castCardHTML).join('');
+    });
+  }
   // People in a grid: the first `n`, then See all (a whole cast) — the button swaps the list in place
   function castHTML(list, n, id, label) {
     if (!list.length) return '';
     P.cast = { list, n, id, label };
+    castArt();
     return `<div class="tp-cast sp-cast" id="${id}">${list.slice(0, n).map(castCardHTML).join('')}</div>`;
   }
   // an episode's Full cast: its regulars and guest stars, asked for the first time it opens

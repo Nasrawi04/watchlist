@@ -116,6 +116,7 @@ async function loadTitle() {
   _tdLoadFriends(titleForMatch);
   _tdLoadRelated(detail);
   _tdLoadFans(detail);
+  _tpLoadCharArt(detail, ownEntry, titleForMatch, yearForMatch);
   _tpLoadLike();
   _tdAnimeGenres(detail, ownEntry, titleForMatch, yearForMatch, genreSync);
   if (_tdTab !== 'overview') _tpTab(_tdTab, false, true);
@@ -128,6 +129,19 @@ function _tpLoadRatings(title) {
     { onCount: n => { _tpCommN.ratings = n; _tpCommCount(); } });
 }
 // Anime: AniList's genres beside TMDB's (as before), added to the hero's chips
+// an anime: AniList's character pictures for the Cast row, the Cast & crew tab and Fan favourites (_tpArt)
+async function _tpLoadCharArt(d, own, title, year) {
+  _tpArt = null;
+  if (!mssIsAnime(own, d)) return;
+  const art = await mssAniCharArt(own?.title || title, own ? String(own.year || '').slice(0, 4) : year);
+  if (!art || _tdDetail !== d) return;
+  _tpArt = art;
+  const row = document.querySelector('#tpPanel-overview .tp-cast')?.closest('.tv-sec');
+  if (row) row.outerHTML = _tpCastPreviewHTML(d);
+  const tab = _tpEl('tpPanel-cast'); if (tab) tab.innerHTML = _tpPeopleHTML(d);
+  _tdFanGroups.forEach(t => t.key === 'character' && t.items.forEach(g => { const a = !g.raw && art(g.name); if (a) g.photo = a; }));
+  if (_tdFanGroups.length) _tpFavsPaint();
+}
 async function _tdAnimeGenres(d, own, title, year, genreSync) {
   if (!mssIsAnime(own, d)) return;
   await genreSync;
@@ -346,17 +360,23 @@ function _tpVisHTML(e) {
 
 /* ── Overview ── */
 const _tpSec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h3>${h}</h3>${more}</div>${body}</section>`;
+/* An anime's characters show their own picture from AniList (owner, 7 Dec 2026), named first with the voice actor under
+   them; a character AniList has no picture for keeps the voice actor's photo (still named first). _tpArt: (name) => picture. */
+let _tpArt = null;
+const _tpRoles = (p, n = 1) => mssCharName((p.roles ? p.roles.map(r => r.character) : [p.character]).filter(Boolean).slice(0, n).join(' / '));
+const _tpArtOf = (p, sub) => (_tpArt && sub ? _tpArt(sub) : null);
 function _tpPersonHTML(p, sub, dir, cls) {
-  const ph = p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null;
+  const art = !dir && _tpArtOf(p, sub), ph = art || (p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null);
+  const [top, under] = !dir && _tpArt && sub ? [sub, p.name] : [p.name, sub];
   return `<a class="tv-person${cls ? ' ' + cls : ''}" href="person.html?id=${encodeURIComponent(p.id)}${dir ? '&mode=directing' : ''}">
-    <span class="tv-face">${ph ? `<img src="${ph}" alt="" loading="lazy" onerror="mssImgError(this)" data-letter="${esc((p.name || '?')[0])}">` : esc((p.name || '?')[0].toUpperCase())}</span>
-    <b translate="no">${esc(p.name)}</b>${sub ? `<small translate="no">${esc(sub)}</small>` : ''}</a>`;
+    <span class="tv-face">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" onerror="mssImgError(this)" data-letter="${esc((top || '?')[0])}">` : esc((p.name || '?')[0].toUpperCase())}</span>
+    <b translate="no">${esc(top)}</b>${under ? `<small translate="no">${esc(under)}</small>` : ''}</a>`;
 }
 // two rows of faces on a computer (.tp-cast-2 is the second), one on phones; the whole list is on the Cast & crew tab (owner: no View more here)
 function _tpCastPreviewHTML(d) {
   const cast = _tpCast(d);
   if (!cast.length) return '';
-  return _tpSec('Cast', `<div class="tp-cast">${cast.slice(0, 16).map((p, i) => _tpPersonHTML(p, p.character || p.roles?.[0]?.character || '', false, i >= 8 ? 'tp-cast-2' : '')).join('')}</div>
+  return _tpSec('Cast', `<div class="tp-cast">${cast.slice(0, 16).map((p, i) => _tpPersonHTML(p, _tpRoles(p), false, i >= 8 ? 'tp-cast-2' : '')).join('')}</div>
 `, `<button type="button" class="tv-link" onclick="_tpTab('cast', true)">Full cast &amp; crew (${cast.length + _tpCrew(d).length}) <span aria-hidden="true">→</span></button>`);
 }
 // more: [label, plain text] pairs added after the key facts (a show's details — owner, 2 Dec 2026)
@@ -451,9 +471,10 @@ function _tpCastCardHTML(p, sub, crew) {
   const writer = crew && (p.department === 'Writing' || (p.jobs || []).some(() => p.department === 'Writing') || jobs.some(j => /Writer|Screenplay|Story|Teleplay|Novel|Characters|Author/.test(j)));
   const link = !crew || writer || jobs.some(j => _TP_LINK_JOBS.test(j));
   const dir = crew && jobs.some(j => _TP_LINK_JOBS.test(j));
-  const inner = `<div class="td-cast-photo">${p.profile_path ? `<img src="${TMDB_IMG}${p.profile_path}" alt="" loading="lazy">` : esc((p.name || '?')[0])}</div>
-    <div class="td-cast-name" translate="no">${esc(p.name)}</div>
-    <div class="td-cast-char" translate="no">${esc(sub || '')}</div>`;
+  const art = !crew && _tpArtOf(p, sub), [top, under] = !crew && _tpArt && sub ? [sub, p.name] : [p.name, sub || ''];
+  const inner = `<div class="td-cast-photo">${art ? `<img src="${esc(art)}" alt="" loading="lazy">` : p.profile_path ? `<img src="${TMDB_IMG}${p.profile_path}" alt="" loading="lazy">` : esc((p.name || '?')[0])}</div>
+    <div class="td-cast-name" translate="no">${esc(top)}</div>
+    <div class="td-cast-char" translate="no">${esc(under)}</div>`;
   return link ? `<a class="td-cast-card" href="person.html?id=${p.id}${dir ? '&mode=directing' : ''}">${inner}</a>` : `<div class="td-cast-card is-static">${inner}</div>`;
 }
 function _tpPeopleHTML(d) {
@@ -466,7 +487,7 @@ function _tpPeopleHTML(d) {
       ${left > 0 || more ? `<div class="tp-more">${left > 0 ? `<button type="button" class="tv-btn" onclick="_tpPeopleMore('${k}')">View more <span class="tv-tab-n">${left}</span></button>` : ''}${more ? `<button type="button" class="tv-btn" onclick="_tpPeopleMore('${k}', true)">Show less</button>` : ''}</div>` : ''}`, '', '', 'tpPeople-' + k);
   };
   _tpColsNow = _tpPeopleCols();
-  const html = block('cast', 'Cast', cast, p => p.character || p.roles?.map(r => r.character).filter(Boolean).slice(0, 2).join(' / ') || '')
+  const html = block('cast', 'Cast', cast, p => _tpRoles(p, 2))
     + block('crew', 'Crew', crewAll, p => (p.jobList || [p.job]).slice(0, 2).join(', '));
   return html ? `<div class="tv-main">${html}</div>` : mssEmpty({ compact: true, art: 'watching', title: 'No cast or crew yet', text: 'TMDB hasn’t listed anyone for this title yet.' });
 }
@@ -824,7 +845,7 @@ async function _tdLoadFans(d) {
   const C = _fanCharacters(d);
   rows.filter(r => r.kind === 'character').forEach(r => {
     const c = _fanMatchCharacter(r.pick, C);
-    c ? add('character', c.key, { name: c.name, actor: c.actor, actorId: c.actorId, photo: c.photo }, r.pick) : raw('character', r.pick);
+    c ? add('character', c.key, { name: c.name, actor: c.actor, actorId: c.actorId, photo: (_tpArt && _tpArt(c.name)) || c.photo }, r.pick) : raw('character', mssCharName(r.pick));
   });
   if (isTV) {
     rows.filter(r => r.kind === 'season').forEach(r => {
@@ -890,7 +911,8 @@ function _tpFavsPaint() {
 function _tpFanHTML(kind, rank, joint, g) {
   const picks = `<span class="tp-fan-n">${g.picks}<small>pick${g.picks === 1 ? '' : 's'}</small></span>`;
   const letter = esc((g.name || '?').trim()[0]?.toUpperCase() || '?');
-  const img = (path, cls, size) => `<span class="tp-fan-img${cls}">${path ? `<img src="${TMDB_IMG.replace('w185', size)}${path}" alt="" loading="lazy">` : letter}</span>`;
+  const src = (path, size) => /^https:/.test(path) ? path : TMDB_IMG.replace('w185', size) + path;   // AniList's character art is a whole address
+  const img = (path, cls, size) => `<span class="tp-fan-img${cls}">${path ? `<img src="${esc(src(path, size))}" alt="" loading="lazy">` : letter}</span>`;
   const no = `<span class="tp-fan-rank${rank === 1 ? ' is-top' : ''}" aria-label="${joint ? 'Joint ' : ''}number ${rank}">${joint ? '=' : ''}${rank}</span>`;
   const body = (small, sub) => `<span class="tp-fan-b">${small ? `<small>${small}</small>` : ''}<b translate="no">${esc(g.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span>`;
   const wrap = (inner, href, click = '') => g.raw ? `<div class="tp-fan">${inner}</div>` : `<a class="tp-fan" href="${href}"${click}>${inner}</a>`;

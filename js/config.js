@@ -763,10 +763,10 @@ function renderFavChips(ratings, cat) {
   if (!f && !low) return '';
   const isMovies = cat === 'movies';
   const chips = [];
-  if (f?.character) chips.push(`<span class="fav-chip"><span class="fav-chip-label">Fav Character</span><span class="fav-chip-val" translate="no">${_favEsc(f.character)}</span></span>`);
+  if (f?.character) chips.push(`<span class="fav-chip"><span class="fav-chip-label">Fav Character</span><span class="fav-chip-val" translate="no">${_favEsc(mssCharName(f.character))}</span></span>`);
   if (f?.episode && !isMovies) chips.push(`<span class="fav-chip"><span class="fav-chip-label">Fav Episode</span><span class="fav-chip-val">${_favEsc(f.episode)}</span></span>`);
   if (f?.season && !isMovies) chips.push(`<span class="fav-chip"><span class="fav-chip-label">Fav Season</span><span class="fav-chip-val">${_favEsc(f.season)}</span></span>`);
-  if (low?.character) chips.push(`<span class="fav-chip low-chip"><span class="fav-chip-label">Least Fav Character</span><span class="fav-chip-val" translate="no">${_favEsc(low.character)}</span></span>`);
+  if (low?.character) chips.push(`<span class="fav-chip low-chip"><span class="fav-chip-label">Least Fav Character</span><span class="fav-chip-val" translate="no">${_favEsc(mssCharName(low.character))}</span></span>`);
   if (low?.episode && !isMovies) chips.push(`<span class="fav-chip low-chip"><span class="fav-chip-label">Least Fav Episode</span><span class="fav-chip-val">${_favEsc(low.episode)}</span></span>`);
   if (low?.season && !isMovies) chips.push(`<span class="fav-chip low-chip"><span class="fav-chip-label">Least Fav Season</span><span class="fav-chip-val">${_favEsc(low.season)}</span></span>`);
   return chips.length ? `<div class="fav-chips">${chips.join('')}</div>` : '';
@@ -2682,8 +2682,8 @@ function mssFavChipsHTML(e, cls) {
     const m = what === 'episode' && /^S(\d+)E(\d+)\b/.exec(v), shown = m ? 'S' + m[1] + ' E' + m[2] : v;
     return `<span class="lp-fav${lo ? ' is-low' : ''}" title="${escHTML((lo ? 'Least favourite ' : 'Favourite ') + what + ': ' + v)}">${icon({ character: 'user', episode: 'episodes', season: 'layers' }[what], 11)}<b translate="no">${escHTML(shown)}</b></span>`;
   };
-  const html = item('character', f.character) + (mv ? '' : item('episode', f.episode) + item('season', f.season))
-    + item('character', low.character, true) + (mv ? '' : item('episode', low.episode, true) + item('season', low.season, true));
+  const html = item('character', mssCharName(f.character)) + (mv ? '' : item('episode', f.episode) + item('season', f.season))
+    + item('character', mssCharName(low.character), true) + (mv ? '' : item('episode', low.episode, true) + item('season', low.season, true));
   return html ? `<div class="${cls || 'lp-favs'}">${html}</div>` : '';
 }
 // The rewatch pill (.rewatch-badge) — shown from 2 watches

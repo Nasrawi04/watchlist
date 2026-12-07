@@ -93,7 +93,8 @@ function _ppMake(p) {
     }
     if (job && !it.jobs.includes(job)) it.jobs.push(job);
     if (role === 'acting') {
-      if (cr.character && !it.chars.includes(cr.character)) it.chars.push(cr.character);
+      const ch = mssCharName(cr.character);
+      if (ch && !it.chars.includes(ch)) it.chars.push(ch);
       if (cr.order != null) it.order = it.order == null ? cr.order : Math.min(it.order, cr.order);
       if (cr.episode_count != null) it.eps = (it.eps || 0) + Number(cr.episode_count);
     }

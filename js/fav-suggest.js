@@ -209,7 +209,7 @@ const MSSFavSuggest = (() => {
     ['Jack Sparrow', 'Pirates of the Caribbean: The Curse of the Black Pearl', 'movie', 22, 'Johnny Depp'], ['Gandalf', 'The Lord of the Rings: The Fellowship of the Ring', 'movie', 120, 'Ian McKellen'],
   ].map(([name, title, type, tmdb, actor]) => ({ name, title, type, tmdb, actor, anim: [456, 60625, 37854, 1429].includes(tmdb) || null }));
   // "Jinx (voice)", "Simba ()" → the name alone
-  const cleanName = n => String(n || '').replace(/\s*\((voice|uncredited|archive footage)?\)/gi, '').replace(/\s+/g, ' ').trim();
+  const cleanName = mssCharName;
   // anim: an anime or cartoon — its picture is AniList's character art when AniList has it (photo: the picture, if known yet)
   const animOf = e => e.cat === 'anime' || e.cat === 'cartoons' || null;
   const charOf = (name, e, actor, photo, art) => ({ name: cleanName(name), title: e.title, actor: actor || null, tmdb: Number(e.tmdb_id) || null, type: e.tmdb_id ? typeOf(e) : null,

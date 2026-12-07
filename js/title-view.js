@@ -244,7 +244,7 @@ const MSSViews = (() => {
     const prio = t.own && t.e?.status === 'queue' && !!MSSPriority.of(t.e);   // your Watchlist priority, as a tag beside "On your watchlist" (only you see it)
     const facts = [years(t), typeName(t), genres(t)[0], runtime(t)].filter(Boolean);
     const tmdb = tmdbScore(t);
-    const favFull = rd ? String(t.e.ratings?._favorites?.character || '').trim() : '';
+    const favFull = rd ? mssCharName(t.e.ratings?._favorites?.character) : '';
     const fav = favFull.length > 34 ? favFull.slice(0, 33).trimEnd() + '…' : favFull;      // about three names fit
     let top = '', crumb = '';
     const otd = t.o?.otd;
@@ -779,7 +779,7 @@ const MSSViews = (() => {
   // one row of cast (no directors — they're in the key facts); anime / cartoons keep their character pictures
   function castOnlyHTML(t) {
     if (!t.it.tmdb_id) return '';
-    const own = t.cast || [], tm = (t.d?.credits?.cast || []).map(p => ({ actor: p.name, character: p.character, photo: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, personId: p.id }));
+    const own = t.cast || [], tm = (t.d?.credits?.cast || []).map(p => ({ actor: p.name, character: mssCharName(p.character), photo: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, personId: p.id }));
     const list = (own.some(c => c.isCharacterImage) || own.length >= 8 || !tm.length ? own : tm).slice(0, 8);
     if (!list.length) return t.loading !== false && !t.cast ? sec('Cast', `<div class="tv-people is-loading" style="--n:8">${'<div class="tv-person"><span class="tv-face"></span><b></b></div>'.repeat(8)}</div>`) : '';
     const total = (t.d?.credits?.cast?.length || list.length) + (t.d?.credits?.crew?.length || 0);
@@ -815,7 +815,7 @@ const MSSViews = (() => {
     const kinds = movie ? ['character'] : ['character', 'episode', 'season'];
     const show = Number(t.it.tmdb_id) || null;
     const item = (k, raw, lo) => {
-      const v = String(raw || '').trim(); if (!v) return '';
+      const v = k === 'character' ? mssCharName(raw) : String(raw || '').trim(); if (!v) return '';
       let img = '', href = '', name = v, cls = '';
       if (k === 'character') {
         const key = v.toLowerCase().split(/[\s,(]+/)[0];

@@ -4475,7 +4475,7 @@ async function mssFetchCast(it) {
   if (!it?.tmdb_id || !it?.tmdb_type) return [];
   const key = `${it.tmdb_type}:${it.tmdb_id}`;
   const hit = _mssCastCache()[key];
-  if (hit && Date.now() - hit.t < _MSS_CAST_TTL) return hit.cast;
+  if (hit && Date.now() - hit.t < _MSS_CAST_TTL) return hit.cast.map(c => ({ ...c, character: mssCharName(c.character) }));   // kept before every note was tidied
 
   // 1) TMDB cast (TV uses aggregate credits so long-running roles rank right)
   let tmdb = [];
@@ -4484,7 +4484,7 @@ async function mssFetchCast(it) {
     const res = await tmdbFetch(`${TMDB_BASE}/${it.tmdb_type}/${it.tmdb_id}/${path}?language=en-US`);
     if (res.ok) {
       tmdb = ((await res.json()).cast || []).map(c => ({
-        character: (c.character || c.roles?.[0]?.character || '').replace(/\s*\(voice\)\s*/i, '').trim(),
+        character: mssCharName(c.character || c.roles?.[0]?.character),
         actor: c.name || '',
         personId: c.id || null,          // TMDB person → person.html
         photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : null,
@@ -4546,6 +4546,50 @@ function _mssCharFind(list, name) {
   return list.find(c => _mssCharNames(c).includes(want))
     || list.find(c => _mssCharNames(c).some(k => _mssSameWords(k, want))) || null;
 }
+/* A character's name without TMDB's notes (owner, 7 Dec 2026): "Eren Yeager (voice)" → "Eren Yeager"; also (uncredited),
+   (archive footage), mixes like (voice, uncredited) and an empty () left by the old Edit-page picker. Other brackets stay
+   ("Loki (Variant)"). Used wherever a character's name shows — TMDB's cast and the favourites people saved. */
+const mssCharName = s => String(s || '').replace(/\s*\([^()]*\b(?:voice|uncredited|archive footage)\b[^()]*\)|\s*\(\s*\)/gi, '').replace(/\s{2,}/g, ' ').trim();
+/* An anime's character pictures from AniList (owner, 7 Dec 2026: anime always show the character, the voice actor's photo
+   only as the fallback). mssAniCharArt(title, year) → Promise of (name) => AniList picture | null, or null when AniList
+   couldn't be asked or doesn't have the show. AniList keeps each season as its own anime ("Attack on Titan Season 2",
+   "… Final Season"), so the characters of every one named after the show are put together (up to 50 each).
+   One request per title per visit. */
+const _mssAniArt = new Map();
+function mssAniCharArt(title, year) {
+  const k = _mssNorm(title) + '|' + (year || '');
+  if (!_mssAniArt.has(k)) _mssAniArt.set(k, (async () => {
+    if (_mssAniListOff() || !title) return null;
+    const res = await fetch('https://graphql.anilist.co', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ query: `
+        query ($search: String) {
+          Page(page: 1, perPage: 15) {
+            media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+              title { english romaji } synonyms startDate { year } popularity
+              characters(sort: [ROLE, RELEVANCE, ID], perPage: 50) { edges { node { id name { full alternative } image { large } } } }
+            }
+          }
+        }`, variables: { search: title } }),
+    });
+    const want = _mssNorm(title), media = (await res.json())?.data?.Page?.media || [];
+    const named = m => [m.title?.english, m.title?.romaji, ...(m.synonyms || [])].map(_mssNorm).filter(Boolean);
+    const first = media.find(m => named(m).includes(want) && (!year || !m.startDate?.year || Math.abs(m.startDate.year - year) <= 1));
+    if (!first) return null;
+    // the show itself first, then its other seasons / parts (named after it, from its first year on), the most watched first —
+    // so a spin-off's chibi version of a character never wins over the show's own
+    const all = [first, ...media.filter(m => m !== first && named(m).some(n => n.startsWith(want + ' ')) && (!year || !m.startDate?.year || m.startDate.year >= year - 1))
+      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))];
+    const seen = new Set(), list = [];
+    all.forEach(m => (m.characters?.edges || []).forEach(ed => {
+      const c = ed.node, photo = c?.image?.large;
+      if (!c?.name?.full || !photo || /\/default\.(jpg|png)$/i.test(photo) || seen.has(c.id)) return;   // AniList's blank placeholder isn't a picture
+      seen.add(c.id); list.push({ character: c.name.full, alt: c.name.alternative || [], photo });
+    }));
+    return list.length ? name => _mssCharFind(list, name)?.photo || null : null;
+  })().catch(() => null));
+  return _mssAniArt.get(k);
+}
 function mssCharacterPhoto(it, name) {
   if (!it?.tmdb_id || !it?.tmdb_type || !String(name || '').trim()) return Promise.resolve(null);
   const k = `${it.tmdb_type}:${it.tmdb_id}|${_mssCharKey(name)}`;
@@ -4561,7 +4605,7 @@ function mssCharacterPhoto(it, name) {
     if (top?.photo) return top;
     try {
       const r = await tmdbFetch(`${TMDB_BASE}/${it.tmdb_type}/${it.tmdb_id}/${it.tmdb_type === 'movie' ? 'credits' : 'aggregate_credits'}?language=en-US`);
-      const all = r.ok ? ((await r.json()).cast || []).map(c => ({ character: c.character || c.roles?.[0]?.character || '', actor: c.name || '', personId: c.id || null,
+      const all = r.ok ? ((await r.json()).cast || []).map(c => ({ character: mssCharName(c.character || c.roles?.[0]?.character), actor: c.name || '', personId: c.id || null,
         photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : null, isCharacterImage: false })) : [];
       return _mssCharFind(all, name) || top || null;
     } catch { return top || null; }

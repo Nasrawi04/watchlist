@@ -493,7 +493,7 @@ const MSSProfile = (() => {
     if (m === 'episode') return { img: x.path ? tmdbImg(x.path) : letter(x.show), title: x.name || `Episode ${x.e}`, sub: `${x.show} · S${Number(x.s)} E${Number(x.e)}`,
       href: `episode.html?show=${Number(x.tv)}&s=${Number(x.s)}&e=${Number(x.e)}` };
     // the actor's photo, or AniList's character art for anime (owner, 27 Nov 2026), opening its title; a missing one is looked up
-    return { img: charImg(x), title: x.name, sub: [x.title, x.actor].filter(Boolean).join(' · '), href: Number(x.tmdb) && (x.type === 'movie' || x.type === 'tv') ? `title.html?type=${x.type}&id=${Number(x.tmdb)}` : '', person: true };
+    return { img: charImg(x), title: mssCharName(x.name), sub: [x.title, x.actor].filter(Boolean).join(' · '), href: Number(x.tmdb) && (x.type === 'movie' || x.type === 'tv') ? `title.html?type=${x.type}&id=${Number(x.tmdb)}` : '', person: true };
   }
   // one ranked row: a title (poster, year, your score → its panel), or a person / season / episode / character (→ its page)
   function t5Row(key, x, i) {

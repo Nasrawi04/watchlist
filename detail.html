@@ -902,7 +902,7 @@ async function _favLoadData(tmdbId, tmdbType) {
     const seasons = tmdbType === 'tv' ? (data.seasons || []).filter(s => s.season_number > 0)
       .map(s => ({ number: s.season_number, name: s.name, poster_path: s.poster_path, episode_count: s.episode_count, air_date: s.air_date })) : [];
     const castSource = tmdbType === 'movie' ? (data.credits?.cast || []) : (data.aggregate_credits?.cast || data.credits?.cast || []);
-    const tmdbCast = castSource.map(c => ({ name: c.name, character: (c.character || c.roles?.[0]?.character || '').replace(/s*(voice)s*/i, '').trim(),
+    const tmdbCast = castSource.map(c => ({ name: c.name, character: mssCharName(c.character || c.roles?.[0]?.character),
       photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : '', face: c.profile_path ? `https://image.tmdb.org/t/p/w92${c.profile_path}` : '' })).filter(c => c.name);
     // Anime: the characters (and their artwork) come from AniList; TMDB's cast only when AniList doesn't have the show
     const ani = _deEl('dCat').value === 'anime' ? await _favAniListCast(_deEl('dTitle').value.trim() || data.name || data.title, (data.first_air_date || data.release_date || _deEl('dYear').value || '').slice(0, 4)) : [];
@@ -1312,8 +1312,9 @@ function _detFill(e) {
   const favs = e?.ratings?._favorites || {};
   const lows = e?.ratings?._lowlights || e?.ratings?._favorites?._lowlights || {};
   ['Character', 'Episode', 'Season'].forEach(f => {
-    document.getElementById('fav' + f).value = favs[f.toLowerCase()] || '';
-    document.getElementById('low' + f).value = lows[f.toLowerCase()] || '';
+    const v = (o, k) => k === 'character' ? mssCharName(o[k]) : o[k] || '';   // a saved "(voice)" / "()" is tidied the next time it's saved
+    document.getElementById('fav' + f).value = v(favs, f.toLowerCase());
+    document.getElementById('low' + f).value = v(lows, f.toLowerCase());
   });
 
   document.getElementById('dDeleteBox').hidden = !_detId;

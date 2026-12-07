@@ -128,8 +128,8 @@ const MSSPdf = (() => {
   function chips(e) {
     const f = e.ratings?._favorites || {}, l = e.ratings?._lowlights || f._lowlights || {}, mv = isMovie(e), out = [];
     const add = (lbl, v, low) => { if (v && String(v).trim()) out.push({ lbl, v: String(v).trim(), low }); };
-    add('Fav character', f.character); if (!mv) { add('Fav episode', f.episode); add('Fav season', f.season); }
-    add('Least fav character', l.character, 1); if (!mv) { add('Least fav episode', l.episode, 1); add('Least fav season', l.season, 1); }
+    add('Fav character', mssCharName(f.character)); if (!mv) { add('Fav episode', f.episode); add('Fav season', f.season); }
+    add('Least fav character', mssCharName(l.character), 1); if (!mv) { add('Least fav episode', l.episode, 1); add('Least fav season', l.season, 1); }
     return out;
   }
   function meta(kind, e, inc) {
