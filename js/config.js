@@ -2711,6 +2711,20 @@ function mssStatusPillHTML(status) {
   return st ? `<span class="msf-card__status" title="${st[0]}">${icon(st[1], 11)}<span class="msf-card__status-t">${st[0]}</span></span>` : '';
 }
 const mssRewatchCount = e => Number(e?.ratings?._rewatch_count) || 1;
+/* Rewatches count in the time and episode totals (owner, 8 Dec 2026). A title on its nth watch (_rewatch_count = n)
+   was finished n−1 times before; a Watched / To Be Continued one has been finished n times. Title counts and averages
+   still count each title once. Shows: the episodes watched now + every earlier full watch (its episode count).
+   Films: the runtime × each finished watch (a film you're rewatching right now counts its earlier ones). */
+function mssEpsWatched(e) {
+  const done = e.status === 'completed' || e.status === 'ongoing', planned = e.status === 'queue' || e.status === 'up_next';
+  const now = done ? (Number(e.total_eps) || Number(e.watched) || 0) : planned ? 0 : (Number(e.watched) || 0);
+  const full = Number(e.total_eps) || (done ? now : 0);
+  return now + (mssRewatchCount(e) - 1) * full;
+}
+function mssMovieMinsWatched(e) {
+  const done = e.status === 'completed' || e.status === 'ongoing';
+  return ((Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0)) * Math.max(0, mssRewatchCount(e) - (done ? 0 : 1));
+}
 // Runtime for films; "4 Seasons · 86 Eps" (short "S4 · E86") for shows
 function mssMetaOf(e) {
   if (mssIsMovieEntry(e)) {

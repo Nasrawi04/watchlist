@@ -127,10 +127,10 @@ const MSSMedal = (() => {
      the level; en: its enamel. The level is the metal (bronze · silver · gold · green) and the number on the plate */
   const ACH = {
     watched:        { name: 'Titles watched',    em: 'play', shape: 'reel', en: ['#A33A34', '#6B1D22', '#2A080C'],      about: 'Movies and shows you’ve marked Watched or To Be Continued.' },
-    episodes:       { name: 'Episodes watched',  em: 'tv', shape: 'screen', en: ['#3D78BE', '#1F477F', '#0A1A38'],        about: 'Every episode from your shows’ progress.' },
+    episodes:       { name: 'Episodes watched',  em: 'tv', shape: 'screen', en: ['#3D78BE', '#1F477F', '#0A1A38'],        about: 'Every episode from your shows’ progress — rewatches count again.' },
     episodes_rated: { name: 'Episodes rated',    em: 'tvStar', shape: 'octstar', en: ['#6E63C4', '#3F3688', '#17123E'],    about: 'Episodes you’ve rated.' },
     rated:          { name: 'Titles rated',      em: 'star', shape: 'star', en: ['#B0522A', '#742F14', '#2E1006'],      about: 'Titles you’ve watched and given a score.' },
-    hours:          { name: 'Hours watched',     em: 'hourglass', shape: 'cog', en: ['#2F8C92', '#155158', '#051F24'], about: 'Movie runtimes plus your episodes — about 42 minutes each (anime 24, cartoons 22).' },
+    hours:          { name: 'Hours watched',     em: 'hourglass', shape: 'cog', en: ['#2F8C92', '#155158', '#051F24'], about: 'Movie runtimes plus your episodes — about 42 minutes each (anime 24, cartoons 22). Rewatches count again.' },
     shows:          { name: 'Shows finished',    em: 'tvDone', shape: 'shield', en: ['#A8385E', '#6C1D3A', '#2A0816'],    about: 'Shows — anime and cartoons too — you’ve marked Watched.' },
     anime:          { name: 'Anime fan',         em: 'anime', shape: 'blossom', en: ['#A65AAE', '#6A2E7A', '#280D33'],     about: 'Anime you’ve watched.' },
     cartoons:       { name: 'Cartoon fan',       em: 'cartoons', shape: 'splat', en: ['#37A58F', '#156A5D', '#052B27'],  about: 'Cartoons you’ve watched.' },

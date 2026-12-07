@@ -58,8 +58,7 @@ const MSSPdf = (() => {
   const isMovie = e => e.cat === 'movies' || e.ratings?._media_type === 'movie';
   const score = e => { const s = typeof liveScore === 'function' ? liveScore(e) : null; return s == null ? null : Number(s); };
   const fmtDate = d => d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  const minutes = e => isMovie(e) ? (Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0)
-    : (Number(e.watched) || Number(e.total_eps) || 0) * (EP_MIN[e.cat] || 42);
+  const minutes = e => isMovie(e) ? mssMovieMinsWatched(e) : mssEpsWatched(e) * (EP_MIN[e.cat] || 42);   // rewatches included
   const posters = n => n > 0 && n <= POSTER_MAX;
   const num = v => v % 1 ? Number(v).toFixed(1) : String(v);
 

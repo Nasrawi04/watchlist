@@ -450,9 +450,9 @@ function _libFmtMins(m){ var h = Math.floor(m / 60); return m ? (h ? h + 'h ' + 
 function _libGlance(list){
   var done = list.filter(function(e){ return e.status === 'completed' || e.status === 'ongoing'; });
   var scores = done.map(function(e){ return liveScore(e); }).filter(function(s){ return s != null; }).map(function(s){ return Number(Number(s).toFixed(2)); });
-  var eps = list.filter(function(e){ return !mssIsMovieEntry(e) && e.status !== 'queue'; }).reduce(function(a, e){
-    return a + ((e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0)); }, 0);
-  var mins = list.filter(function(e){ return e.status === 'completed' && mssIsMovieEntry(e); }).reduce(function(a, e){ return a + (Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0); }, 0);
+  // episodes and movie time count every rewatch (config.js); titles, scores and Rated 9+ count each title once
+  var eps = list.filter(function(e){ return !mssIsMovieEntry(e); }).reduce(function(a, e){ return a + mssEpsWatched(e); }, 0);
+  var mins = list.filter(mssIsMovieEntry).reduce(function(a, e){ return a + mssMovieMinsWatched(e); }, 0);
   var bands = [['9–10', function(s){ return s >= 9; }, 9], ['8–9', function(s){ return s >= 8 && s < 9; }, 8], ['7–8', function(s){ return s >= 7 && s < 8; }, 7], ['Under 7', function(s){ return s < 7; }, 6]]
     .map(function(b){ return [b[0], scores.filter(b[1]).length, mssTierCls(b[2]).trim()]; });
   var types = !LIB_CAT ? [['Movies','movies'],['TV Shows','tv'],['Anime','anime'],['Cartoons','cartoons']].map(function(t){ return [t[0], list.filter(function(e){ return e.cat === t[1]; }).length, t[1]]; })

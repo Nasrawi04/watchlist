@@ -1097,15 +1097,14 @@ function computeStats(entries) {
     : null;
   // a film is a film in any category (an anime or cartoon film too: mssIsMovieEntry)
   const isFilm = e => mssIsMovieEntry(e);
-  const epsOf = e => (e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0);
-  const shows = entries.filter(e => !isFilm(e) && e.status !== 'queue' && e.status !== 'up_next');
+  // episodes and time count every rewatch (mssEpsWatched / mssMovieMinsWatched, config.js); the title counts don't
+  const epsOf = mssEpsWatched;
+  const shows = entries.filter(e => !isFilm(e) && epsOf(e) > 0);
   const totalEps  = shows.reduce((sum, e) => sum + epsOf(e), 0);
   // episode time: the episodes you've watched × the show's usual episode length (TMDB's, kept as ratings._ep_runtime)
   const epMins = shows.reduce((sum, e) => sum + epsOf(e) * (Number(e.ratings?._ep_runtime) || 0), 0);
   const epUnknown = shows.filter(e => epsOf(e) > 0 && !(Number(e.ratings?._ep_runtime) > 0)).length;   // shows without a length yet
-  const movieMins = entries
-    .filter(e => (e.status === 'completed' || e.status === 'ongoing') && isFilm(e))
-    .reduce((sum, e) => sum + (Number(e.runtime_h)||0)*60 + (Number(e.runtime_m)||0), 0);
+  const movieMins = entries.filter(isFilm).reduce((sum, e) => sum + mssMovieMinsWatched(e), 0);
   const wtH = Math.floor(movieMins / 60);
   const wtM = movieMins % 60;
   const watchTime = movieMins ? (wtH ? `${wtH}h ${wtM}m` : `${wtM}m`) : null;

@@ -51,8 +51,7 @@ const MSSTaste = (() => {
     const spread = Array(10).fill(0);
     scores.forEach(s => { spread[Math.min(9, Math.max(0, Math.floor(s) - 1))]++; });
     const mv = rated.filter(x => isMovie(x.e)).map(x => x.s), sh = rated.filter(x => !isMovie(x.e)).map(x => x.s);
-    const mins = watched.reduce((t, e) => t + (isMovie(e) ? (Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0)
-      : (Number(e.watched) || Number(e.total_eps) || 0) * (EP_MIN[e.cat] || 42)), 0);
+    const mins = watched.reduce((t, e) => t + (isMovie(e) ? mssMovieMinsWatched(e) : mssEpsWatched(e) * (EP_MIN[e.cat] || 42)), 0);   // rewatches included
     const fav = decades.filter(d => d.n >= 2).sort((a, b) => b.avg - a.avg)[0] || null;
     return {
       rated: rated.length, avg, median, hours: Math.round(mins / 60),
