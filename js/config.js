@@ -4759,47 +4759,50 @@ async function mssJoin(o = 'do that') {
 }
 /* ══════════════════════════════════════════
    JUST WATCHED — mssWatchedPopup(entry, { onRate, onLater })
-   After you finish something that isn't rated yet: the poster with a tick,
-   "Added to Watched" (or To Be Continued), and Rate it · Later.
-   The whole card sits on the title's backdrop (its poster until that loads), blurred and softened.
-   Computers / tablets: a wide card — the poster on the left, words and buttons beside it.
-   Phones (MSS_CF_SHEET): a sheet from the bottom you can drag down.
-   Closing it (✕, backdrop, Esc, dragging the sheet down) counts as Later.
+   After you finish something that isn't rated yet: "Added to Watched" (or To Be Continued),
+   and Rate it · Later. Closing it (✕, backdrop, Esc) counts as Later.
    (Already rated → pages skip it and just carry on.)
+   REWATCH COMPLETE — mssRewatchDonePopup(entry, { onRating, onNote, onClose })
+   Replaces it when a rewatch is finished (msf-v256): "Rewatch complete" · Watch #n and
+   Update Rating · Update Note (both open the title's Edit page on that section).
+
+   msf-v259 — one card for both:
+     the title's backdrop across the top (the poster, softly blurred, until it loads), a small
+     status chip on it, the poster seated on the card's edge below with the title beside it,
+     and the buttons in a footer. Computers / tablets: a 560px card. Phones: a floating card
+     at the bottom — poster centred, buttons stacked — that pops up (no drag-to-dismiss).
 ══════════════════════════════════════════ */
-function mssWatchedPopup(entry, { onRate, onLater } = {}) {
+function _mssDoneCard(entry, { kind, chipIcon, chip, msg, primary, secondary, focus, onGo, onDismiss }) {
   document.getElementById('mssDone')?.remove();
-  const tbc = entry.status === 'ongoing', url = safeURL(entry.poster_url);
+  const url = safeURL(entry.poster_url);
+  const letter = escHTML((entry.title || '?')[0].toUpperCase());
   const ov = document.createElement('div');
   ov.className = 'mss-done-overlay';
   ov.id = 'mssDone';
-  ov.innerHTML = `<div class="mss-done" role="dialog" aria-modal="true" aria-labelledby="mssDoneT" aria-describedby="mssDoneM">
-      <span class="mss-done-grab" aria-hidden="true"></span>
-      <div class="mss-done-bg" aria-hidden="true">${url ? `<img src="${url}" alt="">` : ''}</div>
-      <button type="button" class="dp-close mss-done-x" aria-label="Close">${icon('x', 18)}</button>
-      <div class="mss-done-art" aria-hidden="true">
-        <div class="mss-done-stage">
-          ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<i class="mss-done-spark" style="--a:${i * 45}deg"></i>`).join('')}
-          <div class="mss-done-poster">${url ? `<img src="${url}" alt="">` : `<span>${escHTML((entry.title || '?')[0].toUpperCase())}</span>`}</div>
-          <span class="mss-done-tick">${icon('check', 18)}</span>
+  ov.innerHTML = `<div class="mss-done is-${kind}" role="dialog" aria-modal="true" aria-labelledby="mssDoneT" aria-describedby="mssDoneM">
+      <div class="mss-done-hero" aria-hidden="true">
+        <div class="mss-done-bg">${url ? `<img class="is-poster" src="${url}" alt="">` : ''}</div>
+      </div>
+      <span class="mss-done-chip"><i>${icon(chipIcon, 12)}</i><span>${chip}</span></span>
+      <button type="button" class="mss-done-x" aria-label="Close">${icon('x', 16)}</button>
+      <div class="mss-done-body">
+        <div class="mss-done-poster" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<span>${letter}</span>`}</div>
+        <div class="mss-done-main">
+          <h2 class="mss-done-title" id="mssDoneT" translate="no">${escHTML(entry.title || 'Untitled')}</h2>
+          <p class="mss-done-msg" id="mssDoneM">${msg}</p>
         </div>
       </div>
-      <div class="mss-done-main">
-        <div class="mss-done-eyebrow">${icon('check', 13)}<span>${tbc ? 'Added to To Be Continued' : 'Added to Watched'}</span></div>
-        <h2 class="mss-done-title" id="mssDoneT" translate="no">${escHTML(entry.title || 'Untitled')}</h2>
-        <p class="mss-done-msg" id="mssDoneM">${tbc ? 'Caught up! Rate what you’ve seen so far to rank it in your collection.' : 'Nice one! Rate it now to rank it among everything you’ve watched.'}</p>
-      </div>
       <div class="mss-done-actions">
-        <button type="button" class="mss-done-btn" data-go="rate">${icon('ratingStar', 16)}<span>Rate it</span></button>
-        <button type="button" class="mss-done-btn is-ghost" data-go="later">Later</button>
+        <button type="button" class="mss-done-btn is-ghost" data-go="${secondary.go}">${secondary.icon ? icon(secondary.icon, 16) : ''}<span>${secondary.label}</span></button>
+        <button type="button" class="mss-done-btn" data-go="${primary.go}">${icon(primary.icon, 16)}<span>${primary.label}</span></button>
       </div>
     </div>`;
   document.body.appendChild(ov);
   // the backdrop replaces the blurred poster once it has loaded (none → the poster stays)
-  if (typeof MSSBackdrop !== 'undefined' && (entry.tmdb_id || MSSBackdrop.chosen(entry))) MSSBackdrop.url(entry, 'w780').then(u => {
+  if (typeof MSSBackdrop !== 'undefined' && (entry.tmdb_id || MSSBackdrop.chosen(entry))) MSSBackdrop.url(entry, 'w1280').then(u => {
     if (!u) return;
     const im = new Image();
-    im.onload = () => { const bg = ov.querySelector('.mss-done-bg'); if (bg) bg.innerHTML = `<img src="${u}" alt="">`; };
+    im.onload = () => { const bg = ov.querySelector('.mss-done-bg'); if (bg) bg.innerHTML = `<img class="is-backdrop" src="${u}" alt="">`; };
     im.src = u;
   }).catch(() => {});
   let done = false;
@@ -4808,68 +4811,30 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
     done = true;
     MSSDialog.close(ov);
     setTimeout(() => ov.remove(), 250);
-    (go === 'rate' ? onRate : onLater)?.();
+    (go ? onGo(go) : onDismiss)?.();
   };
-  MSSDialog.bind(ov, () => finish('later'));
-  mssSheetDrag(ov.firstElementChild, () => finish('later'));
-  ov.querySelector('.mss-done-x').addEventListener('click', () => finish('later'));
+  MSSDialog.bind(ov, () => finish(null));
+  ov.querySelector('.mss-done-x').addEventListener('click', () => finish(null));
   ov.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => finish(b.dataset.go)));
-  MSSDialog.open(ov, { focus: '[data-go="rate"]' });
+  MSSDialog.open(ov, { focus });
 }
-/* ══════════════════════════════════════════
-   REWATCH COMPLETE — mssRewatchDonePopup(entry, { onRating, onNote, onClose })
-   Replaces "Just watched" when a rewatch is finished (msf-v256): the same card,
-   "Rewatch complete" · Watch #n, ✕ top-right, and Update Rating · Update Note
-   (both open the title's Edit page on that section). Closing it (✕, backdrop, Esc,
-   dragging the sheet down) just closes it.
-══════════════════════════════════════════ */
+function mssWatchedPopup(entry, { onRate, onLater } = {}) {
+  const tbc = entry.status === 'ongoing';
+  _mssDoneCard(entry, {
+    kind: 'watched', chipIcon: 'check', chip: tbc ? 'Added to To Be Continued' : 'Added to Watched',
+    msg: tbc ? 'Caught up! Rate what you’ve seen so far to rank it in your collection.' : 'Nice one! Rate it now to rank it among everything you’ve watched.',
+    primary: { go: 'rate', icon: 'ratingStar', label: 'Rate it' }, secondary: { go: 'later', label: 'Later' },
+    focus: '[data-go="rate"]',
+    onGo: go => go === 'rate' ? onRate : onLater, onDismiss: onLater });
+}
 function mssRewatchDonePopup(entry, { onRating, onNote, onClose } = {}) {
-  document.getElementById('mssDone')?.remove();
-  const url = safeURL(entry.poster_url), n = mssRewatchCount(entry);
-  const ov = document.createElement('div');
-  ov.className = 'mss-done-overlay';
-  ov.id = 'mssDone';
-  ov.innerHTML = `<div class="mss-done is-rewatch" role="dialog" aria-modal="true" aria-labelledby="mssDoneT" aria-describedby="mssDoneM">
-      <span class="mss-done-grab" aria-hidden="true"></span>
-      <div class="mss-done-bg" aria-hidden="true">${url ? `<img src="${url}" alt="">` : ''}</div>
-      <button type="button" class="dp-close mss-done-x" aria-label="Close">${icon('x', 18)}</button>
-      <div class="mss-done-art" aria-hidden="true">
-        <div class="mss-done-stage">
-          ${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<i class="mss-done-spark" style="--a:${i * 45}deg"></i>`).join('')}
-          <div class="mss-done-poster">${url ? `<img src="${url}" alt="">` : `<span>${escHTML((entry.title || '?')[0].toUpperCase())}</span>`}</div>
-          <span class="mss-done-tick">${icon('refresh', 18)}</span>
-        </div>
-      </div>
-      <div class="mss-done-main">
-        <div class="mss-done-eyebrow">${icon('refresh', 13)}<span>Rewatch complete${n > 1 ? ` · Watch #${n}` : ''}</span></div>
-        <h2 class="mss-done-title" id="mssDoneT" translate="no">${escHTML(entry.title || 'Untitled')}</h2>
-        <p class="mss-done-msg" id="mssDoneM">You’ve finished rewatching it. Did it hold up? Update your rating or write a note for this watch.</p>
-      </div>
-      <div class="mss-done-actions">
-        <button type="button" class="mss-done-btn" data-go="rating">${icon('ratingStar', 16)}<span>Update Rating</span></button>
-        <button type="button" class="mss-done-btn is-ghost" data-go="note">${icon('notebook', 16)}<span>Update Note</span></button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-  if (typeof MSSBackdrop !== 'undefined' && (entry.tmdb_id || MSSBackdrop.chosen(entry))) MSSBackdrop.url(entry, 'w780').then(u => {
-    if (!u) return;
-    const im = new Image();
-    im.onload = () => { const bg = ov.querySelector('.mss-done-bg'); if (bg) bg.innerHTML = `<img src="${u}" alt="">`; };
-    im.src = u;
-  }).catch(() => {});
-  let done = false;
-  const finish = go => {
-    if (done) return;
-    done = true;
-    MSSDialog.close(ov);
-    setTimeout(() => ov.remove(), 250);
-    ({ rating: onRating, note: onNote }[go] || onClose)?.();
-  };
-  MSSDialog.bind(ov, () => finish('close'));
-  mssSheetDrag(ov.firstElementChild, () => finish('close'));
-  ov.querySelector('.mss-done-x').addEventListener('click', () => finish('close'));
-  ov.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => finish(b.dataset.go)));
-  MSSDialog.open(ov, { focus: '[data-go="rating"]' });
+  const n = mssRewatchCount(entry);
+  _mssDoneCard(entry, {
+    kind: 'rewatch', chipIcon: 'refresh', chip: `Rewatch complete${n > 1 ? ` · Watch #${n}` : ''}`,
+    msg: 'You’ve finished rewatching it. Did it hold up? Update your rating or write a note for this watch.',
+    primary: { go: 'rating', icon: 'ratingStar', label: 'Update Rating' }, secondary: { go: 'note', icon: 'notebook', label: 'Update Note' },
+    focus: '[data-go="rating"]',
+    onGo: go => ({ rating: onRating, note: onNote }[go]), onDismiss: onClose });
 }
 // Any Sign in / Create account link remembers this page, so you come back to it
 document.addEventListener('click', ev => {

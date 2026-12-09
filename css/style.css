@@ -2929,86 +2929,83 @@ body.notif-sheet-open { overflow:hidden; }
   100%     { box-shadow:inset 0 0 0 0 transparent; background:transparent; }
 }
 @media (prefers-reduced-motion:reduce) { .mss-spotlight::after { animation:none; box-shadow:inset 0 0 0 2px var(--olive-light); } }
-/* ── Just watched (mssWatchedPopup, config.js) — a wide card; a bottom sheet on phones ── */
+/* ── Just watched / Rewatch complete (_mssDoneCard, config.js · msf-v259) ──
+   The title's backdrop across the top, a status chip on it, the poster seated on the card's edge
+   with the title beside it, buttons in a footer. Phones: a floating card, poster centred. */
 .mss-done-overlay { position:fixed; inset:0; z-index:2000; display:none; align-items:center; justify-content:center; padding:24px;
   background:var(--scrim); }
 .mss-done-overlay.open { display:flex; animation:fadeIn .2s var(--ease); }
-.mss-done { position:relative; width:100%; max-width:640px; max-height:calc(100dvh - 48px); overflow:hidden; box-sizing:border-box;
-  display:grid; grid-template-columns:232px minmax(0, 1fr); grid-template-areas:"art main" "art acts"; grid-template-rows:1fr auto;
-  border-radius:var(--radius-lg, 16px); background:var(--panel); border:1px solid var(--border-2); outline:none;
-  isolation:isolate; clip-path:inset(0 round var(--radius-lg, 16px));   /* Safari lets a blurred picture spill past rounded corners: clip it */
-  animation:mssDoneIn .42s cubic-bezier(.2,.9,.25,1.15) both; }
-/* behind everything: the backdrop (the poster until it loads), blurred, under a veil of the card's own colour —
-   thinner behind the poster, thicker behind the words so they stay easy to read */
-.mss-done-bg { position:absolute; inset:0; z-index:-1; overflow:hidden; border-radius:inherit; }
-.mss-done-bg img { position:absolute; inset:-40px; width:calc(100% + 80px); height:calc(100% + 80px); object-fit:cover; filter:blur(26px) saturate(1.15); }
-.mss-done-bg::after { content:""; position:absolute; inset:0;
-  background:linear-gradient(90deg, color-mix(in srgb, var(--panel) 45%, transparent) 0, color-mix(in srgb, var(--panel) 88%, transparent) 40%, color-mix(in srgb, var(--panel) 94%, transparent)); }
-[dir="rtl"] .mss-done-bg::after { background:linear-gradient(-90deg, color-mix(in srgb, var(--panel) 45%, transparent) 0, color-mix(in srgb, var(--panel) 88%, transparent) 40%, color-mix(in srgb, var(--panel) 94%, transparent)); }
-.mss-done-grab { display:none; }
-.mss-done-x { position:absolute; top:14px; inset-inline-end:14px; z-index:2; }
-/* the art: just the poster with its tick, on the card's blurred picture */
-.mss-done-art { grid-area:art; position:relative; display:grid; place-items:center; padding:36px 0; }
-.mss-done-stage { position:relative; z-index:1; width:136px; }
-.mss-done-poster { position:relative; aspect-ratio:2/3; border-radius:var(--radius-sm); overflow:hidden; transform:rotate(-3deg);
-  background:linear-gradient(160deg, var(--olive), var(--olive-2)); border:1px solid var(--border-2);
-  animation:mssDonePoster .6s cubic-bezier(.2,.9,.25,1.2) .05s both; }
+.mss-done { --done-r:18px; position:relative; width:100%; max-width:560px; max-height:calc(100dvh - 48px); overflow:hidden auto; box-sizing:border-box;
+  display:flex; flex-direction:column; border-radius:var(--done-r); background:var(--panel); border:1px solid var(--border-2); outline:none;
+  box-shadow:0 1px 0 color-mix(in srgb, #fff 6%, transparent) inset, 0 32px 80px -24px rgb(0 0 0 / .5);
+  isolation:isolate; clip-path:inset(0 round var(--done-r));
+  animation:mssDoneIn .38s cubic-bezier(.2,.8,.2,1) both; }
+/* the backdrop: sharp and wide once it loads; the poster, softly blurred, until then */
+.mss-done-hero { position:relative; flex:none; height:196px; overflow:hidden; background:var(--olive-2, #2a2f24); }
+.mss-done-bg, .mss-done-bg img { position:absolute; inset:0; width:100%; height:100%; }
+.mss-done-bg img { object-fit:cover; object-position:center 28%; display:block; animation:mssDoneFade .5s ease both; }
+.mss-done-bg img.is-poster { filter:blur(22px) saturate(1.1); transform:scale(1.25); }
+/* one fade: a touch darker at the top (chip, ✕), dissolving into the card at the bottom */
+.mss-done-hero::after { content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg, rgb(0 0 0 / .32) 0, transparent 34%, transparent 46%, var(--panel) 100%); }
+/* status chip + close, on the picture */
+.mss-done-chip { position:absolute; top:16px; inset-inline-start:16px; z-index:2; display:inline-flex; align-items:center; gap:8px;
+  padding:5px 12px 5px 5px; border-radius:999px; background:rgb(12 14 11 / .56); border:1px solid rgb(255 255 255 / .14);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  color:#fff; font:700 11px/1 var(--sans); letter-spacing:1.1px; text-transform:uppercase; }
+.mss-done-chip i { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--brand-hover); color:var(--text-on-brand); }
+[data-theme="dark"] .mss-done-chip i { color:#09120C; }
+.mss-done-x { position:absolute; top:14px; inset-inline-end:14px; z-index:2; display:grid; place-items:center; width:34px; height:34px; padding:0;
+  border-radius:50%; border:1px solid rgb(255 255 255 / .14); background:rgb(12 14 11 / .5); color:#fff; cursor:pointer;
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); transition:background-color .2s, transform .15s; }
+.mss-done-x:hover { background:rgb(12 14 11 / .72); }
+.mss-done-x:active { transform:scale(.94); }
+.mss-done-x:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+/* the poster sits on the card's edge, framed in the card's own colour; the words beside it */
+.mss-done-body { position:relative; z-index:1; display:grid; grid-template-columns:116px minmax(0, 1fr); align-items:end; column-gap:22px;
+  margin-top:-84px; padding:0 28px; }
+.mss-done-poster { position:relative; aspect-ratio:2/3; border-radius:10px; overflow:hidden;
+  background:linear-gradient(160deg, var(--olive), var(--olive-2)); box-shadow:0 0 0 4px var(--panel), 0 22px 40px -14px rgb(0 0 0 / .6);
+  animation:mssDoneRise .5s cubic-bezier(.2,.8,.2,1) .06s both; }
+.mss-done-poster::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1); }
 .mss-done-poster img { width:100%; height:100%; object-fit:cover; display:block; }
-.mss-done-poster span { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--serif); font-size:44px; color:var(--text-on-brand); }
-.mss-done-tick { position:absolute; right:-12px; bottom:-10px; width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
-  background:var(--brand-hover); color:var(--text-on-brand); border:3px solid var(--panel);
-  animation:mssDoneTick .5s cubic-bezier(.2,1.4,.4,1) .35s both; }
-[data-theme="dark"] .mss-done-tick { color:#09120C; }
-.mss-done-spark { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:var(--olive-light);
-  opacity:0; animation:mssDoneSpark .9s ease-out .4s both; transform:rotate(var(--a)) translateY(0); }
-.mss-done-spark:nth-child(odd) { background:var(--gold-accent); width:5px; height:5px; }
-/* the words */
-.mss-done-main { grid-area:main; align-self:end; padding:44px 28px 4px; min-width:0; overflow:auto; }
-.mss-done-eyebrow { display:inline-flex; align-items:center; gap:6px; padding:5px 10px 5px 8px; margin-bottom:12px; border-radius:999px;
-  background:var(--selected-bg); border:1px solid var(--border-olive); color:var(--olive-light);
-  font-size:11px; font-weight:800; letter-spacing:1.4px; text-transform:uppercase; }
-[data-theme="light"] .mss-done-eyebrow { color:var(--olive); }
-.mss-done-eyebrow svg { flex:none; }
-.mss-done-title { font-family:var(--serif); font-weight:600; font-size:30px; line-height:1.12; color:var(--text-heading); margin:0 0 10px;
-  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
-.mss-done-msg { font-size:14.5px; line-height:1.6; color:var(--text-2); margin:0; max-width:340px; }
-.mss-done-actions { grid-area:acts; display:flex; gap:10px; padding:22px 28px 28px; }
-.mss-done-btn { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 18px; border-radius:var(--radius-sm);
-  border:1px solid var(--action-primary-bg); font:700 15px/1 var(--sans); cursor:pointer; background:var(--action-primary-bg); color:var(--text-on-primary);
+.mss-done-poster span { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--serif); font-size:42px; color:var(--text-on-brand); }
+.mss-done-main { min-width:0; padding-bottom:2px; animation:mssDoneRise .5s cubic-bezier(.2,.8,.2,1) .12s both; }
+.mss-done-title { font-family:var(--serif); font-weight:600; font-size:28px; line-height:1.12; letter-spacing:-.2px; color:var(--text-heading); margin:0 0 8px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.mss-done-msg { font-size:14px; line-height:1.55; color:var(--text-2); margin:0; max-width:36ch; }
+/* footer */
+.mss-done-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:24px; padding:16px 20px 18px; border-top:1px solid var(--border-2); }
+.mss-done-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; min-width:140px; padding:0 20px; border-radius:var(--radius-sm);
+  border:1px solid var(--action-primary-bg); font:700 14.5px/1 var(--sans); cursor:pointer; background:var(--action-primary-bg); color:var(--text-on-primary);
   transition:transform .15s, background-color .2s, border-color .2s, color .2s; }
 .mss-done-btn:hover { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }
 .mss-done-btn:active { transform:scale(.97); }
-.mss-done-btn.is-ghost { flex:0 0 auto; min-width:112px; background:transparent; color:var(--text); border-color:var(--border-2); font-weight:600; }
+.mss-done-btn.is-ghost { min-width:0; background:transparent; color:var(--text); border-color:var(--border-2); font-weight:600; }
 .mss-done-btn.is-ghost:hover { background:var(--olive-faint); border-color:var(--border-olive); }
 .mss-done-btn:focus-visible { outline:2px solid var(--focus-ring, var(--olive-light)); outline-offset:3px; }
-@keyframes mssDoneIn { from { opacity:0; transform:translateY(14px) scale(.96); } }
-@keyframes mssDonePoster { from { opacity:0; transform:rotate(-10deg) scale(.85); } }
-@keyframes mssDoneTick { from { opacity:0; transform:scale(.3); } }
-@keyframes mssDoneSpark { 0% { opacity:0; transform:rotate(var(--a)) translateY(0); } 25% { opacity:1; } 100% { opacity:0; transform:rotate(var(--a)) translateY(-96px); } }
-@media (prefers-reduced-motion:reduce) { .mss-done, .mss-done * { animation:none !important; } .mss-done-spark { display:none; } }
-/* phones: a sheet from the bottom — poster beside the words, buttons full width; drag it down for Later */
+@keyframes mssDoneIn { from { opacity:0; transform:translateY(12px) scale(.98); } }
+@keyframes mssDoneRise { from { opacity:0; transform:translateY(10px); } }
+@keyframes mssDoneFade { from { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .mss-done, .mss-done * { animation:none !important; } }
+/* phones: a floating card at the bottom — the picture on top, the poster centred on its edge,
+   centred words, and the buttons stacked with Rate it first */
 @media (max-width:559px) {
-  .mss-done-overlay { padding:0; align-items:flex-end; }
-  .mss-done { max-width:none; max-height:calc(100dvh - 24px); overflow-y:auto; border-bottom:0; border-radius:20px 20px 0 0;
-    clip-path:inset(0 round 20px 20px 0 0);
-    grid-template-columns:96px minmax(0, 1fr); grid-template-areas:"grab grab" "art main" "acts acts"; grid-template-rows:auto auto auto; column-gap:18px;
-    padding:10px 18px calc(18px + env(safe-area-inset-bottom)); animation:lyrRise .3s var(--layer-in); }
-  .mss-done.is-dragging { animation:none; }
-  .mss-done-grab { grid-area:grab; display:block; width:36px; height:4px; margin:0 auto 18px; border-radius:2px; background:var(--border-2); }
-  .mss-done-x { top:12px; }
-  .mss-done-art { align-self:start; padding:0; margin:6px 0 0 4px; }
-  .mss-done-bg::after, [dir="rtl"] .mss-done-bg::after { background:linear-gradient(180deg, color-mix(in srgb, var(--panel) 70%, transparent), color-mix(in srgb, var(--panel) 92%, transparent) 55%); }
-  .mss-done-stage { width:84px; }
-  .mss-done-tick { width:32px; height:32px; right:-10px; bottom:-8px; }
-  .mss-done-tick svg { width:15px; height:15px; }
-  .mss-done-main { align-self:center; padding:4px 36px 0 0; overflow:visible; }
-  [dir="rtl"] .mss-done-main { padding:4px 0 0 36px; }
-  .mss-done-eyebrow { font-size:10px; letter-spacing:1.2px; margin-bottom:8px; padding:4px 8px 4px 6px; }
-  .mss-done-title { font-size:24px; -webkit-line-clamp:2; margin-bottom:6px; }
-  .mss-done-msg { font-size:13.5px; line-height:1.5; }
-  .mss-done-actions { flex-direction:column; padding:22px 0 0; }
-  .mss-done-btn, .mss-done-btn.is-ghost { flex:none; width:100%; min-height:50px; }
+  .mss-done-overlay { align-items:flex-end; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .mss-done { --done-r:24px; max-width:none; max-height:calc(100dvh - 24px); animation:mssDoneUp .42s cubic-bezier(.2,.8,.2,1) both; }
+  .mss-done-hero { height:156px; }
+  .mss-done-chip { top:14px; inset-inline-start:14px; font-size:10px; letter-spacing:1px; }
+  .mss-done-x { top:12px; inset-inline-end:12px; }
+  .mss-done-body { grid-template-columns:1fr; justify-items:center; text-align:center; row-gap:16px; margin-top:-92px; padding:0 22px; }
+  .mss-done-poster { width:100px; box-shadow:0 0 0 4px var(--panel), 0 18px 34px -12px rgb(0 0 0 / .6); }
+  .mss-done-title { font-size:24px; margin-bottom:6px; }
+  .mss-done-msg { font-size:13.5px; margin-inline:auto; }
+  .mss-done-actions { flex-direction:column-reverse; gap:4px; margin-top:20px; padding:0 16px 14px; border-top:0; }
+  .mss-done-btn { width:100%; min-height:52px; font-size:15px; }
+  .mss-done-btn.is-ghost { border-color:transparent; color:var(--text-2); min-height:46px; }
+  .mss-done-btn.is-ghost:hover { background:transparent; color:var(--text); }
 }
+@keyframes mssDoneUp { from { opacity:0; transform:translateY(28px); } }
 
 /* ═════════════════════════════════════════════════════════════
    §14b  Layers — side panels, full pages, ⋯ menus (js/panel.js)
