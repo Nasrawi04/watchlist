@@ -61,7 +61,7 @@ let _ccPrefs = (() => {
   try { const p = { ...d, ...JSON.parse(localStorage.getItem('mss_card_prefs') || '{}') }; if (!CC_SIZES[p.size]) p.size = 'wall'; if (!CC_STYLES[p.style]) p.style = 'backdrop'; return p; } catch { return d; }
 })();
 const _ccSavePrefs = () => { try { localStorage.setItem('mss_card_prefs', JSON.stringify(_ccPrefs)); localStorage.setItem('mss_card_priv', JSON.stringify(_cardPriv)); } catch {} };
-let _cc = { card: 'ratings', only: false, showPrivate: false, cards: [], idx: 0, assets: null };
+let _cc = { card: 'ratings', only: false, showPrivate: false, cards: [], idx: 0, assets: null, watch: null, notes: {}, dates: {} };
 
 let _cardDiscoverData = null;
 let _cardDiscoverEntryKey = null;
@@ -76,6 +76,56 @@ const _ccRated = e => typeof liveScore === 'function' && liveScore(e) != null;
 const _ccPrivate = e => !!e?.note_visibility && e.note_visibility !== 'anyone';
 const _ccIsMovie = e => e?.cat === 'movies' || e?.ratings?._media_type === 'movie' || e?.tmdb_type === 'movie';
 const _ccPage = () => ({ ratings: 1, notes: 2, discover: 3 }[_cc.card]);
+
+/* Which watch the card is of (msf-v266): a rewatched title's Rating Breakdown can be any rated watch, its Review any
+   watch you wrote a note on. _cc.watch null = the latest (the title as it is). The card then shows that watch's
+   score / categories / note, its own day from the Diary, and which watch it is. */
+function _ccWatchItems(e) {
+  if (!e || _cc.card === 'discover' || typeof mssWatchRatings !== 'function') return [];
+  if (_cc.card === 'ratings') return mssWatchRatings(e).map(x => ({ watch: x.watch, score: x.score, latest: x.latest }));
+  const ws = Object.keys(_cc.notes || {}).map(Number).sort((a, b) => a - b);
+  return ws.map((w, i) => ({ watch: w, latest: i === ws.length - 1 }));
+}
+// the watch the card shows: a valid pick, else null (the latest)
+function _ccWatchSel(e) {
+  const items = _ccWatchItems(e), w = _cc.watch;
+  return w != null && items.length > 1 && items.some(x => x.watch === w) && !items.find(x => x.watch === w).latest ? w : null;
+}
+// the entry as of that watch (the latest: the entry itself)
+function _ccWatchEntry(e) {
+  const w = _ccWatchSel(e);
+  if (w == null) return e;
+  let x;
+  if (mssScoreAtWatch(e, w) != null) x = mssAtWatch(e, w);
+  else {   // a note on a watch you didn't rate: no score on the card
+    const meta = {}; Object.keys(e.ratings || {}).forEach(k => { if (k.startsWith('_')) meta[k] = e.ratings[k]; });
+    if (meta._imported) { meta._imported = { ...meta._imported }; delete meta._imported.score; }
+    x = { ...e, ratings: meta, final_score: null };
+  }
+  const n = _cc.notes?.[w];
+  if (n) x = { ...x, notes: n.notes, ratings: { ...x.ratings, _notes_spoiler: !!n.spoiler } };
+  return { ...x, completed_date: _cc.dates?.[w] || null, _ccWatch: w };
+}
+// every watch's note and its finishing day in the Diary (rewatched titles only)
+async function _ccWatchLoad(e) {
+  if (!e?.id || (typeof mssRewatchCount === 'function' ? mssRewatchCount(e) : 1) < 2) return;
+  const [notes, dates] = await Promise.all([
+    typeof mssNoteWatchMap === 'function' ? mssNoteWatchMap(e).catch(() => ({})) : {},
+    sb.from('diary_watches').select('rewatch_no, watched_date').eq('entry_id', e.id).eq('completes_title', true).not('watched_date', 'is', null)
+      .order('watched_date', { ascending: false }).then(({ data }) => {
+        const o = {}; (data || []).forEach(r => { if (!(r.rewatch_no in o)) o[r.rewatch_no] = r.watched_date; }); return o;
+      }, () => ({})),
+  ]);
+  if (_cardEntry !== e) return;
+  _cc.notes = notes; _cc.dates = dates;
+}
+document.addEventListener('mss:watchpick', ev => {
+  if (ev.detail.group !== 'ccWatch' || !_cardEntry) return;
+  const it = _ccWatchItems(_cardEntry).find(x => x.watch === ev.detail.watch);
+  _cc.watch = it && !it.latest ? it.watch : null; _cc.idx = 0;
+  _ccOptsHTML(); _drawCard();
+  _ccEl('ccMore')?.querySelector(`[data-wgroup="ccWatch"] [data-watch="${ev.detail.watch}"]`)?.focus();
+});
 // the open Create card panel's own elements (a panel kept underneath for Back has the same ids)
 const _ccEl = id => _cardPanel?.body?.querySelector('#' + id) || null;
 
@@ -91,7 +141,7 @@ async function createShareCard(id, startPage, restrictToStartPage) {
   const want = startPage === 3 ? 'discover' : startPage === 2 ? 'notes' : startPage === 1 ? 'ratings' : null;
   const first = _ccRated(e) ? 'ratings' : _ccHasNote(e) ? 'notes' : 'discover';
   _cc = { card: want === 'ratings' && !_ccRated(e) ? first : want === 'notes' && !_ccHasNote(e) ? first : want || first,
-    only: !!restrictToStartPage, showPrivate: false, cards: [], idx: 0, assets: null };
+    only: !!restrictToStartPage, showPrivate: false, cards: [], idx: 0, assets: null, watch: null, notes: {}, dates: {} };
   const h = MSSPanel.open({ size: 'L', kind: 'title', title: 'Create card', subtitle: e.title, label: `Create card, ${e.title}`,
     backdrop: e.tmdb_id || MSSBackdrop.chosen(e) ? e : null,
     body: _ccBodyHTML(),
@@ -101,6 +151,8 @@ async function createShareCard(id, startPage, restrictToStartPage) {
   h.body.addEventListener('click', _ccClick);
   _ccOptsHTML();
   await _drawCard();
+  await _ccWatchLoad(e);                       // a rewatched title: every watch's note and day → the Watch choice
+  if (_cardEntry === e && _ccWatchItems(e).length > 1) _ccOptsHTML();
 }
 
 function _ccBodyHTML() {
@@ -134,8 +186,10 @@ function _ccOptsHTML() {
   const r = e.ratings || {}, f = r._favorites || {}, lo = r._lowlights || f._lowlights || {};
   const has = o => ['character', 'episode', 'season'].some(k => String(o?.[k] || '').trim());
   let html = '';
+  const items = _ccWatchItems(e);
+  if (items.length > 1) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Watch</h3><div class="mss-wpick-row">${mssWatchPickHTML(items, { sel: _ccWatchSel(e) ?? items[items.length - 1].watch, group: 'ccWatch', label: _cc.card === 'notes' ? 'Which watch’s note' : 'Which watch’s rating' })}</div></div>`;
   if (_cc.card === 'notes') {
-    const priv = _ccPrivate(e), shown = !priv || _cc.showPrivate, spoil = mssIsSpoiler(e);
+    const priv = _ccPrivate(e), shown = !priv || _cc.showPrivate, spoil = mssIsSpoiler(_ccWatchEntry(e));
     const rows = [];
     if (priv) rows.push(sw(_cc.showPrivate, 'showPrivate', 'Show my note', `Your note is ${e.note_visibility === 'friends' ? 'Friends-only' : 'Private'} — it stays off the card unless you turn this on`));
     if (shown && spoil) rows.push(sw(_cardPriv.hideSpoiler, 'hideSpoiler', 'Cover spoilers', `Your note is marked as a spoiler — ${typeof MSSEgg !== 'undefined' && MSSEgg.spoiler(e) ? 'covered by the first rule' : 'blurred on the card'}`));
@@ -162,7 +216,7 @@ function _ccClick(ev) {
     t.setAttribute('aria-checked', t.getAttribute('aria-checked') !== 'true');
   } else {
     const v = mssSegPick(t), k = t.dataset.cc;
-    if (k === 'card') { _cc.card = v; _cc.idx = 0; _ccOptsHTML(); }
+    if (k === 'card') { _cc.card = v; _cc.idx = 0; _cc.watch = null; _ccOptsHTML(); }
     else _ccPrefs[k] = v;
   }
   _ccSavePrefs();
@@ -192,7 +246,7 @@ async function _drawCard() {
     if (_cc.card === 'discover') await _ccFaces(A);
     if (my !== _cardRenderToken || _cardEntry !== e) return;
     _cardPrompt(A.data);
-    _cc.cards = _ccBuild(e, A);
+    _cc.cards = _ccBuild(_ccWatchEntry(e), A);       // the watch picked (msf-v266)
     if (_cc.idx >= _cc.cards.length) _cc.idx = 0;
     _ccShow();
     _cardPanel?.setFooter(_ccFooter());
@@ -550,7 +604,7 @@ function _ccHeader(ctx, e, A, Z, S, o) {
   if (d) {   // centred on the title block (eyebrow to genres), kept inside the header
     const ry = Math.min(Math.max(top + hb - th / 2 - ringH / 2, top), bottom - ringH), cx = W - M - d / 2, cy = ry + d / 2;
     _ccRing(ctx, cx, cy, d, v, S, e.status === 'dropped');
-    _ccTxt(ctx, 'My score', cx, cy + d / 2 + 30 * T, `600 ${16 * T}px ${CC_MAN}`, S.muted, 'center');
+    _ccTxt(ctx, e._ccWatch ? `My ${mssWatchLabel(e._ccWatch)}` : 'My score', cx, cy + d / 2 + 30 * T, `600 ${16 * T}px ${CC_MAN}`, S.muted, 'center');
   }
   return bottom;
 }
@@ -572,7 +626,7 @@ function _ccScoreRow(ctx, e, Z, S, y, d) {
   if (v != null) {
     const cx = W - M - d / 2, cy = y + (h - ringH) / 2 + d / 2;
     _ccRing(ctx, cx, cy, d, v, S, e.status === 'dropped');
-    _ccTxt(ctx, 'My score', cx, cy + d / 2 + 30 * T, `600 ${16 * T}px ${CC_MAN}`, S.muted, 'center');
+    _ccTxt(ctx, e._ccWatch ? `My ${mssWatchLabel(e._ccWatch)}` : 'My score', cx, cy + d / 2 + 30 * T, `600 ${16 * T}px ${CC_MAN}`, S.muted, 'center');
   }
   return h;
 }
@@ -582,7 +636,8 @@ function _ccWatchInfo(e) {
   if (e.completed_date) out.push(['Watched on', _ccDate(e.completed_date)]);
   else if (STATUS[e.status]) out.push(['Status', STATUS[e.status]]);
   const n = typeof mssRewatchCount === 'function' ? mssRewatchCount(e) : 1;
-  if (n > 1) out.push(['Rewatched', n === 2 ? 'Once' : n === 3 ? 'Twice' : `${n - 1} times`]);
+  if (e._ccWatch) out.push(['Watch', `${mssWatchLabel(e._ccWatch)} of ${n}`]);        // a card of one watch (msf-v266)
+  else if (n > 1) out.push(['Rewatched', n === 2 ? 'Once' : n === 3 ? 'Twice' : `${n - 1} times`]);
   const total = Number(e.total_eps) || 0;
   if (!_ccIsMovie(e) && total) {
     const seen = e.status === 'completed' ? Math.max(Number(e.watched) || 0, total) : Math.min(Number(e.watched) || 0, total);
