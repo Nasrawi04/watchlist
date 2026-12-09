@@ -109,15 +109,15 @@ const MSSViews = (() => {
   // ratings by watch (msf-v262): t.rw = the watch showing (null = the latest — the title's score)
   const atW = t => mssAtWatch(t.e, t.rw);
   function ratePickHTML(t) {
-    const e = t.e, list = mssWatchRatings(e);
-    const done = e.status === 'completed' || e.status === 'ongoing', last = list.length ? list[list.length - 1].watch : 0;
-    const items = list.map(x => ({ watch: x.watch, score: x.score, latest: x.latest }));
-    // yours, finished again but not rated on this watch yet → Rate it right here
-    if (t.own && done && list.length && mssCurrentWatch(e) > last) items.push({ watch: mssCurrentWatch(e), empty: true });
-    if (items.length < 2) return '';
-    const sel = t.rw ?? last;
-    const sub = sel === last ? (t.own ? 'Your latest score — the one shown everywhere' : 'The latest score') : `${t.own ? 'Your' : pro(t).Their} ${mssWatchLabel(sel)} score`;
-    return `<div class="mss-wpick-row tv-wpick">${mssWatchPickHTML(items, { sel, group: 'tvRate', label: 'Ratings by watch', add: 'Rate it' })}<small>${esc(sub)}</small></div>`;
+    // every finished watch (msf-v264): one you didn't rate says Not rated, and the latest RATED watch's score shows
+    const e = t.e, items = mssWatchPickItems(e), last = mssLatestRatedWatch(e);
+    if (items.length < 2 || last == null) return '';
+    const sel = t.rw ?? last, unrated = !!items.find(x => x.watch === sel)?.empty;
+    const sub = sel === last ? (t.own ? 'Your latest score — the one shown everywhere' : 'The latest score')
+      : unrated ? `${mssWatchLabel(sel)}: not rated — showing ${t.own ? 'your' : pro(t).their} ${mssWatchLabel(last)} score`
+      : `${t.own ? 'Your' : pro(t).Their} ${mssWatchLabel(sel)} score`;
+    const rate = unrated && t.own ? `<button type="button" class="tv-link" data-a="edit" data-tab="ratings">${icon('edit', 13)} Rate your ${esc(mssWatchLabel(sel))}</button>` : '';
+    return `<div class="mss-wpick-row tv-wpick">${mssWatchPickHTML(items, { sel, group: 'tvRate', label: 'Ratings by watch', add: 'Not rated' })}<small>${esc(sub)}</small>${rate}</div>`;
   }
   // the watch switch over the review (2+ notes): the same look as the note cards
   function watchSwitchHTML(t) {
@@ -1368,12 +1368,11 @@ const MSSViews = (() => {
   // pinned / unpinned (here or elsewhere) → the ⋯ label and the Pinned chip follow
   // a watch picked over the review (msf-v257) → show that note
   document.addEventListener('nw:pick', ev => { if (T?.watches && ev.target.closest?.('.tv-watches')) { T.watch = ev.detail.watch; repaint(T); } });
-  // a watch picked over the ratings (msf-v262) → its score and categories; yours, not rated yet → rate it on the Edit page
+  // a watch picked over the ratings (msf-v262) → its score and categories; one not rated (msf-v264) → says so, the latest rated one shows
   document.addEventListener('mss:watchpick', ev => {
     if (ev.detail.group !== 'tvRate' || !T?.e) return;
-    const w = ev.detail.watch, list = mssWatchRatings(T.e);
-    if (!list.some(x => x.watch === w)) { sessionStorage.setItem('detailWatch', String(w)); return act('edit', { dataset: { tab: 'ratings' } }); }
-    T.rw = w === list[list.length - 1]?.watch ? null : w;
+    const w = ev.detail.watch;
+    T.rw = w === mssLatestRatedWatch(T.e) ? null : w;
     repaint(T);
   });
   document.addEventListener('mss:notepin', ev => { if (T?.own && T.e) { T.pinned = ev.detail.id === T.e.id; repaint(T); } });

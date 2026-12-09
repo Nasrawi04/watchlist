@@ -628,7 +628,8 @@ let _detNotesSaved = '';
    empties only the watch showing, and Save writes only the watches you changed — never another watch's note or rating.
    Ratings: _deWR = { watch: categories } for every rated watch (mssWatchRatingMap); the one showing is draftRatings'
      categories. Save folds them back (mssApplyWatchRatings): the latest rated watch is the title's score everywhere.
-     An unrated watch starts from your latest rating (Update Rating after a rewatch), saved once you Save.
+     An unrated watch stays empty — Not rated (msf-v264): it never takes a score by being looked at. Update Rating after
+     a rewatch (the watch just finished) starts from your latest rating; any other one offers "Start from …".
    Notes: _deNW = { watch: { notes, spoiler } } as saved (mssNoteWatchMap), _deND = your changes by watch; the box
      shows _deNSel. Saved with mssSaveWatchNote (db.js) one watch at a time. */
 let _deWR = {}, _deRW = 1, _deNW = {}, _deND = {}, _deNSel = 1;
@@ -645,22 +646,28 @@ function _deRateInit(e, pick) {
   _deWR = e ? mssWatchRatingMap(e) : {};
   const rated = Object.keys(_deWR).map(Number);
   _deRW = pick || (rated.length ? Math.max(...rated) : _deWatches());
-  _deLoadWatchCats(_deRW);
+  _deLoadWatchCats(_deRW, !!pick && pick === _deWatches());     // Update Rating on the watch just finished: pre-filled
 }
-// the categories of watch w into the editor (an unrated one: your latest rating to start from)
-function _deLoadWatchCats(w) {
+// the categories of watch w into the editor (an unrated one: empty — or your latest rating to start from, when prefill)
+function _deLoadWatchCats(w, prefill) {
   Object.keys(draftRatings).forEach(k => { if (!k.startsWith('_')) delete draftRatings[k]; });
-  const rated = Object.keys(_deWR).map(Number), from = _deWR[w] || (rated.length ? _deWR[Math.max(...rated)] : null);
+  const rated = Object.keys(_deWR).map(Number), from = _deWR[w] || (prefill && rated.length ? _deWR[Math.max(...rated)] : null);
   if (from) Object.entries(from).forEach(([k, v]) => { if (k !== '_score') draftRatings[k] = v; });
   _deRW = w;
 }
-function _deRatePick(w) {
+function _deRatePick(w, prefill) {
   if (w === _deRW) return _deRatePaint();
   const m = _deWRAll(); _deWR = m;
-  _deLoadWatchCats(w);
+  _deLoadWatchCats(w, prefill);
   document.getElementById('rateForm')._rfAdded?.clear();
   renderRatingGrids();
-  if (!_deWR[w]) showToast(`${mssWatchLabel(w)} starts from your latest rating — change what's different, then Save.`);
+}
+// an unrated watch → start it from your latest rated watch's categories
+function _deRateFrom() {
+  const rated = Object.keys(_deWR).map(Number).filter(w => w !== _deRW); if (!rated.length) return;
+  _deLoadWatchCats(_deRW, true);
+  document.getElementById('rateForm')._rfAdded?.clear();
+  renderRatingGrids(); recalcFinal(); _deChanged();
 }
 function _deRatePaint() {
   const box = document.getElementById('deWatchRate'); if (!box) return;
@@ -669,9 +676,12 @@ function _deRatePaint() {
   const m = _deWRAll(), n = Math.max(_deWatches(), ...Object.keys(m).map(Number)), rated = Object.keys(m).map(Number);
   const top = rated.length ? Math.max(...rated) : null, probe = { ratings: draftRatings, cat: _deEl('dCat').value };
   const items = Array.from({ length: n }, (_, i) => i + 1).map(w => ({ watch: w, latest: w === top, score: m[w] ? mssWatchScore(probe, m[w]) : null, empty: !m[w] }));
-  const latestNote = top == null ? '' : _deRW === top ? 'The score shown everywhere' : `Your ${mssWatchLabel(top)} score is the one shown everywhere`;
-  box.innerHTML = mssWatchPickHTML(items, { sel: _deRW, group: 'deRate', label: 'Which watch you’re rating', add: 'Rate' })
-    + `<small>${escHTML(latestNote)}</small>`;
+  const unrated = !m[_deRW], others = rated.filter(w => w !== _deRW), from = others.length ? Math.max(...others) : null;
+  const latestNote = unrated ? `${mssWatchLabel(_deRW)}: not rated${top != null ? ` — your ${mssWatchLabel(top)} score stays the one shown everywhere` : ''}`
+    : top == null ? '' : _deRW === top ? 'The score shown everywhere' : `Your ${mssWatchLabel(top)} score is the one shown everywhere`;
+  box.innerHTML = mssWatchPickHTML(items, { sel: _deRW, group: 'deRate', label: 'Which watch you’re rating', add: 'Not rated' })
+    + `<small>${escHTML(latestNote)}</small>`
+    + (unrated && from != null ? `<button type="button" class="tv-link de-rate-from" onclick="_deRateFrom()">${icon('copy', 13)} Start from your ${escHTML(mssWatchLabel(from))} rating</button>` : '');
 }
 // the line over the note box / the watch selector over it
 function _detNoteHint() {
@@ -1791,7 +1801,7 @@ async function doSave() {
 }
 
 // Take you to the ratings on this page (from the Watched popup): the Ratings tab
-function _detRateHere() { _deSetTab('ratings', true); if (_detEntry && _deWatches() > 1) _deRatePick(_deWatches()); }
+function _detRateHere() { _deSetTab('ratings', true); if (_detEntry && _deWatches() > 1) _deRatePick(_deWatches(), true); }
 // …and to the note (Rewatch complete → Update Note): the Review tab, the note focused
 function _detNoteHere() {
   _deSetTab('review', true);

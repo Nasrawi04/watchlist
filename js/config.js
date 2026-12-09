@@ -2766,6 +2766,16 @@ function mssWatchRatings(e) {
   out.forEach((x, i) => { x.latest = i === out.length - 1; });
   return out;
 }
+/* every finished watch for a picker, oldest first (msf-v264): rated ones with their score, the rest { empty } —
+   "Not rated". A watch you didn't rate never takes a score: the title's score stays the latest RATED watch's. */
+function mssWatchPickItems(e) {
+  const list = mssWatchRatings(e), done = e?.status === 'completed' || e?.status === 'ongoing';
+  const n = Math.max(mssRewatchCount(e) - (done ? 0 : 1), 0, ...list.map(x => x.watch));
+  const by = Object.fromEntries(list.map(x => [x.watch, x]));
+  return Array.from({ length: n }, (_, i) => i + 1).map(w => by[w] ? { watch: w, score: by[w].score, latest: by[w].latest } : { watch: w, empty: true });
+}
+// the latest watch with a rating (null: none) — its score is the title's score
+const mssLatestRatedWatch = e => { const l = mssWatchRatings(e); return l.length ? l[l.length - 1].watch : null; };
 // one watch's score (null: that watch has no rating)
 const mssScoreAtWatch = (e, w) => mssWatchRatings(e).find(x => x.watch === w)?.score ?? null;
 // the entry as of one watch's rating — for a ring, a card or the category bars (w null / the latest → e itself)
@@ -2807,7 +2817,7 @@ function mssApplyWatchRatings(ratings, map, cat) {
    ← → / Home / End move along it; the latest carries a dot; a score shows in its tier colour. */
 function mssWatchPickHTML(items, o = {}) {
   if (!items?.length) return '';
-  const short = items.length > 3, sel = o.sel ?? items[items.length - 1].watch;
+  const short = items.length > 3 || (items.length > 2 && items.some(x => x.empty || x.score != null)), sel = o.sel ?? items[items.length - 1].watch;
   return `<div class="nw-switch mss-wpick${o.big ? ' is-big' : ''}" role="tablist" aria-label="${escHTML(o.label || 'Ratings by watch')}" data-wgroup="${escHTML(o.group || '')}">
     ${items.map(x => {
       const on = x.watch === sel, name = mssWatchLabel(x.watch);

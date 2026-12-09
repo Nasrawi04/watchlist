@@ -153,7 +153,7 @@ const MSSNote = (() => {
     const id = n.entry_id || n.id, ws = watches?.length > 1 ? watches : null, w = words(n.notes), sp = mssIsSpoiler(n);
     // one watch's note (cardsHTML): its watch on the card, its own score (the latest one on the current note's card)
     const tagged = watchTag != null, spId = tagged && !watchCurrent ? `${id}:${watchTag}` : id;
-    const sc = tagged ? (mssScoreAtWatch(n, watchTag) ?? (watchCurrent ? liveScore(n) : null)) : liveScore(n);
+    const sc = tagged ? (mssScoreAtWatch(n, watchTag) ?? (watchCurrent && mssRewatchCount(n) < 2 ? liveScore(n) : null)) : liveScore(n);
     const meta = [n.completed_date || n.created_at ? `Watched ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const text = ws ? watchTexts(ws, id, n, 'nc-excerpt', blur) : `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
     // someone else's note on a title above your age limit is left out (088)
