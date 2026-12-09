@@ -224,7 +224,7 @@ const MSSNote = (() => {
   // an item's own score: its watch's rating (sorting and the score filter)
   const itemScore = it => it._nw != null ? mssScoreAtWatch(it, it._nw) : liveScore(it);
   // the featured note's item (left out of the grid below it)
-  const isFeatured = (it, top) => !!top && it.id === top.id && (it._nw == null || it._nwCurrent);
+  const isFeatured = (it, top) => !!top && it.id === top.id && (top._nw != null ? it._nw === top._nw : (it._nw == null || it._nwCurrent));
   // the watch a card opens on (the title panel reads it with watchSel)
   function _sel(id, w) { if (w == null) delete sel[id]; else sel[id] = Number(w); }
   // how many notes these titles hold, every watch's counted
@@ -234,7 +234,7 @@ const MSSNote = (() => {
   const featured = (list, pinId) => (pinId && list.find(e => e.id === pinId && has(e)))
     || [...list].filter(has).sort(newer)[0] || null;
   function featuredHTML(e, { open = '', pinned, blur, watches } = {}) {
-    const ws = watches?.length > 1 ? watches : null, w = words(e.notes), s = liveScore(e), sp = mssIsSpoiler(e);
+    const ws = watches?.length > 1 ? watches : null, w = words(e.notes), s = itemScore(e), sp = mssIsSpoiler(e);
     const bd = e.tmdb_id || e.ratings?._backdrop ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
     const frame = MSSBackdrop.style(e, false, 'big');
     const text = ws ? watchTexts(ws, e.id, e, 'nf-text', blur) : `<p class="nf-text" translate="no">${esc(excerpt(e.notes))}</p>`;
@@ -244,7 +244,7 @@ const MSSNote = (() => {
       <span class="nf-shade" aria-hidden="true"></span>
       ${poster(e, 'nf-poster')}
       <div class="nf-body">
-        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${!ws && mssRewatchCount(e) > 1 ? ` · ${esc(mssWatchLabel(mssNoteWatchOf(e)))}` : ''}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
+        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${!ws && mssRewatchCount(e) > 1 ? ` · ${esc(mssWatchLabel(e._nw ?? mssNoteWatchOf(e)))}` : ''}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
         <h2 class="nf-title" translate="no">${esc(e.title)}</h2>
         ${ws ? switchHTML(ws, e.id, true) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}
         <span class="nf-link">Read the full note · <span data-nw-words>${w}</span> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span> <span aria-hidden="true">→</span></span>
@@ -256,43 +256,80 @@ const MSSNote = (() => {
   /* ── View more: 20 at a time ── */
   const more = (left, fn) => left > 0 ? `<div class="nc-more"><button type="button" class="btn-secondary nc-more-btn" onclick="${fn}">View more <span class="nc-more-n">${left} more</span></button></div>` : '';
 
-  /* ── The pinned note: one per person (profiles.pinned_note_id, sql/123 — this device until it runs) ── */
-  const pins = {}, LOCAL = uid => 'msf_pinned_note_' + uid;
+  /* ── The pinned note: one per person (profiles.pinned_note_id, sql/123 — this device until it runs) ──
+     A rewatched title has a note per watch: which one is pinned is profiles.pinned_note_watch (sql/170, msf-v268;
+     NULL = the title's current note). Until 170 runs, the watch is kept on this device. */
+  const pins = {}, LOCAL = uid => 'msf_pinned_note_' + uid, LOCALW = uid => 'msf_pinned_note_w_' + uid;
   const local = uid => { try { return localStorage.getItem(LOCAL(uid)) || null; } catch { return null; } };
-  function pinnedId(uid) {
-    if (!uid) return Promise.resolve(null);
-    return pins[uid] ||= sb.from('profiles').select('pinned_note_id').eq('id', uid).maybeSingle()
-      .then(({ data, error }) => error ? (uid === window._navUser?.id ? local(uid) : null) : data?.pinned_note_id || null)
-      .catch(() => null);
+  const localW = (uid, id) => { try { const x = JSON.parse(localStorage.getItem(LOCALW(uid)) || 'null'); return x && x.id === id ? Number(x.w) || null : null; } catch { return null; } };
+  const noCol = err => /pinned_note_watch/.test(err?.message || '') || err?.code === '42703' || err?.code === 'PGRST204';
+  // { id, watch } — watch null: the title's current note
+  function pinInfo(uid) {
+    if (!uid) return Promise.resolve({ id: null, watch: null });
+    const me = uid === window._navUser?.id;
+    return pins[uid] ||= (async () => {
+      let r = await sb.from('profiles').select('pinned_note_id, pinned_note_watch').eq('id', uid).maybeSingle();
+      if (r.error && noCol(r.error)) r = await sb.from('profiles').select('pinned_note_id').eq('id', uid).maybeSingle();
+      if (r.error) { const id = me ? local(uid) : null; return { id, watch: me ? localW(uid, id) : null }; }
+      const id = r.data?.pinned_note_id || null;
+      return { id, watch: Number(r.data?.pinned_note_watch) || (me ? localW(uid, id) : null) };
+    })().catch(() => ({ id: null, watch: null }));
   }
-  async function setPin(e) {
+  const pinnedId = uid => pinInfo(uid).then(x => x.id);
+  async function setPin(e, watch) {
     const uid = window._navUser?.id || (await getCurrentUser())?.id; if (!uid) return;
-    const id = e ? e.id : null;
-    const { error } = await sb.from('profiles').update({ pinned_note_id: id }).eq('id', uid);
+    const id = e ? e.id : null, w = id && watch ? Number(watch) : null;
+    let { error } = await sb.from('profiles').update({ pinned_note_id: id, pinned_note_watch: w }).eq('id', uid);
+    if (error && noCol(error)) {                                                       // sql/170 not run yet: the watch on this device
+      ({ error } = await sb.from('profiles').update({ pinned_note_id: id }).eq('id', uid));
+      try { w ? localStorage.setItem(LOCALW(uid), JSON.stringify({ id, w })) : localStorage.removeItem(LOCALW(uid)); } catch {}
+    }
     if (error) { try { id ? localStorage.setItem(LOCAL(uid), id) : localStorage.removeItem(LOCAL(uid)); } catch {} }   // sql/123 not run yet
-    pins[uid] = Promise.resolve(id);
-    document.dispatchEvent(new CustomEvent('mss:notepin', { detail: { id } }));
+    pins[uid] = Promise.resolve({ id, watch: w });
+    document.dispatchEvent(new CustomEvent('mss:notepin', { detail: { id, watch: w } }));
   }
-  // Pin this note; another already pinned → ask which one stays
-  async function pinOrAsk(e) {
+  /* Pin a note. A title with a note on more than one watch → asks which one (o.prefer: the watch showing, offered
+     first); another title's note already pinned → asks which one stays. */
+  async function pinOrAsk(e, o = {}) {
     const uid = window._navUser?.id;
-    const cur = await pinnedId(uid);
-    if (cur && cur !== e.id) {
+    let watch = o.watch ?? null;
+    const notes = typeof mssNoteWatchMap === 'function' ? await mssNoteWatchMap(e).catch(() => ({})) : {};
+    const ws = Object.keys(notes).map(Number).sort((a, b) => b - a);
+    if (watch == null && ws.length > 1) {
+      const first = ws.includes(Number(o.prefer)) ? Number(o.prefer) : ws[0], order = [first, ...ws.filter(w => w !== first)];
+      const pick = await showConfirm({ title: 'Which note do you want to pin?', danger: false, iconName: 'pin', confirmText: 'Pin this note', cancelText: 'Cancel',
+        message: `You wrote a note on ${ws.length} watches of ${e.title || 'this title'}.`,
+        choices: order.map(w => [String(w), mssWatchLabel(w) + (notes[w].current ? ' · latest note' : ''), excerpt(notes[w].notes).slice(0, 90)]) });
+      if (!pick) return false;
+      watch = Number(pick);
+    }
+    const pin = watch != null && notes[watch] && !notes[watch].current ? watch : (ws.length > 1 && watch != null ? watch : null);
+    const cur = await pinInfo(uid);
+    if (cur.id && cur.id !== e.id) {
       const { data: old } = await sb.from('entries').select('title, notes, note_visibility').eq('id', cur).maybeSingle();
       // a Friends / Private note's text lives elsewhere (069), so its entries.notes is empty
       if (old && (has(old) || old.note_visibility !== 'anyone') && !(await showConfirm({ title: `Pin ${e.title || 'this note'} instead?`, danger: false, iconName: 'pin',
         message: `Your note on ${old.title || 'another title'} is pinned now. Only one note can be pinned at a time.`,
         confirmText: `Pin ${e.title || 'this note'}`, cancelText: `Keep ${old.title || 'the current pin'}` }))) return false;
     }
-    await setPin(e);
-    showToast('Note pinned. It’s at the top of your Notes.');
+    await setPin(e, pin);
+    showToast(`${pin ? mssWatchLabel(pin) + ' note' : 'Note'} pinned. It’s at the top of your Notes.`);
     return true;
   }
   // a note's text was deleted: it can't stay pinned
   async function unpinIfGone(e) {
     if (!has(e) && (await pinnedId(window._navUser?.id)) === e.id) await setPin(null);
   }
+  /* The featured note as an item (msf-v268): the pinned watch's note when one is pinned, else the title's current
+     note — o.watches / o.days as for watchItems. pin: { id, watch } or an id. */
+  function featuredItem(list, pin, o = {}) {
+    const pid = pin && typeof pin === 'object' ? pin.id : pin, pw = pin && typeof pin === 'object' ? pin.watch : null;
+    const e = featured(list, pid);
+    if (!e) return null;
+    const its = watchItems([e], o.watches, o.days);
+    return (e.id === pid && pw && its.find(x => x._nw === pw)) || its.find(x => x._nw == null || x._nwCurrent) || e;
+  }
 
-  return { watchItems, itemHTML, itemScore, isFeatured, cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
+  return { watchItems, itemHTML, itemScore, isFeatured, featuredItem, pinInfo, cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
     switchHTML, watchSel, _pickWatch, _watchKey, cardsHTML, _sel, noteCount };
 })();

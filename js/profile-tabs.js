@@ -59,13 +59,14 @@ const MSSTabs = (() => {
     }
     const list = SF.list('tabNotes', 'all');
     // the Notes page's featured note: pinned, else the latest — not while filtering, never repeated below
-    const top = SF.filterCount('tabNotes', 'all') ? null : MSSNote.featured(all, N.pin);
+    const top = SF.filterCount('tabNotes', 'all') ? null : MSSNote.featuredItem(all, N.pin, { watches: N.watches, days: N.days });   // the pinned watch's note (msf-v268)
+    const topW = top && top._nw != null && !top._nwCurrent ? Number(top._nw) : 'null';
     // a note for every watch, each its own card (msf-v262); the featured one is the latest — its earlier watches stay below
     const rest = list.filter(it => !MSSNote.isFeatured(it, top));
     const card = it => MSSNote.itemHTML(it, { counts: N.counts[it.id], open: `MSSTabs._openNote(${attrJSON(it.id)})`, blur: !N.owner });
     N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
       + (list.length
-        ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, null);MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner }) : '')
+        ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, ${topW});MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin?.id, blur: !N.owner }) : '')
           + `<div class="nc-grid">${rest.slice(0, N.show).map(card).join('')}</div>${MSSNote.more(rest.length - N.show, 'MSSTabs._moreNotes()')}`
         : mssEmpty({ compact: true, art: 'filter', title: 'Nothing matches these filters', text: 'Your filters are a little too picky. Loosen one and try again.',
           actions: [{ label: 'Clear filters', icon: 'x', onclick: "SF.clearFilters('tabNotes', 'all'); MSSTabs._redrawNotes()", primary: true }] }));
@@ -78,11 +79,11 @@ const MSSTabs = (() => {
     MSSNote.reactionCounts(ids).then(c => { N.counts = c; renderNotes(); }).catch(() => {});
     mssNoteWatches(withNotes()).then(w => { N.watches = w; if (Object.keys(w).length) renderNotes(); }).catch(() => {});
     if (N.owner) mssWatchDays(withNotes()).then(d => { N.days = d; if (Object.keys(d).length) renderNotes(); }).catch(() => {});   // your Diary (private)
-    MSSNote.pinnedId(N.userId).then(id => { if (id !== N.pin) { N.pin = id; renderNotes(); } });
+    MSSNote.pinInfo(N.userId).then(p => { if (p.id !== N.pin?.id || p.watch !== N.pin?.watch) { N.pin = p; renderNotes(); } });
   }
   const moreNotes = () => { N.show += MSSNote.PAGE; renderNotes(); };
   // your own profile: pinned / unpinned in the title panel → the featured note follows
-  document.addEventListener('mss:notepin', ev => { if (N.owner && N.el) { N.pin = ev.detail.id; renderNotes(); } });
+  document.addEventListener('mss:notepin', ev => { if (N.owner && N.el) { N.pin = { id: ev.detail.id, watch: ev.detail.watch ?? null }; renderNotes(); } });
   // The title panel / page, opening on the Review — same as the Notes page (MSSViews, title-view.js)
   function openNote(id) {
     const e = N.entries.find(x => x.id === id);

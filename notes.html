@@ -80,7 +80,7 @@ function esc(s) { return escHTML(s); }   // config.js
 let _notesUser = null;
 let _notesEntries = [];
 let _notesMode = mssViewOf();   // mine | friends | community
-let _notesPin = null;           // your pinned note's entry id (MSSNote.pinnedId)
+let _notesPin = null;           // your pinned note: { id, watch } (MSSNote.pinInfo; watch: which watch's note, msf-v268)
 // cards drawn: 20, + 20 per View more — coming back to the page, as many as you had open (MSSPageState, nav.js)
 let _notesBack = MSSPageState.keep('notesShow', () => ({ mode: _notesMode, n: _notesShow }));
 let _notesShow = _notesBack && _notesBack.mode === _notesMode ? _notesBack.n : MSSNote.PAGE;
@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 // Pinned / unpinned (the title panel's ⋯) → the featured note follows
-document.addEventListener('mss:notepin', ev => { _notesPin = ev.detail.id; if (_notesMode === 'mine') renderNotesPage(); });
+document.addEventListener('mss:notepin', ev => { _notesPin = { id: ev.detail.id, watch: ev.detail.watch ?? null }; if (_notesMode === 'mine') renderNotesPage(); });
 
 /* A shared note: notes.html?note=<entry id> (sent to you, a friend's) or with
    &k=<token> — its private link (069), which opens it for anyone, guests too. */
@@ -143,7 +143,7 @@ let _notesDays = {};           // entry_id -> each watch's day in your Diary (ms
    so switching views is instant. */
 async function loadNotesPage() {
   _notesEntries = await getEntries(_notesUser.id) || [];
-  _notesPin = await MSSNote.pinnedId(_notesUser.id);
+  _notesPin = await MSSNote.pinInfo(_notesUser.id);
   if (_notesMode === 'mine') renderNotesPage();            // ← first paint
   const withNotes = _notesEntries.filter(e => e.notes && e.notes.trim());
   if (withNotes.length) {
@@ -290,10 +290,11 @@ function renderNotesPage() {
   const list = SF.list('notesMine', 'all');
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesMine'); return; }
   // pinned, else the latest — only when you're not searching or filtering; never repeated below
-  const top = _notesFiltering('notesMine') ? null : MSSNote.featured(withNotes, _notesPin);
+  const top = _notesFiltering('notesMine') ? null : MSSNote.featuredItem(withNotes, _notesPin, { watches: _notesWatches, days: _notesDays });
   // a note for every watch, each its own card (msf-v262) — the featured one is the latest; its earlier watches' notes stay below
   const card = it => MSSNote.itemHTML(it, { counts: _notesReactionCounts[it.id], open: `_notesOpen(${attrJSON(it.id)})` });
-  wrap.innerHTML = (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, null);_notesOpen(${attrJSON(top.id)})`, pinned: top.id === _notesPin }) : '')
+  const topW = top && top._nw != null && !top._nwCurrent ? Number(top._nw) : 'null';
+  wrap.innerHTML = (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, ${topW});_notesOpen(${attrJSON(top.id)})`, pinned: top.id === _notesPin?.id }) : '')
     + _notesGrid(list.filter(it => !MSSNote.isFeatured(it, top)), card);
 }
 

@@ -271,6 +271,7 @@ const MSSViews = (() => {
       recPrefItems(t, add);
       add(hasReview(e) ? 'Edit review' : rd ? 'Write a review' : 'Write a note', 'edit', () => act('editReview'));
       if (hasReview(e)) add(t.pinned ? 'Unpin note' : 'Pin note', 'pin', () => act('pin'));   // one pinned note: the top of your Notes (Notes redesign)
+      if (hasReview(e) && t.pinned && t.watches?.length > 1) add('Pin another watch’s note', 'pin', () => act('repin'));   // msf-v268
       if (!it.tmdb_id) add('Discover', 'compass', () => act('discover'));   // a linked title has Discover in the bar (owner, 14 Nov 2026)
       if (!isMovie(t) && it.tmdb_id) add('Episode chart', 'episodes', () => { location.href = `episodes.html?show=${Number(it.tmdb_id)}`; });
       if (typeof createShareCard === 'function') add('Discover card', 'idCard', () => act('discoverCard'));
@@ -578,7 +579,7 @@ const MSSViews = (() => {
   function reviewChips(t) {
     const e = t.e, s = shownNote(t), n = MSSRich.plain(s.notes || '').trim().split(/\s+/).filter(Boolean).length;
     const vis = { anyone: 'Public', friends: 'Friends', link: 'Private' }[e.note_visibility || 'anyone'] || 'Public';
-    return `${watchChip(t, s)}<span class="tv-chip is-soft">${n} ${n === 1 ? 'word' : 'words'}</span><span class="tv-chip is-soft">${icon(vis === 'Public' ? 'globe' : vis === 'Friends' ? 'users' : 'lock', 12)} ${vis}</span>${t.own && t.pinned && s.current ? `<span class="tv-chip is-soft">${icon('pin', 12)} Pinned</span>` : ''}${mssIsSpoiler(s) ? mssSpoilerTag(e) : ''}`;
+    return `${watchChip(t, s)}<span class="tv-chip is-soft">${n} ${n === 1 ? 'word' : 'words'}</span><span class="tv-chip is-soft">${icon(vis === 'Public' ? 'globe' : vis === 'Friends' ? 'users' : 'lock', 12)} ${vis}</span>${t.own && t.pinned && (t.pinW ? s.watch === t.pinW : s.current) ? `<span class="tv-chip is-soft">${icon('pin', 12)} Pinned</span>` : ''}${mssIsSpoiler(s) ? mssSpoilerTag(e) : ''}`;
   }
   // which watch the note showing is from — once the title has been watched more than once
   const watchChip = (t, s) => t.watches || mssRewatchCount(t.e) > 1 ? `<span class="tv-chip is-soft">${icon('refresh', 12)} ${esc(mssWatchLabel(s.watch))}</span>` : '';
@@ -630,7 +631,7 @@ const MSSViews = (() => {
   function reviewSheetHTML(t, { p, av, w, mins }) {
     const e = t.e, s = shownNote(t);
     const vis = { anyone: ['Public', 'globe'], friends: ['Friends', 'users'], link: ['Private', 'lock'] }[e.note_visibility || 'anyone'] || ['Public', 'globe'];
-    const tags = `${watchChip(t, s)}${t.own && t.pinned && s.current ? `<span class="tv-chip is-soft">${icon('pin', 12)} Pinned</span>` : ''}${mssIsSpoiler(s) ? mssSpoilerTag(e) : ''}`;
+    const tags = `${watchChip(t, s)}${t.own && t.pinned && (t.pinW ? s.watch === t.pinW : s.current) ? `<span class="tv-chip is-soft">${icon('pin', 12)} Pinned</span>` : ''}${mssIsSpoiler(s) ? mssSpoilerTag(e) : ''}`;
     // the note exactly as written: no automatic headline — only what the writer made bold in the editor is bold
     const body = `<div class="tv-read"><div class="tv-article mss-rich" translate="no">${MSSRich.html(s.notes, { paras: true })}</div></div>`;
     const showReact = !t.noteView || t.own;
@@ -1099,7 +1100,7 @@ const MSSViews = (() => {
     if (t.e && ratingDesign(t)) loadStats(t);
     if (t.e && hasReview(t.e)) {
       loadWatches(t);
-      if (t.own && typeof MSSNote !== 'undefined') MSSNote.pinnedId(uid).then(id => { t.pinned = id === t.e.id; repaint(t); });
+      if (t.own && typeof MSSNote !== 'undefined') MSSNote.pinInfo(uid).then(p => { t.pinned = p.id === t.e.id; t.pinW = p.watch; repaint(t); });
       if (t.own && typeof MSSNote !== 'undefined') MSSNote.reactionCounts([t.e.id]).then(c => { const x = c[t.e.id] || { like: 0, dislike: 0 }; t.react = { ...x, mine: null }; repaint(t); }).catch(() => {});
       else mssReactions('note', t.e.id).then(st => { t.react = st; repaint(t); }).catch(() => {});
     }
@@ -1375,7 +1376,7 @@ const MSSViews = (() => {
     T.rw = w === mssLatestRatedWatch(T.e) ? null : w;
     repaint(T);
   });
-  document.addEventListener('mss:notepin', ev => { if (T?.own && T.e) { T.pinned = ev.detail.id === T.e.id; repaint(T); } });
+  document.addEventListener('mss:notepin', ev => { if (T?.own && T.e) { T.pinned = ev.detail.id === T.e.id; T.pinW = ev.detail.watch ?? null; repaint(T); } });
 
   let moreEl = null;   // the ⋯ last opened (the Priority chooser opens from it)
   async function act(key, el) {
@@ -1459,9 +1460,10 @@ const MSSViews = (() => {
       case 'pin': {
         await mssLoadScript('js/note-popup.js');
         if (t.pinned) { await MSSNote.setPin(null); showToast('Unpinned. Your latest note is at the top of your Notes again.'); }
-        else await MSSNote.pinOrAsk(e);
+        else await MSSNote.pinOrAsk(e, { prefer: shownNote(t).watch });   // a note on 2+ watches: asks which one (msf-v268)
         return;
       }
+      case 'repin': { await mssLoadScript('js/note-popup.js'); await MSSNote.pinOrAsk(e, { prefer: shownNote(t).watch }); return; }
       case 'saveNote': return saveNote(t, el);
       case 'deleteNote': return deleteNote(t);
       case 'like': case 'dislike': {
