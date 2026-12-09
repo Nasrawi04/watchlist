@@ -835,17 +835,13 @@ const SF = (() => {
      when you come back to the page (Back, or back from a title / its Edit page: _mssBackForward, nav.js) — opening a title
      and returning never resets them; any other visit starts fresh (owner, 5 Dec 2026). The status / section tabs and an open
      panel aren't part of the key (the Library keeps ?sec= in its address; panel.js ?panel=&pid=). */
-  const keptKey = () => 'msf_sf:' + mssPageKey(location.href, ['sec', 'tab']);   // an open side panel isn't part of it either
-  function keptState(scope) {
-    if (typeof _mssBackForward === 'undefined' || !_mssBackForward) return null;
-    try { return (JSON.parse(sessionStorage.getItem(keptKey()) || 'null') || {})[scope] || null; } catch { return null; }
-  }
-  addEventListener('pagehide', () => {
+  // Kept with the rest of the page's place (MSSPageState, nav.js: bounded, this tab only; gated on _mssBackForward there)
+  const keptAll = typeof MSSPageState !== 'undefined' ? MSSPageState.keep('sf', () => {
     const out = {};
     Object.keys(scopes).forEach(k => { const x = scopes[k]; out[k] = { sort: x.sort, filter: x.filter, query: x.query }; });
-    if (!Object.keys(out).length) return;
-    try { sessionStorage.setItem(keptKey(), JSON.stringify(out)); } catch {}
-  });
+    return Object.keys(out).length ? out : undefined;
+  }) : null;
+  function keptState(scope) { return (keptAll && keptAll[scope]) || null; }
   // The search box. data-scope ties it to its scope; it's drawn once and left alone,
   // so typing never loses focus while the sections redraw underneath.
   function searchHTML(scope, placeholder) {

@@ -149,9 +149,7 @@ let _socialListsMyReactions = {}; // list_id -> 'like' | 'dislike'
 // Returning via browser back/forward can restore this page from the
 // bfcache with stale data (e.g. an entry just added/edited elsewhere
 // wouldn't show up here) instead of re-running this page's scripts.
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept();   // only if something changed since (config.js)
-});
+mssOnReturn(() => _listsUser && _listsMode === 'mine' ? loadListsPage() : null);   // only what changed, in place (nav.js)
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('listsModeWrap').innerHTML = mssViewToggleHTML('listsModeToggle', 'Whose lists', _listsMode, 'setListsMode');

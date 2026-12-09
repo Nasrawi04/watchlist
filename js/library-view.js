@@ -656,10 +656,12 @@ function _libToolbarHTML(key, n){
 
 /* ── Empty states (mssEmpty, config.js): the existing messages, popular picks and Browse ── */
 function mssStarterSkip(){ return LIB_ENTRIES(); }
-document.addEventListener('mss:library-changed', async function(){
+// your titles again, from the copy kept on this device (MSFStore asks only for what changed), drawn where you are
+async function _libRefresh(){
   if (LIB_READONLY || typeof _pUser === 'undefined' || !_pUser) return;
   _pEntries = await getEntries(_pUser.id, LIB_CAT ? { cat: LIB_CAT } : {}); renderLibrary();
-});
+}
+document.addEventListener('mss:library-changed', _libRefresh);
 function _libClearFilters(sec){ SF.clearFilters(LIB_SCOPE, sec); renderLibrary(); }
 function _libEmptyHTML(key){
   var cat = LIB_CAT, add = { label:'Add a title', icon:'plus', onclick:"openAddModal("+(cat?"'"+cat+"'":'')+")", primary:true };
@@ -695,6 +697,9 @@ function _libPick(){
    WHOLE list (SF.list); only the drawing stops, so ranks stay true. Changing the sort, a filter, the search or the
    view starts again from the first rows. ── */
 var LIB_ROWS={ grid:[5,3], list:[10,5] }, _libRows={}, _libSig={}, _libColsAt={};
+// coming back to the page: as many rows open as you had (MSSPageState, nav.js) — the sort and filters come back with them
+(function(){ var k = typeof MSSPageState !== 'undefined' && MSSPageState.keep('libRows', function(){ return { rows:_libRows, sig:_libSig }; });
+  if (k && k.rows && k.sig) { _libRows = k.rows; _libSig = k.sig; } })();
 // how many cards one row holds, for this tab and view: a hidden copy of the grid at the panel's width
 function _libCols(key){
   var grid=_libView(key)==='grid';
@@ -921,8 +926,8 @@ mssSkeleton.define('library', function(){
 
 /* ── library.html and the category pages: sign-in, load, ?focus=, the + Add hand-off from a profile ── */
 function _libInitPage(){
-  // Back / Forward can restore this page from the bfcache with old data: reload if something changed meanwhile
-  window.addEventListener('pageshow', function(ev){ if (ev.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept(); });
+  // Back / Forward can restore this page from the bfcache with old data: bring in just what changed, in place (nav.js)
+  mssOnReturn(_libRefresh);
   document.addEventListener('DOMContentLoaded', function(){
     initPage(async function(user, profile){
       // A guest (owner, 19 Nov 2026): the page as it will look, with the example library (the Home preview's titles), read-only

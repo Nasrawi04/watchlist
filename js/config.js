@@ -4772,7 +4772,7 @@ async function mssJoin(o = 'do that') {
      and the buttons in a footer. Computers / tablets: a 560px card. Phones: a floating card
      at the bottom — poster centred, buttons stacked — that pops up (no drag-to-dismiss).
 ══════════════════════════════════════════ */
-function _mssDoneCard(entry, { kind, chipIcon, chip, msg, primary, secondary, focus, onGo, onDismiss }) {
+function _mssDoneCard(entry, { kind, chipIcon, chip, msg, primary, secondary, focus, onGo, onDismiss, poster, after, actions }) {
   document.getElementById('mssDone')?.remove();
   const url = safeURL(entry.poster_url);
   const letter = escHTML((entry.title || '?')[0].toUpperCase());
@@ -4786,16 +4786,17 @@ function _mssDoneCard(entry, { kind, chipIcon, chip, msg, primary, secondary, fo
       <span class="mss-done-chip"><i>${icon(chipIcon, 12)}</i><span>${chip}</span></span>
       <button type="button" class="mss-done-x" aria-label="Close">${icon('x', 16)}</button>
       <div class="mss-done-body">
-        <div class="mss-done-poster" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<span>${letter}</span>`}</div>
+        ${poster ? poster(url, letter) : `<div class="mss-done-poster" aria-hidden="true">${url ? `<img src="${url}" alt="">` : `<span>${letter}</span>`}</div>`}
         <div class="mss-done-main">
           <h2 class="mss-done-title" id="mssDoneT" translate="no">${escHTML(entry.title || 'Untitled')}</h2>
           <p class="mss-done-msg" id="mssDoneM">${msg}</p>
         </div>
       </div>
-      <div class="mss-done-actions">
+      ${after || ''}
+      ${actions || `<div class="mss-done-actions">
         <button type="button" class="mss-done-btn is-ghost" data-go="${secondary.go}">${secondary.icon ? icon(secondary.icon, 16) : ''}<span>${secondary.label}</span></button>
         <button type="button" class="mss-done-btn" data-go="${primary.go}">${icon(primary.icon, 16)}<span>${primary.label}</span></button>
-      </div>
+      </div>`}
     </div>`;
   document.body.appendChild(ov);
   // the backdrop replaces the blurred poster once it has loaded (none → the poster stays)
@@ -4827,12 +4828,38 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
     focus: '[data-go="rate"]',
     onGo: go => go === 'rate' ? onRate : onLater, onDismiss: onLater });
 }
+/* REWATCH COMPLETE (msf-v260) — the same card with a look of its own: a gold accent instead of olive,
+   the poster on a small stack (one ghost card per earlier watch, up to two), a track of the watches
+   (1st · 2nd · [3rd]) and two big tiles — Update Rating (with the current score) and Update Note
+   (this watch's note, or "write one"). Phones: the tiles stack as full-width rows. */
 function mssRewatchDonePopup(entry, { onRating, onNote, onClose } = {}) {
-  const n = mssRewatchCount(entry);
+  const n = mssRewatchCount(entry), word = mssWatchLabel(n);
+  const score = entry.final_score != null && entry.final_score !== '' ? Number(entry.final_score) : null;
+  const hasNote = !!String(entry.notes || '').trim() && mssNoteWatchOf(entry) === n;
+  const ghosts = Math.min(n - 1, 2);
+  // the watches so far: all of them up to 5, else the first, a gap and the last three
+  const nums = n <= 5 ? Array.from({ length: n }, (_, i) => i + 1) : [1, 0, n - 2, n - 1, n];
+  const track = `<ol class="mss-rw-track" aria-label="Watched ${n} times">${nums.map(k => k === 0
+    ? '<li class="is-gap" aria-hidden="true">…</li>'
+    : `<li class="${k === n ? 'is-now' : ''}"${k === n ? ' aria-current="step"' : ''}>${k === n ? icon('refresh', 11) : ''}<span>${mssWatchLabel(k, true)}</span></li>`).join('<li class="mss-rw-line" aria-hidden="true"></li>')}</ol>`;
+  const tile = (go, ic, label, sub, main) => `<button type="button" class="mss-rw-act${main ? ' is-main' : ''}" data-go="${go}">
+      <span class="mss-rw-ic">${icon(ic, 18)}</span>
+      <span class="mss-rw-txt"><b>${label}</b><small>${sub}</small></span>
+      <span class="mss-rw-go" aria-hidden="true">${icon('chevright', 16)}</span>
+    </button>`;
   _mssDoneCard(entry, {
-    kind: 'rewatch', chipIcon: 'refresh', chip: `Rewatch complete${n > 1 ? ` · Watch #${n}` : ''}`,
-    msg: 'You’ve finished rewatching it. Did it hold up? Update your rating or write a note for this watch.',
-    primary: { go: 'rating', icon: 'ratingStar', label: 'Update Rating' }, secondary: { go: 'note', icon: 'notebook', label: 'Update Note' },
+    kind: 'rewatch', chipIcon: 'refresh', chip: 'Rewatch complete',
+    msg: `That’s your ${word.toLowerCase()} in the books. Did it hold up? Revisit your rating or capture what stood out this time.`,
+    poster: (url, letter) => `<div class="mss-rw-stack" aria-hidden="true" style="--ghosts:${ghosts}">
+        ${Array.from({ length: ghosts }, (_, i) => `<i class="mss-rw-ghost" style="--i:${i + 1};--s:${i % 2 ? -1 : 1}">${url ? `<img src="${url}" alt="">` : ''}</i>`).reverse().join('')}
+        <div class="mss-done-poster">${url ? `<img src="${url}" alt="">` : `<span>${letter}</span>`}</div>
+        <span class="mss-rw-count">×${n}</span>
+      </div>`,
+    after: `<div class="mss-rw-meta">${track}</div>`,
+    actions: `<div class="mss-rw-acts">
+        ${tile('rating', 'ratingStar', 'Update Rating', score != null ? `Currently ★ ${score.toFixed(2)}` : 'Not rated yet', true)}
+        ${tile('note', 'notebook', 'Update Note', hasNote ? 'Edit this watch’s note' : 'Add one for this watch')}
+      </div>`,
     focus: '[data-go="rating"]',
     onGo: go => ({ rating: onRating, note: onNote }[go]), onDismiss: onClose });
 }

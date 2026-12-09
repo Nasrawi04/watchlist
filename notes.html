@@ -81,7 +81,9 @@ let _notesUser = null;
 let _notesEntries = [];
 let _notesMode = mssViewOf();   // mine | friends | community
 let _notesPin = null;           // your pinned note's entry id (MSSNote.pinnedId)
-let _notesShow = MSSNote.PAGE;  // cards drawn: 20, + 20 per View more
+// cards drawn: 20, + 20 per View more — coming back to the page, as many as you had open (MSSPageState, nav.js)
+let _notesBack = MSSPageState.keep('notesShow', () => ({ mode: _notesMode, n: _notesShow }));
+let _notesShow = _notesBack && _notesBack.mode === _notesMode ? _notesBack.n : MSSNote.PAGE;
 let _socialNotesRaw = [];
 let _socialNotesMyReactions = {}; // entry_id -> 'like' | 'dislike'
 // From a title page's "View all notes": notes.html?view=community&tmdb=<id>&type=<movie|tv>&t=<name>
@@ -89,6 +91,9 @@ let _notesTitle = (q => q.get('tmdb') ? { id: Number(q.get('tmdb')), type: q.get
 
 const _NOTES_SCOPE = { mine: 'notesMine', friends: 'notesFriends', community: 'notesSocial' };
 const _nWord = (n, one) => `${Number(n).toLocaleString(MSSI18n.locale)} ${n === 1 ? one : one + 's'}`;
+
+// Back to this page kept whole by the browser, with something changed meanwhile (a note edited): just that, in place (nav.js)
+mssOnReturn(() => _notesUser && _notesMode === 'mine' ? loadNotesPage() : null);
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('notesModeWrap').innerHTML = mssViewToggleHTML('notesModeToggle', 'Whose notes', _notesMode, 'setNotesMode');
@@ -305,8 +310,9 @@ function _notesOpen(id, edit) {
 
 function setNotesMode(mode) {
   if (mode !== 'community' && mssGuestGate(mode === 'friends' ? 'see your friends’ notes' : 'keep your own notes')) return;
+  _notesShow = _notesBack && _notesBack.mode === mode && mode === _notesMode ? _notesBack.n : MSSNote.PAGE;   // (the first draw, coming back)
+  _notesBack = null;
   _notesMode = mode;
-  _notesShow = MSSNote.PAGE;
   mssSetView(mode);
   mssPaintViewToggle('notesModeToggle', mode);
   _notesViews();

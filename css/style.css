@@ -3006,6 +3006,60 @@ body.notif-sheet-open { overflow:hidden; }
   .mss-done-btn.is-ghost:hover { background:transparent; color:var(--text); }
 }
 @keyframes mssDoneUp { from { opacity:0; transform:translateY(28px); } }
+/* ── Rewatch complete (msf-v260): the same card with its own look — gold instead of olive, the poster on a
+   stack (one ghost per earlier watch), a track of the watches, and two big tiles for Update Rating / Update Note ── */
+.mss-done.is-rewatch .mss-done-chip i { background:var(--gold-accent); color:#fff; }
+[data-theme="dark"] .mss-done.is-rewatch .mss-done-chip i, [data-theme="dark"] .mss-rw-count { color:#1A1408; }
+.mss-done.is-rewatch .mss-done-body { column-gap:44px; }
+.mss-rw-stack { position:relative; animation:mssDoneRise .5s cubic-bezier(.2,.8,.2,1) .06s both; }
+.mss-rw-stack .mss-done-poster { z-index:1; animation:none; }
+.mss-rw-ghost { position:absolute; inset:0; border-radius:10px; overflow:hidden; background:var(--olive-2, #2a2f24);
+  box-shadow:0 0 0 3px var(--panel), 0 14px 28px -14px rgb(0 0 0 / .55);
+  transform:translate(calc(var(--i) * 15px), calc(var(--i) * -4px)) rotate(calc(var(--i) * 5deg)); transform-origin:50% 100%;
+  opacity:calc(1 - var(--i) * .18); animation:mssRwFan .55s cubic-bezier(.2,.8,.2,1) .18s both; }
+.mss-rw-ghost img { width:100%; height:100%; object-fit:cover; display:block; filter:saturate(.55) brightness(.82); }
+.mss-rw-count { position:absolute; z-index:2; bottom:-9px; inset-inline-end:-9px; padding:5px 9px; border-radius:999px;
+  background:var(--gold-accent); color:#fff; box-shadow:0 0 0 3px var(--panel); font:800 12px/1 var(--sans); letter-spacing:.3px;
+  animation:mssDoneRise .4s cubic-bezier(.2,.8,.2,1) .3s both; }
+/* the watches so far */
+.mss-rw-meta { padding:22px 28px 0; }
+.mss-rw-track { list-style:none; margin:0; padding:0; display:flex; align-items:center; flex-wrap:nowrap; }
+.mss-rw-track li { display:inline-flex; align-items:center; gap:5px; flex:none; padding:5px 10px; border-radius:999px; border:1px solid var(--border-2);
+  color:var(--text-2); font:700 11.5px/1 var(--sans); letter-spacing:.3px; }
+.mss-rw-track li.is-now { color:var(--gold-accent); border-color:color-mix(in srgb, var(--gold-accent) 50%, transparent);
+  background:color-mix(in srgb, var(--gold-accent) 12%, transparent); }
+.mss-rw-track li.mss-rw-line { flex:0 1 22px; min-width:8px; height:1px; margin:0 4px; padding:0; border:0; border-radius:0; background:color-mix(in srgb, var(--text) 22%, transparent); }
+.mss-rw-track li.is-gap { border:0; padding:0 2px; }
+/* two big actions */
+.mss-rw-acts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:24px; padding:18px 20px 20px; border-top:1px solid var(--border-2); }
+.mss-rw-act { display:flex; align-items:center; gap:12px; min-width:0; padding:13px 12px 13px 13px; border-radius:12px; text-align:start;
+  border:1px solid var(--border-2); background:transparent; color:var(--text); font:inherit; cursor:pointer;
+  transition:background-color .2s, border-color .2s, transform .15s; }
+.mss-rw-act:hover { background:var(--olive-faint); border-color:var(--border-olive); }
+.mss-rw-act:active { transform:scale(.98); }
+.mss-rw-act:focus-visible { outline:2px solid var(--focus-ring, var(--olive-light)); outline-offset:3px; }
+.mss-rw-ic { flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:10px;
+  background:color-mix(in srgb, var(--gold-accent) 14%, transparent); color:var(--gold-accent); }
+.mss-rw-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.mss-rw-txt b { font:700 14.5px/1.2 var(--sans); }
+.mss-rw-txt small { font-size:12.5px; line-height:1.3; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mss-rw-go { flex:none; display:grid; opacity:.55; transition:transform .2s, opacity .2s; }
+.mss-rw-act:hover .mss-rw-go { opacity:1; transform:translateX(2px); }
+[dir="rtl"] .mss-rw-go { transform:scaleX(-1); }
+.mss-rw-act.is-main { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary); }
+.mss-rw-act.is-main:hover { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }
+.mss-rw-act.is-main .mss-rw-ic { background:rgb(255 255 255 / .16); color:inherit; }
+.mss-rw-act.is-main small { color:inherit; opacity:.78; }
+@keyframes mssRwFan { from { opacity:0; transform:none; } }
+/* phones: the stack fans out to both sides of the centred poster; the track centred; the tiles as full-width rows */
+@media (max-width:559px) {
+  .mss-done.is-rewatch .mss-done-body { row-gap:20px; }
+  .mss-rw-ghost { transform:translate(calc(var(--s) * 22px), 4px) rotate(calc(var(--s) * 7deg)); }
+  .mss-rw-meta { padding:18px 16px 0; }
+  .mss-rw-track { justify-content:center; }
+  .mss-rw-acts { grid-template-columns:1fr; gap:8px; margin-top:18px; padding:0 14px 14px; border-top:0; }
+  .mss-rw-act { padding:12px 14px 12px 12px; min-height:62px; }
+}
 
 /* ═════════════════════════════════════════════════════════════
    §14b  Layers — side panels, full pages, ⋯ menus (js/panel.js)

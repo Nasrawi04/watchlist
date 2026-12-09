@@ -101,9 +101,7 @@ let _pvMatch = null;       // your taste match with them (mssTasteMatch, config.
 // Returning via browser back/forward can restore this page from the
 // bfcache with stale data (e.g. an entry just added/edited elsewhere
 // wouldn't show up here) instead of re-running this page's scripts.
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept();   // only if something changed since (config.js)
-});
+mssOnReturn();   // loads again, keeping your tab, filters and place (nav.js)
 
 document.addEventListener('DOMContentLoaded', async () => {
   // Get target user — URL params first (survive refresh), then sessionStorage

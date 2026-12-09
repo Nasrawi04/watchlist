@@ -28,9 +28,7 @@ const _tpMovie = () => _tdType === 'movie';
 const _tpTwo = v => Number(v).toFixed(2);
 
 // Returning via back / forward can restore this page from the bfcache with stale data
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept();
-});
+mssOnReturn();   // loads again (from the saved TMDB answers), keeping your tab and place (nav.js)
 
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);

@@ -92,7 +92,7 @@ var _rtProfile = null, _rtAll = [];
 var _rtView = localStorage.getItem('rt_view') || 'list';
 var _rtItems = function(){ return MSSCurve.rated(_rtAll).filter(function(e){ return MSSCurve.of(e) === _rtRange.key; }); };
 
-window.addEventListener('pageshow', function(ev){ if (ev.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept(); });   // back/forward cache → fresh data, only if something changed
+mssOnReturn();   // back/forward cache → fresh data, only if something changed
 
 SF.register('rt', {
   base: _rtItems,

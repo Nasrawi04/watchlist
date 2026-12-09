@@ -639,7 +639,8 @@ async function initPage(onReady) {
   if (!user) {
     _shellGuest();
     // Still call callback with null so pages can render their own empty/guest state
-    if (typeof onReady === 'function') await onReady(null, null);
+    try { if (typeof onReady === 'function') await onReady(null, null); }
+    finally { _mssRestoreScroll(); }   // a guest coming back lands where they were too
     return;
   }
   document.documentElement.classList.remove('mss-guest');
@@ -656,7 +657,6 @@ async function initPage(onReady) {
    stopping the instant you scroll yourself. Pages with their own
    restore (Discover) set window.MSS_OWN_SCROLL = true.
 ══════════════════════════════════════════ */
-const _mssScrollKey = () => 'mss_scroll:' + location.pathname + location.search;   // read live: pages keep their tab in the URL
 const _mssNavType = (performance.getEntriesByType('navigation')[0] || {}).type;
 // A return marked by the page you came back from, or by this page reloading itself after Back (config.js mssMarkReturn)
 const _mssMarked = (() => { try { const k = sessionStorage.getItem('mssReturnTo'); if (k == null) return false; sessionStorage.removeItem('mssReturnTo'); return k === mssPageKey(); } catch { return false; } })();
@@ -666,10 +666,105 @@ const _mssReturning = _mssNavType === 'back_forward' || _mssNavType === 'reload'
 // brings back what you had. Saved defaults and list / grid views (your choices) aren't filters.
 const _mssBackForward = _mssNavType === 'back_forward' || _mssMarked;
 if (_mssReturning && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
-window.addEventListener('pagehide', () => {
-  if (window.MSS_OWN_SCROLL) return;
-  try { sessionStorage.setItem(_mssScrollKey(), String(Math.round(window.scrollY))); } catch {}
-});
+
+/* ── MSSPageState: where you were on a page, for coming back to it (Dec 2026) ──
+   One shared place for everything a page needs to look exactly as you left it when you come back: the scroll, every
+   row / box scrolled sideways inside it (mssScrollSnap), and whatever the page registers — how many "Show more" / "View
+   more" rows were open, a tab, an expanded section. Sort, filters and search have their own copy (sort-filter.js) under
+   the same rule.
+     The rule (owner, 17 Nov · 5 Dec · 9 Dec 2026): coming BACK to a page (browser Back / Forward, the header's Back, back
+     from a title, from its Edit page, or after saving an edit there — _mssBackForward) brings it all back; any other
+     visit (the nav, a link, the search) starts the page fresh. A reload keeps only the scroll, as before.
+     MSSPageState.keep(name, get) → the value kept for this page when you came back to it (else undefined); get() is
+                                    asked for the current value as you leave
+     MSSPageState.peek(name)      → the same value, without registering
+   Kept in sessionStorage (this tab only, gone when it closes), bounded: the 24 pages seen last, 30 minutes, 64 KB a page.
+   When the browser keeps the whole page in memory (back / forward cache) none of this is needed: the page comes back as it was. */
+const MSSPageState = (() => {
+  const PFX = 'mss_ps:', INDEX = 'mss_ps_index', MAX_PAGES = 24, MAX_AGE = 30 * 60e3, MAX_BYTES = 64 * 1024;
+  const getters = {};
+  const keyOf = () => PFX + mssPageKey(location.href, ['sec', 'tab']);   // the tab you were on comes back by itself (Library: msf_lib_tab)
+  const readIndex = () => { try { const a = JSON.parse(sessionStorage.getItem(INDEX) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+  // what this page had when you left it — read once, as the page opens (the address may change later: tabs live in it)
+  const kept = (() => {
+    try {
+      // the old per-page scroll keys (before MSSPageState): gone, once
+      if (!sessionStorage.getItem(INDEX)) Object.keys(sessionStorage).filter(k => k.startsWith('mss_scroll:')).forEach(k => sessionStorage.removeItem(k));
+      const r = JSON.parse(sessionStorage.getItem(keyOf()) || 'null');
+      return r && Date.now() - r.t < MAX_AGE ? r : null;
+    } catch { return null; }
+  })();
+  function write(rec) {
+    const key = keyOf();
+    let json = JSON.stringify(rec);
+    if (json.length > MAX_BYTES) { rec.v = {}; json = JSON.stringify(rec); }   // too big to keep: the scroll alone
+    const now = Date.now();
+    let idx = readIndex().filter(([k, t]) => k !== key && now - t < MAX_AGE && sessionStorage.getItem(k) != null);
+    idx.push([key, now]);
+    while (idx.length > MAX_PAGES) sessionStorage.removeItem(idx.shift()[0]);
+    for (;;) {
+      try { sessionStorage.setItem(key, json); break; }
+      catch { if (idx.length <= 1) return; sessionStorage.removeItem(idx.shift()[0]); }   // storage full: drop the oldest page
+    }
+    // pages past their time are dropped from storage too
+    readIndex().forEach(([k, t]) => { if (now - t >= MAX_AGE && k !== key) sessionStorage.removeItem(k); });
+    try { sessionStorage.setItem(INDEX, JSON.stringify(idx)); } catch {}
+  }
+  window.addEventListener('pagehide', () => {
+    try {
+      const v = {};
+      Object.keys(getters).forEach(n => { try { const x = getters[n](); if (x !== undefined) v[n] = x; } catch {} });
+      const rec = { t: Date.now(), v };
+      if (!window.MSS_OWN_SCROLL) Object.assign(rec, mssScrollSnap(document.body));
+      write(rec);
+    } catch {}
+  });
+  const peek = name => (_mssBackForward && kept?.v ? kept.v[name] : undefined);
+  return {
+    keep(name, get) { if (typeof get === 'function') getters[name] = get; return peek(name); },
+    peek,
+    scroll: () => kept && !window.MSS_OWN_SCROLL && kept.y != null ? { y: kept.y, boxes: kept.boxes || {} } : null,
+  };
+})();
+
+/* Realtime (the live bell, Messages) keeps a connection open, and the browser won't keep a page with an open connection
+   in its back / forward cache — so every Back used to load the page again from scratch. The connection is closed as you
+   leave and opened again if the page comes back from that cache (its channels join again by themselves). */
+window.addEventListener('pagehide', () => { try { if (typeof sb !== 'undefined' && sb?.realtime) sb.realtime.disconnect(); } catch {} });
+window.addEventListener('pageshow', ev => { if (ev.persisted) { try { if (typeof sb !== 'undefined' && sb?.realtime?.getChannels?.().length) sb.realtime.connect(); } catch {} } });
+
+/* Back to a page the browser kept whole (back / forward cache), with something changed while you were away (an edit
+   saved, a status, a rating): the page brings in only what changed — refresh() redraws from the copies it already has
+   (your library: MSFStore fetches just the changed titles) — and you stay exactly where you were. A page without a
+   refresh() loads again, still keeping your filters, sort, tabs and place (mssReloadKept).
+     mssOnReturn(refresh)   refresh: async () => void; throwing falls back to loading the page again */
+// Redrawing a part of the page makes new <img>s for the same posters, which load and decode again (a blink, even from
+// the cache). mssKeepImages(draw) runs draw() and puts the pictures already on show back in place of their new copies
+// (same address: the old element, with the new one's attributes), so posters stay put.
+async function mssKeepImages(draw) {
+  const had = new Map();
+  document.querySelectorAll('img[src]').forEach(i => { if (i.complete && i.naturalWidth && !had.has(i.src)) had.set(i.src, i); });
+  const out = await draw();
+  document.querySelectorAll('img[src]').forEach(n => {
+    const o = had.get(n.src);
+    if (!o || o === n || o.isConnected || (n.complete && n.naturalWidth)) return;
+    [...o.attributes].forEach(a => { if (!n.hasAttribute(a.name)) o.removeAttribute(a.name); });
+    [...n.attributes].forEach(a => { if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+    n.replaceWith(o);
+    had.delete(n.src);
+  });
+  return out;
+}
+function mssOnReturn(refresh) {
+  window.addEventListener('pageshow', async ev => {
+    if (!ev.persisted || !mssDataChangedSince(window._mssPageAt)) return;
+    window._mssPageAt = Date.now();
+    if (typeof refresh !== 'function') { mssReloadKept(); return; }
+    const snap = mssScrollSnap(document.body);
+    try { await mssKeepImages(refresh); mssScrollApply(document.body, snap); }
+    catch (err) { console.warn('Back: refresh failed, loading again', err); mssReloadKept(); }
+  });
+}
 
 /* The slim bar (.tv-mini: small poster + name once a big header has scrolled away) only comes in when YOU scroll — never
    because a page loaded, reloaded or Back put you where you were (owner, 4 Dec 2026). Its pages call mssSlim(page, bar, gone)
@@ -699,19 +794,33 @@ let _mssScrollRestored = false;
 function _mssRestoreScroll() {
   if (_mssScrollRestored || window.MSS_OWN_SCROLL || !_mssReturning) return;
   _mssScrollRestored = true;
-  const target = Number(sessionStorage.getItem(_mssScrollKey()) || 0);
-  if (!target) return;
+  const snap = MSSPageState.scroll(), target = Math.round(snap?.y || 0), boxes = snap?.boxes || {};
+  if (!target && !Object.keys(boxes).length) return;
   let stop = false;
   const end = () => { stop = true; obs.disconnect(); clearTimeout(timer); };
+  let boxesDone = !Object.keys(boxes).length;
   const apply = () => {
     if (stop) return;
-    mssJumpTo(target); // no smooth-scroll animation; Safari-safe
-    const maxY = document.documentElement.scrollHeight - window.innerHeight;
-    if (Math.abs(window.scrollY - target) < 4 && maxY >= target) end();
+    // a popup that opened on the way in holds the page still (mssLockScroll, config.js): closing it puts the page
+    // back where the lock found it — make that where you were
+    if (document.documentElement.classList.contains('mss-scroll-locked') && typeof _mssLockY !== 'undefined') {
+      _mssLockY = target; document.body.style.top = `-${target}px`;
+      return;
+    }
+    // rows scrolled sideways (watchlist rows, Discover shelves…): once each is there and wide enough
+    if (!boxesDone) {
+      let left = 0;
+      _mssScrollBoxes(document.body, (el, k) => { const b = boxes[k]; if (!b) return; el.scrollTo({ left: b[0], top: b[1], behavior: 'instant' }); if (Math.abs(el.scrollLeft - b[0]) > 2 || Math.abs(el.scrollTop - b[1]) > 2) left++; });
+      boxesDone = !left;
+    }
+    // no smooth-scroll animation; Safari-safe. Not stopped once there: a page drawn a second time (more data in) can
+    // shrink for a moment and pull the scroll up, so it holds the place until you scroll yourself or 3 s pass
+    if (Math.abs(window.scrollY - target) >= 2) mssJumpTo(target);
   };
   // Late content (images, lazy sections) can still grow the page —
   // re-apply as it changes, for up to 3s.
-  const obs = new MutationObserver(() => requestAnimationFrame(apply));
+  let queued = false;   // one try a frame, however many changes came in
+  const obs = new MutationObserver(() => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; apply(); }); });
   obs.observe(document.body, { childList: true, subtree: true });
   const timer = setTimeout(end, 3000);
   ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(ev =>

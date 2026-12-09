@@ -226,7 +226,10 @@ function _lvRenderGrid() {
     + (left > 0 ? `<div class="msf-more lv-more"><button type="button" class="msf-more-btn" onclick="_lvMore()">Show ${Math.min(left, R[1] * cols)} more <small>· ${left} left</small></button></div>` : '');
 }
 const _LV_ROWS = { grid: [5, 3], list: [10, 5] };   // first rows, rows per Show more (library-view.js's LIB_ROWS)
-const _lvRows = {};
+// coming back to the list: as many rows open as you had (MSSPageState, nav.js; only while the sort, filters and view match)
+const _lvRows = MSSPageState.keep('lvRows', () => ({ sig: _lvRows.sig, n: _lvRows.n })) || {};
+// Back to this list kept whole by the browser, with something changed meanwhile (an edit saved): drawn again in place (nav.js)
+mssOnReturn(async () => { if (!_lvList || !(await _lvLoad())) throw new Error('list'); _lvHero(); _lvBar(); _lvRenderGrid(); });
 // how many cards one row holds: the real grid's columns (a number per column once it's laid out on the page)
 function _lvCols() {
   const n = getComputedStyle($('lvGrid')).gridTemplateColumns.split(' ').filter(t => /^[\d.]+px$/.test(t)).length;

@@ -117,9 +117,7 @@
 // Returning via browser back/forward can restore this page from the
 // bfcache with stale data (e.g. an entry just added/edited elsewhere
 // wouldn't show up here) instead of re-running this page's scripts.
-window.addEventListener('pageshow', (event) => {
-  if (event.persisted && mssDataChangedSince(window._mssPageAt)) mssReloadKept();   // only if something changed since (config.js)
-});
+mssOnReturn(() => window._navUser ? MSSHome.refresh() : null);   // only what changed, in place (nav.js)
 
 document.addEventListener('DOMContentLoaded', () => {
   if (window.mssSignedInHint === false) MSSHome.guest();   // signed out (splash.js's hint): the preview from the first paint
