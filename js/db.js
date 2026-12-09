@@ -46,7 +46,27 @@ async function mssNoteWatches(rows) {
   return out;
 }
 // forget what was read for these entries (after their note changed)
-const mssNoteWatchesForget = ids => [].concat(ids || []).forEach(id => { delete _mssNoteWatchMemo[id]; });
+const mssNoteWatchesForget = ids => [].concat(ids || []).forEach(id => { delete _mssNoteWatchMemo[id]; delete _mssWatchDayMemo[id]; });
+/* Each watch's day (msf-v267): the latest finishing watch of every watch in your Diary → { entryId: { watch: { date, at } } }.
+   Rewatched titles only; the Diary is private, so a friend's titles get nothing (their notes fall back — MSSNote.watchItems). */
+const _mssWatchDayMemo = {};
+async function mssWatchDays(rows) {
+  const list = (rows || []).filter(e => e?.id && mssRewatchCount(e) > 1), out = {};
+  const need = list.filter(e => !(e.id in _mssWatchDayMemo)).map(e => e.id);
+  for (let i = 0; i < need.length; i += 200) {
+    const ids = need.slice(i, i + 200);
+    try {
+      const { data, error } = await sb.from('diary_watches').select('entry_id, rewatch_no, watched_date, watched_at')
+        .in('entry_id', ids).eq('completes_title', true).not('watched_date', 'is', null)
+        .order('watched_date', { ascending: false }).order('watched_at', { ascending: false, nullsFirst: false });
+      if (error) throw error;
+      ids.forEach(id => { _mssWatchDayMemo[id] = {}; });
+      (data || []).forEach(r => { const m = _mssWatchDayMemo[r.entry_id]; if (m && !m[r.rewatch_no]) m[r.rewatch_no] = { date: r.watched_date, at: r.watched_at }; });
+    } catch (err) { console.warn('Watch days:', err); break; }
+  }
+  list.forEach(e => { if (_mssWatchDayMemo[e.id]) out[e.id] = _mssWatchDayMemo[e.id]; });
+  return out;
+}
 // every note of one entry by watch → { watch: { notes, spoiler, at, current } } (the current one included, 1 note too)
 async function mssNoteWatchMap(e) {
   const out = {};
@@ -195,7 +215,7 @@ async function saveEntry(payload, userId, existingId) {
     total_eps:      payload.total_eps || null,
     watched:        payload.watched || 0,
     completed_date: payload.completed_date || null,
-    notes:          payload.notes != null ? payload.notes : null,   // '' deletes a note; NULL leaves a Friends / Private one as it is (069)
+    notes:          payload.notes != null ? payload.notes : null,   // '' deletes a note; NULL leaves a Friends / Private one as it is (069) — but CLEARS an Anyone one
     ratings:        payload.ratings || {},
     final_score:    score,
     runtime_h:      payload.runtime_h || null,
@@ -204,6 +224,8 @@ async function saveEntry(payload, userId, existingId) {
     tmdb_type:      payload.tmdb_type || null,
   };
   if (payload.note_visibility) record.note_visibility = payload.note_visibility;
+  // notes left out (undefined): the saved note isn't touched at all — whoever can see it (msf-v267; NULL would clear an Anyone note, 069)
+  if (payload.notes === undefined && existingId) delete record.notes;
   if (payload.visibility) record.visibility = payload.visibility;               // who can see this title (073)
 
   if (existingId) {

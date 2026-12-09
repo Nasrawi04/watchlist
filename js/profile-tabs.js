@@ -18,7 +18,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 const MSSTabs = (() => {
-  const N = { el: null, entries: [], owner: false, name: '', counts: {}, watches: {}, onDelete: null, userId: null, pin: null, show: 0 };   // watches: notes by watch (msf-v257)
+  const N = { el: null, entries: [], owner: false, name: '', counts: {}, watches: {}, days: {}, onDelete: null, userId: null, pin: null, show: 0 };   // watches: notes by watch (msf-v257)
   const L = { el: null, lists: null, entries: [], userId: null, owner: false, name: '', collab: {}, map: {}, loading: null };
   const empty = (art, title, subHTML, actions) => mssEmpty({ art, title, textHTML: subHTML || '', actions });
   const possessive = name => name ? `${escHTML(name)}’s` : 'Their';
@@ -27,7 +27,8 @@ const MSSTabs = (() => {
   const withNotes = () => N.entries.filter(e => e.notes && e.notes.trim());
   SF.register('tabNotes', {
     watched: () => true,          // Year Watched filter
-    base: withNotes,
+    base: () => MSSNote.watchItems(withNotes(), N.watches, N.days),   // every watch's note on its own, by the day you watched it (msf-v267)
+    scoreOf: MSSNote.itemScore,
     render: () => { N.show = MSSNote.PAGE; renderNotes(); },   // a sort / filter starts again at 20
     defaultSort: 'newest',
     addedDate: e => MSSNote.watchedDate(e),
@@ -60,9 +61,9 @@ const MSSTabs = (() => {
     // the Notes page's featured note: pinned, else the latest — not while filtering, never repeated below
     const top = SF.filterCount('tabNotes', 'all') ? null : MSSNote.featured(all, N.pin);
     // a note for every watch, each its own card (msf-v262); the featured one is the latest — its earlier watches stay below
-    const rest = list;
-    const card = e => MSSNote.cardsHTML(e, { counts: N.counts[e.id], watches: N.watches[e.id], open: `MSSTabs._openNote(${attrJSON(e.id)})`, blur: !N.owner, skipCurrent: e === top });
-    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, MSSNote.noteCount(list, N.watches), SF.bar('tabNotes', 'all'), 'note')}</div>`
+    const rest = list.filter(it => !MSSNote.isFeatured(it, top));
+    const card = it => MSSNote.itemHTML(it, { counts: N.counts[it.id], open: `MSSTabs._openNote(${attrJSON(it.id)})`, blur: !N.owner });
+    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
       + (list.length
         ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, null);MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner }) : '')
           + `<div class="nc-grid">${rest.slice(0, N.show).map(card).join('')}</div>${MSSNote.more(rest.length - N.show, 'MSSTabs._moreNotes()')}`
@@ -71,11 +72,12 @@ const MSSTabs = (() => {
   }
   function notes(el, o) {
     Object.assign(N, { el, entries: o.entries || [], owner: !!o.owner, name: o.name || '', onDelete: o.onDelete || null,
-      userId: o.userId || (o.owner ? window._navUser?.id : null), show: MSSNote.PAGE, watches: {} });
+      userId: o.userId || (o.owner ? window._navUser?.id : null), show: MSSNote.PAGE, watches: {}, days: {} });
     renderNotes();
     const ids = withNotes().map(e => e.id);
     MSSNote.reactionCounts(ids).then(c => { N.counts = c; renderNotes(); }).catch(() => {});
     mssNoteWatches(withNotes()).then(w => { N.watches = w; if (Object.keys(w).length) renderNotes(); }).catch(() => {});
+    if (N.owner) mssWatchDays(withNotes()).then(d => { N.days = d; if (Object.keys(d).length) renderNotes(); }).catch(() => {});   // your Diary (private)
     MSSNote.pinnedId(N.userId).then(id => { if (id !== N.pin) { N.pin = id; renderNotes(); } });
   }
   const moreNotes = () => { N.show += MSSNote.PAGE; renderNotes(); };
@@ -87,7 +89,8 @@ const MSSTabs = (() => {
     if (!e) return;
     MSSViews.open(e, {
       start: 'note', note: true, own: N.owner, counts: N.counts[id], profile: N.owner ? null : { display_name: N.name },
-      onNoteSaved: x => { renderNotes(); mssNoteWatchesForget(x.id); mssNoteWatches([x]).then(w => { if (w[x.id]) N.watches[x.id] = w[x.id]; else delete N.watches[x.id]; renderNotes(); }); },
+      onNoteSaved: x => { renderNotes(); mssNoteWatchesForget(x.id);
+        Promise.all([mssNoteWatches([x]), N.owner ? mssWatchDays([x]) : {}]).then(([w, d]) => { if (w[x.id]) N.watches[x.id] = w[x.id]; else delete N.watches[x.id]; if (d[x.id]) N.days[x.id] = d[x.id]; renderNotes(); }); },
       onChange: renderNotes,
       onDelete: x => { N.entries = N.entries.filter(y => y.id !== x.id); renderNotes(); N.onDelete?.(x); },
     });

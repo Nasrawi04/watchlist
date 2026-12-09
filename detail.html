@@ -1750,7 +1750,7 @@ async function doSave() {
     total_eps:     isMovie ? null : calcTotalEps,
     runtime_h:     isMovie ? _clampInt(document.getElementById('dRuntimeH')?.value, 0, 99) : null,
     runtime_m:     isMovie ? _clampInt(document.getElementById('dRuntimeM')?.value, 0, 59) : null,
-    notes:         noteEdits ? null : noteText,   // null: the saved note stays as it is (069) — per watch below
+    notes:         noteEdits ? undefined : noteText,   // left out: the saved note isn't touched (NULL would clear an Anyone note, 069) — per watch below
     note_visibility: document.getElementById('dNoteVis')?.value,
     visibility:    document.getElementById('dTitleVis')?.value,
     completed_date: _parseCompletedDate(),

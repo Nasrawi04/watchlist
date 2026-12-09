@@ -136,6 +136,7 @@ async function _notesOpenLink() {
 
 let _notesReactionCounts = {}; // entry_id -> { like, dislike }
 let _notesWatches = {};        // entry_id -> its notes by watch, 2+ only (mssNoteWatches, msf-v257)
+let _notesDays = {};           // entry_id -> each watch's day in your Diary (mssWatchDays, msf-v267)
 
 /* Your notes show as soon as your entries arrive; the pin and like / dislike counts
    fill in right after, and Community is fetched quietly in the background
@@ -146,7 +147,7 @@ async function loadNotesPage() {
   if (_notesMode === 'mine') renderNotesPage();            // ← first paint
   const withNotes = _notesEntries.filter(e => e.notes && e.notes.trim());
   if (withNotes.length) {
-    [_notesReactionCounts, _notesWatches] = await Promise.all([MSSNote.reactionCounts(withNotes.map(e => e.id)), mssNoteWatches(withNotes)]);
+    [_notesReactionCounts, _notesWatches, _notesDays] = await Promise.all([MSSNote.reactionCounts(withNotes.map(e => e.id)), mssNoteWatches(withNotes), mssWatchDays(withNotes)]);
     if (_notesMode === 'mine') renderNotesPage();
   }
   const idle = fn => ('requestIdleCallback' in window) ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1200);
@@ -186,7 +187,9 @@ const _notesRedraw = fn => () => { _notesShow = MSSNote.PAGE; fn(); };
 /* Personal Sort & Filter (shared js/sort-filter.js) */
 SF.register('notesMine', {
   watched: () => true,          // Year Watched filter (titles you've finished)
-  base: () => _notesEntries.filter(e => e.notes && e.notes.trim()),
+  // every watch's note on its own (msf-v267): each sorted by the day you watched it
+  base: () => MSSNote.watchItems(_notesEntries.filter(e => e.notes && e.notes.trim()), _notesWatches, _notesDays),
+  scoreOf: MSSNote.itemScore,
   render: _notesRedraw(() => renderNotesPage()),
   onSearch: _notesRedraw(() => renderNotesPage()),
   searchText: _noteText,
@@ -289,9 +292,9 @@ function renderNotesPage() {
   // pinned, else the latest — only when you're not searching or filtering; never repeated below
   const top = _notesFiltering('notesMine') ? null : MSSNote.featured(withNotes, _notesPin);
   // a note for every watch, each its own card (msf-v262) — the featured one is the latest; its earlier watches' notes stay below
-  const card = e => MSSNote.cardsHTML(e, { counts: _notesReactionCounts[e.id], watches: _notesWatches[e.id], open: `_notesOpen(${attrJSON(e.id)})`, skipCurrent: e === top });
+  const card = it => MSSNote.itemHTML(it, { counts: _notesReactionCounts[it.id], open: `_notesOpen(${attrJSON(it.id)})` });
   wrap.innerHTML = (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, null);_notesOpen(${attrJSON(top.id)})`, pinned: top.id === _notesPin }) : '')
-    + _notesGrid(list, card);
+    + _notesGrid(list.filter(it => !MSSNote.isFeatured(it, top)), card);
 }
 
 // The title panel / page, opening on your review (MSSViews, title-view.js); edit → straight into writing it
@@ -303,7 +306,7 @@ function _notesOpen(id, edit) {
     onNoteSaved: x => {                                   // its notes by watch may have changed (sql/165)
       renderNotesPage();
       mssNoteWatchesForget(x.id);
-      mssNoteWatches([x]).then(w => { if (w[x.id]) _notesWatches[x.id] = w[x.id]; else delete _notesWatches[x.id]; renderNotesPage(); });
+      Promise.all([mssNoteWatches([x]), mssWatchDays([x])]).then(([w, d]) => { if (w[x.id]) _notesWatches[x.id] = w[x.id]; else delete _notesWatches[x.id]; if (d[x.id]) _notesDays[x.id] = d[x.id]; renderNotesPage(); });
     },
     onChange: renderNotesPage,
     onDelete: x => { _notesEntries = _notesEntries.filter(y => y.id !== x.id); renderNotesPage(); },
@@ -361,7 +364,8 @@ async function loadFriendsNotes() {
   }
 }
 SF.register('notesFriends', {
-  base: () => _friendsNotes || [],
+  base: () => MSSNote.watchItems(_friendsNotes || [], _friendsWatches, null),   // every watch's note on its own (msf-v267)
+  scoreOf: MSSNote.itemScore,
   render: _notesRedraw(() => renderFriendsNotes()),
   onSearch: _notesRedraw(() => renderFriendsNotes()),
   searchText: e => `${_noteText(e)} ${_friendsNotesWho[e.user_id]?.username || ''} ${_friendsNotesWho[e.user_id]?.display_name || ''}`,
@@ -391,7 +395,7 @@ function renderFriendsNotes() {
   if (!all.length) { wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No notes from friends yet', text: 'Your friends are keeping their hot takes to themselves. For now.' }); return; }
   const list = SF.list('notesFriends', 'all');
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesFriends'); return; }
-  wrap.innerHTML = _notesGrid(list, e => MSSNote.cardsHTML(e, { author: _friendsNotesWho[e.user_id] || {}, counts: _friendsCounts[e.id], watches: _friendsWatches[e.id], blur: true, open: `_openFriendNote(${attrJSON(e.id)})` }));
+  wrap.innerHTML = _notesGrid(list, it => MSSNote.itemHTML(it, { author: _friendsNotesWho[it.user_id] || {}, counts: _friendsCounts[it.id], blur: true, open: `_openFriendNote(${attrJSON(it.id)})` }));
 }
 function _openFriendNote(id) {
   const e = (_friendsNotes || []).find(x => x.id === id);

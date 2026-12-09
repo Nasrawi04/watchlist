@@ -154,7 +154,7 @@ const MSSNote = (() => {
     // one watch's note (cardsHTML): its watch on the card, its own score (the latest one on the current note's card)
     const tagged = watchTag != null, spId = tagged && !watchCurrent ? `${id}:${watchTag}` : id;
     const sc = tagged ? (mssScoreAtWatch(n, watchTag) ?? (watchCurrent && mssRewatchCount(n) < 2 ? liveScore(n) : null)) : liveScore(n);
-    const meta = [n.completed_date || n.created_at ? `Watched ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+    const meta = [n.completed_date || n.created_at ? `${n._nwWritten ? 'Written' : 'Watched'} ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const text = ws ? watchTexts(ws, id, n, 'nc-excerpt', blur) : `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
     // someone else's note on a title above your age limit is left out (088)
     const age = n.user_id && n.user_id !== window._navUser?.id ? MSSAge.attr(n.tmdb_type, n.tmdb_id, true) : '';
@@ -194,6 +194,37 @@ const MSSNote = (() => {
       { ...n, notes: x.notes, ratings: { ...(n.ratings || {}), _notes_spoiler: !!x.spoiler } },
       { ...o, watches: null, watchTag: x.watch, watchCurrent: !!x.current, open: go(x.current ? null : x.watch) })).join('');
   }
+  /* Every watch's note as its own item (msf-v267) — sorted, filtered and searched one by one, so each sits by the day
+     you watched it: days = mssWatchDays(…) (your Diary). Without a Diary day (a friend's, or a watch with no date) the
+     latest watch keeps the title's Watched on and an earlier one goes by when its note was written (_nwWritten).
+     Items keep the title's id; _nw = its watch (null: a title watched once), _nwCurrent = the title's current note. */
+  function watchItems(list, watches, days) {
+    const out = [];
+    (list || []).forEach(e => {
+      const ws = watches?.[e.id], d = days?.[e.id] || {}, n = mssRewatchCount(e);
+      const last = e.status === 'completed' || e.status === 'ongoing' ? n : n - 1;
+      const item = (w, x) => {
+        const day = d[w], own = day?.date || (w === last ? e.completed_date : null);
+        const written = x.at ? String(x.at).slice(0, 10) : null;
+        return { ...e, notes: x.notes, ratings: { ...(e.ratings || {}), _notes_spoiler: !!x.spoiler }, _nw: w, _nwCurrent: !!x.current,
+          completed_date: own || written || e.completed_date, completed_at: day?.at || (own ? (w === last ? e.completed_at : null) : x.at || null), _nwWritten: !own && !!written };
+      };
+      if (ws?.length > 1) ws.forEach(x => out.push(item(x.watch, x)));
+      else if (n > 1) out.push(item(mssNoteWatchOf(e), { notes: e.notes, spoiler: mssIsSpoiler(e), at: e.updated_at, current: true }));
+      else out.push(e);
+    });
+    return out;
+  }
+  // one item's card (watchItems): its watch on it; opening it opens the title panel on that watch
+  function itemHTML(it, o = {}) {
+    const id = it.entry_id || it.id, cur = it._nw == null || it._nwCurrent;
+    return cardHTML(it, { ...o, watches: null, watchTag: it._nw ?? null, watchCurrent: cur,
+      open: `MSSNote._sel(${attrJSON(id)}, ${cur ? 'null' : Number(it._nw)});${o.open || ''}` });
+  }
+  // an item's own score: its watch's rating (sorting and the score filter)
+  const itemScore = it => it._nw != null ? mssScoreAtWatch(it, it._nw) : liveScore(it);
+  // the featured note's item (left out of the grid below it)
+  const isFeatured = (it, top) => !!top && it.id === top.id && (it._nw == null || it._nwCurrent);
   // the watch a card opens on (the title panel reads it with watchSel)
   function _sel(id, w) { if (w == null) delete sel[id]; else sel[id] = Number(w); }
   // how many notes these titles hold, every watch's counted
@@ -262,6 +293,6 @@ const MSSNote = (() => {
     if (!has(e) && (await pinnedId(window._navUser?.id)) === e.id) await setPin(null);
   }
 
-  return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
+  return { watchItems, itemHTML, itemScore, isFeatured, cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
     switchHTML, watchSel, _pickWatch, _watchKey, cardsHTML, _sel, noteCount };
 })();
