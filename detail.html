@@ -457,7 +457,7 @@ async function _deWDFetch(id) {
   return out;
 }
 async function _deWDLoad(e) {
-  _deWD = { saved: {}, ids: {}, on: false, n: 0 };
+  _deWD = { saved: {}, ids: {}, on: false, n: 0, count: e?.id ? mssRewatchCount(e) : 1 };
   if (!e?.id) return _deWDRender();
   try {
     const rows = await _deWDFetch(e.id);
@@ -478,7 +478,8 @@ async function _deWDRender(fresh) {
   if (!_deWD.on) { _deWD.n = 0; list.innerHTML = ''; return; }
   await mssLoadScript('js/diary.js');
   const latestIso = _parseCompletedDate();
-  const val = k => keep[k] || (k === n ? { date: latestIso, time: _deWD.saved[k]?.time || null } : _deWD.saved[k]) || { date: null, time: null };
+  const val = k => k === n ? { date: keep[k]?.date || latestIso, time: keep[k] ? keep[k].time : _deWD.saved[k]?.time || null }   // the latest: the title's Watched on
+    : keep[k] || _deWD.saved[k] || { date: null, time: null };
   const vals = {}; for (let k = 1; k <= n; k++) vals[k] = val(k);
   _deWD.n = n;
   list.innerHTML = Array.from({ length: n }, (_, i) => i + 1).map(k => `<div class="de-wd-row" data-w="${k}">
@@ -511,14 +512,26 @@ function _deWDOrderBad() {
   return 0;
 }
 // after the title is saved: each watch you changed → its Diary row (moved, or added)
+// fewer times watched (msf-v265): the Diary's finishing watches above the new count take the free watches below it,
+// latest first (a watch you said was your second becomes your first) — never a second Diary entry for the same watch
+async function _deWDRenumber(e, count) {
+  const rows = await _deWDFetch(e.id);
+  const above = Object.keys(rows).map(Number).filter(k => k > count).sort((a, b) => b - a);
+  const free = []; for (let k = count; k >= 1 && free.length < above.length; k--) if (!rows[k]) free.push(k);
+  for (let i = 0; i < free.length; i++) {
+    const { error } = await sb.from('diary_watches').update({ rewatch_no: free[i], is_rewatch: free[i] > 1 }).eq('id', rows[above[i]].id);
+    if (error) throw error;
+  }
+}
 async function _deWDSave(e) {
   if (!_deWD.on || !e?.id) return;
-  const now = _deWDRead(), changed = Object.keys(now).map(Number).filter(k =>
-    (now[k].date || null) !== (_deWD.saved[k]?.date || null) || (now[k].time || null) !== (_deWD.saved[k]?.time || null));
-  if (!changed.length) return;
-  const ids = await _deWDFetch(e.id).catch(() => ({}));          // the save may have just logged the latest one (112)
+  if (mssRewatchCount(e) < (_deWD.count || 1)) await _deWDRenumber(e, mssRewatchCount(e));
+  const ids = await _deWDFetch(e.id).catch(() => ({}));          // as the Diary has them now (the save may have just logged one, 112)
+  // an empty time keeps the Diary's own (a watch logged just now keeps its time) — unless you cleared one that was saved
+  const now = _deWDRead(), want = k => ({ date: now[k].date || null, time: now[k].time || (_deWD.saved[k]?.time ? null : ids[k]?.time || null) });
+  const changed = Object.keys(now).map(Number).filter(k => want(k).date !== (ids[k]?.date || null) || want(k).time !== (ids[k]?.time || null));
   for (const k of changed) {
-    const { date, time } = now[k], at = date && time ? new Date(`${date}T${time}:00`).toISOString() : null, id = ids[k]?.id;
+    const { date, time } = want(k), at = date && time ? new Date(`${date}T${time}:00`).toISOString() : null, id = ids[k]?.id;
     if (id) {
       const { error } = await sb.from('diary_watches').update({ watched_date: date, watched_at: at }).eq('id', id);
       if (error) throw error;
@@ -532,6 +545,7 @@ async function _deWDSave(e) {
       if (error) throw error;
     }
   }
+  if (!changed.length) return _deWDLoad(e);
   // the title follows its latest watch (the Diary's sync) — read it back so the page shows it
   const { data } = await sb.from('entries').select('completed_date, completed_at').eq('id', e.id).maybeSingle();
   if (data) Object.assign(e, data);
@@ -1711,6 +1725,9 @@ async function doSave() {
   if (!noteEdits && noteText.trim()) ratingsWithType._note_watch = Number(ratingsWithType._rewatch_count) || 1;
   // A rating for every watch (msf-v262): the latest rated watch's categories on top, the others in _watch_ratings
   const wrBefore = JSON.stringify(_detEntry ? mssWatchRatingMap(_detEntry) : {}), wrNow = _deWRAll();
+  // fewer times watched (msf-v265): a rating on a watch that's gone moves to your last watch (the latest one wins)
+  { const cnt = Number(ratingsWithType._rewatch_count) || 1, over = Object.keys(wrNow).map(Number).filter(w => w > cnt);
+    if (over.length) { wrNow[cnt] = wrNow[Math.max(...over)]; over.forEach(w => delete wrNow[w]); } }
   { const applied = mssApplyWatchRatings(ratingsWithType, wrNow, cat);
     Object.keys(ratingsWithType).forEach(k => { delete ratingsWithType[k]; }); Object.assign(ratingsWithType, applied); }
 
