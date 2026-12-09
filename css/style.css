@@ -7943,6 +7943,20 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 /* Details page: Watched On → this title's watches in the Diary */
 .det-diary-link { display:inline-flex; align-items:center; gap:6px; min-height:32px; font:600 12.5px 'Manrope',var(--sans); color:var(--olive-light); text-decoration:none; }
 [data-theme="light"] .det-diary-link { color:var(--olive); }
+/* When you watched it (msf-v263): one row per watch — its name, its day, its time */
+.de-watches { display:flex; flex-direction:column; gap:4px; }
+.de-wd-sub { color:var(--text-3); font:500 12px/1.4 'Manrope',var(--sans); margin:-2px 0 6px; }
+#deWatchDateRows { display:flex; flex-direction:column; gap:10px; }
+.de-wd-row { display:grid; grid-template-columns:118px minmax(0, 1fr) minmax(150px, 190px); align-items:center; gap:8px 12px;
+  padding:10px 12px; border-radius:var(--radius-sm); background:var(--card-2); border:1px solid var(--border); }
+.de-wd-row > .dy-tl { grid-column:1 / -1; }
+.de-wd-n { display:flex; flex-direction:column; gap:2px; font:800 12.5px/1.2 'Manrope',var(--sans); color:var(--text); }
+.de-wd-n small { font:800 9.5px/1 'Manrope',var(--sans); letter-spacing:.12em; text-transform:uppercase; color:var(--olive-light); }
+.de-wd-row .dy-tbox { min-width:0; }
+@media (max-width:640px) {
+  .de-wd-row { grid-template-columns:1fr; }
+  .de-wd-n { flex-direction:row; align-items:baseline; gap:8px; }
+}
 .det-diary-link[hidden] { display:none; }
 .det-diary-link:hover span { text-decoration:underline; }
 .det-diary-link:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; border-radius:4px; }

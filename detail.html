@@ -155,8 +155,13 @@
             </div>
             <div class="det-field-hint" id="yearHint" role="status" aria-live="polite"></div>
             <div class="de-field" id="completedOnGroup" style="display:none">
-              <span class="de-label">Watched on</span>
+              <span class="de-label" id="dCLabel">Watched on</span>
               <div class="mss-birth-row" id="completedDateWrap" role="group" aria-label="Watched on"></div>
+              <div class="de-watches" id="deWatchDates" hidden>
+                <span class="de-label">When you watched it</span>
+                <small class="de-wd-sub">A day and time for every watch — saved straight to your Diary.</small>
+                <div id="deWatchDateRows"></div>
+              </div>
               <div class="det-field-hint" id="dateHint" role="status" aria-live="polite"></div>
               <a class="det-diary-link" id="dDiaryLink" href="diary.html" data-de="leave" hidden><span data-ic="calendar" data-s="14"></span><span>Every time you watched it, in your Diary</span></a>
             </div>
@@ -418,6 +423,121 @@ function _detCheckYear(el, hintId) {
   _detHint(hintId, `“${v}” isn't a full year — use 4 digits, like 2004.`);
 }
 // Day must exist in that month (Feb: 29 only in leap years; 29 if no year yet)
+/* ══ When you watched it: a day and time for every watch (msf-v263) ══
+   A saved title you've finished gets one row per finished watch (First Watch, Second Watch …) in place of the single
+   "Watched on" field: the Diary's own date fields and time list (MSSDiary.timeField). Each row is that watch's finishing
+   watch in the Diary (diary_watches, completes_title, rewatch_no = the watch) — Save moves it there, or adds it when
+   the Diary has none for that watch. The latest row is the title's "Watched on" (dC follows it, and the Diary's own
+   sync keeps the title on its latest watch). Watches must go in order; a day can be left empty (No date). */
+let _deWD = { saved: {}, ids: {}, on: false, n: 0 };
+const _deWDPad = n => String(n).padStart(2, '0');
+const _deWDHHMM = at => { const d = new Date(at); return `${_deWDPad(d.getHours())}:${_deWDPad(d.getMinutes())}`; };
+// how many watches are finished: all of them on a Watched / To Be Continued title, else the ones before this one
+function _deWDCount() {
+  const n = _clampInt(_deEl('dRewatchCount')?.value, 1, 999, 1), st = _deEl('dStatus').value;
+  return st === 'completed' || st === 'ongoing' ? n : n - 1;
+}
+const _deWDIso = k => { const { d, m, y } = mssDateParts('dW' + k); return y ? `${y}-${_deWDPad(m || 1)}-${_deWDPad(d || 1)}` : null; };
+// the rows as they are now → { watch: { date, time } }
+function _deWDRead() {
+  const o = {};
+  for (let k = 1; k <= _deWD.n; k++) { if (!_deEl('deWD' + k)) continue; o[k] = { date: _deWDIso(k), time: _deEl('deWT' + k)?.value || null }; }
+  return o;
+}
+document.addEventListener('input', ev => { if (ev.target?.id === 'dRewatchCount') _deWDRender(); });
+const _deWDState = () => _deWD.on ? JSON.stringify(_deWDRead()) : '';
+// the Diary's finishing watch of each watch (the latest by day when there are several)
+async function _deWDFetch(id) {
+  const { data, error } = await sb.from('diary_watches').select('id, rewatch_no, watched_date, watched_at, created_at')
+    .eq('entry_id', id).eq('completes_title', true)
+    .order('watched_date', { ascending: false, nullsFirst: false }).order('watched_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false });
+  if (error) throw error;
+  const out = {};
+  (data || []).forEach(r => { if (!out[r.rewatch_no]) out[r.rewatch_no] = { id: r.id, date: r.watched_date, time: r.watched_at ? _deWDHHMM(r.watched_at) : null }; });
+  return out;
+}
+async function _deWDLoad(e) {
+  _deWD = { saved: {}, ids: {}, on: false, n: 0 };
+  if (!e?.id) return _deWDRender();
+  try {
+    const rows = await _deWDFetch(e.id);
+    if (_detEntry?.id !== e.id) return;
+    _deWD.ids = Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, r.id]));
+    _deWD.saved = Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, { date: r.date, time: r.time }]));
+  } catch (err) { console.warn('Watch dates:', err); }
+  await _deWDRender(true);
+  if (_deSaved) { _deSaved.wd = _deWDState(); _deChanged(); }    // read from the Diary — not your changes
+}
+// draw the rows (keeps what you've typed); fresh: from what's saved
+async function _deWDRender(fresh) {
+  const box = _deEl('deWatchDates'), list = _deEl('deWatchDateRows'), wrap = _deEl('completedDateWrap'), lab = _deEl('dCLabel');
+  if (!box) return;
+  const keep = fresh ? {} : _deWDRead(), n = _detId ? _deWDCount() : 0;
+  _deWD.on = n >= 1;
+  box.hidden = !_deWD.on; wrap.style.display = lab.style.display = _deWD.on ? "none" : "";
+  if (!_deWD.on) { _deWD.n = 0; list.innerHTML = ''; return; }
+  await mssLoadScript('js/diary.js');
+  const latestIso = _parseCompletedDate();
+  const val = k => keep[k] || (k === n ? { date: latestIso, time: _deWD.saved[k]?.time || null } : _deWD.saved[k]) || { date: null, time: null };
+  const vals = {}; for (let k = 1; k <= n; k++) vals[k] = val(k);
+  _deWD.n = n;
+  list.innerHTML = Array.from({ length: n }, (_, i) => i + 1).map(k => `<div class="de-wd-row" data-w="${k}">
+      <span class="de-wd-n">${escHTML(mssWatchLabel(k))}${k === n && n > 1 ? '<small>Latest</small>' : ''}</span>
+      <div class="mss-birth-row" id="deWD${k}" role="group" aria-label="${escHTML(mssWatchLabel(k))}: day"></div>
+      <div class="dy-time-row"><input class="de-input dy-time-in" id="deWT${k}" type="time" aria-label="${escHTML(mssWatchLabel(k))}: time (optional)"></div>
+    </div>`).join('');
+  for (let k = 1; k <= n; k++) {
+    mssDateFields(_deEl('deWD' + k), 'dW' + k, { label: mssWatchLabel(k), oldest: 1900, onChange: () => _deWDChanged(k) });
+    if (vals[k].date) mssDateSet('dW' + k, vals[k].date, true);
+    const t = _deEl('deWT' + k);
+    t.value = vals[k].time || '';
+    t.addEventListener('input', () => _deWDChanged(k));
+    if (typeof MSSDiary !== 'undefined') MSSDiary.timeField(t);
+  }
+}
+function _deWDChanged(k) {
+  if (k === _deWD.n) { mssDateSet('dC', _deWDIso(k), true); _detCheckDay(); }   // the latest watch is the title's Watched on
+  _deChanged();
+}
+// watches in order (each on or after the one before); → the first one out of order, or 0
+function _deWDOrderBad() {
+  const v = _deWDRead(); let prev = null, prevK = 0;
+  for (let k = 1; k <= _deWD.n; k++) {
+    if (!v[k]?.date) continue;
+    const at = v[k].date + 'T' + (v[k].time || '00:00');
+    if (prev && at < prev) return [prevK, k];
+    prev = at; prevK = k;
+  }
+  return 0;
+}
+// after the title is saved: each watch you changed → its Diary row (moved, or added)
+async function _deWDSave(e) {
+  if (!_deWD.on || !e?.id) return;
+  const now = _deWDRead(), changed = Object.keys(now).map(Number).filter(k =>
+    (now[k].date || null) !== (_deWD.saved[k]?.date || null) || (now[k].time || null) !== (_deWD.saved[k]?.time || null));
+  if (!changed.length) return;
+  const ids = await _deWDFetch(e.id).catch(() => ({}));          // the save may have just logged the latest one (112)
+  for (const k of changed) {
+    const { date, time } = now[k], at = date && time ? new Date(`${date}T${time}:00`).toISOString() : null, id = ids[k]?.id;
+    if (id) {
+      const { error } = await sb.from('diary_watches').update({ watched_date: date, watched_at: at }).eq('id', id);
+      if (error) throw error;
+    } else if (date) {
+      const sc = mssScoreAtWatch(e, k);
+      const { error } = await sb.from('diary_watches').insert({
+        user_id: e.user_id || _detUser.id, entry_id: e.id, tmdb_id: e.tmdb_id || null, tmdb_type: e.tmdb_type || null, cat: e.cat,
+        title: String(e.title || '').slice(0, 500), poster_url: e.poster_url ? String(e.poster_url).slice(0, 1000) : null,
+        watched_date: date, watched_at: at, is_rewatch: k > 1, rewatch_no: k, completes_title: true,
+        rating_at_watch: sc != null ? Math.round(sc * 10) / 10 : null, source: 'past' });
+      if (error) throw error;
+    }
+  }
+  // the title follows its latest watch (the Diary's sync) — read it back so the page shows it
+  const { data } = await sb.from('entries').select('completed_date, completed_at').eq('id', e.id).maybeSingle();
+  if (data) Object.assign(e, data);
+  await _deWDLoad(e);
+}
+
 function _detCheckDay() {
   _detHint('dateHint', '');
   const { d, m, y } = mssDateParts('dC');
@@ -836,6 +956,7 @@ function updateStatusUI() {
   if (completedOnGroup) completedOnGroup.style.display = (status === 'completed' || status === 'ongoing') ? '' : 'none';
   // Only auto-set date if there is no date already AND entry has no existing completed_date
   if ((status === 'completed' || status === 'ongoing') && !mssDateParts('dC').y && !_detEntry?.completed_date) mssDateSet('dC', _mssTodayIso(), true);
+  if (_deFilled) _deWDRender();          // every watch's day and time (msf-v263)
   _deProgress();
   _deHeroText();
 }
@@ -1420,6 +1541,7 @@ function _detFill(e) {
   _notesUpdateWordCount();
   document.getElementById('dRewatchCount').value = Number(e?.ratings?._rewatch_count) || 1;
   _setCompletedDate(e?.completed_date || null);
+  _deWDLoad(e);                                                // every watch's day and time, from the Diary (msf-v263)
   // Changing Watched On moves your latest watch in the Diary (112); its whole history is one tap away
   const diaryLink = document.getElementById('dDiaryLink');
   if (e?.id && e.title) { diaryLink.href = `diary.html?q=${encodeURIComponent(e.title)}`; diaryLink.hidden = false; }
@@ -1520,6 +1642,12 @@ async function doSave() {
   _deNoteKeep();
   const noteEdits = _detId ? { ..._deND } : null;
   const noteText = document.getElementById('dNotes').value;
+  // every watch's day in order (msf-v263)
+  const wdBad = _deWDOrderBad();
+  if (wdBad) {
+    _deSetTab('info'); _deEl('deWatchDates')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    showToast(`Your ${mssWatchLabel(wdBad[1])} can’t be before your ${mssWatchLabel(wdBad[0])}.`, 'err'); return;
+  }
   if (!(await MSSEgg.beforeNoteSave(egg, noteText, _deNW[_deNSel]?.notes || ''))) return;
   _deSaveState('Saving…');
 
@@ -1620,6 +1748,8 @@ async function doSave() {
     // each watch's note you changed, on its own (the others never touched)
     for (const w of noteWs) await mssSaveWatchNote(_detEntry, w, noteEdits[w].notes, { spoiler: noteEdits[w].spoiler });
     if (noteWs.length) await _deNoteInit(_detEntry, _deNSel);
+    // each watch's day and time → its watch in the Diary (msf-v263)
+    await _deWDSave(_detEntry).catch(err => { console.error('Watch dates:', err); showToast('Saved — but a watch’s day didn’t save. Try again.', 'err'); });
     if (status === 'queue' && _deEl('dPrio')) await MSSPriority.set(_detEntry, _deEl('dPrio').value || null)   // Watchlist priority (sql/144)
       .catch(err => { console.error('Watchlist priority:', err); showToast('Saved — but its priority didn’t save. Try again.', 'err'); });
     _originalStatus = status; // update so re-saves don't re-trigger popup
@@ -1773,7 +1903,7 @@ function _deAct(b, ev) {
     case 'tab': return _deSetTab(b.dataset.tab, true);
     case 'fav': return _favOpen(b.dataset.w, b.dataset.f);
     case 'favClear': return _favClearField(b.dataset.w, b.dataset.f);
-    case 'rewatch': { const el = _deEl('dRewatchCount'); el.value = Math.min(999, Math.max(1, (parseInt(el.value) || 1) + Number(b.dataset.d))); return; }
+    case 'rewatch': { const el = _deEl('dRewatchCount'); el.value = Math.min(999, Math.max(1, (parseInt(el.value) || 1) + Number(b.dataset.d))); _deWDRender(); return; }
     case 'epRate': draftRatings._ep_rate = draftRatings._ep_rate === 'on' ? 'off' : 'on'; return _deSwitches();
     case 'anim':
       draftRatings._animEnabled = !draftRatings._animEnabled;
@@ -1838,7 +1968,7 @@ function _deSnapshot() {
     genres: [...document.querySelectorAll('#detailLayout .genre-opt.selected')].map(x => x.dataset.genre).sort().join('|'),
     season: v('dSeason'), episode: v('dEpisode'), seasons: _deSizes().join(','), runtime: v('dRuntimeH') + ':' + v('dRuntimeM'), dropped: v('dDroppedH') + ':' + v('dDroppedM'),
     notesAll: _deNoteAll(), noteVis: v('dNoteVis'), titleVis: v('dTitleVis'), prio: v('dPrio'),
-    watchedOn: _parseCompletedDate() || '', rewatch: v('dRewatchCount'), poster: _posterUrl || '',
+    watchedOn: _parseCompletedDate() || '', wd: _deWDState(), rewatch: v('dRewatchCount'), poster: _posterUrl || '',
   };
   ['fav', 'low'].forEach(w => ['Character', 'Episode', 'Season'].forEach(f => { o[w + f] = v(w + f); }));
   Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop', '_ep_rate'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
