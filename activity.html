@@ -226,10 +226,10 @@ function _frActItemHTML(x, a, sc) {
       <div class="fa-text"><b translate="no">${escHTML(_frName(x.user_id))}</b> ${_frVerb(x)}${x._ev === 'episode' ? ` S${_frEpOf(x).s} · E${_frEpOf(x).e} of` : ''}</div>
       <div class="fa-title" translate="no">${escHTML(x.title)}${x.year ? ` <span>${escHTML(String(x.year).slice(0, 4))}</span>` : ''}</div>
       ${x._ev === 'episode' && x.tmdb_id ? mssEpNameHTML(x.tmdb_id, _frEpOf(x).s, _frEpOf(x).e, 'fa-ep-name') : ''}
-      <div class="fa-meta">${_frTypeBadge(x)}${x._ev === 'dropped' && mssDroppedAt(x) ? `<span class="w-ep-badge">at ${escHTML(mssDroppedAt(x))}</span>` : ''}<span>${x._ev === 'finished' || x._ev === 'logged' ? x._at.toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric' }) : _frTime(x._at)}</span></div>
+      <div class="fa-meta">${_frTypeBadge(x)}${x._ev === 'dropped' && mssDroppedAt(x) ? `<span class="w-ep-badge">at ${escHTML(mssDroppedAt(x))}</span>` : ''}<span>${x._ev === 'finished' || x._ev === 'rewatched' || x._ev === 'logged' ? x._at.toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric' }) : _frTime(x._at)}</span></div>
       ${x._ev === 'note' ? `<div class="fa-note">${mssIsSpoiler(x) ? mssSpoilerTag(x) : `&ldquo;${escHTML(MSSRich.plain(x.notes).trim().split(/\s+/).slice(0, 30).join(' '))}${MSSRich.plain(x.notes).trim().split(/\s+/).length > 30 ? '…' : ''}&rdquo;`}</div>` : ''}
     </div>
-    ${(x._ev === 'finished' || x._ev === 'logged' || x._ev === 'caught_up') && sc != null ? _frScoreHTML(sc) : ''}
+    ${(x._ev === 'finished' || x._ev === 'rewatched' || x._ev === 'logged' || x._ev === 'caught_up') && sc != null ? _frScoreHTML(sc) : ''}
     ${_frPosterHTML(x, 'fa-poster')}
   </article>`;
 }

@@ -1898,6 +1898,47 @@ body.notif-sheet-open { overflow:hidden; }
 }
 @media (prefers-reduced-motion:reduce) { .nc-card, .nf-card { transition:none; } .nc-card:hover, .nf-card:hover { transform:none; } }
 
+/* ── A note for every watch (msf-v257, note-popup.js): one card, a quiet segmented switch between its watches.
+   The latest watch carries a small dot; the picked one is a raised pill. On phones the card swipes sideways too. ── */
+.nw-switch { position:relative; display:flex; align-items:center; gap:2px; width:max-content; max-width:100%; margin:0 0 9px; padding:3px;
+  border-radius:999px; background:var(--card-2); border:1px solid var(--border); overflow-x:auto; scrollbar-width:none; cursor:default; }
+.nw-switch::-webkit-scrollbar { display:none; }
+.nw-tab { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:0 11px; border:0; border-radius:999px;
+  background:transparent; color:var(--text-3); font:700 11.5px/1 'Manrope',var(--sans); letter-spacing:.01em; white-space:nowrap; cursor:pointer;
+  transition:background-color .2s var(--ease, ease), color .2s var(--ease, ease), box-shadow .2s var(--ease, ease); }
+.nw-tab:hover { color:var(--text); }
+.nw-tab[aria-selected="true"] { background:var(--card); color:var(--olive-light); box-shadow:0 1px 2px rgba(0,0,0,.12), 0 0 0 1px var(--border-olive); }
+.nw-tab:focus-visible { outline:2px solid var(--olive-light); outline-offset:1px; }
+.nw-dot { width:5px; height:5px; border-radius:50%; background:var(--olive-light); flex:none; }
+.nw-tab:not([aria-selected="true"]) .nw-dot { opacity:.55; }
+/* the featured note: always dark */
+.nw-switch.is-big { margin:2px 0 4px; background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.14); backdrop-filter:blur(6px); }
+.nw-switch.is-big .nw-tab { min-height:30px; padding:0 13px; font-size:12px; color:rgba(255,255,255,.66); }
+.nw-switch.is-big .nw-tab:hover { color:#fff; }
+.nw-switch.is-big .nw-tab[aria-selected="true"] { background:rgba(255,255,255,.95); color:#0D0F0D; box-shadow:none; }
+.nw-switch.is-big .nw-dot { background:var(--tv-green, #8fbf7a); }
+.nw-switch.is-big .nw-tab[aria-selected="true"] .nw-dot { background:var(--p-forest-600, #2E6B45); opacity:1; }
+/* switching: the lines slide in from the side you went */
+.nw-text.nw-in-r { animation:nw-in-r .28s var(--ease, ease) both; }
+.nw-text.nw-in-l { animation:nw-in-l .28s var(--ease, ease) both; }
+@keyframes nw-in-r { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
+@keyframes nw-in-l { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .nw-text.nw-in-r, .nw-text.nw-in-l { animation:none; } .nw-tab { transition:none; } }
+/* the title panel / page: the same switch over the review, and the editor's "which watch" line */
+.tv-watches { margin:0 0 14px; }
+.tv-watches .nw-switch { margin:0; }
+.tv-watch-note { display:flex; align-items:center; gap:7px; margin:0 0 10px; padding:8px 12px; border-radius:10px;
+  background:var(--olive-faint); color:var(--text-2); font:600 12.5px/1.4 'Manrope',var(--sans); }
+.tv-watch-note svg { width:13px; height:13px; flex:none; color:var(--olive-light); }
+.tv-watch-note b { color:var(--text); font-weight:800; }
+@media (max-width:640px) {
+  .nf-card.has-watches { grid-template-areas:"label label label" "title title ring" "switch switch switch" "poster text text" "poster link link"; }
+  .nf-card .nw-switch { grid-area:switch; }
+  .nf-card .nw-texts { grid-area:text; font-size:13.5px; }
+  .nf-card .nw-texts .nf-text { font-size:13.5px; }
+  .nw-tab { min-height:30px; }                     /* a comfortable tap */
+}
+
 /* ── Notes / Lists toolbar: section label + count left, Sort / Filter right (Notes page, Lists page, profile Notes + Lists tabs — mssToolbarHTML in config.js) ── */
 .mss-toolbar {
   display:flex; align-items:center; justify-content:space-between; gap:12px;

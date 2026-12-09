@@ -1705,8 +1705,8 @@ async function _dmPlusOne(btn, id) {
       _dmHide();
       const st = await showConfirm({ title: `Finished “${e.title}”`, message: 'Has the show ended, or are more seasons coming?', confirmText: 'Save', danger: false,
         iconName: 'trophy', choices: [['completed', 'Watched', 'The show has ended'], ['ongoing', 'To Be Continued', 'More seasons coming']] });
-      if (st) { await mssFinishShow(e, window._navUser.id, st); showToast(`Added to ${st === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); }
-    } else showToast(r === 'movie_done' ? `“${e.title}” marked as watched!` : 'Progress updated');
+      if (st) { await mssFinishShow(e, window._navUser.id, st); if (!mssRewatchFinished(e)) showToast(`Added to ${st === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); }
+    } else if (!(r === 'movie_done' && mssRewatchFinished(e))) showToast(r === 'movie_done' ? `“${e.title}” marked as watched!` : 'Progress updated');
     document.dispatchEvent(new CustomEvent('mss:progress', { detail: { entry: e } }));
   } catch (err) { console.error(err); showToast('Error updating progress.', 'err'); }
   finally { btn.disabled = false; }
@@ -1719,7 +1719,7 @@ async function _dmMovieDone(btn, id) {
     const done = { status: 'completed', completed_date: mssToday() };
     await updateProgress(e.id, window._navUser.id, done);
     Object.assign(e, done);
-    showToast(`“${e.title}” marked as watched!`);
+    if (!mssRewatchFinished(e)) showToast(`“${e.title}” marked as watched!`);
     document.dispatchEvent(new CustomEvent('mss:watched', { detail: e }));
   } catch (err) { console.error(err); showToast('Error marking complete.', 'err'); btn.disabled = false; }
 }
@@ -3775,14 +3775,15 @@ function _nfParts(n) {
     // "Notify me about @friend" (047): what they're watching, the moment they do it
     const t = `<b translate="no">${escHTML(m.title || 'something')}</b>`;
     href = m.tmdb_id && m.tmdb_type ? `title.html?type=${m.tmdb_type}&id=${m.tmdb_id}` : (n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}` : '');
-    if (n.type === 'friend_started') { text = `${who} started watching ${t}`; ic = 'play'; }
+    if (n.type === 'friend_started') { text = m.rewatch ? `${who} started rewatching ${t}${_notifWatchNo(m)}` : `${who} started watching ${t}`; ic = m.rewatch ? 'refresh' : 'play'; }
     if (n.type === 'friend_finished') {
       const movie = m.cat === 'movies' || m.media_type === 'movie' || m.tmdb_type === 'movie';
-      text = (m.kind === 'ongoing' ? `${who} is caught up on ${t}` : movie ? `${who} watched ${t}` : `${who} finished ${t}`)
-        + (m.score != null ? ` · ★ ${Number(m.score).toFixed(2)}` : ''); ic = 'check';   // finished + rated at once (072)
+      text = (m.rewatch ? `${who} finished rewatching ${t}${_notifWatchNo(m)}`
+        : m.kind === 'ongoing' ? `${who} is caught up on ${t}` : movie ? `${who} watched ${t}` : `${who} finished ${t}`)
+        + (m.score != null ? ` · ★ ${Number(m.score).toFixed(2)}` : ''); ic = m.rewatch ? 'refresh' : 'check';   // finished + rated at once (072)
     }
     // 072: rated · added to watchlist · dropped
-    if (n.type === 'friend_rated') { text = `${who} rated ${t} ★ ${Number(m.score).toFixed(2)}${m.dropped ? ' (dropped)' : ''}`; ic = 'ratingStar'; }
+    if (n.type === 'friend_rated') { text = _notifRatedText(m, who, t, n.actor) + (m.dropped ? ' (dropped)' : ''); ic = 'ratingStar'; }
     if (n.type === 'friend_watchlist') { text = `${who} added ${t} to ${MSSPeople.pro(n.actor).their} watchlist`; ic = 'bookmark'; }
     if (n.type === 'friend_dropped') { text = `${who} dropped ${t}${_notifDroppedAt(m)}`; ic = 'drop'; }
     if (n.type === 'friend_episode') {
@@ -3790,7 +3791,7 @@ function _nfParts(n) {
       if (m.tmdb_id) href = `episodes.html?show=${encodeURIComponent(m.tmdb_id)}${n.actor_id ? `&user=${encodeURIComponent(n.actor_id)}` : ''}`;
       if (_notifEpCount(m) === 1 && m.tmdb_id) quote = mssEpNameHTML(m.tmdb_id, m.season, m.episode, 'notif-quote ntf-quote');
     }
-    if (n.type === 'friend_note') { text = `${who} wrote a note on ${t}`; ic = 'notebook'; href = 'notes.html?view=friends'; }
+    if (n.type === 'friend_note') { text = _notifNoteText(m, who, t, n.actor); ic = 'notebook'; href = 'notes.html?view=friends'; }
     poster();
   } else if (n.type === 'friend_list') {
     text = `${who} made a new list <b translate="no">&ldquo;${escHTML(m.title || 'Untitled')}&rdquo;</b>`; ic = 'layers';
@@ -4203,6 +4204,20 @@ function _notifModText(n) {
   return `<b>${m.action === 'removed' ? gone : `We took action on your ${what}${on}`}</b> for ${escHTML(why)}. Please keep to the community rules — repeat breaks can get an account suspended.`;
 }
 
+// Rewatches (msf-v256, sql/164): meta.rewatch + meta.watch_no on started / finished / note / rated,
+// meta.updated + meta.prev on a rating changed after a rewatch, meta.note_kind 'new' | 'updated' on a note
+const _notifWatchNo = m => Number(m?.watch_no) > 1 ? ` · watch #${Number(m.watch_no)}` : '';
+function _notifRatedText(m, who, t, actor) {
+  const s = ` ★ ${Number(m.score).toFixed(2)}`;
+  if (!m.updated) return `${who} rated ${t}${s}`;
+  return `${who} updated ${MSSPeople.pro(actor).their} rating of ${t} to${s}`
+    + (m.prev != null ? ` (was ${Number(m.prev).toFixed(2)})` : '') + (m.rewatch ? ' after a rewatch' : '');
+}
+function _notifNoteText(m, who, t, actor) {
+  if (m.note_kind === 'updated') return `${who} updated ${MSSPeople.pro(actor).their} note on ${t}${m.rewatch ? _notifWatchNo(m) : ''}`;
+  if (m.rewatch) return `${who} wrote a new note on ${t}${_notifWatchNo(m)}`;
+  return `${who} wrote a note on ${t}`;
+}
 // One short line describing a notification
 function _notifShortText(n) {
   const who = `<b translate="no">${escHTML(n.actor ? (n.actor.display_name || n.actor.username) : 'Someone')}</b>`;
@@ -4216,11 +4231,11 @@ function _notifShortText(n) {
     case 'list_invite':          return `${who} invited you to ${list}`;
     case 'list_invite_accepted': return `${who} joined ${list}`;
     case 'list_invite_declined': return `${who} declined your invite to ${list}`;
-    case 'friend_started':       return `${who} started watching ${t}`;
+    case 'friend_started':       return n.meta?.rewatch ? `${who} started rewatching ${t}${_notifWatchNo(n.meta)}` : `${who} started watching ${t}`;
     case 'friend_episode':       return `${who} ${_notifFriendEpText(n.meta || {}, t)}`;
-    case 'friend_finished':      return (n.meta?.kind === 'ongoing' ? `${who} is caught up on ${t}` : `${who} finished ${t}`) + (n.meta?.score != null ? ` · ★ ${Number(n.meta.score).toFixed(2)}` : '');
-    case 'friend_note':          return `${who} wrote a note on ${t}`;
-    case 'friend_rated':         return `${who} rated ${t} ★ ${Number(n.meta?.score).toFixed(2)}`;
+    case 'friend_finished':      return (n.meta?.rewatch ? `${who} finished rewatching ${t}${_notifWatchNo(n.meta)}` : n.meta?.kind === 'ongoing' ? `${who} is caught up on ${t}` : `${who} finished ${t}`) + (n.meta?.score != null ? ` · ★ ${Number(n.meta.score).toFixed(2)}` : '');
+    case 'friend_note':          return _notifNoteText(n.meta || {}, who, t, n.actor);
+    case 'friend_rated':         return _notifRatedText(n.meta || {}, who, t, n.actor);
     case 'friend_watchlist':     return `${who} added ${t} to ${MSSPeople.pro(n.actor).their} watchlist`;
     case 'friend_dropped':       return `${who} dropped ${t}${_notifDroppedAt(n.meta || {})}`;
     case 'friend_list':          return `${who} made a new list “${escHTML(n.meta?.title || '')}”`;

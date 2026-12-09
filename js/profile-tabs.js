@@ -18,7 +18,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 const MSSTabs = (() => {
-  const N = { el: null, entries: [], owner: false, name: '', counts: {}, onDelete: null, userId: null, pin: null, show: 0 };
+  const N = { el: null, entries: [], owner: false, name: '', counts: {}, watches: {}, onDelete: null, userId: null, pin: null, show: 0 };   // watches: notes by watch (msf-v257)
   const L = { el: null, lists: null, entries: [], userId: null, owner: false, name: '', collab: {}, map: {}, loading: null };
   const empty = (art, title, subHTML, actions) => mssEmpty({ art, title, textHTML: subHTML || '', actions });
   const possessive = name => name ? `${escHTML(name)}’s` : 'Their';
@@ -60,20 +60,21 @@ const MSSTabs = (() => {
     // the Notes page's featured note: pinned, else the latest — not while filtering, never repeated below
     const top = SF.filterCount('tabNotes', 'all') ? null : MSSNote.featured(all, N.pin);
     const rest = top ? list.filter(e => e !== top) : list;
-    const card = e => MSSNote.cardHTML(e, { counts: N.counts[e.id], open: `MSSTabs._openNote(${attrJSON(e.id)})`, blur: !N.owner });
+    const card = e => MSSNote.cardHTML(e, { counts: N.counts[e.id], watches: N.watches[e.id], open: `MSSTabs._openNote(${attrJSON(e.id)})`, blur: !N.owner });
     N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
       + (list.length
-        ? (top ? MSSNote.featuredHTML(top, { open: `MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner }) : '')
+        ? (top ? MSSNote.featuredHTML(top, { open: `MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner, watches: N.watches[top.id] }) : '')
           + `<div class="nc-grid">${rest.slice(0, N.show).map(card).join('')}</div>${MSSNote.more(rest.length - N.show, 'MSSTabs._moreNotes()')}`
         : mssEmpty({ compact: true, art: 'filter', title: 'Nothing matches these filters', text: 'Your filters are a little too picky. Loosen one and try again.',
           actions: [{ label: 'Clear filters', icon: 'x', onclick: "SF.clearFilters('tabNotes', 'all'); MSSTabs._redrawNotes()", primary: true }] }));
   }
   function notes(el, o) {
     Object.assign(N, { el, entries: o.entries || [], owner: !!o.owner, name: o.name || '', onDelete: o.onDelete || null,
-      userId: o.userId || (o.owner ? window._navUser?.id : null), show: MSSNote.PAGE });
+      userId: o.userId || (o.owner ? window._navUser?.id : null), show: MSSNote.PAGE, watches: {} });
     renderNotes();
     const ids = withNotes().map(e => e.id);
     MSSNote.reactionCounts(ids).then(c => { N.counts = c; renderNotes(); }).catch(() => {});
+    mssNoteWatches(withNotes()).then(w => { N.watches = w; if (Object.keys(w).length) renderNotes(); }).catch(() => {});
     MSSNote.pinnedId(N.userId).then(id => { if (id !== N.pin) { N.pin = id; renderNotes(); } });
   }
   const moreNotes = () => { N.show += MSSNote.PAGE; renderNotes(); };
@@ -85,7 +86,8 @@ const MSSTabs = (() => {
     if (!e) return;
     MSSViews.open(e, {
       start: 'note', note: true, own: N.owner, counts: N.counts[id], profile: N.owner ? null : { display_name: N.name },
-      onNoteSaved: renderNotes, onChange: renderNotes,
+      onNoteSaved: x => { renderNotes(); mssNoteWatchesForget(x.id); mssNoteWatches([x]).then(w => { if (w[x.id]) N.watches[x.id] = w[x.id]; else delete N.watches[x.id]; renderNotes(); }); },
+      onChange: renderNotes,
       onDelete: x => { N.entries = N.entries.filter(y => y.id !== x.id); renderNotes(); N.onDelete?.(x); },
     });
   }

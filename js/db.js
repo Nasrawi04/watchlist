@@ -18,6 +18,36 @@ async function mssWithPrivateNotes(rows) {
   return rows;
 }
 
+/* A note for every watch (msf-v257, sql/165): every note an entry has, oldest watch first —
+   the earlier watches' notes (entry_note_history, readable where the note is) + the current one.
+   → { entryId: [{ watch, notes, spoiler, at, current }] } — only entries with 2+ notes are in it.
+   Rows need id, notes (already with their private text: mssWithPrivateNotes) and ratings.
+   Before sql/165 runs (no table) → {} and every title keeps its one note. Kept for the visit. */
+const _mssNoteWatchMemo = {};
+async function mssNoteWatches(rows) {
+  const out = {}, list = (rows || []).filter(e => e && e.id && e.notes && String(e.notes).trim());
+  const need = list.filter(e => !(e.id in _mssNoteWatchMemo)).map(e => e.id);
+  for (let i = 0; i < need.length; i += 200) {
+    const ids = need.slice(i, i + 200);
+    try {
+      const { data, error } = await sb.from('entry_note_history').select('entry_id, watch_no, notes, spoiler, written_at').in('entry_id', ids);
+      if (error) throw error;
+      ids.forEach(id => { _mssNoteWatchMemo[id] = []; });
+      (data || []).forEach(r => _mssNoteWatchMemo[r.entry_id]?.push(r));
+    } catch (err) { if (err?.code !== '42P01' && err?.code !== 'PGRST205') console.warn('Earlier notes:', err); return out; }
+  }
+  list.forEach(e => {
+    const cur = mssNoteWatchOf(e);
+    const past = (_mssNoteWatchMemo[e.id] || []).filter(r => r.watch_no !== cur && r.notes && r.notes.trim())
+      .map(r => ({ watch: r.watch_no, notes: r.notes, spoiler: !!r.spoiler, at: r.written_at }));
+    if (past.length) out[e.id] = [...past, { watch: cur, notes: e.notes, spoiler: mssIsSpoiler(e), at: e.updated_at, current: true }]
+      .sort((a, b) => a.watch - b.watch);
+  });
+  return out;
+}
+// forget what was read for these entries (after their note changed)
+const mssNoteWatchesForget = ids => [].concat(ids || []).forEach(id => { delete _mssNoteWatchMemo[id]; });
+
 /* The same for episode and season notes (108): a Friends / Only me note's text lives in
    episode_private_notes. Rows need user_id, entry_id, season_number, episode_number, note_visibility. */
 async function mssWithEpNotes(rows) {
@@ -245,6 +275,26 @@ async function mssFinishShow(entry, userId, status) {
   await updateProgress(entry.id, userId, done);
   Object.assign(entry, done);
 }
+// A rewatch just reached Watched / To Be Continued (msf-v256): clear the "rewatching" flag (after the
+// status save, so friends' "finished rewatching" ping still sees it) and show "Rewatch complete" in place
+// of the Rate-it popup. Update Rating / Update Note → the Edit page on that section (o.onGo(to) instead,
+// on the Edit page itself). Returns true when it was a rewatch (the caller then skips its own popup / toast).
+function mssRewatchFinished(e, o = {}) {
+  if (!e?.ratings?._is_rewatching || !(e.status === 'completed' || e.status === 'ongoing')) return false;
+  const ratings = { ...e.ratings, _is_rewatching: false };
+  e.ratings = ratings;
+  if (!o.saved) sb.from('entries').update({ ratings }).eq('id', e.id).then(({ error }) => { if (error) console.error('Rewatch finish:', error); });
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const go = to => {
+    if (o.onGo) return o.onGo(to);
+    sessionStorage.setItem('detailId', e.id);
+    sessionStorage.setItem('detailFrom', page + location.search);
+    sessionStorage.setItem('detailScrollTo', to);
+    window.location.href = 'detail.html';
+  };
+  mssRewatchDonePopup(e, { onRating: () => go('ratings'), onNote: () => go('notes'), onClose: o.onClose });
+  return true;
+}
 function mssToday() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -277,7 +327,8 @@ const MSSProgress = (() => {
   }
   async function resume(e, onChange) {
     const was = e.status;
-    if (await set(e, { status: 'watching' }, was === 'up_next' || was === 'ongoing' ? 'Started watching!' : 'Resumed!', onChange)) refresh(e, onChange);
+    const re = e.ratings?._is_rewatching && was !== 'paused';   // a rewatch lined up in Up Next (On This Day)
+    if (await set(e, { status: 'watching' }, re ? `Started rewatching “${e.title}”!` : was === 'up_next' || was === 'ongoing' ? 'Started watching!' : 'Resumed!', onChange)) refresh(e, onChange);
   }
   const upNext = (e, onChange) => set(e, { status: 'up_next' }, 'Added to Up Next!', onChange);
   // To Be Continued → Watched: the show has ended after all (keeps the date it was finished)
@@ -289,12 +340,12 @@ const MSSProgress = (() => {
     try { r = await mssStepEpisode(e, delta, await uid()); }
     catch { showToast('Error updating progress.', 'err'); return; }
     if (r === 'progress') { onChange?.(e); showToast('Progress updated'); }
-    else if (r === 'movie_done') { onChange?.(e); showToast(`"${e.title}" marked as watched!`); }
+    else if (r === 'movie_done') { onChange?.(e); if (!mssRewatchFinished(e)) showToast(`"${e.title}" marked as watched!`); }
     else if (await stillRunning(e)) {
       // Caught up on a show that's still airing → back to To Be Continued without asking (it waits in Watched)
       try { await mssFinishShow(e, await uid(), 'ongoing'); } catch { showToast('Error updating.', 'err'); return; }
       onChange?.(e);
-      showToast(`${e.title}: all caught up — it waits in Watched until new episodes air.`);
+      if (!mssRewatchFinished(e)) showToast(`${e.title}: all caught up — it waits in Watched until new episodes air.`);
     }
     else finishShow(e, onChange);
   }
@@ -324,6 +375,7 @@ const MSSProgress = (() => {
   // Just finished → "Added to Watched" with Rate it (straight to the ratings on its Edit page) · Later.
   // Already rated (e.g. a rewatch) → just a toast.
   function rateNow(e) {
+    if (mssRewatchFinished(e)) return;                       // a rewatch → "Rewatch complete" instead
     if (liveScore(e) != null) { showToast(`Added to ${e.status === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); return; }
     mssWatchedPopup(e, { onRate: () => {
       sessionStorage.setItem('detailId', e.id);

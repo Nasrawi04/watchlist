@@ -17,6 +17,10 @@
      MSSNote.pinnedId(userId) / setPin(entry | null) / pinOrAsk(entry) → one pinned note per person
        (profiles.pinned_note_id, sql/123; this device until it runs). 'mss:notepin' fires on a change.
      MSSNote.more(n) → the View more button (20 at a time) · MSSNote.PAGE
+     A note for every watch (msf-v257): cardHTML / featuredHTML take watches — mssNoteWatches(…)[id], the
+       title's notes oldest watch first. 2+ → still one card, the latest note showing, and a First Watch ·
+       Third Watch … switch inside it (tap, ← →, or swipe the card sideways on a phone).
+       MSSNote.watchSel(id) → the watch picked on its card (the title panel opens on it).
 
    Small helpers: MSSNote.words · date · watchedDate · newer · rpc · readMins
    Styles: nc-* and nf-* in style.css. A note is read and written in the title's panel / page (title-view.js).
@@ -73,11 +77,82 @@ const MSSNote = (() => {
     return out;
   }
 
+  /* ── A note for every watch (msf-v257): one card, a switch between its watches ──
+     ws: [{ watch, notes, spoiler, at, current }] oldest first; the current (latest) note is showing.
+     Every watch's few lines are in the card already (hidden but one) — switching is instant, spoilers stay blurred. */
+  const sel = {};                                         // entry id → the watch picked on its card
+  const watchSel = id => sel[id] ?? null;
+  function switchHTML(ws, id, big) {
+    const short = ws.length > 3;                          // 4+ watches: 1st · 2nd · 3rd · 4th (full name on hover)
+    return `<div class="nw-switch${big ? ' is-big' : ''}" role="tablist" aria-label="Notes by watch" onclick="event.stopPropagation()" onkeydown="MSSNote._watchKey(event)">
+      ${ws.map((x, i) => `<button type="button" role="tab" class="nw-tab" data-wi="${i}" data-watch="${x.watch}" aria-selected="${!!x.current}" tabindex="${x.current ? 0 : -1}"
+        title="${esc(mssWatchLabel(x.watch))}${x.current ? ' · latest' : ''}" onclick="MSSNote._pickWatch(this)">${x.current ? '<i class="nw-dot" aria-hidden="true"></i>' : ''}${esc(short ? mssWatchLabel(x.watch, true) : mssWatchLabel(x.watch))}</button>`).join('')}
+    </div>`;
+  }
+  function watchTexts(ws, id, n, cls, blur) {
+    return `<div class="nw-texts">${ws.map((x, i) => {
+      const p = `<p class="${cls}" translate="no">${esc(excerpt(x.notes))}</p>`;
+      return `<div class="nw-text" data-wi="${i}" data-words="${words(x.notes)}" data-sp="${x.spoiler ? 1 : 0}"${x.current ? '' : ' hidden'}>${blur && x.spoiler ? mssSpoilerHTML(p, { compact: true, id: `${id}:${x.watch}`, e: n }) : p}</div>`;
+    }).join('')}</div>`;
+  }
+  // show watch i on this card
+  function show(card, i, dir) {
+    const tabs = [...card.querySelectorAll('.nw-tab')], tab = tabs[i];
+    if (!tab || tab.getAttribute('aria-selected') === 'true') return;
+    const from = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    tabs.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    card.querySelectorAll('.nw-text').forEach(el => {
+      const on = Number(el.dataset.wi) === i;
+      el.hidden = !on;
+      if (on) {
+        el.classList.remove('nw-in-l', 'nw-in-r'); void el.offsetWidth;            // replay the slide
+        el.classList.add((dir ?? (i > from ? 1 : -1)) > 0 ? 'nw-in-r' : 'nw-in-l');
+        const w = Number(el.dataset.words) || 0;
+        card.querySelectorAll('[data-nw-words]').forEach(b => { b.textContent = w; });
+        card.querySelectorAll('[data-nw-wl]').forEach(b => { b.textContent = w === 1 ? 'word' : 'words'; });
+        const sp = card.querySelector('.nw-sp'); if (sp) sp.hidden = el.dataset.sp !== '1';
+      }
+    });
+    // remember it for the title panel (the latest one is what opens anyway)
+    if (card.dataset.nid) { if (tab.querySelector('.nw-dot')) delete sel[card.dataset.nid]; else sel[card.dataset.nid] = Number(tab.dataset.watch); }
+    card.dispatchEvent(new CustomEvent('nw:pick', { bubbles: true, detail: { watch: Number(tab.dataset.watch) } }));
+  }
+  const cardOf = el => el.closest('.nc-card, .nf-card, .nw-host');
+  function _pickWatch(tab) { const c = cardOf(tab); if (c) show(c, Number(tab.dataset.wi)); }
+  function _watchKey(ev) {
+    const k = { ArrowRight: 1, ArrowLeft: -1, Home: -99, End: 99 }[ev.key]; if (!k) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const c = cardOf(ev.target), tabs = [...c.querySelectorAll('.nw-tab')];
+    const at = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+    const i = Math.max(0, Math.min(tabs.length - 1, at + k));
+    show(c, i, k); tabs[i].focus();
+  }
+  // Phones: swipe a card sideways for the watch before / after (a swipe never opens the card)
+  let sw = null;
+  document.addEventListener('touchstart', ev => {
+    const c = ev.target.closest?.('.has-watches'); if (!c || ev.touches.length !== 1 || ev.target.closest('.nw-switch, button, a')) { sw = null; return; }
+    sw = { c, x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+  }, { passive: true });
+  document.addEventListener('touchend', ev => {
+    if (!sw) return;
+    const t = ev.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, c = sw.c; sw = null;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const tabs = [...c.querySelectorAll('.nw-tab')], at = tabs.findIndex(x => x.getAttribute('aria-selected') === 'true');
+    const i = at + (dx < 0 ? 1 : -1);
+    if (i < 0 || i >= tabs.length) return;
+    show(c, i, dx < 0 ? 1 : -1);
+    c._nwSwiped = Date.now();
+  }, { passive: true });
+  document.addEventListener('click', ev => {             // the tap that ends a swipe isn't a click on the card
+    const c = ev.target.closest?.('.has-watches');
+    if (c && c._nwSwiped && Date.now() - c._nwSwiped < 400) { ev.stopPropagation(); ev.preventDefault(); }
+  }, true);
+
   /* ── The card ── */
-  function cardHTML(n, { open = '', counts, blur, author, react, replies } = {}) {
-    const id = n.entry_id || n.id, w = words(n.notes), sp = mssIsSpoiler(n);
+  function cardHTML(n, { open = '', counts, blur, author, react, replies, watches } = {}) {
+    const id = n.entry_id || n.id, ws = watches?.length > 1 ? watches : null, w = words(n.notes), sp = mssIsSpoiler(n);
     const meta = [n.completed_date || n.created_at ? `Watched ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
-    const text = `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
+    const text = ws ? watchTexts(ws, id, n, 'nc-excerpt', blur) : `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
     // someone else's note on a title above your age limit is left out (088)
     const age = n.user_id && n.user_id !== window._navUser?.id ? MSSAge.attr(n.tmdb_type, n.tmdb_id, true) : '';
     const c = react ? { like: Number(n.like_count) || 0, dislike: Number(n.dislike_count) || 0 } : counts || { like: 0, dislike: 0 };
@@ -87,14 +162,14 @@ const MSSNote = (() => {
       ? `<span class="nc-reacts">${btn(true)}${btn(false)}${replies ? `<button type="button" class="snote-react-btn" onclick='event.stopPropagation();${replies}(${attrJSON(id)}, ${attrJSON(n.username || '')})'>${icon('reply', 14)} Replies</button>` : ''}</span>`
       : `<span class="nc-count" aria-label="${c.like} likes, ${c.dislike} dislikes">${icon('thumbsUp', 13)}<b>${c.like}</b>${icon('thumbsDown', 13)}<b>${c.dislike}</b></span>`;
     const by = author ? `<div class="nc-author">${avatar(author)}<span translate="no">@${esc(author.username || 'user')}</span></div>` : '';
-    return `<article class="nc-card" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}>
+    return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}>
       ${poster(n, 'nc-poster')}
       <div class="nc-main">
         ${by}
         <div class="nc-top"><h3 class="nc-title" translate="no">${esc(n.title)}${year(n) ? ` <span class="nc-year">${year(n)}</span>` : ''}</h3>${mssScoreHTML(liveScore(n), { cls: 'nc-score' })}</div>
-        <div class="nc-meta">${meta ? `<span>${esc(meta)}</span>` : ''}${sp ? mssSpoilerTag(n) : ''}</div>
-        ${blur && sp ? mssSpoilerHTML(text, { compact: true, id, e: n }) : text}
-        <div class="nc-foot"><span class="nc-stats"><span class="nc-words"><b>${w}</b> ${w === 1 ? 'word' : 'words'}</span>${stats}</span><span class="nc-read" aria-hidden="true">Read →</span></div>
+        <div class="nc-meta">${meta ? `<span>${esc(meta)}</span>` : ''}${ws ? `<span class="nw-sp"${sp ? '' : ' hidden'}>${mssSpoilerTag(n)}</span>` : sp ? mssSpoilerTag(n) : ''}</div>
+        ${ws ? switchHTML(ws, id) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id, e: n }) : text}
+        <div class="nc-foot"><span class="nc-stats"><span class="nc-words"><b data-nw-words>${w}</b> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span></span>${stats}</span><span class="nc-read" aria-hidden="true">Read →</span></div>
       </div>
     </article>`;
   }
@@ -102,21 +177,21 @@ const MSSNote = (() => {
   /* ── The featured note: pinned, else the latest (owner: the Library's Watching card look, the Edit page's ring) ── */
   const featured = (list, pinId) => (pinId && list.find(e => e.id === pinId && has(e)))
     || [...list].filter(has).sort(newer)[0] || null;
-  function featuredHTML(e, { open = '', pinned, blur } = {}) {
-    const w = words(e.notes), s = liveScore(e), sp = mssIsSpoiler(e);
+  function featuredHTML(e, { open = '', pinned, blur, watches } = {}) {
+    const ws = watches?.length > 1 ? watches : null, w = words(e.notes), s = liveScore(e), sp = mssIsSpoiler(e);
     const bd = e.tmdb_id || e.ratings?._backdrop ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
     const frame = MSSBackdrop.style(e, false, 'big');
-    const text = `<p class="nf-text" translate="no">${esc(excerpt(e.notes))}</p>`;
+    const text = ws ? watchTexts(ws, e.id, e, 'nf-text', blur) : `<p class="nf-text" translate="no">${esc(excerpt(e.notes))}</p>`;
     const ring = s != null && typeof MSSViews !== 'undefined' ? MSSViews.ring(s, '', e.status === 'dropped') : s != null ? mssScoreHTML(s, { cls: 'nf-score' }) : '';
-    return `<article class="nf-card" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read the ${pinned ? 'pinned' : 'latest'} note on ${esc(e.title)}">
+    return `<article class="nf-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read the ${pinned ? 'pinned' : 'latest'} note on ${esc(e.title)}"${ws ? ` data-nid="${esc(e.id)}"` : ''}>
       ${bd || art ? `<span class="msf-row__art nf-art${bd ? ' is-bd' : ''}"${bd ? ` data-bd="${esc(bd)}"` : ''}${art ? ` data-poster="${esc(art)}"` : ''}${!bd && art ? ` style="background-image:url('${art}')"` : frame ? ` style="${esc(frame)}"` : ''} aria-hidden="true"></span>` : ''}
       <span class="nf-shade" aria-hidden="true"></span>
       ${poster(e, 'nf-poster')}
       <div class="nf-body">
         <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
         <h2 class="nf-title" translate="no">${esc(e.title)}</h2>
-        ${blur && sp ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}
-        <span class="nf-link">Read the full note · ${w} ${w === 1 ? 'word' : 'words'} <span aria-hidden="true">→</span></span>
+        ${ws ? switchHTML(ws, e.id, true) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}
+        <span class="nf-link">Read the full note · <span data-nw-words>${w}</span> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span> <span aria-hidden="true">→</span></span>
       </div>
       ${ring ? `<div class="nf-ring">${ring}</div>` : ''}
     </article>`;
@@ -162,5 +237,6 @@ const MSSNote = (() => {
     if (!has(e) && (await pinnedId(window._navUser?.id)) === e.id) await setPin(null);
   }
 
-  return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc };
+  return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
+    switchHTML, watchSel, _pickWatch, _watchKey };
 })();

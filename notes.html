@@ -130,6 +130,7 @@ async function _notesOpenLink() {
 }
 
 let _notesReactionCounts = {}; // entry_id -> { like, dislike }
+let _notesWatches = {};        // entry_id -> its notes by watch, 2+ only (mssNoteWatches, msf-v257)
 
 /* Your notes show as soon as your entries arrive; the pin and like / dislike counts
    fill in right after, and Community is fetched quietly in the background
@@ -140,7 +141,7 @@ async function loadNotesPage() {
   if (_notesMode === 'mine') renderNotesPage();            // ← first paint
   const withNotes = _notesEntries.filter(e => e.notes && e.notes.trim());
   if (withNotes.length) {
-    _notesReactionCounts = await MSSNote.reactionCounts(withNotes.map(e => e.id));
+    [_notesReactionCounts, _notesWatches] = await Promise.all([MSSNote.reactionCounts(withNotes.map(e => e.id)), mssNoteWatches(withNotes)]);
     if (_notesMode === 'mine') renderNotesPage();
   }
   const idle = fn => ('requestIdleCallback' in window) ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1200);
@@ -281,8 +282,8 @@ function renderNotesPage() {
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesMine'); return; }
   // pinned, else the latest — only when you're not searching or filtering; never repeated below
   const top = _notesFiltering('notesMine') ? null : MSSNote.featured(withNotes, _notesPin);
-  const card = e => MSSNote.cardHTML(e, { counts: _notesReactionCounts[e.id], open: `_notesOpen(${attrJSON(e.id)})` });
-  wrap.innerHTML = (top ? MSSNote.featuredHTML(top, { open: `_notesOpen(${attrJSON(top.id)})`, pinned: top.id === _notesPin }) : '')
+  const card = e => MSSNote.cardHTML(e, { counts: _notesReactionCounts[e.id], watches: _notesWatches[e.id], open: `_notesOpen(${attrJSON(e.id)})` });
+  wrap.innerHTML = (top ? MSSNote.featuredHTML(top, { open: `_notesOpen(${attrJSON(top.id)})`, pinned: top.id === _notesPin, watches: _notesWatches[top.id] }) : '')
     + _notesGrid(top ? list.filter(e => e !== top) : list, card);
 }
 
@@ -292,7 +293,12 @@ function _notesOpen(id, edit) {
   if (!e) return;
   MSSViews.open(e, {
     start: 'note', note: true, own: true, edit: !!edit, from: 'notes.html',
-    onNoteSaved: renderNotesPage, onChange: renderNotesPage,
+    onNoteSaved: x => {                                   // its notes by watch may have changed (sql/165)
+      renderNotesPage();
+      mssNoteWatchesForget(x.id);
+      mssNoteWatches([x]).then(w => { if (w[x.id]) _notesWatches[x.id] = w[x.id]; else delete _notesWatches[x.id]; renderNotesPage(); });
+    },
+    onChange: renderNotesPage,
     onDelete: x => { _notesEntries = _notesEntries.filter(y => y.id !== x.id); renderNotesPage(); },
   });
 }
@@ -319,7 +325,7 @@ function setNotesMode(mode) {
 }
 
 /* ── Friends' notes: fetched when the view is first opened ── */
-let _friendsNotes = null, _friendsNotesPromise = null, _friendsNotesWho = {}, _friendsCounts = {};
+let _friendsNotes = null, _friendsNotesPromise = null, _friendsNotesWho = {}, _friendsCounts = {}, _friendsWatches = {};
 function _fetchFriendsNotes() {
   return _friendsNotesPromise ||= (async () => {
     const { ids, profiles } = await mssMyFriends(_notesUser.id);
@@ -331,6 +337,7 @@ function _fetchFriendsNotes() {
     const rows = await mssWithPrivateNotes(data || []);
     _friendsNotes = rows.filter(e => e.notes && e.notes.trim());
     MSSNote.reactionCounts(_friendsNotes.map(e => e.id)).then(c => { _friendsCounts = c; if (_notesMode === 'friends') renderFriendsNotes(); }).catch(() => {});
+    mssNoteWatches(_friendsNotes).then(w => { _friendsWatches = w; if (_notesMode === 'friends' && Object.keys(w).length) renderFriendsNotes(); }).catch(() => {});
     return _friendsNotes;
   })().catch(err => { _friendsNotesPromise = null; throw err; });
 }
@@ -376,7 +383,7 @@ function renderFriendsNotes() {
   if (!all.length) { wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No notes from friends yet', text: 'Your friends are keeping their hot takes to themselves. For now.' }); return; }
   const list = SF.list('notesFriends', 'all');
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesFriends'); return; }
-  wrap.innerHTML = _notesGrid(list, e => MSSNote.cardHTML(e, { author: _friendsNotesWho[e.user_id] || {}, counts: _friendsCounts[e.id], blur: true, open: `_openFriendNote(${attrJSON(e.id)})` }));
+  wrap.innerHTML = _notesGrid(list, e => MSSNote.cardHTML(e, { author: _friendsNotesWho[e.user_id] || {}, counts: _friendsCounts[e.id], watches: _friendsWatches[e.id], blur: true, open: `_openFriendNote(${attrJSON(e.id)})` }));
 }
 function _openFriendNote(id) {
   const e = (_friendsNotes || []).find(x => x.id === id);

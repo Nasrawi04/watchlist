@@ -499,6 +499,19 @@ function renderSeasonRows() {
 // save of an already-linked entry — not just the entries actually added
 // with a bug, but any of them the person ever so much as re-saved after.
 let _detNotesSaved = '';
+let _detNoteFresh = false;   // the note box is a new watch's note (msf-v257)
+// the line over the note box: which watch it's for (once a title has been watched more than once)
+function _detNoteHint(e) {
+  document.getElementById('dNoteWatchHint')?.remove();
+  const cw = mssCurrentWatch(e || {});
+  if (!e || cw < 2) return;
+  const p = document.createElement('p');
+  p.id = 'dNoteWatchHint'; p.className = 'tv-watch-note'; p.setAttribute('role', 'note');
+  p.innerHTML = `${icon('refresh', 13)} <span>${_detNoteFresh
+    ? `Writing your <b>${escHTML(mssWatchLabel(cw))}</b> note. Your ${escHTML(mssWatchLabel(mssNoteWatchOf(e)))} note stays saved — leave this empty to keep it as your latest.`
+    : `Your <b>${escHTML(mssWatchLabel(e.notes && e.notes.trim() ? mssNoteWatchOf(e) : cw))}</b> note`}</span>`;
+  document.getElementById('dNotesTools')?.before(p);
+}
 let _pendingTmdbId = null;
 let _pendingTmdbType = null;
 
@@ -1287,10 +1300,14 @@ function _detFill(e) {
   document.getElementById('dDroppedM').value = dropAt ? dropAt % 60 : '';
   updateRuntimeDisplay();
   const notes = document.getElementById('dNotes');
-  notes.value = e?.notes || '';
+  // A note for every watch (msf-v257): on a later watch than your note's, this box is a fresh note for this
+  // watch — the earlier one is kept (sql/165) and stays the one shown until you write this one
+  _detNoteFresh = !!(e?.notes && e.notes.trim()) && mssNoteWatchOf(e) < mssCurrentWatch(e);
+  notes.value = _detNoteFresh ? '' : e?.notes || '';
+  _detNoteHint(e);
   _notesRichTools();   // the toolbar holds the spoiler toggle — it has to exist first
   document.getElementById('dNotesSpoilerWrap').innerHTML = mssSpoilerToggleHTML('dNotesSpoiler', e);
-  document.getElementById('dNotesSpoiler').checked = mssIsSpoiler(e);
+  document.getElementById('dNotesSpoiler').checked = !_detNoteFresh && mssIsSpoiler(e);
   document.getElementById('dNoteVisWrap').innerHTML = mssNoteVisHTML('dNoteVis', e?.note_visibility, e?.id);   // who can view (069)
   // who can see this title (073) — a saved title saves it the moment it's tapped (145 takes back what others can no longer see)
   document.getElementById('dTitleVisWrap').innerHTML = mssTitleVisHTML('dTitleVis', e?.visibility, e?.id ? '_deTitleVisPick' : undefined);
@@ -1396,7 +1413,10 @@ async function doSave() {
 
   // easter-egg.js: some titles ask before a new or changed note goes up
   const egg = { id: _detId || 'new', title, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType };
-  if (!(await MSSEgg.beforeNoteSave(egg, document.getElementById('dNotes').value, _detNotesSaved))) return;
+  // a new watch's note box left empty → the note you have stays exactly as it is (msf-v257)
+  const noteKeep = _detNoteFresh && !document.getElementById('dNotes').value.trim();
+  const noteText = noteKeep ? (_detEntry?.notes || '') : document.getElementById('dNotes').value;
+  if (!(await MSSEgg.beforeNoteSave(egg, noteText, _detNotesSaved))) return;
   _deSaveState('Saving…');
 
   // Store media type in ratings metadata for anime/cartoons
@@ -1416,7 +1436,7 @@ async function doSave() {
 
   // Store favorites
   // Note marked as a spoiler → shown blurred to other people
-  ratingsWithType._notes_spoiler = !!document.getElementById('dNotesSpoiler')?.checked && !!document.getElementById('dNotes').value.trim();
+  ratingsWithType._notes_spoiler = noteKeep ? mssIsSpoiler(_detEntry) : !!document.getElementById('dNotesSpoiler')?.checked && !!noteText.trim();
   ratingsWithType._favorites = {
     character: document.getElementById('favCharacter')?.value?.trim() || '',
     episode:   document.getElementById('favEpisode')?.value?.trim()   || '',
@@ -1438,9 +1458,18 @@ async function doSave() {
   } else if (_detEntry?.ratings?._rewatch_count) {
     ratingsWithType._rewatch_count = _detEntry.ratings._rewatch_count;
   }
-  // Preserve rewatching flag
+  // Preserve rewatching flag — a rewatch moved into Watched / To Be Continued here ends it (msf-v256)
+  const isRewatchFinish = !!_detEntry?.ratings?._is_rewatching && (status === 'completed' || status === 'ongoing')
+    && _originalStatus !== 'completed' && _originalStatus !== 'ongoing';
   if (_detEntry?.ratings?._is_rewatching != null) {
-    ratingsWithType._is_rewatching = _detEntry.ratings._is_rewatching;
+    ratingsWithType._is_rewatching = isRewatchFinish ? false : _detEntry.ratings._is_rewatching;
+  }
+  // Notes are kept per watch (msf-v256): _note_watch = the watch the note was last written on. The database
+  // compares it with the watch now: a changed note on a watch that already had one → friends get "updated
+  // their note", else "wrote a new note" (sql/164)
+  {
+    const now = noteText.trim();
+    if (now && now !== (_detNotesSaved || '').trim()) ratingsWithType._note_watch = Number(ratingsWithType._rewatch_count) || 1;
   }
 
   // Auto-calculate totals from breakdown if available
@@ -1462,7 +1491,7 @@ async function doSave() {
     total_eps:     isMovie ? null : calcTotalEps,
     runtime_h:     isMovie ? _clampInt(document.getElementById('dRuntimeH')?.value, 0, 99) : null,
     runtime_m:     isMovie ? _clampInt(document.getElementById('dRuntimeM')?.value, 0, 59) : null,
-    notes:         document.getElementById('dNotes').value,
+    notes:         noteText,
     note_visibility: document.getElementById('dNoteVis')?.value,
     visibility:    document.getElementById('dTitleVis')?.value,
     completed_date: _parseCompletedDate(),
@@ -1473,7 +1502,7 @@ async function doSave() {
 
   // Just moved into Watched / To Be Continued, and not rated yet → the "Rate it" popup (already rated → straight back)
   const isNewlyCompleted = (status === 'completed' || status === 'ongoing') && _originalStatus !== 'completed' && _originalStatus !== 'ongoing';
-  const needsRating = isNewlyCompleted && liveScore({ ratings: ratingsWithType, cat }) == null;
+  const needsRating = !isRewatchFinish && isNewlyCompleted && liveScore({ ratings: ratingsWithType, cat }) == null;
   let stay = false;                                          // an event's character will answer: stay on this page
 
   try {
@@ -1487,6 +1516,7 @@ async function doSave() {
       .catch(err => { console.error('Watchlist priority:', err); showToast('Saved — but its priority didn’t save. Try again.', 'err'); });
     _originalStatus = status; // update so re-saves don't re-trigger popup
     _detNotesSaved = payload.notes || '';
+    if (!noteKeep && _detNoteFresh) { _detNoteFresh = false; _detNoteHint(_detEntry); }   // this watch has its note now
     MSSBackdrop.remember(saved);             // its backdrop shows everywhere from now on
     _deSaved = _deSnapshot(); _deSavedScore = liveScore(saved); _deSavedAt = saved.updated_at || new Date().toISOString();
     _deSaveState(null);
@@ -1494,9 +1524,9 @@ async function doSave() {
     _deScore(); _deChanged();
     const kind = _deSavedScore !== scoreBefore ? 'rating' : (payload.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
     // an event's character answers this save → stay here to see it (board 15; "Reconsider my score" is the Ratings tab)
-    stay = !needsRating && typeof MSSEvents !== 'undefined' && MSSEvents.answers(mssSkin(_detEntry.tmdb_type || (cat === 'movies' ? 'movie' : 'tv'), _detEntry.tmdb_id), kind);
+    stay = !needsRating && !isRewatchFinish && typeof MSSEvents !== 'undefined' && MSSEvents.answers(mssSkin(_detEntry.tmdb_type || (cat === 'movies' ? 'movie' : 'tv'), _detEntry.tmdb_id), kind);
     // the toast (Undo, and the reply) — here, or on the page you go back to when this one moves on
-    mssEntrySaved(_detEntry, { kind, msg: savedMsg, before, carry: !needsRating && !stay });
+    mssEntrySaved(_detEntry, { kind, msg: savedMsg, before, carry: !needsRating && !isRewatchFinish && !stay });
   } catch(e) {
     showToast('Error saving. Please try again.', 'err');
     _deSaveState(null);
@@ -1505,7 +1535,14 @@ async function doSave() {
   }
 
   // back to where you came from
-  if (needsRating) {
+  if (isRewatchFinish) {
+    // "Rewatch complete" in place of Rate it: the ratings / the note are right here
+    mssRewatchDonePopup({ ..._detEntry, title, poster_url: payload.poster_url, status }, {
+      onRating: _detRateHere,
+      onNote: _detNoteHere,
+      onClose: () => _deGo(_fromPage),
+    });
+  } else if (needsRating) {
     mssWatchedPopup({ title, poster_url: payload.poster_url, status }, {
       onRate: _detRateHere,                                  // the ratings are right here — just take you to them
       onLater: () => _deGo(_fromPage),
@@ -1517,6 +1554,11 @@ async function doSave() {
 
 // Take you to the ratings on this page (from the Watched popup): the Ratings tab
 function _detRateHere() { _deSetTab('ratings', true); }
+// …and to the note (Rewatch complete → Update Note): the Review tab, the note focused
+function _detNoteHere() {
+  _deSetTab('review', true);
+  setTimeout(() => (document.getElementById('dNotes')?._mssRich?.ed || document.getElementById('dNotes'))?.focus(), 300);
+}
 
 /* ── Delete ── */
 async function doDelete() {

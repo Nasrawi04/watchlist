@@ -225,6 +225,9 @@ const _FR_ACT = {
   logged:    { verb: 'logged',                   color: '#55705a', ic: 'notebook', label: 'Logged' },
   caught_up: { verb: 'is caught up on',          color: '#8a5a1c', ic: 'clock',   label: 'Caught Up' },
   started:   { verb: 'started watching',         color: '#2f7a3a', ic: 'play',    label: 'Started' },
+  // Rewatches (msf-v256): told apart from a first watch
+  rewatching: { verb: 'started rewatching',      color: '#2f7a3a', ic: 'refresh', label: 'Rewatching' },
+  rewatched: { verb: 'rewatched',                color: '#2E6B45', ic: 'refresh', label: 'Rewatched' },
   episode:   { verb: 'watched',                  color: '#2a6f6a', ic: 'tv',      label: 'Episode' },
   up_next:   { verb: 'lined up',                 color: '#264e78', ic: 'skipForward', label: 'Up Next' },
   watchlist: { verb: uid => `added to ${MSSPeople.pro(uid).their} watchlist`, color: '#6b6b6b', ic: 'bookmark', label: 'Watchlist' },
@@ -250,8 +253,11 @@ function _frEvents() {
     if (e.status === 'completed' && e.completed_date) {
       const done = _frDate(e.completed_date), added = _frDate(e.created_at);
       const old = done && added && (added - done) >= 30 * 86400000;
-      push(old ? 'logged' : 'finished', old ? e.created_at : (e.completed_at || e.completed_date));   // completed_at: exact time it was marked watched
+      // finished again (watched 2+ times, not history) → "rewatched"
+      push(old ? 'logged' : mssRewatchCount(e) > 1 ? 'rewatched' : 'finished', old ? e.created_at : (e.completed_at || e.completed_date));   // completed_at: exact time it was marked watched
     }
+    // part-way through a rewatch → "started rewatching" (its episodes still show as "watched S2 · E5")
+    else if (e.status === 'watching' && e.ratings?._is_rewatching && !_frEpOf(e)) push('rewatching', e.progress_at || e.updated_at);
     // progress_at (047): when they last actually moved on it — rating edits and
     // TMDB refreshes don't count. Mid-show → "watched S2 · E5"; else "started watching"
     else if (e.status === 'ongoing') push('caught_up', e.progress_at || e.updated_at);

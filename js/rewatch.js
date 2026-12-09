@@ -29,7 +29,7 @@ async function rewatchEntry(id) {
 
   const confirmed = await showConfirm({
     title: 'Start Rewatch?',
-    message: `Move "${e.title}" back to Currently Watching?`,
+    message: `Start watch #${(Number(e.ratings?._rewatch_count) || 1) + 1} of "${e.title}"? It moves back to Currently Watching.`,
     confirmText: 'Rewatch',
     iconName: 'refresh',
     danger: false
@@ -58,7 +58,8 @@ async function rewatchEntry(id) {
     e.ratings = ratings;
     if (!isMovie) { e.season = update.season; e.episode = 0; e.watched = 0; }
 
-    showToast('Moved to Currently Watching!');
+    // A rewatch, not a first watch (msf-v256): friends get "started rewatching" (sql/164)
+    showToast(`Started rewatching “${e.title}” · Watch #${ratings._rewatch_count}`);
     // An open title panel / page shows the rewatch
     if (typeof MSSViews !== 'undefined') MSSViews.refresh(e);
     // Re-render
@@ -71,7 +72,7 @@ async function rewatchEntry(id) {
   }
 }
 
-/* ── Mark complete after rewatch (called when completing a rewatch) ── */
+/* ── Mark complete after rewatch — finishing one now goes through mssRewatchFinished (db.js) ── */
 async function completeRewatch(id) {
   const e = _resolveEntryForRewatch(id);
   if (!e) return;
