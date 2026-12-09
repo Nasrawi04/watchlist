@@ -290,9 +290,13 @@ function _tpPaintTiles() {
   document.querySelectorAll('#tdContent .tp-tiles').forEach(el => { el.innerHTML = _tpTilesHTML(_tdDetail); });
 }
 // your score (ring) — or Will you like it? when you haven't scored it (signed in)
+// a rating for every watch (msf-v262): rewatched and rated more than once → a watch selector under the ring (latest first)
+let _tpRW = null;
 function _tpMineHTML(e) {
-  const v = e ? liveScore(e) : null;
-  if (v != null) return `<div class="tp-mine">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>Your score</small></div>`;
+  const list = e ? mssWatchRatings(e) : [], at = _tpRW != null && list.find(x => x.watch === _tpRW) ? _tpRW : null;
+  const v = e ? liveScore(mssAtWatch(e, at)) : null;
+  const pick = list.length > 1 ? mssWatchPickHTML(list.map(x => ({ watch: x.watch, latest: x.latest })), { sel: at ?? list[list.length - 1].watch, group: 'tpRate', big: true, label: 'Your score by watch' }) : '';
+  if (v != null) return `<div class="tp-mine${pick ? ' has-watches' : ''}">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>${at != null ? `Your ${esc(mssWatchLabel(at))}` : 'Your score'}</small>${pick}</div>`;
   if (!_tdUser) return '';
   return `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h3>Will you like it?</h3><b>…</b><p>Looking at your ratings</p></div>`;
 }
@@ -730,7 +734,8 @@ function _tpFriendRowHTML(e) {
     : e.status === 'up_next' ? 'Up next'
     : e.status === 'queue' ? 'Wants to watch'
     : e.status === 'dropped' ? 'Dropped' + (mssDroppedAt(e) ? ' at ' + mssDroppedAt(e) : '') : '';
-  const epsTxt = eps?.length ? ` · ${eps.length} ep${eps.length === 1 ? '' : 's'} rated` : '';
+  const nW = mssWatchRatings(e).length;   // rated on more than one watch (msf-v262) — the panel has each one
+  const epsTxt = (eps?.length ? ` · ${eps.length} ep${eps.length === 1 ? '' : 's'} rated` : '') + (nW > 1 ? ` · rated ${nW} watches` : '');
   const val = sc != null && e.status !== 'dropped'
     ? `<button type="button" class="tp-frow-v" onclick="_tdOpenFriend(${attrJSON(e.id)})" aria-label="@${esc(name)}’s ratings, ${_tpTwo(sc)}"><b class="${mssTierCls(sc).trim()}">${_tpTwo(sc)}</b></button>`
     : eps?.length ? `<button type="button" class="tp-frow-v" onclick="_tdOpenFriendEps(${attrJSON(e.id)})" aria-label="@${esc(name)}’s episode ratings"><span class="eg-show-avg ep-band-${MSSEp.band(_tdEpAvg(e)).key}">${mssR1(_tdEpAvg(e))}</span></button>`
@@ -1443,4 +1448,13 @@ mssSkeleton.define('title', () => {
   try { html = _tdBuildHTML(d, { avg: 8.1, count: 12 }, null); }
   finally { _tdType = was.type; _tdUser = was.user; document.title = was.title; }
   return html.replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep');
+});
+
+// the watch picked under your score (msf-v262) → the ring shows that watch's score
+document.addEventListener('mss:watchpick', ev => {
+  if (ev.detail.group !== 'tpRate' || !_tdOwnEntry) return;
+  const list = mssWatchRatings(_tdOwnEntry);
+  _tpRW = ev.detail.watch === list[list.length - 1]?.watch ? null : ev.detail.watch;
+  document.querySelectorAll('.tp-mine').forEach(el => { el.outerHTML = _tpMineHTML(_tdOwnEntry); });
+  document.querySelector(`.tp-mine [data-wgroup="tpRate"] [data-watch="${ev.detail.watch}"]`)?.focus();
 });

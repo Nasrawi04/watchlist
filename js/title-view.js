@@ -87,7 +87,38 @@ const MSSViews = (() => {
   }
   // on a later watch than your current note's → the editor writes a new note for that watch
   const newWatchNote = t => t.own && hasReview(t.e) && mssNoteWatchOf(t.e) < mssCurrentWatch(t.e);
-  const editLabel = t => newWatchNote(t) ? `Write ${mssWatchLabel(mssCurrentWatch(t.e))} note` : null;
+  const editLabel = t => {
+    const s = shownNote(t);
+    if (!s.current) return `Edit ${mssWatchLabel(s.watch)} note`;      // an earlier watch's note (msf-v262)
+    return newWatchNote(t) ? `Write ${mssWatchLabel(mssCurrentWatch(t.e))} note` : null;
+  };
+  /* A note for every watch, each edited on its own (msf-v262): t.editW = the watch the editor writes — the one
+     showing when it's an earlier watch's, else the watch you're on (a fresh note) or the current note's.
+     Saved / deleted with mssSaveWatchNote (db.js): the other watches' notes are never touched. */
+  function editWatchOf(t) {
+    const s = shownNote(t);
+    return !s.current ? s.watch : newWatchNote(t) ? mssCurrentWatch(t.e) : hasReview(t.e) ? mssNoteWatchOf(t.e) : mssCurrentWatch(t.e);
+  }
+  // the saved note of the watch being edited ({ notes, spoiler }; empty for a fresh one)
+  function editSaved(t) {
+    const w = t.editW ?? editWatchOf(t);
+    if (hasReview(t.e) && w === mssNoteWatchOf(t.e)) return { notes: t.e.notes || '', spoiler: mssIsSpoiler(t.e) };
+    const x = t.watches?.find(y => y.watch === w);
+    return x ? { notes: x.notes || '', spoiler: !!x.spoiler } : { notes: '', spoiler: false };
+  }
+  // ratings by watch (msf-v262): t.rw = the watch showing (null = the latest — the title's score)
+  const atW = t => mssAtWatch(t.e, t.rw);
+  function ratePickHTML(t) {
+    const e = t.e, list = mssWatchRatings(e);
+    const done = e.status === 'completed' || e.status === 'ongoing', last = list.length ? list[list.length - 1].watch : 0;
+    const items = list.map(x => ({ watch: x.watch, score: x.score, latest: x.latest }));
+    // yours, finished again but not rated on this watch yet → Rate it right here
+    if (t.own && done && list.length && mssCurrentWatch(e) > last) items.push({ watch: mssCurrentWatch(e), empty: true });
+    if (items.length < 2) return '';
+    const sel = t.rw ?? last;
+    const sub = sel === last ? (t.own ? 'Your latest score — the one shown everywhere' : 'The latest score') : `${t.own ? 'Your' : pro(t).Their} ${mssWatchLabel(sel)} score`;
+    return `<div class="mss-wpick-row tv-wpick">${mssWatchPickHTML(items, { sel, group: 'tvRate', label: 'Ratings by watch', add: 'Rate it' })}<small>${esc(sub)}</small></div>`;
+  }
   // the watch switch over the review (2+ notes): the same look as the note cards
   function watchSwitchHTML(t) {
     if (!t.watches || typeof MSSNote === 'undefined') return '';
@@ -169,7 +200,7 @@ const MSSViews = (() => {
 
   /* ── the score ring (mssRingHTML, config.js — also the nav menus); MSSViews.ring is the same ── */
   const ringOf = mssRingHTML;
-  const ringHTML = (t, size) => liveScore(t.e) == null ? '' : ringOf(liveScore(t.e), size, t.e.status === 'dropped');
+  const ringHTML = (t, size) => liveScore(atW(t)) == null ? '' : ringOf(liveScore(atW(t)), size, t.e.status === 'dropped');   // the watch showing (msf-v262)
 
   /* ── buttons ── */
   const B = (a, label, ic, cls = '') => `<button type="button" class="tv-btn${cls ? ' ' + cls : ''}" data-a="${a}"${ic ? ` data-ic="${ic}"` : ''}>${ic ? icon(ic, 16) : ''}<span>${esc(label)}</span></button>`;
@@ -469,8 +500,10 @@ const MSSViews = (() => {
 
   /* My Ratings: each group with its average and full-width bars; bonus groups two by two */
   function ratingsHTML(t, m) {
-    const e = t.e;
+    const e = atW(t), pick = ratePickHTML(t);
     const groups = mssRatedGroups(e.ratings, e.cat, isMovie(t));
+    // an earlier watch with only its score (kept from the Diary, sql/167)
+    if (!groups.length && t.rw != null && liveScore(e) != null) return `${pick}<p class="tv-muted tv-wscore">${esc(t.own ? 'Your' : pro(t).Their)} ${esc(mssWatchLabel(t.rw))} score was <b class="${mssTierCls(liveScore(e)).trim()}">${two(liveScore(e))}</b> — kept from the Diary, without its categories.${t.own ? ' Edit ratings to rate it category by category.' : ''}</p>`;
     if (!groups.length) {
       return mssEmpty({ art: 'watched', compact: true, title: t.own ? 'Not rated yet' : 'Not rated yet',
         text: t.own ? 'Rate it to see your scores here, category by category.' : `${pro(t).They} ${pro(t).v('haven’t', 'hasn’t')} rated it yet.`,
@@ -480,14 +513,14 @@ const MSSViews = (() => {
       <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${mssTierCls(g.avg).trim()}">${avg(g.avg)}</b></div>
       <ul>${g.items.map(x => `<li class="${mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
     const core = groups.filter(g => g.kind === 'core'), bonus = groups.filter(g => g.kind === 'bonus');
-    return `<div class="tv-groups">${core.map(card).join('')}</div>
+    return `${pick}<div class="tv-groups">${core.map(card).join('')}</div>
       ${bonus.length ? `<h3 class="tv-bonus-h">Bonus</h3><div class="tv-groups is-bonus">${bonus.map(card).join('')}</div>` : ''}
       ${statsHTML(t, groups)}
       ${m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + favsHTML(t) : ''}`;
   }
   // how this title sits among yours of the same kind (Movies, TV Shows, Anime, Cartoons — not the whole library)
   function statsHTML(t, groups) {
-    const st = t.stats, v = liveScore(t.e);
+    const st = t.stats, v = liveScore(atW(t));
     if (!st || v == null) return '';
     const sign = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
     const { items, tens } = tensOf(t, groups);
@@ -504,7 +537,7 @@ const MSSViews = (() => {
     return `<section class="tv-stats" aria-label="How it compares">${tiles.map(([l, b, s, dark]) => `<div class="tv-stat${dark ? ' is-dark' : ''}"><small>${l}</small><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</section>`;
   }
   // every category rating you gave this title, and how many are 10s
-  function tensOf(t, groups = mssRatedGroups(t.e.ratings, t.e.cat, isMovie(t))) {
+  function tensOf(t, groups = mssRatedGroups(atW(t).ratings, t.e.cat, isMovie(t))) {
     const items = groups.flatMap(g => g.items.map(x => x.v));
     return { items, n: items.length, tens: items.filter(x => x === 10).length };
   }
@@ -554,11 +587,10 @@ const MSSViews = (() => {
   // reading size, then Mark as spoiler and Who can read side by side (both saved with Save)
   function editorHTML(t) {
     // on a later watch than your note's: a fresh note for this watch — the earlier one is kept (msf-v257)
-    const e = t.e, fresh = newWatchNote(t), txt = t.draft ?? (fresh ? '' : e.notes) ?? '';
-    const cw = mssCurrentWatch(e);
+    const e = t.e, w = t.editW ?? editWatchOf(t), saved = editSaved(t), fresh = !saved.notes.trim(), txt = t.draft ?? saved.notes;
+    const many = mssCurrentWatch(e) > 1 || !!t.watches;
     return `<div class="tv-editor">
-      ${fresh ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>Writing your <b>${esc(mssWatchLabel(cw))}</b> note. Your ${esc(mssWatchLabel(mssNoteWatchOf(e)))} note stays saved.</span></p>`
-        : cw > 1 ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>Your <b>${esc(mssWatchLabel(mssNoteWatchOf(e)))}</b> note</span></p>` : ''}
+      ${many ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>${fresh ? `Writing your <b>${esc(mssWatchLabel(w))}</b> note.${hasReview(e) ? ' Your other watches’ notes stay as they are.' : ''}` : `Your <b>${esc(mssWatchLabel(w))}</b> note — only this watch’s note changes.`}</span></p>` : ''}
       ${MSSRich.toolbarHTML('tvNote', `<p class="mss-rt-end tv-count" id="tvNoteCount" aria-live="polite"></p>`)}
       <textarea class="tv-textarea" id="tvNote" aria-label="Your review" placeholder="${fresh ? `What did you think this time? Anything new you noticed…` : 'What did you think? Favourite moments, hot takes, anything…'}">${esc(txt)}</textarea>
       ${t.restored ? `<p class="tv-restored" role="status">${icon('refresh', 13)} Your unsaved draft from ${esc(t.restored)} is back. <button type="button" class="tv-link" data-a="discardDraft">Discard it</button></p>` : ''}
@@ -588,7 +620,7 @@ const MSSViews = (() => {
       <div class="tv-chiprow">${reviewChips(t)}${spoilerCtl}</div>
       ${!t.own && mssIsSpoiler(s) ? mssSpoilerHTML(body, { id: `${e.id}${s.current ? '' : ':' + s.watch}`, e }) : body}
       ${t.noteView ? (t.own ? `<footer class="tv-review-end">${reactHTML(t)}</footer>` : '')
-        : `<footer class="tv-review-end">${reactHTML(t)}${t.own && s.current ? `<span class="tv-review-own">${IB('deleteNote', 'Delete review', 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</span>` : ''}</footer>`}
+        : `<footer class="tv-review-end">${reactHTML(t)}${t.own ? `<span class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} note`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</span>` : ''}</footer>`}
       ${m === 'page' ? '' : noteVisHTML(t)}
     </article>`;
   }
@@ -612,7 +644,7 @@ const MSSViews = (() => {
         ${!t.own && mssIsSpoiler(s) ? mssSpoilerHTML(body, { id: `${e.id}${s.current ? '' : ':' + s.watch}`, e }) : body}
         <footer class="tv-sheet-foot"><span class="tv-sheet-meta">${w} ${w === 1 ? 'word' : 'words'} · ${mins} min read</span>${showReact && s.current ? reactHTML(t) : ''}</footer>
       </div>
-      ${t.own && !t.noteView && s.current ? `<div class="tv-review-own">${IB('deleteNote', 'Delete review', 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</div>` : ''}
+      ${t.own && !t.noteView ? `<div class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} note`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</div>` : ''}
       ${t.own && s.current ? `<section class="tv-note-set" aria-label="Note settings">
         <div class="tv-set-spoiler">${mssSpoilerToggleHTML('tvSpoiler', e)}<small>Blurred for others until they tap</small></div>
         <div class="tv-set-div" aria-hidden="true"></div>
@@ -925,7 +957,7 @@ const MSSViews = (() => {
   }
   /* the draft: kept on this device while you write (every few seconds), so a closed tab or a lost
      connection doesn't lose it; Save, Cancel or Delete clears it. Reopening the editor brings it back. */
-  const DRAFT = e => 'msf_note_draft_' + e.id;
+  const DRAFT = e => 'msf_note_draft_' + e.id + (T?.e === e && T.editW != null && !(hasReview(e) && T.editW === mssNoteWatchOf(e)) ? ':' + T.editW : '');
   const readDraft = e => { try { return JSON.parse(localStorage.getItem(DRAFT(e)) || 'null'); } catch { return null; } };
   const dropDraft = e => { try { localStorage.removeItem(DRAFT(e)); } catch {} };
   function draftAgo(at) {
@@ -935,13 +967,13 @@ const MSSViews = (() => {
   function wireEditor(root) {
     const ta = root?.querySelector('#tvNote'); if (!ta) return;
     const t = T, cnt = root.querySelector('#tvNoteCount'), state = root.querySelector('#tvDraftState');
-    root.querySelector('#tvNoteSpoiler').checked = t.draftSpoiler ?? (!newWatchNote(t) && mssIsSpoiler(t.e));   // a new watch's note starts unmarked
+    root.querySelector('#tvNoteSpoiler').checked = t.draftSpoiler ?? editSaved(t).spoiler;   // the watch being edited's own mark (a fresh one starts unmarked)
     const count = () => { const n = MSSRich.plain(ta.value).trim().split(/\s+/).filter(Boolean).length; cnt.textContent = `${n} / ${NOTE_WORD_LIMIT} words`; cnt.classList.toggle('over', n >= NOTE_WORD_LIMIT); };
     let saved = readDraft(t.e)?.at || 0, timer = null;
     const shown = () => { if (state) state.textContent = saved ? `Saved draft · ${draftAgo(saved)}` : ''; };
     const keep = () => {
       if (!T?.editing || T !== t) return;
-      if (ta.value.trim() === (t.e.notes || '').trim()) { dropDraft(t.e); saved = 0; }
+      if (ta.value.trim() === editSaved(t).notes.trim()) { dropDraft(t.e); saved = 0; }
       else { saved = Date.now(); try { localStorage.setItem(DRAFT(t.e), JSON.stringify({ text: ta.value, at: saved })); } catch {} }
       shown();
     };
@@ -956,7 +988,7 @@ const MSSViews = (() => {
   const noteDirty = () => {
     if (!T?.editing) return false;
     const root = panel ? panelCard() : page, ta = root?.querySelector('#tvNote');
-    return !!ta && ta.value.trim() !== (T.e.notes || '').trim();
+    return !!ta && ta.value.trim() !== editSaved(T).notes.trim();
   };
   // an event's title skin (Dunesday: events/dunesday/) — the panel wears it; the full page wears it whole
   const skinOf = t => mssSkin(t.it.media_type, t.it.tmdb_id);
@@ -1336,6 +1368,14 @@ const MSSViews = (() => {
   // pinned / unpinned (here or elsewhere) → the ⋯ label and the Pinned chip follow
   // a watch picked over the review (msf-v257) → show that note
   document.addEventListener('nw:pick', ev => { if (T?.watches && ev.target.closest?.('.tv-watches')) { T.watch = ev.detail.watch; repaint(T); } });
+  // a watch picked over the ratings (msf-v262) → its score and categories; yours, not rated yet → rate it on the Edit page
+  document.addEventListener('mss:watchpick', ev => {
+    if (ev.detail.group !== 'tvRate' || !T?.e) return;
+    const w = ev.detail.watch, list = mssWatchRatings(T.e);
+    if (!list.some(x => x.watch === w)) { sessionStorage.setItem('detailWatch', String(w)); return act('edit', { dataset: { tab: 'ratings' } }); }
+    T.rw = w === list[list.length - 1]?.watch ? null : w;
+    repaint(T);
+  });
   document.addEventListener('mss:notepin', ev => { if (T?.own && T.e) { T.pinned = ev.detail.id === T.e.id; repaint(T); } });
 
   let moreEl = null;   // the ⋯ last opened (the Priority chooser opens from it)
@@ -1378,7 +1418,9 @@ const MSSViews = (() => {
       case 'discover': return MSSInfo.discover(e || it, el);
       case 'discoverTitle': return MSSInfo.discover(e || it, null);   // the panel's title (titleLinkHTML): no "Searching…" over the name
       case 'list': return e && MSSList.addTo(e);
-      case 'edit': return goToDetail(e.id, t.o.from || here(), el?.dataset.tab);      // "Edit ratings" / "Rate it" open its Ratings tab
+      case 'edit':
+        if (t.rw != null && !sessionStorage.getItem('detailWatch')) sessionStorage.setItem('detailWatch', String(t.rw));   // the watch showing (msf-v262)
+        return goToDetail(e.id, t.o.from || here(), el?.dataset.tab);      // "Edit ratings" / "Rate it" open its Ratings tab
       case 'start': return MSSProgress.start(e, after(t));
       case 'upnext': return MSSProgress.upNext(e, after(t));
       case 'watchlist': return MSSProgress.toWatchlist(e, after(t));
@@ -1406,14 +1448,15 @@ const MSSViews = (() => {
       }
       case 'editReview': {
         if (!ratingDesign(t)) return;                              // only a rated title has a review
-        t.editing = true; t.editFocus = true; t.draft = t.draftSpoiler = t.draftVis = undefined; t.restored = null; t.watch = null;   // you edit the current note
+        t.editing = true; t.editFocus = true; t.draft = t.draftSpoiler = t.draftVis = undefined; t.restored = null;
+        t.editW = editWatchOf(t);                                  // the watch showing (msf-v262)
         const kept = readDraft(e);
-        if (kept && kept.text.trim() && kept.text.trim() !== (e.notes || '').trim()) { t.draft = kept.text; t.restored = draftAgo(kept.at); }
+        if (kept && kept.text.trim() && kept.text.trim() !== editSaved(t).notes.trim()) { t.draft = kept.text; t.restored = draftAgo(kept.at); }
         if (t.tab !== 'review') return setTab('review');
         return paint();
       }
-      case 'cancelNote': t.editing = false; t.draft = undefined; dropDraft(e); return paint();
-      case 'discardDraft': { dropDraft(e); t.draft = e.notes || ''; t.restored = null; return paint(); }
+      case 'cancelNote': dropDraft(e); t.editing = false; t.draft = undefined; t.editW = null; return paint();
+      case 'discardDraft': { dropDraft(e); t.draft = editSaved(t).notes; t.restored = null; return paint(); }
       case 'pin': {
         await mssLoadScript('js/note-popup.js');
         if (t.pinned) { await MSSNote.setPin(null); showToast('Unpinned. Your latest note is at the top of your Notes again.'); }
@@ -1474,37 +1517,30 @@ const MSSViews = (() => {
       if (mssReplyRefused(err)) loadComments(t);
     } finally { inp.disabled = false; }
   }
+  /* Save / delete one watch's note (msf-v262): mssSaveWatchNote (db.js) writes only that watch — the current note
+     on the title, an earlier watch's in entry_note_history. Undo puts that same watch's note back. */
   async function saveNote(t, btn) {
     const e = t.e, root = panel ? panelCard() : page;
-    const notes = root.querySelector('#tvNote').value.trim();
-    // a new watch's note left empty: nothing to save — the earlier note stays as it is (msf-v257)
-    const fresh = newWatchNote(t);
-    if (fresh && !notes) { t.editing = false; t.draft = undefined; dropDraft(e); return paint(); }
-    if (typeof MSSEgg !== 'undefined' && !(await MSSEgg.beforeNoteSave(e, notes, e.notes))) return;   // easter-egg.js
+    const notes = root.querySelector('#tvNote').value.trim(), w = t.editW ?? editWatchOf(t), was = editSaved(t);
+    // a fresh note left empty: nothing to save — every note stays as it is
+    if (!notes && !was.notes.trim()) { dropDraft(e); t.editing = false; t.draft = undefined; t.editW = null; return paint(); }
+    if (typeof MSSEgg !== 'undefined' && !(await MSSEgg.beforeNoteSave(e, notes, was.notes))) return;   // easter-egg.js
     btn.disabled = true;
     try {
       const spoiler = !!root.querySelector('#tvNoteSpoiler').checked;
-      const ratings = { ...(e.ratings || {}), _notes_spoiler: spoiler && !!notes };
-      // the watch this note is for: the one you're on (sql/165 keeps a note from an earlier watch)
-      if (notes && (fresh || notes !== (e.notes || '').trim())) ratings._note_watch = mssCurrentWatch(e);
-      const note_visibility = root.querySelector('#tvNoteVis')?.value || e.note_visibility || 'anyone';
-      const uid = window._navUser?.id || (await getCurrentUser()).id;
-      const before = { notes: e.notes || '', ratings: e.ratings || {}, note_visibility: e.note_visibility || 'anyone' };
-      const { error } = await sb.from('entries').update({ notes, ratings, note_visibility }).eq('id', e.id).eq('user_id', uid);
-      if (error) throw error;
-      Object.assign(e, { notes, ratings, note_visibility });
-      t.editing = false; t.draft = undefined; t.restored = null; t.watch = null;
+      const visibility = root.querySelector('#tvNoteVis')?.value || e.note_visibility || 'anyone';
+      await mssSaveWatchNote(e, w, notes, { spoiler, visibility });
       dropDraft(e);
+      t.editing = false; t.draft = undefined; t.restored = null; t.editW = null;
       if (typeof MSSNote !== 'undefined') MSSNote.unpinIfGone(e);
       t.o.onNoteSaved?.(e);
-      loadWatches(t);                                    // an earlier watch's note may have just been kept
-      // Undo puts the review back as it was (and repaints wherever it's open) — an earlier watch's note comes back as the current one
-      mssEntrySaved(e, { kind: 'note', msg: fresh ? `Saved your ${mssWatchLabel(mssCurrentWatch(e))} note!` : typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!', undo: async () => {
-        const { error: err } = await sb.from('entries').update(before).eq('id', e.id).eq('user_id', uid);
-        if (err) throw err;
-        Object.assign(e, before);
+      await loadWatches(t);
+      t.watch = t.watches?.some(x => x.watch === w && !x.current) ? w : null;   // keep showing the watch you wrote
+      const many = mssCurrentWatch(e) > 1 || !!t.watches;
+      mssEntrySaved(e, { kind: 'note', msg: many ? `Saved your ${mssWatchLabel(w)} note!` : typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!', undo: async () => {
+        await mssSaveWatchNote(e, w, was.notes, { spoiler: was.spoiler });
         t.o.onNoteSaved?.(e);
-        loadWatches(t);
+        await loadWatches(t);
         if (t === T) paint();
       } });
       if (t === T) paint();
@@ -1515,25 +1551,21 @@ const MSSViews = (() => {
     }
   }
   async function deleteNote(t) {
-    const e = t.e;
-    const prev = t.watches?.filter(x => !x.current).pop();   // the earlier watch's note that would take its place
-    if (!(await showConfirm({ title: 'Delete this review?', confirmText: 'Delete', iconName: 'trash',
-      message: prev ? `Your ${mssWatchLabel(mssNoteWatchOf(e))} note on “${e.title || 'this title'}” will be removed. Your ${mssWatchLabel(prev.watch)} note becomes the latest again.`
+    const e = t.e, s = shownNote(t);
+    const prev = s.current ? t.watches?.filter(x => !x.current).pop() : null;   // the earlier watch's note that would take its place
+    const many = mssCurrentWatch(e) > 1 || !!t.watches;
+    if (!(await showConfirm({ title: many ? `Delete your ${mssWatchLabel(s.watch)} note?` : 'Delete this review?', confirmText: 'Delete', iconName: 'trash',
+      message: prev ? `Your ${mssWatchLabel(s.watch)} note on “${e.title || 'this title'}” will be removed. Your ${mssWatchLabel(prev.watch)} note becomes the latest again.`
+        : !s.current ? `Your ${mssWatchLabel(s.watch)} note on “${e.title || 'this title'}” will be removed. Your other watches’ notes stay as they are.`
         : `Your review of “${e.title || 'this title'}” will be removed. Its likes go with it.` }))) return;
     try {
-      const ratings = { ...(e.ratings || {}), _notes_spoiler: false };
-      const uid = window._navUser?.id || (await getCurrentUser()).id;
-      const { data: row, error } = await sb.from('entries').update({ notes: '', ratings }).eq('id', e.id).eq('user_id', uid).select('id, notes, ratings, note_visibility').maybeSingle();
-      if (error) throw error;
-      // an earlier watch's note comes back as the current one (sql/165) — its text, if it's Friends / Private (069)
-      const back = row ? (await mssWithPrivateNotes([row]))[0] : null;
-      Object.assign(e, back?.notes ? { notes: back.notes, ratings: back.ratings } : { notes: '', ratings });
-      t.editing = false; t.draft = undefined; t.restored = null; t.watch = null;
+      await mssSaveWatchNote(e, s.watch, '', {});
+      t.editing = false; t.draft = undefined; t.restored = null; t.watch = null; t.editW = null;
       dropDraft(e);
       if (typeof MSSNote !== 'undefined') MSSNote.unpinIfGone(e);
       t.o.onNoteSaved?.(e);
-      if (hasReview(e)) loadWatches(t); else t.watches = null;
-      showToast(hasReview(e) ? `Deleted. Your ${mssWatchLabel(mssNoteWatchOf(e))} note is the latest again.` : 'Review deleted.');
+      if (hasReview(e)) await loadWatches(t); else t.watches = null;
+      showToast(!s.current ? `Your ${mssWatchLabel(s.watch)} note is deleted.` : hasReview(e) ? `Deleted. Your ${mssWatchLabel(mssNoteWatchOf(e))} note is the latest again.` : 'Review deleted.');
       if (t === T) paint();
     } catch (err) { console.error('Review delete:', err); showToast('Couldn’t delete that — try again.', 'err'); }
   }

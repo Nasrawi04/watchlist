@@ -86,7 +86,9 @@ const MSSOtd = (() => {
       if (e.status === 'up_next') { showToast(`“${e.title}” is already in Up Next.`); return; }
       if (e.status === 'watching' || e.status === 'paused') { showToast(`You’re already watching “${e.title}”.`); return; }
       const ratings = { ...(e.ratings || {}) };
-      if (e.status === 'completed' || e.status === 'ongoing') { ratings._rewatch_count = (Number(ratings._rewatch_count) || 1) + 1; ratings._is_rewatching = true; }
+      if (e.status === 'completed' || e.status === 'ongoing') {
+        if (liveScore(e) != null && !(parseInt(ratings._rating_watch) > 0)) ratings._rating_watch = mssRatingWatchOf(e);   // msf-v262
+        ratings._rewatch_count = (Number(ratings._rewatch_count) || 1) + 1; ratings._is_rewatching = true; }
       await updateProgress(e.id, e.user_id, { status: 'up_next', ratings });
       showToast(`Added “${e.title}” to Up Next${ratings._is_rewatching ? ` · Rewatch #${ratings._rewatch_count}` : ''}`);
     } catch (err) { console.error(err); showToast('Couldn’t add it — try again.', 'err'); }

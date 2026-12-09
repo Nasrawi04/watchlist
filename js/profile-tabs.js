@@ -59,11 +59,12 @@ const MSSTabs = (() => {
     const list = SF.list('tabNotes', 'all');
     // the Notes page's featured note: pinned, else the latest — not while filtering, never repeated below
     const top = SF.filterCount('tabNotes', 'all') ? null : MSSNote.featured(all, N.pin);
-    const rest = top ? list.filter(e => e !== top) : list;
-    const card = e => MSSNote.cardHTML(e, { counts: N.counts[e.id], watches: N.watches[e.id], open: `MSSTabs._openNote(${attrJSON(e.id)})`, blur: !N.owner });
-    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
+    // a note for every watch, each its own card (msf-v262); the featured one is the latest — its earlier watches stay below
+    const rest = list;
+    const card = e => MSSNote.cardsHTML(e, { counts: N.counts[e.id], watches: N.watches[e.id], open: `MSSTabs._openNote(${attrJSON(e.id)})`, blur: !N.owner, skipCurrent: e === top });
+    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, MSSNote.noteCount(list, N.watches), SF.bar('tabNotes', 'all'), 'note')}</div>`
       + (list.length
-        ? (top ? MSSNote.featuredHTML(top, { open: `MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner, watches: N.watches[top.id] }) : '')
+        ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, null);MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin, blur: !N.owner }) : '')
           + `<div class="nc-grid">${rest.slice(0, N.show).map(card).join('')}</div>${MSSNote.more(rest.length - N.show, 'MSSTabs._moreNotes()')}`
         : mssEmpty({ compact: true, art: 'filter', title: 'Nothing matches these filters', text: 'Your filters are a little too picky. Loosen one and try again.',
           actions: [{ label: 'Clear filters', icon: 'x', onclick: "SF.clearFilters('tabNotes', 'all'); MSSTabs._redrawNotes()", primary: true }] }));

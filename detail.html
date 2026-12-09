@@ -259,6 +259,7 @@
 
     <!-- ═══ RATINGS ═══ -->
     <section class="de-panel" id="dePanel-ratings" role="tabpanel" aria-labelledby="deTab-ratings" tabindex="-1" hidden>
+      <div class="mss-wpick-row de-wpick" id="deWatchRate" hidden></div>
       <p class="de-sum-row" id="deSumPhone" aria-hidden="true"></p>
       <div id="rateForm" class="de-rate"></div>
       <section class="de-calib" id="deCalib" aria-labelledby="deCalibT" hidden>
@@ -277,6 +278,7 @@
         <div class="de-col">
           <div class="tv-box de-box" id="dNotesSection">
             <div class="de-box-h"><h2 class="de-eyebrow">Personal notes</h2><small>Shown on the title page as your review</small></div>
+            <div class="mss-wpick-row de-wpick" id="deWatchNote" hidden></div>
             <div id="deNoteEditor">
               <div id="dNotesTools"></div>
               <textarea class="de-input de-textarea is-note" id="dNotes" placeholder="Your thoughts…" aria-label="Personal notes" oninput="_notesUpdateWordCount()"></textarea>
@@ -499,19 +501,119 @@ function renderSeasonRows() {
 // save of an already-linked entry — not just the entries actually added
 // with a bug, but any of them the person ever so much as re-saved after.
 let _detNotesSaved = '';
-let _detNoteFresh = false;   // the note box is a new watch's note (msf-v257)
-// the line over the note box: which watch it's for (once a title has been watched more than once)
-function _detNoteHint(e) {
-  document.getElementById('dNoteWatchHint')?.remove();
-  const cw = mssCurrentWatch(e || {});
-  if (!e || cw < 2) return;
-  const p = document.createElement('p');
-  p.id = 'dNoteWatchHint'; p.className = 'tv-watch-note'; p.setAttribute('role', 'note');
-  p.innerHTML = `${icon('refresh', 13)} <span>${_detNoteFresh
-    ? `Writing your <b>${escHTML(mssWatchLabel(cw))}</b> note. Your ${escHTML(mssWatchLabel(mssNoteWatchOf(e)))} note stays saved — leave this empty to keep it as your latest.`
-    : `Your <b>${escHTML(mssWatchLabel(e.notes && e.notes.trim() ? mssNoteWatchOf(e) : cw))}</b> note`}</span>`;
-  document.getElementById('dNotesTools')?.before(p);
+
+/* ══ A note and a rating for every watch (msf-v262, sql/167) ══
+   Once a title has been watched more than once, Ratings and Review each get a watch selector (mssWatchPickHTML).
+   Every watch is edited on its own: switching keeps what you changed on the others (until Save / Reset), Clear
+   empties only the watch showing, and Save writes only the watches you changed — never another watch's note or rating.
+   Ratings: _deWR = { watch: categories } for every rated watch (mssWatchRatingMap); the one showing is draftRatings'
+     categories. Save folds them back (mssApplyWatchRatings): the latest rated watch is the title's score everywhere.
+     An unrated watch starts from your latest rating (Update Rating after a rewatch), saved once you Save.
+   Notes: _deNW = { watch: { notes, spoiler } } as saved (mssNoteWatchMap), _deND = your changes by watch; the box
+     shows _deNSel. Saved with mssSaveWatchNote (db.js) one watch at a time. */
+let _deWR = {}, _deRW = 1, _deNW = {}, _deND = {}, _deNSel = 1;
+const _deWatches = () => mssCurrentWatch(_detEntry || {});
+const _deMulti = () => !!_detEntry && (_deWatches() > 1 || Object.keys(_deWR).length > 1 || Object.keys(_deNW).length > 1);
+const _deCats = () => mssRatingCats(Object.fromEntries(Object.entries(draftRatings).filter(([k]) => !k.startsWith('_'))));
+// every watch's rating with the one showing as it is in the editor
+function _deWRAll() {
+  const m = { ..._deWR }, c = _deCats();
+  if (Object.keys(c).length) m[_deRW] = c; else delete m[_deRW];
+  return m;
 }
+function _deRateInit(e, pick) {
+  _deWR = e ? mssWatchRatingMap(e) : {};
+  const rated = Object.keys(_deWR).map(Number);
+  _deRW = pick || (rated.length ? Math.max(...rated) : _deWatches());
+  _deLoadWatchCats(_deRW);
+}
+// the categories of watch w into the editor (an unrated one: your latest rating to start from)
+function _deLoadWatchCats(w) {
+  Object.keys(draftRatings).forEach(k => { if (!k.startsWith('_')) delete draftRatings[k]; });
+  const rated = Object.keys(_deWR).map(Number), from = _deWR[w] || (rated.length ? _deWR[Math.max(...rated)] : null);
+  if (from) Object.entries(from).forEach(([k, v]) => { if (k !== '_score') draftRatings[k] = v; });
+  _deRW = w;
+}
+function _deRatePick(w) {
+  if (w === _deRW) return _deRatePaint();
+  const m = _deWRAll(); _deWR = m;
+  _deLoadWatchCats(w);
+  document.getElementById('rateForm')._rfAdded?.clear();
+  renderRatingGrids();
+  if (!_deWR[w]) showToast(`${mssWatchLabel(w)} starts from your latest rating — change what's different, then Save.`);
+}
+function _deRatePaint() {
+  const box = document.getElementById('deWatchRate'); if (!box) return;
+  box.hidden = !_deMulti();
+  if (box.hidden) return;
+  const m = _deWRAll(), n = Math.max(_deWatches(), ...Object.keys(m).map(Number)), rated = Object.keys(m).map(Number);
+  const top = rated.length ? Math.max(...rated) : null, probe = { ratings: draftRatings, cat: _deEl('dCat').value };
+  const items = Array.from({ length: n }, (_, i) => i + 1).map(w => ({ watch: w, latest: w === top, score: m[w] ? mssWatchScore(probe, m[w]) : null, empty: !m[w] }));
+  const latestNote = top == null ? '' : _deRW === top ? 'The score shown everywhere' : `Your ${mssWatchLabel(top)} score is the one shown everywhere`;
+  box.innerHTML = mssWatchPickHTML(items, { sel: _deRW, group: 'deRate', label: 'Which watch you’re rating', add: 'Rate' })
+    + `<small>${escHTML(latestNote)}</small>`;
+}
+// the line over the note box / the watch selector over it
+function _detNoteHint() {
+  document.getElementById('dNoteWatchHint')?.remove();
+  const box = document.getElementById('deWatchNote'); if (!box) return;
+  box.hidden = !_deMulti();
+  if (box.hidden) return;
+  const n = Math.max(_deWatches(), ...Object.keys(_deNW).map(Number));
+  const has = w => { const d = _deND[w]; return d ? !!d.notes.trim() : !!_deNW[w]; };
+  const withNote = Array.from({ length: n }, (_, i) => i + 1).filter(has), top = withNote.length ? Math.max(...withNote) : null;
+  const items = Array.from({ length: n }, (_, i) => i + 1).map(w => ({ watch: w, latest: w === top, empty: !has(w) }));
+  box.innerHTML = mssWatchPickHTML(items, { sel: _deNSel, group: 'deNote', label: 'Which watch’s note', add: 'No note' })
+    + (has(_deNSel) ? `<button type="button" class="tv-link de-note-clear" onclick="_deNoteClear()">${icon('trash', 13)} Clear ${escHTML(mssWatchLabel(_deNSel))} note</button>` : `<small>Writing your ${escHTML(mssWatchLabel(_deNSel))} note</small>`);
+}
+// the box → _deND (what you changed on the watch showing)
+function _deNoteKeep() {
+  const ta = document.getElementById('dNotes'), sp = !!document.getElementById('dNotesSpoiler')?.checked;
+  const saved = _deNW[_deNSel], text = ta.value;
+  if ((saved ? saved.notes : '').trim() === text.trim() && (!text.trim() || !!saved?.spoiler === sp)) delete _deND[_deNSel];
+  else _deND[_deNSel] = { notes: text, spoiler: sp && !!text.trim() };
+}
+function _deNoteShow(w) {
+  _deNSel = w;
+  const d = _deND[w] || _deNW[w] || { notes: '', spoiler: false };
+  document.getElementById('dNotes').value = d.notes || '';
+  const sp = document.getElementById('dNotesSpoiler'); if (sp) sp.checked = !!d.spoiler;
+  _notesUpdateWordCount();
+  _detNoteHint();
+}
+function _deNotePick(w) { if (w === _deNSel) return; _deNoteKeep(); _deNoteShow(w); _deChanged(); }
+function _deNoteClear() {
+  document.getElementById('dNotes').value = '';
+  const sp = document.getElementById('dNotesSpoiler'); if (sp) sp.checked = false;
+  _notesUpdateWordCount(); _deNoteKeep(); _detNoteHint(); _deChanged();
+  showToast(`${mssWatchLabel(_deNSel)} note cleared — Save to keep it. Your other watches’ notes stay as they are.`);
+}
+// every watch's note as it would be saved (for unsaved-changes)
+function _deNoteAll() {
+  const o = {}; Object.entries(_deNW).forEach(([w, x]) => { o[w] = x.notes.trim() + (x.spoiler ? '|s' : ''); });
+  const ta = document.getElementById('dNotes'), sp = !!document.getElementById('dNotesSpoiler')?.checked;
+  const d = { ..._deND, [_deNSel]: { notes: ta?.value || '', spoiler: sp } };
+  Object.entries(d).forEach(([w, x]) => { if (x.notes.trim()) o[w] = x.notes.trim() + (x.spoiler && x.notes.trim() ? '|s' : ''); else delete o[w]; });
+  return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+}
+async function _deNoteInit(e, keep) {
+  _deND = {};
+  _deNW = e?.notes && e.notes.trim() ? { [mssNoteWatchOf(e)]: { notes: e.notes, spoiler: mssIsSpoiler(e) } } : {};
+  _deNSel = keep || (_detEntry ? _deWatches() : 1);
+  _deNoteShow(_deNSel);
+  if (!e?.id || !_deMulti()) return;
+  const map = await mssNoteWatchMap(e);
+  if (_detEntry?.id !== e.id) return;
+  _deNoteKeep();                                           // anything typed meanwhile stays
+  _deNW = {}; Object.entries(map).forEach(([w, x]) => { _deNW[w] = { notes: x.notes, spoiler: x.spoiler }; });
+  Object.keys(_deND).forEach(w => { const s = _deNW[w], d = _deND[w]; if ((s ? s.notes : '').trim() === d.notes.trim() && !!s?.spoiler === !!d.spoiler) delete _deND[w]; });
+  _deNoteShow(_deNSel);
+  if (_deSaved) { _deSaved.notesAll = _deNoteAll(); _deChanged(); }   // read from the database — not your changes
+}
+document.addEventListener('mss:watchpick', ev => {
+  if (ev.detail.group === 'deRate') _deRatePick(ev.detail.watch);
+  else if (ev.detail.group === 'deNote') _deNotePick(ev.detail.watch);
+});
 let _pendingTmdbId = null;
 let _pendingTmdbType = null;
 
@@ -1300,14 +1402,14 @@ function _detFill(e) {
   document.getElementById('dDroppedM').value = dropAt ? dropAt % 60 : '';
   updateRuntimeDisplay();
   const notes = document.getElementById('dNotes');
-  // A note for every watch (msf-v257): on a later watch than your note's, this box is a fresh note for this
-  // watch — the earlier one is kept (sql/165) and stays the one shown until you write this one
-  _detNoteFresh = !!(e?.notes && e.notes.trim()) && mssNoteWatchOf(e) < mssCurrentWatch(e);
-  notes.value = _detNoteFresh ? '' : e?.notes || '';
-  _detNoteHint(e);
+  // A note for every watch (msf-v262): the box shows the watch you're on (a fresh note on a later watch than your
+  // note's); the selector over it switches between watches (_deNoteInit)
   _notesRichTools();   // the toolbar holds the spoiler toggle — it has to exist first
   document.getElementById('dNotesSpoilerWrap').innerHTML = mssSpoilerToggleHTML('dNotesSpoiler', e);
-  document.getElementById('dNotesSpoiler').checked = !_detNoteFresh && mssIsSpoiler(e);
+  _deNoteInit(e);
+  // …and a rating for every watch: the latest rated one showing, or the one Update Rating asked for
+  const askW = parseInt(sessionStorage.getItem('detailWatch')); sessionStorage.removeItem('detailWatch');
+  _deRateInit(e, askW > 0 && askW <= _deWatches() ? askW : null);
   document.getElementById('dNoteVisWrap').innerHTML = mssNoteVisHTML('dNoteVis', e?.note_visibility, e?.id);   // who can view (069)
   // who can see this title (073) — a saved title saves it the moment it's tapped (145 takes back what others can no longer see)
   document.getElementById('dTitleVisWrap').innerHTML = mssTitleVisHTML('dTitleVis', e?.visibility, e?.id ? '_deTitleVisPick' : undefined);
@@ -1413,10 +1515,12 @@ async function doSave() {
 
   // easter-egg.js: some titles ask before a new or changed note goes up
   const egg = { id: _detId || 'new', title, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType };
-  // a new watch's note box left empty → the note you have stays exactly as it is (msf-v257)
-  const noteKeep = _detNoteFresh && !document.getElementById('dNotes').value.trim();
-  const noteText = noteKeep ? (_detEntry?.notes || '') : document.getElementById('dNotes').value;
-  if (!(await MSSEgg.beforeNoteSave(egg, noteText, _detNotesSaved))) return;
+  // A note for every watch (msf-v262): a saved title's notes are saved watch by watch after the title itself
+  // (only the watches you changed — mssSaveWatchNote); a new title's note goes in with it
+  _deNoteKeep();
+  const noteEdits = _detId ? { ..._deND } : null;
+  const noteText = document.getElementById('dNotes').value;
+  if (!(await MSSEgg.beforeNoteSave(egg, noteText, _deNW[_deNSel]?.notes || ''))) return;
   _deSaveState('Saving…');
 
   // Store media type in ratings metadata for anime/cartoons
@@ -1436,7 +1540,8 @@ async function doSave() {
 
   // Store favorites
   // Note marked as a spoiler → shown blurred to other people
-  ratingsWithType._notes_spoiler = noteKeep ? mssIsSpoiler(_detEntry) : !!document.getElementById('dNotesSpoiler')?.checked && !!noteText.trim();
+  ratingsWithType._notes_spoiler = noteEdits ? mssIsSpoiler(_detEntry) : !!document.getElementById('dNotesSpoiler')?.checked && !!noteText.trim();
+  if (noteEdits && _detEntry?.ratings && '_note_watch' in _detEntry.ratings) ratingsWithType._note_watch = _detEntry.ratings._note_watch;
   ratingsWithType._favorites = {
     character: document.getElementById('favCharacter')?.value?.trim() || '',
     episode:   document.getElementById('favEpisode')?.value?.trim()   || '',
@@ -1464,13 +1569,12 @@ async function doSave() {
   if (_detEntry?.ratings?._is_rewatching != null) {
     ratingsWithType._is_rewatching = isRewatchFinish ? false : _detEntry.ratings._is_rewatching;
   }
-  // Notes are kept per watch (msf-v256): _note_watch = the watch the note was last written on. The database
-  // compares it with the watch now: a changed note on a watch that already had one → friends get "updated
-  // their note", else "wrote a new note" (sql/164)
-  {
-    const now = noteText.trim();
-    if (now && now !== (_detNotesSaved || '').trim()) ratingsWithType._note_watch = Number(ratingsWithType._rewatch_count) || 1;
-  }
+  // A new title's note: the watch it's on (a saved title's notes: mssSaveWatchNote, after the save)
+  if (!noteEdits && noteText.trim()) ratingsWithType._note_watch = Number(ratingsWithType._rewatch_count) || 1;
+  // A rating for every watch (msf-v262): the latest rated watch's categories on top, the others in _watch_ratings
+  const wrBefore = JSON.stringify(_detEntry ? mssWatchRatingMap(_detEntry) : {}), wrNow = _deWRAll();
+  { const applied = mssApplyWatchRatings(ratingsWithType, wrNow, cat);
+    Object.keys(ratingsWithType).forEach(k => { delete ratingsWithType[k]; }); Object.assign(ratingsWithType, applied); }
 
   // Auto-calculate totals from breakdown if available
   const calcTotalSeasons = validBreakdown.length > 0 ? validBreakdown.length : (parseInt(document.getElementById('dTotalSeasons').value) || null);
@@ -1491,7 +1595,7 @@ async function doSave() {
     total_eps:     isMovie ? null : calcTotalEps,
     runtime_h:     isMovie ? _clampInt(document.getElementById('dRuntimeH')?.value, 0, 99) : null,
     runtime_m:     isMovie ? _clampInt(document.getElementById('dRuntimeM')?.value, 0, 59) : null,
-    notes:         noteText,
+    notes:         noteEdits ? null : noteText,   // null: the saved note stays as it is (069) — per watch below
     note_visibility: document.getElementById('dNoteVis')?.value,
     visibility:    document.getElementById('dTitleVis')?.value,
     completed_date: _parseCompletedDate(),
@@ -1506,23 +1610,27 @@ async function doSave() {
   let stay = false;                                          // an event's character will answer: stay on this page
 
   try {
-    const savedMsg = payload.notes ? MSSEgg.savedMsg(egg, 'Saved!') : 'Saved!';
+    const noteWs = noteEdits ? Object.keys(noteEdits).map(Number).sort((a, b) => a - b) : [];
+    const savedMsg = (noteEdits ? noteWs.some(w => noteEdits[w].notes.trim()) : payload.notes) ? MSSEgg.savedMsg(egg, 'Saved!') : 'Saved!';
     // what it was before this save — Undo saves that back (a title you're adding for the first time has nothing to go back to)
     const before = _detId && _detEntry ? { ..._detEntry } : null, scoreBefore = _deSavedScore, notesBefore = _detNotesSaved;
     const saved = await saveEntry(payload, _detUser.id, _detId);
     _detId = saved.id;
-    _detEntry = { ..._detEntry, ...saved };
+    _detEntry = { ..._detEntry, ...saved, notes: saved.notes ?? _detEntry?.notes };
+    // each watch's note you changed, on its own (the others never touched)
+    for (const w of noteWs) await mssSaveWatchNote(_detEntry, w, noteEdits[w].notes, { spoiler: noteEdits[w].spoiler });
+    if (noteWs.length) await _deNoteInit(_detEntry, _deNSel);
     if (status === 'queue' && _deEl('dPrio')) await MSSPriority.set(_detEntry, _deEl('dPrio').value || null)   // Watchlist priority (sql/144)
       .catch(err => { console.error('Watchlist priority:', err); showToast('Saved — but its priority didn’t save. Try again.', 'err'); });
     _originalStatus = status; // update so re-saves don't re-trigger popup
-    _detNotesSaved = payload.notes || '';
-    if (!noteKeep && _detNoteFresh) { _detNoteFresh = false; _detNoteHint(_detEntry); }   // this watch has its note now
+    _detNotesSaved = _detEntry.notes || '';
+    _deWR = mssWatchRatingMap(_detEntry); _deRatePaint();
     MSSBackdrop.remember(saved);             // its backdrop shows everywhere from now on
     _deSaved = _deSnapshot(); _deSavedScore = liveScore(saved); _deSavedAt = saved.updated_at || new Date().toISOString();
     _deSaveState(null);
     document.getElementById('dDeleteBox').hidden = false;
     _deScore(); _deChanged();
-    const kind = _deSavedScore !== scoreBefore ? 'rating' : (payload.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
+    const kind = _deSavedScore !== scoreBefore || JSON.stringify(mssWatchRatingMap(_detEntry)) !== wrBefore ? 'rating' : noteWs.length || (_detEntry.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
     // an event's character answers this save → stay here to see it (board 15; "Reconsider my score" is the Ratings tab)
     stay = !needsRating && !isRewatchFinish && typeof MSSEvents !== 'undefined' && MSSEvents.answers(mssSkin(_detEntry.tmdb_type || (cat === 'movies' ? 'movie' : 'tv'), _detEntry.tmdb_id), kind);
     // the toast (Undo, and the reply) — here, or on the page you go back to when this one moves on
@@ -1553,7 +1661,7 @@ async function doSave() {
 }
 
 // Take you to the ratings on this page (from the Watched popup): the Ratings tab
-function _detRateHere() { _deSetTab('ratings', true); }
+function _detRateHere() { _deSetTab('ratings', true); if (_detEntry && _deWatches() > 1) _deRatePick(_deWatches()); }
 // …and to the note (Rewatch complete → Update Note): the Review tab, the note focused
 function _detNoteHere() {
   _deSetTab('review', true);
@@ -1729,11 +1837,12 @@ function _deSnapshot() {
     title: v('dTitle'), cat: v('dCat'), media: v('dMediaType'), status: v('dStatus'), year: v('dYear'), end: v('dCompletionYear'), desc: v('dDesc'),
     genres: [...document.querySelectorAll('#detailLayout .genre-opt.selected')].map(x => x.dataset.genre).sort().join('|'),
     season: v('dSeason'), episode: v('dEpisode'), seasons: _deSizes().join(','), runtime: v('dRuntimeH') + ':' + v('dRuntimeM'), dropped: v('dDroppedH') + ':' + v('dDroppedM'),
-    notes: v('dNotes'), spoiler: String(!!_deEl('dNotesSpoiler')?.checked), noteVis: v('dNoteVis'), titleVis: v('dTitleVis'), prio: v('dPrio'),
+    notesAll: _deNoteAll(), noteVis: v('dNoteVis'), titleVis: v('dTitleVis'), prio: v('dPrio'),
     watchedOn: _parseCompletedDate() || '', rewatch: v('dRewatchCount'), poster: _posterUrl || '',
   };
   ['fav', 'low'].forEach(w => ['Character', 'Episode', 'Season'].forEach(f => { o[w + f] = v(w + f); }));
-  Object.keys(draftRatings).forEach(k => { if (!k.startsWith('_') || ['_animEnabled', '_backdrop', '_ep_rate'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
+  Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop', '_ep_rate'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
+  const wr = _deWRAll(); o.wr = JSON.stringify(Object.keys(wr).sort().map(w => [w, Object.keys(wr[w]).sort().map(k => k + '=' + wr[w][k]).join(',')]));   // every watch's rating (msf-v262)
   if (draftRatings._backdrop_pos) o['r:_backdrop_pos'] = JSON.stringify(draftRatings._backdrop_pos);
   return o;
 }
@@ -1803,7 +1912,7 @@ async function _deMore(btn) {
   if (e?.id) add(_deComments ? `Comments (${_deComments})` : 'Comments', 'comment', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}&tab=comments`));
   if (show && _pendingTmdbId) add('Episode chart', 'episodes', () => _deLeave(`episodes.html?show=${Number(_pendingTmdbId)}`));
   if (e?.id) add('Open title page', 'film', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}`));
-  if (_deRatedKeys().length) add('Clear all ratings', 'trash', _deClearRatings);
+  if (_deRatedKeys().length) add(_deMulti() ? `Clear ${mssWatchLabel(_deRW)} rating` : 'Clear all ratings', 'trash', _deClearRatings);
   if (items.length) MSSPopover.open(btn, { title: _deEl('dTitle').value, label: 'More actions', items });
 }
 
@@ -1813,13 +1922,16 @@ const _deRatedKeys = () => Object.keys(draftRatings).filter(k => !k.startsWith('
 async function _deClearRatings() {
   const n = _deRatedKeys().length;
   if (!n) return;
-  if (!(await showConfirm({ title: 'Clear all ratings?', message: `All ${n} rated ${n === 1 ? 'category goes' : 'categories go'} back to not rated, and this title's score is removed. Nothing changes until you save, and Reset brings them back.`,
+  const one = _deMulti() ? mssWatchLabel(_deRW) : '';   // a rewatched title: only the watch showing (msf-v262)
+  if (!(await showConfirm({ title: one ? `Clear your ${one} rating?` : 'Clear all ratings?', message: one
+      ? `All ${n} rated ${n === 1 ? 'category' : 'categories'} of your ${one} go back to not rated. Your other watches’ ratings stay as they are. Nothing changes until you save, and Reset brings them back.`
+      : `All ${n} rated ${n === 1 ? 'category goes' : 'categories go'} back to not rated, and this title's score is removed. Nothing changes until you save, and Reset brings them back.`,
     confirmText: 'Clear ratings', cancelText: 'Keep ratings', iconName: 'trash', danger: true }))) return;
   _deRatedKeys().forEach(k => delete draftRatings[k]);
   const form = document.getElementById('rateForm');
   form._rfAdded?.clear();          // bonus rows go back to their "+ name" chips
   renderRatingGrids();
-  showToast('All ratings cleared. Save to keep it.');
+  showToast(_deMulti() ? `${mssWatchLabel(_deRW)} rating cleared. Save to keep it.` : 'All ratings cleared. Save to keep it.');
 }
 
 /* ── the hero: title, chips, crumb, backdrop, poster in the slim bar ── */
@@ -2039,7 +2151,8 @@ function _deScore() {
   bar.textContent = v != null ? _deTwo(v) : '—';
   bar.className = (v != null ? mssTierCls(v, { dropped }) : '').trim();
   // ▲ / ▼ since the last save — only once it has been saved with a score, hidden when unchanged
-  const d = v != null && _deSavedScore != null ? Math.round((v - _deSavedScore) * 100) / 100 : 0;
+  const base = _detEntry && _deMulti() ? mssScoreAtWatch(_detEntry, _deRW) : _deSavedScore;   // the watch showing (msf-v262)
+  const d = v != null && base != null ? Math.round((v - base) * 100) / 100 : 0;
   const txt = d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)}` : '';
   [['deDelta', ' since last save'], ['deMiniDelta', ''], ['deBarDelta', '']].forEach(([id, tail]) => {
     const el = _deEl(id); el.hidden = !d; el.textContent = txt + tail; el.classList.toggle('is-down', d < 0);
@@ -2056,6 +2169,7 @@ function _deScore() {
   _deEl('deTabSum').innerHTML = sum; _deEl('deSumPhone').innerHTML = sum;
   _deSwitches();
   _deCalib();
+  _deRatePaint();
 }
 function _deSwitches() {
   _deEl('deEpRate').setAttribute('aria-checked', draftRatings._ep_rate === 'on');

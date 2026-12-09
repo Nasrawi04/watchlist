@@ -47,6 +47,57 @@ async function mssNoteWatches(rows) {
 }
 // forget what was read for these entries (after their note changed)
 const mssNoteWatchesForget = ids => [].concat(ids || []).forEach(id => { delete _mssNoteWatchMemo[id]; });
+// every note of one entry by watch → { watch: { notes, spoiler, at, current } } (the current one included, 1 note too)
+async function mssNoteWatchMap(e) {
+  const out = {};
+  if (e?.notes && String(e.notes).trim()) out[mssNoteWatchOf(e)] = { notes: e.notes, spoiler: mssIsSpoiler(e), at: e.updated_at, current: true };
+  if (!e?.id) return out;
+  try {
+    const { data, error } = await sb.from('entry_note_history').select('watch_no, notes, spoiler, written_at').eq('entry_id', e.id);
+    if (error) throw error;
+    (data || []).forEach(r => { if (!out[r.watch_no] && r.notes && r.notes.trim()) out[r.watch_no] = { notes: r.notes, spoiler: !!r.spoiler, at: r.written_at, current: false }; });
+  } catch (err) { if (err?.code !== '42P01' && err?.code !== 'PGRST205') console.warn('Earlier notes:', err); }
+  return out;
+}
+/* One watch's note, written / changed / cleared on its own (msf-v262, sql/167) — the other watches' notes are never
+   touched. The current note (the latest watch with a note) stays entries.notes, so:
+     · this watch is the current note's, or a later one (or there's no note) → the title's note (165 keeps an
+       earlier current note under its watch; clearing the current note brings the latest earlier one back)
+     · an earlier watch → its own row in entry_note_history (insert / update / delete)
+   o: { spoiler, visibility } (visibility: who can read the title's notes — the same for every watch).
+   → the entry's new { notes, ratings, note_visibility } (already applied to e). */
+async function mssSaveWatchNote(e, watch, text, o = {}) {
+  const uid = window._navUser?.id || (await getCurrentUser()).id;
+  const body = String(text || '').trim(), has = !!(e.notes && e.notes.trim()), cur = has ? mssNoteWatchOf(e) : 0;
+  watch = Math.max(1, Number(watch) || 1);
+  mssNoteWatchesForget(e.id);
+  // clearing a watch that has no note: nothing to do (never the current note by mistake)
+  if (!body && (!has || watch > cur)) return { notes: e.notes, ratings: e.ratings, note_visibility: e.note_visibility };
+  if (!has || watch >= cur) {
+    const ratings = { ...(e.ratings || {}), _notes_spoiler: !!o.spoiler && !!body };
+    if (body) ratings._note_watch = watch;
+    const upd = { notes: body, ratings };
+    if (o.visibility) upd.note_visibility = o.visibility;
+    const { data: row, error } = await sb.from('entries').update(upd).eq('id', e.id).eq('user_id', uid).select('id, notes, ratings, note_visibility, updated_at').maybeSingle();
+    if (error) throw error;
+    // a Friends / Private note's text lives apart (069); an earlier note that came back (165) too
+    const back = row ? (await mssWithPrivateNotes([row]))[0] : null;
+    Object.assign(e, back ? { notes: back.notes || '', ratings: back.ratings, note_visibility: back.note_visibility, updated_at: back.updated_at } : upd);
+  } else if (body) {
+    const { error } = await sb.from('entry_note_history').upsert({ entry_id: e.id, user_id: uid, watch_no: watch, notes: body, spoiler: !!o.spoiler },
+      { onConflict: 'entry_id,watch_no' });
+    if (error) throw error;
+    if (o.visibility && o.visibility !== (e.note_visibility || 'anyone')) {
+      const { error: err } = await sb.from('entries').update({ note_visibility: o.visibility }).eq('id', e.id).eq('user_id', uid);
+      if (err) throw err;
+      e.note_visibility = o.visibility;
+    }
+  } else {
+    const { error } = await sb.from('entry_note_history').delete().eq('entry_id', e.id).eq('watch_no', watch);
+    if (error) throw error;
+  }
+  return { notes: e.notes, ratings: e.ratings, note_visibility: e.note_visibility };
+}
 
 /* The same for episode and season notes (108): a Friends / Only me note's text lives in
    episode_private_notes. Rows need user_id, entry_id, season_number, episode_number, note_visibility. */
@@ -290,6 +341,7 @@ function mssRewatchFinished(e, o = {}) {
     sessionStorage.setItem('detailId', e.id);
     sessionStorage.setItem('detailFrom', page + location.search);
     sessionStorage.setItem('detailScrollTo', to);
+    if (to === 'ratings') sessionStorage.setItem('detailWatch', String(mssCurrentWatch(e)));   // rate the watch just finished (msf-v262)
     window.location.href = 'detail.html';
   };
   mssRewatchDonePopup(e, { onRating: () => go('ratings'), onNote: () => go('notes'), onClose: o.onClose });

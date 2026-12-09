@@ -149,8 +149,11 @@ const MSSNote = (() => {
   }, true);
 
   /* ── The card ── */
-  function cardHTML(n, { open = '', counts, blur, author, react, replies, watches } = {}) {
+  function cardHTML(n, { open = '', counts, blur, author, react, replies, watches, watchTag, watchCurrent } = {}) {
     const id = n.entry_id || n.id, ws = watches?.length > 1 ? watches : null, w = words(n.notes), sp = mssIsSpoiler(n);
+    // one watch's note (cardsHTML): its watch on the card, its own score (the latest one on the current note's card)
+    const tagged = watchTag != null, spId = tagged && !watchCurrent ? `${id}:${watchTag}` : id;
+    const sc = tagged ? (mssScoreAtWatch(n, watchTag) ?? (watchCurrent ? liveScore(n) : null)) : liveScore(n);
     const meta = [n.completed_date || n.created_at ? `Watched ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const text = ws ? watchTexts(ws, id, n, 'nc-excerpt', blur) : `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
     // someone else's note on a title above your age limit is left out (088)
@@ -162,17 +165,39 @@ const MSSNote = (() => {
       ? `<span class="nc-reacts">${btn(true)}${btn(false)}${replies ? `<button type="button" class="snote-react-btn" onclick='event.stopPropagation();${replies}(${attrJSON(id)}, ${attrJSON(n.username || '')})'>${icon('reply', 14)} Replies</button>` : ''}</span>`
       : `<span class="nc-count" aria-label="${c.like} likes, ${c.dislike} dislikes">${icon('thumbsUp', 13)}<b>${c.like}</b>${icon('thumbsDown', 13)}<b>${c.dislike}</b></span>`;
     const by = author ? `<div class="nc-author">${avatar(author)}<span translate="no">@${esc(author.username || 'user')}</span></div>` : '';
-    return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}>
+    return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} ${tagged ? esc(mssWatchLabel(watchTag)) + ' ' : ''}note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}${tagged ? ` data-watch="${watchTag}"` : ''}>
       ${poster(n, 'nc-poster')}
       <div class="nc-main">
         ${by}
-        <div class="nc-top"><h3 class="nc-title" translate="no">${esc(n.title)}${year(n) ? ` <span class="nc-year">${year(n)}</span>` : ''}</h3>${mssScoreHTML(liveScore(n), { cls: 'nc-score' })}</div>
-        <div class="nc-meta">${meta ? `<span>${esc(meta)}</span>` : ''}${ws ? `<span class="nw-sp"${sp ? '' : ' hidden'}>${mssSpoilerTag(n)}</span>` : sp ? mssSpoilerTag(n) : ''}</div>
-        ${ws ? switchHTML(ws, id) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id, e: n }) : text}
+        <div class="nc-top"><h3 class="nc-title" translate="no">${esc(n.title)}${year(n) ? ` <span class="nc-year">${year(n)}</span>` : ''}</h3>${mssScoreHTML(sc, { cls: 'nc-score' })}</div>
+        <div class="nc-meta">${tagged ? `<span class="nc-watch">${icon('refresh', 11)}${esc(mssWatchLabel(watchTag))}</span>` : ''}${meta ? `<span>${esc(meta)}</span>` : ''}${ws ? `<span class="nw-sp"${sp ? '' : ' hidden'}>${mssSpoilerTag(n)}</span>` : sp ? mssSpoilerTag(n) : ''}</div>
+        ${ws ? switchHTML(ws, id) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: spId, e: n }) : text}
         <div class="nc-foot"><span class="nc-stats"><span class="nc-words"><b data-nw-words>${w}</b> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span></span>${stats}</span><span class="nc-read" aria-hidden="true">Read →</span></div>
       </div>
     </article>`;
   }
+
+  /* A note for every watch, each its own card (msf-v262): the Notes page, friends' notes and profile Notes tabs.
+     o.watches — mssNoteWatches(…)[id] (2+ notes): one card per watch, latest first, each labelled with its real
+     watch (First Watch, Third Watch …) and showing that watch's own rating. One note on a rewatched title → its
+     watch on the card. o.skipCurrent: leave out the latest note (it's the featured card above). Opening a card
+     opens the title panel on that watch. */
+  function cardsHTML(n, o = {}) {
+    const id = n.entry_id || n.id, ws = o.watches?.length > 1 ? o.watches : null;
+    const go = w => `MSSNote._sel(${attrJSON(id)}, ${w == null ? 'null' : Number(w)});${o.open || ''}`;
+    if (!ws) {
+      if (o.skipCurrent) return '';
+      const tag = mssRewatchCount(n) > 1 ? mssNoteWatchOf(n) : null;
+      return cardHTML(n, { ...o, watches: null, watchTag: tag, watchCurrent: true, open: go(null) });
+    }
+    return [...ws].reverse().filter(x => !(o.skipCurrent && x.current)).map(x => cardHTML(
+      { ...n, notes: x.notes, ratings: { ...(n.ratings || {}), _notes_spoiler: !!x.spoiler } },
+      { ...o, watches: null, watchTag: x.watch, watchCurrent: !!x.current, open: go(x.current ? null : x.watch) })).join('');
+  }
+  // the watch a card opens on (the title panel reads it with watchSel)
+  function _sel(id, w) { if (w == null) delete sel[id]; else sel[id] = Number(w); }
+  // how many notes these titles hold, every watch's counted
+  const noteCount = (list, watches) => list.reduce((t, e) => t + (watches?.[e.entry_id || e.id]?.length || 1), 0);
 
   /* ── The featured note: pinned, else the latest (owner: the Library's Watching card look, the Edit page's ring) ── */
   const featured = (list, pinId) => (pinId && list.find(e => e.id === pinId && has(e)))
@@ -188,7 +213,7 @@ const MSSNote = (() => {
       <span class="nf-shade" aria-hidden="true"></span>
       ${poster(e, 'nf-poster')}
       <div class="nf-body">
-        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
+        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${!ws && mssRewatchCount(e) > 1 ? ` · ${esc(mssWatchLabel(mssNoteWatchOf(e)))}` : ''}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
         <h2 class="nf-title" translate="no">${esc(e.title)}</h2>
         ${ws ? switchHTML(ws, e.id, true) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}
         <span class="nf-link">Read the full note · <span data-nw-words>${w}</span> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span> <span aria-hidden="true">→</span></span>
@@ -238,5 +263,5 @@ const MSSNote = (() => {
   }
 
   return { cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
-    switchHTML, watchSel, _pickWatch, _watchKey };
+    switchHTML, watchSel, _pickWatch, _watchKey, cardsHTML, _sel, noteCount };
 })();

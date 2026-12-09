@@ -2726,6 +2726,112 @@ function mssNoteWatchOf(e) {
 }
 // The watch you'd write a note for now: the one you're on
 const mssCurrentWatch = e => mssRewatchCount(e);
+/* A rating for every watch (msf-v262, sql/167). The rating categories at the top of entries.ratings stay THE rating:
+   the latest rated watch's, so liveScore / final_score (and every library, list, Discover, profile and stats view)
+   show it unchanged. ratings._rating_watch says which watch that is (missing → the same rule as _note_watch).
+   Every other rated watch keeps its own categories in ratings._watch_ratings = { "1": { story: 8, …, _score: 8.2 } }
+   (_score: its score, so the database can mirror it into the Diary; a migrated one from the Diary has only _score).
+   Readable wherever the title's score is — friends see every watch's rating too. A watch with no rating is simply
+   missing: it never changes another watch's. */
+const _mssHas = v => v !== undefined && v !== null && v !== '';
+function mssRatingWatchOf(e) {
+  const w = parseInt(e?.ratings?._rating_watch);
+  // a rewatch in progress (a finished title's left-over flag doesn't count)
+  const on = e?.ratings?._is_rewatching && !(e.status === 'completed' || e.status === 'ongoing');
+  return w > 0 ? w : Math.max(1, mssRewatchCount(e) - (on ? 1 : 0));
+}
+// a watch's own rating: its category values (+ _score when it has nothing else)
+function mssRatingCats(r) {
+  const o = {};
+  Object.keys(r || {}).forEach(k => { if ((!k.startsWith('_') || k === '_score') && _mssHas(r[k])) o[k] = r[k]; });
+  return o;
+}
+// a watch's score from its categories (the title's own formula), else the score it was saved with
+function mssWatchScore(e, cats) {
+  if (!cats) return null;
+  const s = calcFinal({ ...cats, _media_type: e?.ratings?._media_type }, e?.cat);
+  return s != null ? s : _mssHas(cats._score) ? Number(cats._score) : null;
+}
+// every rated watch, oldest first: [{ watch, score, cats, latest }] — [] when it isn't rated
+function mssWatchRatings(e) {
+  const r = e?.ratings || {}, cur = mssRatingWatchOf(e), out = [];
+  const map = r._watch_ratings && typeof r._watch_ratings === 'object' ? r._watch_ratings : {};
+  Object.keys(map).forEach(k => {
+    const w = parseInt(k); if (!(w > 0) || w === cur) return;
+    const s = mssWatchScore(e, map[k]); if (s != null) out.push({ watch: w, score: s, cats: mssRatingCats(map[k]), latest: false });
+  });
+  const s = liveScore(e);
+  if (s != null) out.push({ watch: cur, score: s, cats: mssRatingCats(r), latest: true });
+  out.sort((a, b) => a.watch - b.watch);
+  out.forEach((x, i) => { x.latest = i === out.length - 1; });
+  return out;
+}
+// one watch's score (null: that watch has no rating)
+const mssScoreAtWatch = (e, w) => mssWatchRatings(e).find(x => x.watch === w)?.score ?? null;
+// the entry as of one watch's rating — for a ring, a card or the category bars (w null / the latest → e itself)
+function mssAtWatch(e, w) {
+  if (!e || w == null || w === mssRatingWatchOf(e)) return e;
+  const x = mssWatchRatings(e).find(y => y.watch === w);
+  if (!x) return e;
+  const meta = {}; Object.keys(e.ratings || {}).forEach(k => { if (k.startsWith('_')) meta[k] = e.ratings[k]; });
+  return { ...e, ratings: { ...meta, ...x.cats }, final_score: x.score, _atWatch: w };
+}
+/* every watch's rating as one map { watch: cats } (the Edit page edits this) and back: the latest rated watch's
+   categories go on top, the others into _watch_ratings, each with its _score */
+function mssWatchRatingMap(e) {
+  const m = {}; mssWatchRatings(e).forEach(x => { m[x.watch] = Object.keys(x.cats).length ? { ...x.cats } : { _score: x.score }; });
+  return m;
+}
+function mssApplyWatchRatings(ratings, map, cat) {
+  const r = { ...(ratings || {}) }, probe = { ratings: r, cat };
+  Object.keys(r).forEach(k => { if (!k.startsWith('_')) delete r[k]; });
+  delete r._watch_ratings; delete r._rating_watch;
+  if (r._imported && 'score' in r._imported) { r._imported = { ...r._imported }; delete r._imported.score; }   // it's in the map when it counts
+  const ws = Object.keys(map || {}).map(Number).filter(w => w > 0 && mssWatchScore(probe, map[w]) != null).sort((a, b) => a - b);
+  if (!ws.length) return r;
+  const top = ws.pop(), cats = mssRatingCats(map[top]);
+  delete cats._score;
+  Object.assign(r, cats);
+  r._rating_watch = top;
+  // the latest one has only a score (from the Diary / an import): it stays the title's score
+  if (!Object.keys(cats).length) r._imported = { ...(r._imported || {}), score: Number(map[top]._score) };
+  if (ws.length) r._watch_ratings = Object.fromEntries(ws.map(w => {
+    const c = mssRatingCats(map[w]), s = mssWatchScore(probe, c);
+    return [String(w), { ...c, _score: Math.round(s * 100) / 100 }];
+  }));
+  return r;
+}
+/* The watch selector (msf-v262): one premium segmented control for every "which watch" choice — ratings on the
+   title panel / page, title.html, profiles and the Edit page. items: [{ watch, score?, latest?, empty? }] oldest first.
+   o: { sel, group, big, label, add } — group names it for the 'mss:watchpick' event ({ group, watch }) it fires.
+   ← → / Home / End move along it; the latest carries a dot; a score shows in its tier colour. */
+function mssWatchPickHTML(items, o = {}) {
+  if (!items?.length) return '';
+  const short = items.length > 3, sel = o.sel ?? items[items.length - 1].watch;
+  return `<div class="nw-switch mss-wpick${o.big ? ' is-big' : ''}" role="tablist" aria-label="${escHTML(o.label || 'Ratings by watch')}" data-wgroup="${escHTML(o.group || '')}">
+    ${items.map(x => {
+      const on = x.watch === sel, name = mssWatchLabel(x.watch);
+      return `<button type="button" role="tab" class="nw-tab${x.empty ? ' is-empty' : ''}" data-watch="${x.watch}" aria-selected="${on}" tabindex="${on ? 0 : -1}"
+        aria-label="${escHTML(name)}${x.score != null ? ', ' + Number(x.score).toFixed(2) : x.empty ? ', ' + escHTML(o.add || 'not rated') : ''}${x.latest ? ', latest' : ''}"
+        title="${escHTML(name)}${x.latest ? ' · latest' : ''}${x.empty ? ' · not rated yet' : ''}">${x.latest ? '<i class="nw-dot" aria-hidden="true"></i>' : ''}<span class="nw-l">${escHTML(short ? mssWatchLabel(x.watch, true) : name)}</span><span class="nw-s">${escHTML(mssWatchLabel(x.watch, true))}</span>${
+        x.score != null ? `<b class="nw-sc ${mssTierCls(x.score).trim()}">${Number(x.score).toFixed(2)}</b>` : x.empty ? `<b class="nw-sc is-none">${o.add || 'Not rated'}</b>` : ''}</button>`;
+    }).join('')}
+  </div>`;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest?.('.mss-wpick .nw-tab'); if (!b) return;
+  ev.stopPropagation();
+  const box = b.closest('.mss-wpick');
+  box.querySelectorAll('.nw-tab').forEach(x => { const on = x === b; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; });
+  box.dispatchEvent(new CustomEvent('mss:watchpick', { bubbles: true, detail: { group: box.dataset.wgroup, watch: Number(b.dataset.watch) } }));
+}, true);
+document.addEventListener('keydown', ev => {
+  const b = ev.target.closest?.('.mss-wpick .nw-tab'), k = { ArrowRight: 1, ArrowLeft: -1, Home: -99, End: 99 }[ev.key];
+  if (!b || !k) return;
+  ev.preventDefault();
+  const tabs = [...b.closest('.mss-wpick').querySelectorAll('.nw-tab')], i = Math.max(0, Math.min(tabs.length - 1, tabs.indexOf(b) + k));
+  tabs[i].focus(); tabs[i].click();
+});
 /* Rewatches count in the time and episode totals (owner, 8 Dec 2026). A title on its nth watch (_rewatch_count = n)
    was finished n−1 times before; a Watched / To Be Continued one has been finished n times. Title counts and averages
    still count each title once. Shows: the episodes watched now + every earlier full watch (its episode count).

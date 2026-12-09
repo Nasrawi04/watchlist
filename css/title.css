@@ -702,3 +702,7 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .tp-rt:not(.tp-rtp) .tp-rt-grid { gap:14px; }
 .tp-rt:not(.tp-rtp) .tp-rt-card { padding:12px 12px 12px 14px; }
 .tp-page.is-phone .tp-rt-filters .tp-rt-all-btn { margin-inline-start:0; width:100%; justify-content:center; }
+/* a rating for every watch (msf-v262): the watch selector under Your score */
+.tp-mine.has-watches { gap:6px; }
+.tp-mine .mss-wpick { margin:2px 0 0; max-width:min(100%, 320px); }
+.tp-page.is-phone .tp-mine .mss-wpick .nw-tab { min-height:28px; padding:0 10px; font-size:11px; }

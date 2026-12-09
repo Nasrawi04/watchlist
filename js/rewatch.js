@@ -39,6 +39,8 @@ async function rewatchEntry(id) {
   try {
     const ratings = Object.assign({}, e.ratings || {});
     const current = Number(ratings._rewatch_count) || 1;
+    // the rating so far keeps the watch it was given on (a rating for every watch, msf-v262)
+    if (liveScore(e) != null && !(parseInt(ratings._rating_watch) > 0)) ratings._rating_watch = mssRatingWatchOf(e);
     ratings._rewatch_count = current + 1;
     ratings._is_rewatching = true;
 

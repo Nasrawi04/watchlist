@@ -1931,6 +1931,31 @@ body.notif-sheet-open { overflow:hidden; }
   background:var(--olive-faint); color:var(--text-2); font:600 12.5px/1.4 'Manrope',var(--sans); }
 .tv-watch-note svg { width:13px; height:13px; flex:none; color:var(--olive-light); }
 .tv-watch-note b { color:var(--text); font-weight:800; }
+/* A rating for every watch (msf-v262): the same switch as a watch selector (mssWatchPickHTML, config.js) — each watch
+   with its score in its tier's colour; an unrated watch is dashed. A note card's watch label (note-popup.js). */
+.mss-wpick .nw-tab { gap:7px; }
+.nw-sc { font:800 11px/1 'Manrope',var(--sans); font-variant-numeric:tabular-nums; padding:3px 6px; border-radius:999px;
+  background:color-mix(in srgb, var(--st, var(--text-3)) 16%, transparent); color:var(--st, var(--text-2)); }
+.nw-tab[aria-selected="true"] .nw-sc { background:var(--st, var(--olive-light)); color:var(--st-on, #fff); }
+.nw-sc.is-none { background:transparent; color:var(--text-3); border:1px dashed var(--border-2, var(--border)); font-weight:700; }
+.nw-tab[aria-selected="true"] .nw-sc.is-none { background:transparent; color:var(--olive-light); border-color:var(--border-olive); }
+.nw-switch.is-big .nw-sc { background:rgba(255,255,255,.12); color:#fff; }
+.nw-switch.is-big .nw-tab[aria-selected="true"] .nw-sc { background:var(--st, #2E6B45); color:var(--st-on, #fff); }
+.mss-wpick-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 14px; }
+.mss-wpick-row .nw-switch { margin:0; }
+.mss-wpick-row > small { color:var(--text-3); font:600 12px/1.3 'Manrope',var(--sans); }
+.nc-watch { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:var(--olive-faint);
+  color:var(--olive-light); font:800 10.5px/1.5 'Manrope',var(--sans); letter-spacing:.02em; text-transform:uppercase; white-space:nowrap; }
+.nc-watch svg { width:11px; height:11px; }
+.mss-wpick .nw-s { display:none; }
+/* phones: the selector spans the row, each watch as 1st · 2nd · 3rd (the full name is its title / label) */
+@media (max-width:640px) {
+  .mss-wpick-row { gap:6px 10px; }
+  .mss-wpick-row .mss-wpick { width:100%; }
+  .mss-wpick-row .mss-wpick .nw-tab { flex:1 0 auto; justify-content:center; padding:0 9px; }
+  .mss-wpick .nw-l { display:none; }
+  .mss-wpick .nw-s { display:inline; }
+}
 @media (max-width:640px) {
   .nf-card.has-watches { grid-template-areas:"label label label" "title title ring" "switch switch switch" "poster text text" "poster link link"; }
   .nf-card .nw-switch { grid-area:switch; }
