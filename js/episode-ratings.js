@@ -234,7 +234,8 @@ const MSSEp = (() => {
     const season = st.n === 0;
     const [media] = await Promise.all([stillOf(e, m), mssLoadScript('js/panel.js')]);
     if (st !== at) return;
-    const page = !mssLayerFits(600), next = page && !season;     // phones: Save & next
+    // one button, Save, on phones too (msf-v271): it used to be "Save & next" there, which opened the next episode — its still and
+    // synopsis spoil it. Save closes (a season's last episode shows its summary); ‹ Prev / Next › stay for going on on purpose
     const q = st.queue?.length ? `<div class="ep-queue">Episode ${st.qi + 1} of ${st.queue.length}<span style="width:${Math.round(100 * (st.qi + 1) / st.queue.length)}%"></span></div>` : '';
     const tags = st.showTags
       ? `<div class="ep-tags">${TAGS.map(t => `<button type="button" class="genre-opt${st.tags.has(t) ? ' selected' : ''}" aria-pressed="${st.tags.has(t)}" onclick="MSSEp._tag(${attrJSON(t)})">${esc(t)}</button>`).join('')}</div>
@@ -271,7 +272,7 @@ const MSSEp = (() => {
       ? { secondary: [more, { label: 'Skip', onClick: () => skip() }, { label: 'Skip all', onClick: () => close() }], primary: { label: 'Save', onClick: () => save() } }
       : { secondary: [more, { label: 'Skip', onClick: () => skip() },
             { label: '‹ Prev', end: true, only: 'side', onClick: () => go(-1) }, { label: 'Next ›', end: true, only: 'side', onClick: () => go(1) }],
-          primary: { label: next ? 'Save & next' : 'Save', onClick: () => (next ? saveNext() : save()) } };
+          primary: { label: 'Save', onClick: () => save() } };
     await paint({ title: season ? `Rate Season ${st.s}` : (m.name || `Episode ${st.n}`),
       sub: whereText(e, st.s, st.n), label: `Rate episodes, ${e.title}`, media, body, footer,
       after: () => { noteTools(e); if (st?.focusNote) { st.focusNote = false; document.getElementById('mssEpNote')?.focus(); } } });
@@ -417,15 +418,6 @@ const MSSEp = (() => {
       saveFailed(err);
       if (st === at) st.moving = false;
     }
-  }
-  // Phones: Save & next — saves, then the next episode (a season's last one shows its summary, as Save does)
-  async function saveNext() {
-    if (!st || st.moving) return;
-    const size = seasonSizes(st.e)[st.s - 1] || st.eps?.length || 0;
-    if (st.queue?.length || (size && st.n >= size)) return save();
-    const inp = document.getElementById('mssEpScoreInput'); if (inp) { inp.blur(); typedDone(inp); }
-    st.changed = true;                                        // Save always saves, even TMDB's starting score
-    return go(1);
   }
   /* Rate in place (the title page's episode rows): only the score changes — the tags, note, its visibility and
      spoiler mark stay as they were; the same table, Undo and "rating one turns the show on" as Save. → the row, or null */
