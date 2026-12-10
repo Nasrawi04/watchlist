@@ -1054,7 +1054,15 @@ function mssSkinSaved(skin) {
   el.classList.add('dd-saved');
   setTimeout(() => el.classList.remove('dd-saved'), 900);
 }
-function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before = null, carry = false } = {}) {
+function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before = null, carry = false, tx = null } = {}) {
+  // a transmission (mssTxCheck): it takes the toast's place — the save is done either way
+  if (tx) {
+    const skin = mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id);
+    mssSkinSaved(skin);
+    mssTxSend(e, tx);
+    document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin, tx } }));
+    return;
+  }
   if (carry) {
     try { sessionStorage.setItem('mss_saved_carry', JSON.stringify({ e, kind, msg, before, at: Date.now() })); } catch {}
     const skin = e ? mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id) : null;
@@ -1070,19 +1078,42 @@ function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before 
   mssSkinSaved(skin);
   document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin } }));
 }
-/* Character replies (js/character-replies.js) — the Easter egg on the two dressed-up titles, for good since msf-v270
-   (no event dates). Will this save get one? Your switch (Settings › Preferences, kept as the Dunesday choice) and the
-   admin's switch on that event say; detail.html stays put when it will, so you see it. */
-function mssCharReplyFor(skin, kind) {
-  if ((skin !== 'dune' && skin !== 'doom') || (kind !== 'rating' && kind !== 'note')) return false;
+/* The transmission (js/character-replies.js) — the Easter egg on the two dressed-up titles (owner, 11 Dec 2026; for good
+   since msf-v270, no event dates). Your switch (Settings › Preferences › Character replies, kept as the Dunesday choice)
+   and the admin's switch on that event say whether it's on at all. */
+function mssCharReplyFor(skin) {
+  if (skin !== 'dune' && skin !== 'doom') return false;
   if (typeof MSSEvents === 'undefined') return true;
   return MSSEvents.event('dunesday')?.features?.character_replies !== false && MSSEvents.choice('dunesday').replies !== false;
 }
-document.addEventListener('mss:entry-saved', ev => {
-  const { entry, kind, skin, carried } = ev.detail || {};
-  if (carried || !entry || !mssCharReplyFor(skin, kind)) return;     // a carried save answers on the page you go back to
-  mssLoadScript('js/character-replies.js').then(() => typeof MSSReplies !== 'undefined' && MSSReplies.reply(skin, entry, kind));
-});
+/* Does this save send one? Only when a watch is FINISHED and RATED for the first time — a first watch or a rewatch:
+   the finished, rated watches after the save (mssWatchPickItems) that weren't before it. Editing a rating, a note or
+   anything else changes no watch from unrated to rated, so it never sends one. Each watch at most once: this device
+   also remembers every watch it sent one for (so clearing a rating and rating again doesn't send it twice).
+   before: the entry as it was (null: a title added just now) → { skin, watch, score } | null */
+const _MSS_TX_KEY = 'msf_tx_sent';
+const _mssTxSent = () => { try { return JSON.parse(localStorage.getItem(_MSS_TX_KEY) || '{}') || {}; } catch { return {}; } };
+function mssTxCheck(e, before) {
+  if (!e?.id || typeof mssWatchPickItems !== 'function') return null;
+  const skin = mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id);
+  if (!mssCharReplyFor(skin)) return null;
+  // finished: every watch of a Completed / To be continued title; otherwise all but the one you're on
+  const rated = x => {
+    if (!x) return new Map();
+    const fin = mssRewatchCount(x) - (x.status === 'completed' || x.status === 'ongoing' ? 0 : 1);
+    return new Map(mssWatchPickItems(x).filter(i => i.score != null && i.watch <= fin).map(i => [i.watch, i.score]));
+  };
+  const now = rated(e), was = rated(before), sent = _mssTxSent();
+  const fresh = [...now.keys()].filter(w => !was.has(w) && !sent[e.id + ':' + w]);
+  if (!fresh.length) return null;
+  const watch = Math.max(...fresh);
+  return { skin, watch, score: now.get(watch) };
+}
+function mssTxSend(e, tx) {
+  try { const s = _mssTxSent(); s[e.id + ':' + tx.watch] = Date.now(); localStorage.setItem(_MSS_TX_KEY, JSON.stringify(s)); } catch {}
+  mssLoadScript('js/character-replies.js').then(() => typeof MSSReplies !== 'undefined' && MSSReplies.transmit({ skin: tx.skin, entry: e, watch: tx.watch, score: tx.score }))
+    .catch(err => { console.warn('Transmission:', err); showToast('Saved!'); document.dispatchEvent(new CustomEvent('mss:tx-closed', { detail: { entry: e, watch: tx.watch, kept: false } })); });
+}
 
 // "Delete entry?" — and, when the title has watches in your Diary (110), whether they go too.
 // → false (cancelled) · 'keep' · 'delete'

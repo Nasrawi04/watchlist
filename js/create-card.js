@@ -73,6 +73,17 @@ const _cardTimeout = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeo
 
 const _ccHasNote = e => !!(e?.notes && String(e.notes).trim());
 const _ccRated = e => typeof liveScore === 'function' && liveScore(e) != null;
+/* The Transmission card (owner, 11 Dec 2026): Dune: Part Three / Avengers: Doomsday only — the Rating Breakdown with its
+   Bonus ratings swapped for the messages Paul Atreides / Doctor Doom sent (js/character-replies.js). They're always worked
+   out again from the picked watch's score as it is NOW, so re-rating a watch changes that watch's messages only. */
+const _ccTxSkin = e => { const k = typeof mssSkin === 'function' ? mssSkin(e.tmdb_type || (_ccIsMovie(e) ? 'movie' : 'tv'), e.tmdb_id) : null; return k === 'dune' || k === 'doom' ? k : null; };
+const _ccTxOK = e => !!_ccTxSkin(e) && _ccRated(e);
+async function _ccTxLines(e) {
+  const skin = _ccTxSkin(e), v = typeof liveScore === 'function' ? liveScore(e) : null;
+  if (!skin || v == null) return null;
+  if (typeof MSSReplies === 'undefined') await mssLoadScript('js/character-replies.js').catch(() => {});
+  return typeof MSSReplies !== 'undefined' ? MSSReplies.pick(skin, v) : null;
+}
 const _ccPrivate = e => !!e?.note_visibility && e.note_visibility !== 'anyone';
 const _ccIsMovie = e => e?.cat === 'movies' || e?.ratings?._media_type === 'movie' || e?.tmdb_type === 'movie';
 const _ccPage = () => ({ ratings: 1, notes: 2, discover: 3 }[_cc.card]);
@@ -82,7 +93,7 @@ const _ccPage = () => ({ ratings: 1, notes: 2, discover: 3 }[_cc.card]);
    score / categories / note, its own day from the Diary, and which watch it is. */
 function _ccWatchItems(e) {
   if (!e || _cc.card === 'discover' || typeof mssWatchRatings !== 'function') return [];
-  if (_cc.card === 'ratings') return mssWatchRatings(e).map(x => ({ watch: x.watch, score: x.score, latest: x.latest }));
+  if (_cc.card === 'ratings' || _cc.card === 'transmission') return mssWatchRatings(e).map(x => ({ watch: x.watch, score: x.score, latest: x.latest }));
   const ws = Object.keys(_cc.notes || {}).map(Number).sort((a, b) => a - b);
   return ws.map((w, i) => ({ watch: w, latest: i === ws.length - 1 }));
 }
@@ -133,15 +144,16 @@ const _ccEl = id => _cardPanel?.body?.querySelector('#' + id) || null;
    PANEL
 ══════════════════════════════════════════════════════════════ */
 // id: an entry's id on this page — or the entry itself (export.html picks from your whole library)
-async function createShareCard(id, startPage, restrictToStartPage) {
+// startPage 4: the Transmission card (Dune / Doom); opts.watch: which watch's card (the transmission's own)
+async function createShareCard(id, startPage, restrictToStartPage, opts = {}) {
   const e = typeof id === 'object' ? id : _resolveEntryForCard(id);
   if (!e) { showToast('Entry not found.', 'err'); return; }
   await mssLoadScript('js/panel.js');
   _cardEntry = e;
-  const want = startPage === 3 ? 'discover' : startPage === 2 ? 'notes' : startPage === 1 ? 'ratings' : null;
+  const want = startPage === 4 ? 'transmission' : startPage === 3 ? 'discover' : startPage === 2 ? 'notes' : startPage === 1 ? 'ratings' : null;
   const first = _ccRated(e) ? 'ratings' : _ccHasNote(e) ? 'notes' : 'discover';
-  _cc = { card: want === 'ratings' && !_ccRated(e) ? first : want === 'notes' && !_ccHasNote(e) ? first : want || first,
-    only: !!restrictToStartPage, showPrivate: false, cards: [], idx: 0, assets: null, watch: null, notes: {}, dates: {} };
+  _cc = { card: want === 'ratings' && !_ccRated(e) ? first : want === 'notes' && !_ccHasNote(e) ? first : want === 'transmission' && !_ccTxOK(e) ? first : want || first,
+    only: !!restrictToStartPage, showPrivate: false, cards: [], idx: 0, assets: null, watch: opts.watch ?? null, notes: {}, dates: {} };
   const h = MSSPanel.open({ size: 'L', kind: 'title', title: 'Create card', subtitle: e.title, label: `Create card, ${e.title}`,
     backdrop: e.tmdb_id || MSSBackdrop.chosen(e) ? e : null,
     body: _ccBodyHTML(),
@@ -171,7 +183,7 @@ function _ccBodyHTML() {
       </div>
     </div>
     <div class="cc-opts">
-      ${_cc.only ? '' : seg('ccCardH', 'Layout', [['ratings', 'Rating Breakdown', !_ccRated(e)], ['notes', 'Review', !_ccHasNote(e)], ['discover', 'Title Overview']], _cc.card, 'card')}
+      ${_cc.only ? '' : seg('ccCardH', 'Layout', [['ratings', 'Rating Breakdown', !_ccRated(e)], ['notes', 'Review', !_ccHasNote(e)], ['discover', 'Title Overview'], ...(_ccTxSkin(e) ? [['transmission', 'Transmission', !_ccRated(e)]] : [])], _cc.card, 'card')}
       ${seg('ccSizeH', 'Format', [['wall', 'Portrait · 9:16'], ['a4', 'Print · A4']], _ccPrefs.size, 'size')}
       ${seg('ccStyleH', 'Theme', [['dark', 'Dark'], ['light', 'Light'], ['backdrop', 'Cinematic']], _ccPrefs.style, 'style')}
       <div id="ccMore"></div>
@@ -196,8 +208,8 @@ function _ccOptsHTML() {
     if (rows.length) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Your note</h3><div class="xs-switches">${rows.join('')}</div></div>`;
   }
   const show = [];
-  if (_cc.card === 'ratings' && has(f)) show.push(sw(_ccPrefs.fav, 'fav', 'Favourites', 'Your favourite character, episode and season'));
-  if (_cc.card === 'ratings' && has(lo)) show.push(sw(_ccPrefs.low, 'low', 'Least favourites', ''));
+  if ((_cc.card === 'ratings' || _cc.card === 'transmission') && has(f)) show.push(sw(_ccPrefs.fav, 'fav', 'Favourites', 'Your favourite character, episode and season'));
+  if ((_cc.card === 'ratings' || _cc.card === 'transmission') && has(lo)) show.push(sw(_ccPrefs.low, 'low', 'Least favourites', ''));
   show.push(sw(_ccPrefs.name, 'name', 'Profile credit', 'Your photo and @username in the footer'));
   html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Details</h3><div class="xs-switches">${show.join('')}</div></div>`;
   el.innerHTML = html;
@@ -244,9 +256,10 @@ async function _drawCard() {
     await _ccFontsReady();
     const A = await _ccAssets(e);
     if (_cc.card === 'discover') await _ccFaces(A);
+    const we = _ccWatchEntry(e), tx = _cc.card === 'transmission' ? await _ccTxLines(we) : null;
     if (my !== _cardRenderToken || _cardEntry !== e) return;
     _cardPrompt(A.data);
-    _cc.cards = _ccBuild(_ccWatchEntry(e), A);       // the watch picked (msf-v266)
+    _cc.cards = _ccBuild(we, A, tx);       // the watch picked (msf-v266)
     if (_cc.idx >= _cc.cards.length) _cc.idx = 0;
     _ccShow();
     _cardPanel?.setFooter(_ccFooter());
@@ -264,7 +277,7 @@ function _ccShow() {
   const n = _cc.cards.length, Z = CC_SIZES[_ccPrefs.size], S = CC_STYLES[_ccPrefs.style];
   c.canvas.className = 'cc-canvas' + (Z.key === 'a4' ? ' is-a4' : '');
   c.canvas.setAttribute('role', 'img');
-  c.canvas.setAttribute('aria-label', `${{ ratings: 'Rating Breakdown', notes: 'Review', discover: 'Title Overview' }[_cc.card]} card for ${_cardEntry.title}${n > 1 ? `, card ${_cc.idx + 1} of ${n}` : ''}`);
+  c.canvas.setAttribute('aria-label', `${{ ratings: 'Rating Breakdown', notes: 'Review', discover: 'Title Overview', transmission: 'Transmission' }[_cc.card]} card for ${_cardEntry.title}${n > 1 ? `, card ${_cc.idx + 1} of ${n}` : ''}`);
   wrap.replaceChildren(c.canvas);
   if (n > 1) wrap.insertAdjacentHTML('beforeend', `<button type="button" class="cc-step is-prev" data-ccstep="-1" aria-label="Previous card">${icon('chevleft', 18)}</button><button type="button" class="cc-step is-next" data-ccstep="1" aria-label="Next card">${icon('chevright', 18)}</button>`);
   th.hidden = n < 2;
@@ -415,11 +428,11 @@ function _ccRing(ctx, cx, cy, d, v, S, dropped) {
 /* ══════════════════════════════════════════════════════════════
    BUILD — the card(s) for the current choices → [{ canvas }]
 ══════════════════════════════════════════════════════════════ */
-function _ccBuild(e, A) {
+function _ccBuild(e, A, tx) {
   const Z = CC_SIZES[_ccPrefs.size], S = CC_STYLES[_ccPrefs.style];
   if (_cc.card === 'notes') return _ccBuildNotes(e, A, Z, S);
   const { canvas, ctx } = _ccCanvas(Z);
-  if (_cc.card === 'discover') _ccDiscover(ctx, e, A, Z, S); else _ccRatings(ctx, e, A, Z, S);
+  if (_cc.card === 'discover') _ccDiscover(ctx, e, A, Z, S); else _ccRatings(ctx, e, A, Z, S, _cc.card === 'transmission' ? tx : null);
   return [{ canvas }];
 }
 function _ccCanvas(Z) {
@@ -691,11 +704,12 @@ const _ccTypeLabel = e => (typeof mssTypeOf === 'function' ? mssTypeOf(e.cat, _c
 /* ══════════════════════════════════════════════════════════════
    RATINGS CARD
 ══════════════════════════════════════════════════════════════ */
-function _ccRatings(ctx, e, A, Z, S) {
+// tx: the Transmission card's messages (MSSReplies.pick) — in place of Bonus ratings
+function _ccRatings(ctx, e, A, Z, S, tx) {
   const { W, M, T } = Z;
   const groups = mssRatedGroups(e.ratings, e.cat, e.cat === 'movies' || e.ratings?._media_type === 'movie');
   // the shared header (_CC_HEAD) — the same on all three cards; many ratings get smaller type below it, never a smaller header
-  const hb = _ccHeader(ctx, e, A, Z, S, _ccHeadOpts(Z, `MY RATINGS · ${_ccTypeLabel(e)}`, true));
+  const hb = _ccHeader(ctx, e, A, Z, S, _ccHeadOpts(Z, `${tx ? 'TRANSMISSION' : 'MY RATINGS'} · ${_ccTypeLabel(e)}`, true));
   let y = hb + _CC_GAP.head * T;
   const rowH = _ccScoreRow(ctx, e, Z, S, y, 0);
   y += rowH + (rowH ? _CC_GAP.row * T : 0);
@@ -707,17 +721,17 @@ function _ccRatings(ctx, e, A, Z, S) {
   const room = (favH ? favTop - 40 * T : footY - 40 * T) - y;
   // the biggest type that fits (×1.18 down to ×0.56 — every field filled on A4), then any spare room spread between the sections
   let s = 1.18, lay;
-  for (; s >= 0.56; s -= 0.02) { lay = _ccRatingsLayout(ctx, groups, Z, S, s, W - M * 2, 0); if (lay.h <= room) break; }
+  for (; s >= 0.56; s -= 0.02) { lay = _ccRatingsLayout(ctx, groups, Z, S, s, W - M * 2, 0, tx); if (lay.h <= room) break; }
   s = Math.max(s, 0.56);
   const spare = Math.max(0, room - lay.h);
-  lay = _ccRatingsLayout(ctx, groups, Z, S, s, W - M * 2, Math.min(spare / Math.max(1, lay.sections + 1), 70 * T));
+  lay = _ccRatingsLayout(ctx, groups, Z, S, s, W - M * 2, Math.min(spare / Math.max(1, lay.sections + 1), 70 * T), tx);
   const top = y + Math.max(0, room - lay.h) * 0.3;
   lay.draw(M, top);
 }
 
 // Groups in two balanced columns (a group is never split), Overall Enjoyment on its own line between
 // Core and Bonus; one line per rating: name · short bar · score → { h, sections, draw(x, y) }
-function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
+function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
   const T = Z.T, k = T * s;
   const m = { sec: 15 * k, secAfter: 32 * k, name: 15 * k, avg: 36 * k, row: 19 * k, val: 30 * k, rowH: 42 * k, gGap: 30 * k, secGap: 50 * k + extra, colGap: 56 * T, bar: 6 * k };
   const colW = (w - m.colGap) / 2;
@@ -743,7 +757,12 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
   const secs = [];
   if (core.length) secs.push({ label: 'Core ratings', count: `${core.reduce((n, g) => n + g.items.length, 0)} rated`, ...split(core) });
   if (enjoy) secs.push({ enjoy: enjoy.items[0] });
-  if (bonus.length) secs.push({ label: 'Bonus ratings', count: `${bonus.reduce((n, g) => n + g.items.length, 0)} picked`, ...split(bonus) });
+  // the messages, in order: Doom's numbered in his square type, Paul's beside a rule in his calm italic
+  const doom = tx?.who === 'doom', msgF = doom ? `600 ${25 * k}px ${CC_OSW}` : `italic 500 ${24 * k}px ${CC_MAN}`, msgLH = (doom ? 25 : 24) * k * (doom ? 1.32 : 1.5);
+  const msgIn = doom ? 52 * k : 26 * k, msgGap = 24 * k;
+  const msgLines = tx ? tx.lines.map(l => _ccWrapWords(ctx, l, msgF, w - msgIn)) : [];
+  if (tx) secs.push({ label: `Messages from ${tx.name}`, count: tx.label, msgs: msgLines, h: msgLines.reduce((a, ls) => a + ls.length * msgLH, 0) + Math.max(0, msgLines.length - 1) * msgGap });
+  else if (bonus.length) secs.push({ label: 'Bonus ratings', count: `${bonus.reduce((n, g) => n + g.items.length, 0)} picked`, ...split(bonus) });
   const secH = sc => sc.enjoy ? 46 * k : m.sec + m.secAfter + sc.h;
   const h = secs.reduce((a, sc) => a + secH(sc), 0) + Math.max(0, secs.length - 1) * m.secGap;
   const colour = v => _ccTier(v, S).ink;
@@ -782,6 +801,18 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra) {
       _ccTxt(ctx, sc.count, x + w, y + m.sec, cf, S.muted, 'right');
       ctx.save(); ctx.strokeStyle = S.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x + lw + 18 * k, y + m.sec * 0.62); ctx.lineTo(x + w - cw - 18 * k, y + m.sec * 0.62); ctx.stroke(); ctx.restore();
       const gy = y + m.sec + m.secAfter;
+      if (sc.msgs) {
+        let my = gy;
+        sc.msgs.forEach((ls, i) => {
+          const hh = ls.length * msgLH;
+          if (doom) _ccTxt(ctx, String(i + 1).padStart(2, '0'), x, my + msgLH * 0.74, `400 ${30 * k}px ${CC_BEB}`, S.link);
+          else { ctx.fillStyle = S.link; ctx.fillRect(x, my + 4 * k, 3 * k, hh - 8 * k); }
+          ls.forEach((ln, li) => _ccTxt(ctx, ln, x + msgIn, my + li * msgLH + msgLH * 0.72, msgF, S.text));
+          my += hh + msgGap;
+        });
+        y = gy + sc.h;
+        return;
+      }
       sc.cols.forEach((col, ci) => { let cy = gy; col.forEach(g => { cy += group(g, x + ci * (colW + m.colGap), cy) + m.gGap; }); });
       y = gy + sc.h;
     });

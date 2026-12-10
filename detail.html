@@ -1763,7 +1763,7 @@ async function doSave() {
   // Just moved into Watched / To Be Continued, and not rated yet → the "Rate it" popup (already rated → straight back)
   const isNewlyCompleted = (status === 'completed' || status === 'ongoing') && _originalStatus !== 'completed' && _originalStatus !== 'ongoing';
   const needsRating = !isRewatchFinish && isNewlyCompleted && liveScore({ ratings: ratingsWithType, cat }) == null;
-  let stay = false;                                          // an event's character will answer: stay on this page
+  let stay = false, tx = null;                               // a transmission (Dune / Doom): stay on this page
 
   try {
     const noteWs = noteEdits ? Object.keys(noteEdits).map(Number).sort((a, b) => a - b) : [];
@@ -1789,10 +1789,12 @@ async function doSave() {
     document.getElementById('dDeleteBox').hidden = false;
     _deScore(); _deChanged();
     const kind = _deSavedScore !== scoreBefore || JSON.stringify(mssWatchRatingMap(_detEntry)) !== wrBefore ? 'rating' : noteWs.length || (_detEntry.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
-    // an event's character answers this save → stay here to see it (board 15; "Reconsider my score" is the Ratings tab)
-    stay = !needsRating && !isRewatchFinish && typeof MSSEvents !== 'undefined' && MSSEvents.answers(mssSkin(_detEntry.tmdb_type || (cat === 'movies' ? 'movie' : 'tv'), _detEntry.tmdb_id), kind);
-    // the toast (Undo, and the reply) — here, or on the page you go back to when this one moves on
-    mssEntrySaved(_detEntry, { kind, msg: savedMsg, before, carry: !needsRating && !isRewatchFinish && !stay });
+    // Dune: Part Three / Avengers: Doomsday — a watch finished and rated for the first time sends a transmission
+    // (config.js mssTxCheck) in place of the toast: stay here for it; closing it takes you back (owner, 11 Dec 2026)
+    tx = mssTxCheck(_detEntry, before);
+    stay = !!tx;
+    // the toast (Undo) — here, or on the page you go back to when this one moves on
+    mssEntrySaved(_detEntry, { kind, msg: savedMsg, before, tx, carry: !needsRating && !isRewatchFinish && !stay });
   } catch(e) {
     showToast('Error saving. Please try again.', 'err');
     _deSaveState(null);
@@ -1801,7 +1803,11 @@ async function doSave() {
   }
 
   // back to where you came from
-  if (isRewatchFinish) {
+  if (tx) {
+    // after the transmission: ✕ takes you back; Preserve This Moment keeps you here, with Create card open
+    const id = _detEntry.id;
+    document.addEventListener('mss:tx-closed', ev => { if (ev.detail.entry?.id === id && !ev.detail.kept) _deGo(_fromPage); }, { once: true });
+  } else if (isRewatchFinish) {
     // "Rewatch complete" in place of Rate it: the ratings / the note are right here
     mssRewatchDonePopup({ ..._detEntry, title, poster_url: payload.poster_url, status }, {
       onRating: _detRateHere,
