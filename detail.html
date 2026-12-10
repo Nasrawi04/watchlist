@@ -1187,6 +1187,7 @@ async function _favLoadData(tmdbId, tmdbType) {
     const data = await res.json();
     // the title's own name artwork (TMDB logo), drawn like the title page's (nav.js tmdbLogo)
     _deLogo = typeof tmdbLogo === 'function' ? tmdbLogo(data) : null;
+    if (_deLogo) _deLogo.names = [data.title, data.name, data.original_title, data.original_name].filter(Boolean);
     _deHeroText();
     const seasons = tmdbType === 'tv' ? (data.seasons || []).filter(s => s.season_number > 0)
       .map(s => ({ number: s.season_number, name: s.name, poster_path: s.poster_path, episode_count: s.episode_count, air_date: s.air_date })) : [];
@@ -2097,9 +2098,12 @@ function _deHeroText() {
   const title = _deEl('dTitle').value.trim() || 'Untitled', status = _deEl('dStatus').value, movie = getMediaType() === 'movie', cat = _deEl('dCat').value;
   ['deMiniTitle', 'deCrumbTitle'].forEach(id => { _deEl(id).textContent = title; });
   // the big title: the logo artwork when TMDB has one (the written name stays for screen readers / if it fails), as on the title page
-  const h = _deEl('deTitle'), L = _deLogo;
-  h.className = 'tv-title' + (L ? ' mss-logo-title' + (L.ratio < 1.8 ? ' mss-logo-tall' : L.ratio > 5 ? ' mss-logo-wide' : '') : '');
-  if (L) h.innerHTML = `<img class="mss-logo" src="${escHTML(L.src)}" alt="" onerror="this.parentNode.classList.add('mss-logo-failed')"><span class="mss-logo-name">${escHTML(title)}</span>`;
+  // …only while the name is still TMDB's (a title you renamed keeps your words); it shows once the picture has loaded
+  const same = n => String(n || '').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
+  const h = _deEl('deTitle'), L = _deLogo && _deLogo.names?.some(n => same(n) === same(title)) ? _deLogo : null;
+  const ready = L && typeof _mssLogoOK !== 'undefined' && _mssLogoOK.has(L.src) ? ' mss-logo-ready' : '';
+  h.className = 'tv-title' + (L ? ' mss-logo-title' + (L.ratio < 1.8 ? ' mss-logo-tall' : L.ratio > 5 ? ' mss-logo-wide' : '') + ready : '');
+  if (L) h.innerHTML = `<img class="mss-logo" src="${escHTML(L.src)}" alt="" onload="mssLogoLoaded(this)" onerror="this.parentNode.classList.add('mss-logo-failed')"><span class="mss-logo-name">${escHTML(title)}</span>`;
   else h.textContent = title;
   const fromItem = _fromPage.split('?')[0] === 'item.html';
   if (fromItem) _deEl('deCrumbFrom').textContent = title;

@@ -198,11 +198,19 @@ const MSS_GENRES = {
 // Genres TMDB doesn't have, picked on the title page or from AniList for anime (mssAnimeGenres, nav.js).
 // Not in MSS_GENRES, since Browse asks TMDB by those ids; the library filters offer both.
 const MSS_EXTRA_GENRES = ['Psychological', 'Slice of Life', 'Sports', 'Supernatural', 'Mecha', 'Magical Girl', 'Isekai', 'Shounen', 'Seinen', 'Shoujo', 'Josei'];
+// …and the ones only the edit page (detail.html) offers
+const MSS_OWN_GENRES = ['Biography', 'Heist', 'Historical', 'Medical', 'Musical', 'Political', 'Space', 'Superhero'];
+// Browse finds all of those by TMDB's keyword for each (checked against TMDB: Shounen → Bleach, Isekai → Re:ZERO)
+const MSS_GENRE_KEYWORDS = { Psychological: 272553, 'Slice of Life': 9914, Sports: 6075, Supernatural: 6152, Mecha: 10046, 'Magical Girl': 292887,
+  Isekai: 237451, Shounen: 207826, Seinen: 195668, Shoujo: 206437, Josei: 229074,
+  Biography: 5565, Heist: 10051, Historical: 15126, Medical: 208788, Musical: 4344, Political: 6078, Space: 9882, Superhero: 9715 };
+// Every genre a list can offer: TMDB's, the extras and the edit page's own, A to Z
+const MSS_ALL_GENRES = [...Object.keys(MSS_GENRES), ...MSS_EXTRA_GENRES, ...MSS_OWN_GENRES].sort((a, b) => a.localeCompare(b));
 const _mssGenreById = {};
 Object.entries(MSS_GENRES).forEach(([name, ids]) => new Set(ids).forEach(id => { if (id) (_mssGenreById[id] = _mssGenreById[id] || []).push(name); }));
 // A saved or typed-in genre list → each genre once, in the site's own name (the database does the same: 096)
 const _MSS_GENRE_ALIAS = { 'sci-fi': ['Science Fiction'], 'sci-fi & fantasy': ['Science Fiction', 'Fantasy'], 'action & adventure': ['Action', 'Adventure'], 'war & politics': ['War'] };
-const _mssGenreCase = Object.fromEntries([...Object.keys(MSS_GENRES), ...MSS_EXTRA_GENRES].map(n => [n.toLowerCase(), n]));
+const _mssGenreCase = Object.fromEntries(MSS_ALL_GENRES.map(n => [n.toLowerCase(), n]));
 function mssGenreList(list) {
   const out = new Map();
   (Array.isArray(list) ? list : []).forEach(g => {
@@ -3890,7 +3898,19 @@ function _mssTouchMove(ev) {
   if (!_mssTouch || ev.touches.length !== 1 || !ev.cancelable) return;
   if (ev.target.closest?.('input[type="range"]')) return;       // sliders drag sideways themselves
   const t = ev.touches[0], dx = t.clientX - _mssTouch.x, dy = t.clientY - _mssTouch.y;
+  // The first few pixels of a swipe wobble (a little sideways, a little back): blocking one of them kills
+  // the whole swipe on iPhone, which left dropdown lists that wouldn't scroll. So while the move is still
+  // small, anything under the finger that scrolls at all keeps it; only a clear swipe is judged.
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 12 && _mssHasScroller(ev.target)) return;
   if (!_mssCanScroll(ev.target, dx, dy)) ev.preventDefault();
+}
+function _mssHasScroller(el) {
+  for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    const cs = getComputedStyle(el);
+    if (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1) return true;
+    if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) return true;
+  }
+  return false;
 }
 function mssLockScroll(key = 'page') {
   if (_mssLocks.has(key)) return;

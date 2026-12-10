@@ -93,7 +93,7 @@ const SF = (() => {
   const CHEV_SVG  = '<svg class="td-dd-chevron" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   // The filter always offers every genre, not just the ones a section happens to contain (with anime ones: config.js)
-  const GENRES = [...Object.keys(MSS_GENRES), ...MSS_EXTRA_GENRES].sort((a, b) => a.localeCompare(b));
+  const GENRES = MSS_ALL_GENRES;
 
   const SORT_PRESETS = {
     alpha:   { header: 'Alphabetical', opts: [['alpha', 'A → Z'], ['zalpha', 'Z → A']] },
@@ -899,6 +899,8 @@ const SF = (() => {
     filterCount: (scope, section) => filterCount(getFilter(scope, section)),
     filterState: (scope, section) => getFilter(scope, section),
     isMovie, GENRES,
+    // a list in a sort's order, outside any page (the Library menu's cards — nav.js _dmCatPick); cfg as SF.register's (ratingSort, addedDate…)
+    sortBy: (list, value, cfg = {}) => sortEntries({ cfg }, '', list, value),
     dd: ddHTML, ddSearch, _ddFilter, closeDD: closeAllDD,              // the filter dropdown, for other popups (Challenges genre)
     // internal — used by the popup markup's inline handlers
     _stageSort, _stageDefault, _stageGenre, _stageChoice, _stageChoiceToggle, _stageRanges,

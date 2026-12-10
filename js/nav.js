@@ -1402,20 +1402,76 @@ function _dmCard(kind) {
   _dmTopPosters(box);
   _dmListBd(box);
 }
-/* TV Shows / Movies / Anime / Cartoons: only that category — what you're watching, else the last one you
-   finished, else the newest on your Watchlist; with none of it yet, its Top 250 like Home's Explore cards */
+/* TV Shows / Movies / Anime / Cartoons: only that category (owner, 11 Dec 2026), the first of these there is —
+     1. what you're watching (the one you moved on last)
+     2. your Up next
+     3. Watched — the title at the top of it, in its sort (the default you saved for Watched, else Latest added)
+     4. your Watchlist — the same, in the Watchlist's sort
+     5. nothing yet: its Top 250, like Home's Explore cards
+   The summary (shell_summary) draws it at once; then your library (MSFStore — this device's copy) and the
+   Library's own sorting (sort-filter.js SF.sortBy) put the right title there. Kept until your library changes. */
+let _dmCatPicked = {};
+['mss:watched', 'mss:progress', 'mss:library-changed'].forEach(n => document.addEventListener(n, () => { _dmCatPicked = {}; }));
 function _dmCatCard(cat) {
-  const S = _shellSum, W = S.watching || {}, P = S.paused_by || {}, D = S.done_by || {}, Q = S.queue_by || {};
-  if (cat === 'movies' && S.up_next_movie) return _dmMovieCard(S.up_next_movie);
+  const S = _shellSum, W = S.watching || {}, D = S.done_by || {}, Q = S.queue_by || {};
+  const got = _dmCatPicked[cat];
+  if (got) return got.e ? _dmCatHTML(cat, got.e, got.step, got.sort) : _dmTopCard(cat);
+  _dmCatRefine(cat);
   if (W[cat]) return _dmWatchCard(W[cat]);
-  if (P[cat]) return _dmPausedCard(P[cat]);
+  const up = cat === 'movies' ? S.up_next_movie : Q[cat]?.status === 'up_next' ? Q[cat] : null;
+  if (up) return _dmCatHTML(cat, up, 'up');
   if (D[cat]) return _dmDoneCard(D[cat]);
   if (Q[cat]) return _dmQueueCard(Q[cat]);
   return _dmTopCard(cat);
 }
-function _dmQueueCard(e) {
+function _dmCatHTML(cat, e, step, sort) {
+  if (step === 'watching') return _dmWatchCard(e);
+  if (step === 'up') return cat === 'movies' ? _dmMovieCard(e) : _dmQueueCard(e);
+  if (step === 'done') return _dmDoneCard(e, !sort || sort === 'newest' ? '' : 'Top of your Watched');
+  return _dmQueueCard(e, !sort || sort === 'newest' ? '' : 'Top of your Watchlist');
+}
+// the default sort you saved for a Library status (profiles.sort_defaults, sql/121 — else kept on this device: library-view.js)
+function _dmSavedSort(sec) {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem('msf_sort_defaults_' + (window._navUser?.id || '')) || 'null'); } catch {}
+  return { ...(local || {}), ...(window._navUserProfile?.sort_defaults || {}) }[sec] || 'newest';
+}
+const _dmCatBusy = {};
+async function _dmCatRefine(cat) {
+  const uid = window._navUser?.id;
+  if (!uid || _dmCatBusy[cat] || typeof getEntries !== 'function') return;
+  _dmCatBusy[cat] = true;
+  try {
+    const [all] = await Promise.all([getEntries(uid, { cat }), mssLoadScript('js/sort-filter.js')]);
+    const cfg = { ratingSort: { value: mssRatingValue } };
+    const by = (list, sec) => { const v = _dmSavedSort(sec); return { e: list.length ? SF.sortBy(list, v.startsWith('rating:') && sec !== 'completed' ? 'newest' : v, cfg)[0] : null, sort: v }; };
+    const moved = e => String(e.progress_at || e.updated_at || e.created_at || '');
+    const latest = list => list.reduce((a, b) => (!a || moved(b) > moved(a) ? b : a), null);
+    const of = st => all.filter(e => st.includes(e.status));
+    let pick = null;
+    const w = latest(of(['watching']));
+    if (w) pick = { e: w, step: 'watching' };
+    else {
+      const u = of(['up_next']);
+      if (u.length) pick = { e: by(u, 'watching').e, step: 'up' };
+      else {
+        const d = of(['completed', 'ongoing']);
+        if (d.length) pick = { ...by(d, 'completed'), step: 'done' };
+        else {
+          const q = of(['queue']);
+          pick = q.length ? { ...by(q, 'queue'), step: 'queue' } : { e: null };
+        }
+      }
+    }
+    _dmCatPicked[cat] = pick;
+    const kind = cat === 'movies' ? 'movie' : cat;
+    if (_dmPick === kind && document.getElementById('dmCard')) { _dmPick = null; _dmCard(kind); }   // redrawn with the right title
+  } catch (err) { console.warn('Library menu card:', err?.message || err); }
+  finally { _dmCatBusy[cat] = false; }
+}
+function _dmQueueCard(e, eyebrow) {
   const movie = e.cat === 'movies' || e.tmdb_type === 'movie';
-  return _dmHero(e, e.status === 'up_next' ? 'Up next' : 'On your Watchlist', `${_dmHeroTitle(_dmTitleHref(e), e.title)}
+  return _dmHero(e, eyebrow || (e.status === 'up_next' ? 'Up next' : 'On your Watchlist'), `${_dmHeroTitle(_dmTitleHref(e), e.title)}
       <span class="dm-hero-sub">${escHTML(CAT_META[e.cat]?.label || (movie ? 'Movie' : 'TV Show'))}${e.year ? ' · ' + escHTML(String(e.year).slice(0, 4)) : ''}</span>`,
     `<button type="button" class="dm-btn is-main" onclick="_dmStart(this, '${escHTML(e.id)}')">${icon('play', 13)} Start watching</button><a class="dm-btn is-ghost" href="${_dmTitleHref(e)}">Open</a>`);
 }
@@ -1506,10 +1562,10 @@ function _dmMovieCard(e) {
   return _dmHero(e, 'Next in Up Next', `${_dmHeroTitle(_dmTitleHref(e), e.title)}${e.year ? `<span class="dm-hero-sub">Movie · ${escHTML(String(e.year).slice(0, 4))}</span>` : ''}`,
     `<button type="button" class="dm-btn is-main" onclick="_dmMovieDone(this, '${escHTML(e.id)}')">${icon('check', 14)} Mark watched</button><a class="dm-btn is-ghost" href="${_dmTitleHref(e)}">Open</a>`);
 }
-function _dmDoneCard(e) {
+function _dmDoneCard(e, eyebrow) {
   const sc = liveScore(e);
   const when = e.completed_date ? ' · ' + escHTML(new Date(e.completed_date + 'T12:00').toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' })) : '';
-  return _dmHero(e, 'Last finished', `${_dmHeroTitle(_dmTitleHref(e), e.title)}<span class="dm-hero-sub">${e.status === 'ongoing' ? 'To Be Continued' : 'Watched'}${when}</span>
+  return _dmHero(e, eyebrow || 'Last finished', `${_dmHeroTitle(_dmTitleHref(e), e.title)}<span class="dm-hero-sub">${e.status === 'ongoing' ? 'To Be Continued' : 'Watched'}${when}</span>
       ${sc != null ? `<span class="dm-score">${mssRingHTML(sc, 's', e.status === 'dropped')}</span>` : '<span class="dm-hero-sub">Not rated yet</span>'}`,
     `<a class="dm-btn is-ghost" href="library.html?sec=watched">All watched ${icon('arrowRight', 13)}</a>`);
 }
@@ -1718,7 +1774,7 @@ function _dmListCard() {
   const covers = (l.posters || []).map(safeURL).filter(Boolean), n = Number(l.count) || 0;
   // the list's backdrop behind it (as its page heads it — _dmListBd), its first posters fanned at the right, middle (owner, 27 Nov 2026)
   return `<div class="dm-card-in dm-hero dm-listcard"><img class="dm-hero-bg is-bd" data-listbd="${escHTML(l.id)}" alt="">
-      <div class="dm-eyebrow">Your latest list</div>
+      <div class="dm-eyebrow">Top of your lists</div>
       <div class="dm-hero-body"><a class="dm-hero-t" href="list-view.html?list=${encodeURIComponent(l.id)}" translate="no">${escHTML(l.title)}</a>
         <span class="dm-hero-sub">${n} title${n === 1 ? '' : 's'}</span></div>
       ${covers.length ? `<span class="dm-top-fan dm-list-fan" aria-hidden="true">${covers.map(u => `<span class="dm-top-p"><img src="${u}" alt=""></span>`).join('')}</span>` : ''}
@@ -2586,6 +2642,8 @@ document.addEventListener('keydown', e => {
     const dx = Math.abs(e.touches[0].clientX - startX);
     if (!pulling && dx < 8 && Math.abs(diff) < 8) return;                 // too small to tell yet
     if (!pulling && dx > Math.abs(diff)) { startY = null; return; }
+    // a list that can still scroll up (an open dropdown, a long box) keeps the swipe — it's not a pull
+    if (!pulling && diff > 0 && typeof _mssCanScroll === 'function' && _mssCanScroll(e.target, 0, diff)) { startY = null; return; }
     // Only claim the gesture once it's confirmed as a genuine downward
     // pull. Calling preventDefault() unconditionally here (even before
     // checking direction) was meant to close a small timing gap with the

@@ -56,7 +56,7 @@ const MSSBrowse = (() => {
     const p = new URLSearchParams(search), q = EMPTY();
     q.type = TYPES.some(t => t[0] === p.get('type')) ? p.get('type') : '';
     q.from = yr(p.get('from')); q.to = yr(p.get('to')); q.up = p.get('up') === '1';
-    q.genres = (p.get('g') || '').split(',').filter(g => MSS_GENRES[g]);
+    q.genres = (p.get('g') || '').split(',').filter(g => MSS_GENRES[g] || MSS_GENRE_KEYWORDS[g]);
     q.gm = p.get('gm') === 'any' ? 'any' : 'all';
     q.country = COUNTRIES.includes(p.get('country')) ? p.get('country') : '';
     q.region = /^[A-Z]{2}$/.test(p.get('region') || '') ? p.get('region') : '';
@@ -88,7 +88,7 @@ const MSSBrowse = (() => {
     if (y === 'upcoming') q.up = true;
     else if (y === 'older') q.to = '1929';
     else { const m = y.match(/^(\d{4})(s?)$/); if (m) { q.from = m[1]; q.to = m[2] ? String(+m[1] + 9) : m[1]; } }
-    if (MSS_GENRES[p.get('genre')]) q.genres = [p.get('genre')];
+    if (MSS_GENRES[p.get('genre')] || MSS_GENRE_KEYWORDS[p.get('genre')]) q.genres = [p.get('genre')];
     q.country = p.get('country') || '';
     q.region = p.get('region') || '';
     const s = p.get('service') || '';
@@ -204,7 +204,7 @@ const MSSBrowse = (() => {
   }
   function genresHTML() {
     const g = draft.genres;
-    return `<div class="bw-chips" role="group" aria-label="Genres">${Object.keys(MSS_GENRES).map(n => chip(`data-genre="${esc(n)}"`, n === 'Science Fiction' ? 'Sci-Fi' : n, g.includes(n))).join('')}</div>
+    return `<div class="bw-chips" role="group" aria-label="Genres">${MSS_ALL_GENRES.map(n => chip(`data-genre="${esc(n)}"`, n === 'Science Fiction' ? 'Sci-Fi' : n, g.includes(n))).join('')}</div>
       ${g.length > 1 ? `<div class="bw-gm"><span>Show titles with</span>${mssSegHTML({ label: 'Genre match', options: [['all', 'All of these'], ['any', 'Any of these']], value: draft.gm, data: { gm: '1' } })}</div>` : ''}`;
   }
   async function servicesHTML() {
@@ -379,15 +379,25 @@ const MSSBrowse = (() => {
     const kinds = { '': [['movie'], ['tv']], movie: [['movie', 'no-anim']], tv: [['tv', 'no-anim']],
       anime: [['movie', 'anime'], ['tv', 'anime']], cartoons: [['movie', 'cartoon'], ['tv', 'cartoon']] }[q.type || ''];
     const shows = !!(q.snmin || q.snmax || q.emin || q.emax), movies = !!(q.lmin || q.lmax);
-    return kinds.map(([t, kind]) => {
-      if (q.cin && t !== 'movie') return null;                                  // cinemas show movies
-      if (t === 'movie' ? shows && !movies : movies && !shows) return null;      // only one kind's length set
+    return kinds.flatMap(([t, kind]) => {
+      if (q.cin && t !== 'movie') return [];                                    // cinemas show movies
+      if (t === 'movie' ? shows && !movies : movies && !shows) return [];        // only one kind's length set
       // genres: TMDB's id for this kind; one this kind doesn't have → none of it ("all") or left out ("any")
-      let gids = q.genres.map(g => MSS_GENRES[g][t === 'movie' ? 0 : 1]);
-      if (q.genres.length && q.gm !== 'any' && gids.some(x => !x)) return null;
+      const tg = q.genres.filter(g => MSS_GENRES[g]);
+      let gids = tg.map(g => MSS_GENRES[g][t === 'movie' ? 0 : 1]);
+      if (tg.length && q.gm !== 'any' && gids.some(x => !x)) return [];
       gids = [...new Set(gids.filter(Boolean))];
-      if (q.genres.length && !gids.length) return null;
+      // the site's own genres (Isekai, Sports…): TMDB's keyword for each
+      const kids = q.genres.filter(g => MSS_GENRE_KEYWORDS[g]).map(g => MSS_GENRE_KEYWORDS[g]);
+      if (q.genres.length && !gids.length && !kids.length) return [];
+      const anyOf = q.gm === 'any' && q.genres.length > 1;
+      // "any of these" with both kinds picked: TMDB can't OR a genre with a keyword → a search for each, merged
+      if (anyOf && gids.length && kids.length) return [one(t, kind, gids, [], true), one(t, kind, [], kids, true)];
+      return [one(t, kind, gids, kids, false)];
+    });
+    function one(t, kind, gids, kids, split) {
       const p = new URLSearchParams({ language: 'en-US', include_adult: 'false' });
+      if (kids.length) p.set('with_keywords', kids.join(q.gm === 'any' ? '|' : ','));
       const anim = kind === 'anime' || kind === 'cartoon';
       if (gids.length || anim) {
         const any = q.gm === 'any' && gids.length > 1;
@@ -417,8 +427,8 @@ const MSSBrowse = (() => {
       if (t === 'movie' && q.lmin) p.set('with_runtime.gte', q.lmin);
       if (t === 'movie' && q.lmax) p.set('with_runtime.lte', q.lmax);
       const needAnim = anim && q.gm === 'any' && gids.length > 1;
-      return { t, kind, needAnim, url: `${TMDB_BASE}/discover/${t}?${p}`, page: 0, pages: 1, total: 0, buf: [], done: false };
-    }).filter(Boolean);
+      return { t, kind, needAnim, split, url: `${TMDB_BASE}/discover/${t}?${p}`, page: 0, pages: 1, total: 0, buf: [], done: false };
+    }
   }
   const better = {
     '': (a, b) => b.pop - a.pop,
@@ -474,7 +484,7 @@ const MSSBrowse = (() => {
       }
       S.end = S.items.length >= CAP || S.src.every(s => s.done && !s.buf.length);
       // TMDB's total is exact unless titles are dropped here (your library, a show's length, cartoons) — then it's "N+"
-      S.fuzzy = !S.end && (!!S.hide || shows || q.type === 'cartoons' || S.src.some(s => s.needAnim));
+      S.fuzzy = !S.end && (!!S.hide || shows || q.type === 'cartoons' || S.src.some(s => s.needAnim || s.split));
       S.total = S.end ? S.items.length : Math.min(CAP, Math.max(S.items.length, S.src.reduce((a, s) => a + s.total, 0)));
       return S;
     };
