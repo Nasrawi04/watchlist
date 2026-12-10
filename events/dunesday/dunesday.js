@@ -13,9 +13,9 @@
    Session 2 — the two titles (event_titles: doom / dune), each behind its own switch:
      title_skins        "Will you survive …?" with your real scores and the event's save-toast words. Their look itself is
                         permanent (owner, 6 Dec 2026): css/title-skins.css, config.js MSS_TITLE_SKINS / mssSkin / mssSetPageSkin
-     character_replies  Doctor Doom / Paul Atreides answer a saved rating or note with every line of that mood, one by one
-                        (lines.json — add lines there);
-                        your "Character replies" switch (Settings › Appearance) turns them off
+     character_replies  Doctor Doom / Paul Atreides answer a saved rating or note — for good since msf-v270, so they live in
+                        js/character-replies.js (lines still in lines.json here); this switch (Admin › Events) still turns them off,
+                        and so does your "Character replies" switch (Settings › Preferences)
      medals             the Home banner (both medals: n / 2) and the secret's reveal; the medals themselves are
                         official challenges (sql/152) — earned medals stay forever
 ══════════════════════════════════════════════════════════════════════ */
@@ -159,7 +159,7 @@
   /* ── Settings › Appearance › Event theme (only while it's live) ── */
   async function settings(el) {
     await mssLoadScript('js/medals.js');
-    const end = run()?.[1], replies = MSSEvents.on(SLUG, 'character_replies');
+    const end = run()?.[1];
     el.innerHTML = `<div class="dd-set">
         <h2 class="set-sub" id="ddSetT">Event theme</h2>
         <div class="dd-stage">${heroHTML(96)}
@@ -167,15 +167,8 @@
           ${optsHTML(themeOf(), 'ddSetT')}
           <p class="dd-note">Doomsday and Dune keep MSF on dark or light; Dunesday follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
         </div>
-        ${replies ? `<div class="set-card"><div class="set-row">
-          <span class="set-ic">${icon('comment', 18)}</span>
-          <div class="set-txt"><div class="set-name" id="ddRepL">Character replies</div><div class="set-desc" id="ddRepD">On the event’s two films, a character answers when you save a rating or a note.</div></div>
-          <div class="set-ctl"><button type="button" class="push-switch" id="ddRepSw" role="switch" aria-checked="${MSSEvents.choice(SLUG).replies !== false}" aria-labelledby="ddRepL" aria-describedby="ddRepD"><span aria-hidden="true"></span></button></div>
-        </div></div>` : ''}
       </div>`;
     wireOpts(el.querySelector('.dd-opts'), v => MSSEvents.choose(SLUG, { theme: v }));
-    const sw = el.querySelector('#ddRepSw');
-    if (sw) sw.onclick = () => { const on = sw.getAttribute('aria-checked') !== 'true'; sw.setAttribute('aria-checked', on); MSSEvents.choose(SLUG, { replies: on }); };
   }
 
 
@@ -194,78 +187,7 @@
     doom: { note: 'Note saved. Locked in.', rating: 'Ratings saved. Locked in.', entry: 'Saved. Locked in.' },
   };
   const savedLine = (skin, kind) => skinsOn() ? SAVED[skin]?.[kind] || null : null;
-  const answers = (skin, kind) => !!WHO[skin] && skinsOn() && (kind === 'rating' || kind === 'note')
-    && MSSEvents.on(SLUG, 'character_replies') && MSSEvents.choice(SLUG).replies !== false;
-
-  /* ── A save: (once the page has settled) the character's reply ── */
-  function onSaved(ev) {
-    const { entry: e, kind, skin, carried } = ev.detail || {};
-    if (!skin || !skinsOn() || carried) return;                       // (the save moment itself is config.js mssSkinSaved)                                               // the reply comes on the page you go back to
-    if (answers(skin, kind)) reply(skin, e, kind);
-  }
-
-  /* ── Character replies (lines.json) ── */
-  let lines = null;
-  const loadLines = () => lines || (lines = fetch('events/dunesday/lines.json').then(r => r.json()));
-  async function reply(skin, e, kind) {
-    let L;
-    try { L = (await loadLines())[skin]; } catch { return; }
-    if (!L) return;
-    const v = scoreOf(e);
-    const mood = kind === 'note' ? 'note' : v == null ? null : v < 8 ? 'low' : v >= 9.8 ? 'high' : 'mid';
-    if (!mood || !L[mood]?.length) return;
-    // every line of that mood, said one after another (owner, 2 Dec 2026: all of them, like a chat — not one)
-    const said = L[mood].map(l => l.replace(/%S%/g, v != null ? v.toFixed(2) : ''));
-    show({ who: WHO[skin], name: L.name, mark: L.mark, label: L.label[mood], lines: said, low: skin === 'doom' && mood === 'low', entry: e });
-  }
-  /* One card at a time; never takes focus. The lines arrive one by one (a beat of "typing" before each); a screen
-     reader hears the whole reply once. It goes 6 s after the last line (paused while you're on it). */
-  const GAP = 1100;                                                   // between lines
-  function show(r) {
-    document.querySelector('.dd-reply')?.remove();
-    const el = document.createElement('div');
-    el.className = 'dd-reply' + (r.low ? ' is-low' : '');
-    el.dataset.who = r.who;
-    el.innerHTML = `<span class="dd-mono" aria-hidden="true">${esc(r.mark)}</span>
-      <div class="dd-said"><div class="dd-who">${esc(r.name)} · ${esc(r.label)}</div>
-        <span class="sr-only" role="status">${esc(r.name)}: ${r.lines.map(esc).join(' ')}</span>
-        <div class="dd-lines" aria-hidden="true"></div></div>
-      <button type="button" class="dd-x" aria-label="Close">${icon('x', 16)}</button>
-      ${r.low ? `<div class="dd-acts" hidden><button type="button" class="is-main" data-a="reconsider">Reconsider my score</button><button type="button" data-a="stand">Stand my ground</button></div>` : ''}`;
-    let t = null, gone = false, done = false;
-    const timers = [];
-    const close = () => {
-      if (gone) return; gone = true; clearTimeout(t); timers.forEach(clearTimeout);
-      document.removeEventListener('pointerdown', outside, true);
-      if (reduced()) { el.remove(); return; }
-      el.classList.add('is-out'); setTimeout(() => el.remove(), 230);
-    };
-    const arm = () => { clearTimeout(t); if (done) t = setTimeout(close, 6000); };
-    const outside = ev => { if (phone() && !el.contains(ev.target)) close(); };   // phones: a tap outside
-    el.querySelector('.dd-x').onclick = close;
-    el.addEventListener('click', ev => {
-      const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
-      close();
-      // never changes the score — it takes you to it
-      if (a === 'reconsider') typeof _deSetTab === 'function' ? _deSetTab('ratings', true) : goToDetail(r.entry.id, location.pathname.split('/').pop() || 'index.html', 'ratings');
-    });
-    el.addEventListener('pointerenter', () => clearTimeout(t)); el.addEventListener('pointerleave', arm);
-    el.addEventListener('focusin', () => clearTimeout(t)); el.addEventListener('focusout', arm);
-    let y0 = null;                                                    // phones: swipe it down
-    el.addEventListener('pointerdown', ev => { y0 = ev.clientY; });
-    el.addEventListener('pointerup', ev => { if (y0 != null && ev.clientY - y0 > 40) close(); y0 = null; });
-    document.body.appendChild(el);
-    setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
-    const box = el.querySelector('.dd-lines');
-    const finish = () => { done = true; const acts = el.querySelector('.dd-acts'); if (acts) acts.hidden = false; arm(); };
-    if (reduced()) { box.innerHTML = r.lines.map(l => `<p class="dd-line">${esc(l)}</p>`).join(''); finish(); return; }
-    r.lines.forEach((l, i) => timers.push(setTimeout(() => {
-      box.querySelector('.dd-typing')?.remove();
-      box.insertAdjacentHTML('beforeend', `<p class="dd-line">${esc(l)}</p>`);
-      if (i < r.lines.length - 1) box.insertAdjacentHTML('beforeend', '<span class="dd-typing"><i></i><i></i><i></i></span>');
-      else finish();
-    }, i * GAP + (i ? 0 : 150))));
-  }
+  // Character replies moved to js/character-replies.js (msf-v270): on for good, not only while Dunesday is live
 
   /* ── "Will you survive …?" — your real scores for the earlier films and your medal progress ── */
   let board = null;
@@ -364,7 +286,6 @@
       chip();
       document.addEventListener('mss:events', chip);
       document.addEventListener('mss:event-choice', chip);
-      document.addEventListener('mss:entry-saved', onSaved);
       document.addEventListener('mss:title-shown', onTitle);
       const go = () => {
         maybeAsk();
@@ -383,7 +304,6 @@
       waiting?.disconnect(); waiting = null;
       document.removeEventListener('mss:events', chip);
       document.removeEventListener('mss:event-choice', chip);
-      document.removeEventListener('mss:entry-saved', onSaved);
       document.removeEventListener('mss:title-shown', onTitle);
       document.querySelectorAll('.dd-reply, .dd-hist, #ddBanner').forEach(x => x.remove());
       const ov = document.getElementById('ddPick');
@@ -392,6 +312,5 @@
     mode: wipe,
     settings,
     savedLine,
-    answers,
   });
 })();

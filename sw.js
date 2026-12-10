@@ -3,7 +3,7 @@
    Cache strategy: the site's own files from this version's cache (siteFirst); see each route below
 ══════════════════════════════════════════ */
 
-const CACHE_VERSION = 'msf-v269';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
+const CACHE_VERSION = 'msf-v270';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
 const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1-static" left on a device from the first v1 is never reused
 
 /* Long-lived caches — deliberately NOT tied to CACHE_VERSION. Every deploy
@@ -125,6 +125,7 @@ const STATIC_ASSETS = [
   'js/title-page.js',
   'js/person-page.js',
   'js/easter-egg.js',
+  'js/character-replies.js',
   'js/screensaver.js',
   'js/note-popup.js',
   'js/panel.js',

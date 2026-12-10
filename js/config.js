@@ -1062,6 +1062,19 @@ function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before 
   mssSkinSaved(skin);
   document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin } }));
 }
+/* Character replies (js/character-replies.js) — the Easter egg on the two dressed-up titles, for good since msf-v270
+   (no event dates). Will this save get one? Your switch (Settings › Preferences, kept as the Dunesday choice) and the
+   admin's switch on that event say; detail.html stays put when it will, so you see it. */
+function mssCharReplyFor(skin, kind) {
+  if ((skin !== 'dune' && skin !== 'doom') || (kind !== 'rating' && kind !== 'note')) return false;
+  if (typeof MSSEvents === 'undefined') return true;
+  return MSSEvents.event('dunesday')?.features?.character_replies !== false && MSSEvents.choice('dunesday').replies !== false;
+}
+document.addEventListener('mss:entry-saved', ev => {
+  const { entry, kind, skin, carried } = ev.detail || {};
+  if (carried || !entry || !mssCharReplyFor(skin, kind)) return;     // a carried save answers on the page you go back to
+  mssLoadScript('js/character-replies.js').then(() => typeof MSSReplies !== 'undefined' && MSSReplies.reply(skin, entry, kind));
+});
 
 // "Delete entry?" — and, when the title has watches in your Diary (110), whether they go too.
 // → false (cancelled) · 'keep' · 'delete'

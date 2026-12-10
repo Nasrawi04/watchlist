@@ -15,7 +15,8 @@
        mode(theme, from)   the page's light / dark just changed (the Light / Dark switch)
        skinModes           { skin: 'light' | 'dark' } — the mode a dressed-up title's page keeps
        savedLine(skin, kind)  the save toast's words for one of its titles (or null)
-       answers(skin, kind)    true when it will reply to this save
+       answers(skin, kind)    true when it will reply to this save (Dunesday's character replies are for good now:
+                              js/character-replies.js, loaded by config.js — the one bit of events/ fetched outside a window is its lines.json)
        settings(el)        Settings › Appearance: its block (only while live)
      })
 
@@ -175,8 +176,10 @@ const MSSEvents = (() => {
   function register(slug, mod) { mods[slug] = mod; }
   // a save toast's words for an event's dressed-up title (mssEntrySaved), or null for the usual
   function savedLine(skin, kind) { for (const slug of started) { const t = mods[slug]?.savedLine?.(skin, kind); if (t) return t; } return null; }
-  // will a live event answer this save (a character reply)? The Edit page then stays put so you see it (board 15)
-  const answers = (skin, kind) => [...started].some(slug => mods[slug]?.answers?.(skin, kind));
+  // will this save get a character reply? The Edit page then stays put so you see it (board 15). The replies are
+  // for good since msf-v270, live event or not (config.js mssCharReplyFor, js/character-replies.js)
+  const answers = (skin, kind) => typeof mssCharReplyFor === 'function' ? mssCharReplyFor(skin, kind)
+    : [...started].some(slug => mods[slug]?.answers?.(skin, kind));
   // Settings › Appearance: the live event's own block (its theme options), or nothing
   function settings(el) {
     const slug = [...started].find(s => mods[s]?.settings && on(s, 'site_theme'));

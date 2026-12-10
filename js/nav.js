@@ -3667,7 +3667,8 @@ async function _notifLoad(limit) {
     const listIds   = [...new Set(list.map(n => n.list_id).filter(Boolean))];
     const friendIds = [...new Set(list.map(n => n.friendship_id).filter(Boolean))];
     const folIds = [...new Set(list.filter(n => ['new_follower', 'follow_request', 'follow_accepted'].includes(n.type)).map(n => n.actor_id).filter(Boolean))];
-    const [profiles, lists, friendships, invites, toMe, fromMe] = await Promise.all([
+    const scoreIds = [...new Set(list.filter(n => n.meta?.score != null && n.entry_id).map(n => n.entry_id))];
+    const [profiles, lists, friendships, invites, toMe, fromMe, , scored] = await Promise.all([
       actorIds.length  ? sb.from('profiles').select('id, username, display_name, avatar_url').in('id', actorIds) : { data: [] },
       listIds.length   ? sb.from('favorite_lists').select('id, title').in('id', listIds) : { data: [] },
       friendIds.length ? sb.from('friendships').select('id, status').in('id', friendIds) : { data: [] },
@@ -3675,7 +3676,15 @@ async function _notifLoad(limit) {
       folIds.length    ? sb.from('follows').select('follower_id, status').eq('followee_id', _notifUser.id).in('follower_id', folIds) : { data: [] },
       folIds.length    ? sb.from('follows').select('followee_id, status').eq('follower_id', _notifUser.id).in('followee_id', folIds) : { data: [] },
       MSSPeople.load(actorIds),
+      scoreIds.length  ? sb.from('entries').select('id, cat, ratings, final_score').in('id', scoreIds).then(r => r, () => ({ data: [] })) : { data: [] },
     ]);
+    // The exact score (msf-v270): the saved final_score keeps one decimal, rounded (7.58 → 7.6), so a rating ping
+    // shows the score worked out from the title's ratings, like the rest of the site — while it's still the score the ping was about
+    const S = Object.fromEntries((scored.data || []).map(e => [e.id, e]));
+    list.forEach(n => {
+      const e = n.meta?.score != null && S[n.entry_id];
+      if (e && e.final_score != null && Number(e.final_score) === Number(n.meta.score)) { const x = liveScore(e); if (x != null) n.meta = { ...n.meta, score_exact: x }; }
+    });
     // who follows you / who you follow, among these people — for Accept / Follow back (083)
     const FT = Object.fromEntries((toMe.data || []).map(f => [f.follower_id, f.status]));
     const FF = Object.fromEntries((fromMe.data || []).map(f => [f.followee_id, f.status]));
@@ -4310,14 +4319,17 @@ function _notifModText(n) {
   return `<b>${m.action === 'removed' ? gone : `We took action on your ${what}${on}`}</b> for ${escHTML(why)}. Please keep to the community rules — repeat breaks can get an account suspended.`;
 }
 
+// Scores in notifications always round DOWN to two decimals (msf-v270): 7.589 → 7.58, never 7.59
+const _notifScore = v => (Math.floor(Number(v) * 100 + 1e-6) / 100).toFixed(2);
+const _notifMetaScore = m => _notifScore(m.score_exact ?? m.score);
 // Rewatches (msf-v256, sql/164): meta.rewatch + meta.watch_no on started / finished / note / rated,
 // meta.updated + meta.prev on a rating changed after a rewatch, meta.note_kind 'new' | 'updated' on a note
 const _notifWatchNo = m => Number(m?.watch_no) > 1 ? ` · watch #${Number(m.watch_no)}` : '';
 function _notifRatedText(m, who, t, actor) {
-  const s = ` ★ ${Number(m.score).toFixed(2)}`;
+  const s = ` ★ ${_notifMetaScore(m)}`;
   if (!m.updated) return `${who} rated ${t}${s}`;
   return `${who} updated ${MSSPeople.pro(actor).their} rating of ${t} to${s}`
-    + (m.prev != null ? ` (was ${Number(m.prev).toFixed(2)})` : '') + (m.rewatch ? ' after a rewatch' : '');
+    + (m.prev != null ? ` (was ${_notifScore(m.prev)})` : '') + (m.rewatch ? ' after a rewatch' : '');
 }
 function _notifNoteText(m, who, t, actor) {
   if (m.note_kind === 'updated') return `${who} updated ${MSSPeople.pro(actor).their} note on ${t}${m.rewatch ? _notifWatchNo(m) : ''}`;
@@ -4328,8 +4340,8 @@ function _notifNoteText(m, who, t, actor) {
 // type friend_finished (a finish in it) or friend_note (rating + note), meta.score = the rating in it,
 // meta.has_note = a note in it. "Sam watched Dune, rated it ★ 8.50 and shared a note"
 function _notifActivityText(n, m, who, t) {
-  const their = MSSPeople.pro(n.actor).their, star = v => `★ ${Number(v).toFixed(2)}`;
-  const was = m.prev != null ? ` (was ${Number(m.prev).toFixed(2)})` : '';
+  const their = MSSPeople.pro(n.actor).their, star = () => `★ ${_notifMetaScore(m)}`;
+  const was = m.prev != null ? ` (was ${_notifScore(m.prev)})` : '';
   const movie = m.cat === 'movies' || m.media_type === 'movie' || m.tmdb_type === 'movie';
   const notePart = m.note_kind === 'updated' ? `updated ${their} note` : m.rewatch ? 'wrote a new note' : 'shared a note';
   const parts = [];

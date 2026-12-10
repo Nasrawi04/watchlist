@@ -393,6 +393,11 @@
                 <button type="button" class="push-switch" id="ssSwitch" role="switch" aria-checked="true" aria-labelledby="ssLabel" aria-describedby="ssDesc" onclick="toggleScreensaverSetting()"><span aria-hidden="true"></span></button>
               </div>
             </div>
+            <div class="set-row" id="setCharReplies" hidden>
+              <span class="set-ic" data-ic="comment"></span>
+              <div class="set-txt"><div class="set-name" id="crLabel">Character replies</div><div class="set-desc" id="crDesc">On Dune: Part Three and Avengers: Doomsday, a character answers when you save a rating or a note.</div></div>
+              <div class="set-ctl"><button type="button" class="push-switch" id="crSwitch" role="switch" aria-checked="true" aria-labelledby="crLabel" aria-describedby="crDesc" onclick="toggleCharReplies()"><span aria-hidden="true"></span></button></div>
+            </div>
           </div>
         </section>
       </div>
@@ -667,8 +672,23 @@ function checkUsernameLive() {
 }
 
 // Event theme (js/events.js, events/<slug>/): its block under Theme, only while an event is live
-function _setEventTheme() { const el = document.getElementById('setEventTheme'); if (el && typeof MSSEvents !== 'undefined') MSSEvents.settings(el); }
+function _setEventTheme() { const el = document.getElementById('setEventTheme'); if (el && typeof MSSEvents !== 'undefined') MSSEvents.settings(el); _setCharReplies(); }
 document.addEventListener('mss:events', _setEventTheme);
+// Character replies (js/character-replies.js, msf-v270): for good, so the switch lives here, not in the event's block.
+// Kept as the Dunesday event choice 'replies' (your account, or this device for a guest); hidden if the admin turned them off
+function _setCharReplies() {
+  const row = document.getElementById('setCharReplies');
+  if (!row || typeof MSSEvents === 'undefined' || !MSSEvents.event('dunesday')) return;
+  row.hidden = MSSEvents.event('dunesday').features?.character_replies === false;
+  document.getElementById('crSwitch').setAttribute('aria-checked', MSSEvents.choice('dunesday').replies !== false);
+}
+document.addEventListener('mss:event-choice', _setCharReplies);
+if (typeof sb !== 'undefined' && sb) mssLoadScript('js/events.js').then(() => typeof MSSEvents !== 'undefined' && MSSEvents.ready).then(_setCharReplies, () => {});
+function toggleCharReplies() {
+  const sw = document.getElementById('crSwitch'), on = sw.getAttribute('aria-checked') !== 'true';
+  sw.setAttribute('aria-checked', on);
+  MSSEvents.choose('dunesday', { replies: on });
+}
 
 // The theme pictures follow the choice (setTheme calls this; the footer / account menu switches too)
 function syncThemeButtons() {
