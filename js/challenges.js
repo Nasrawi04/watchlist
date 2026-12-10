@@ -188,7 +188,7 @@ const MSSChallenges = (() => {
   /* ── An official challenge: medal, story, tags, posters, join / your progress ── */
   // on a dark stage in its medal's own world, as rich as the year's challenges. duo: one of a pair, side by side (its story is in Details)
   function featured(c, duo) {
-    const id = attrJSON(c.id), joined = c.my_status === 'joined', done = !!c.my_finished_at, n = c.my_progress || 0, pct = Math.min(100, Math.round(n / c.goal * 100));
+    const id = attrJSON(c.id), joined = c.my_status === 'joined', done = !!c.my_finished_at, n = Math.min(c.my_progress || 0, c.goal), pct = Math.min(100, Math.round(n / c.goal * 100));
     const state = c.state === 'hidden' ? [`Hidden until ${fmtDay(iso(new Date(day(c.starts_on).getTime() - 7 * 864e5)))}`, 'hidden']
       : c.state === 'soon' ? [MSSSpotlight.when(c, true), 'soon'] : c.state === 'ended' ? ['Ended', 'ended'] : [MSSSpotlight.when(c, true), 'live'];
     const open = c.state === 'soon' || c.state === 'live';
@@ -242,7 +242,8 @@ const MSSChallenges = (() => {
         : c.teams ? `<b>Join and pick a side</b> — ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}. You can switch until you finish.`
         : `<b>Join the challenge</b>${isOff || isCommunity(c) ? ' — anyone can.' : invited ? ' — you’ve been invited.' : open ? ` — it’s open to ${esc(nameOf(c.creator))}’s ${c.audience === 'friends' ? 'friends' : 'friends and followers'}.` : '.'}`,
       pick ? `<b>Watch ${c.goal} ${kind} of your choice</b> — whatever fits the idea of the challenge.`
-      : lst ? `<b>Watch ${c.goal === t.length ? `all ${t.length}` : `${c.goal} of the ${t.length}`} ${t.length === 1 ? 'title' : 'titles'} below</b> and mark each one Watched.`
+      : lst ? (c.goal === 1 && t.length > 1 ? `<b>Watch any one of the ${t.length} titles below</b> and mark it Watched. One is all it takes; watching more won’t earn a second medal.`
+        : `<b>Watch ${c.goal === t.length ? `all ${t.length}` : `${c.goal} of the ${t.length}`} ${t.length === 1 ? 'title' : 'titles'} below</b> and mark each one Watched.`)
         : rated ? `<b>Finish and rate ${c.goal} ${kind}</b> — any you like.`
         : `<b>Watch ${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${kind}</b> — any you like${c.cat || c.genre ? ' that fit' : ''}. Mark them Watched as you go.`,
       pick ? `When you mark one Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>, we ask <b>“Does this count?”</b> — tick this challenge. Changed your mind? Take it off on the card.`
@@ -259,7 +260,7 @@ const MSSChallenges = (() => {
           <span class="chi-tile-poster">${x.poster_path ? `<img src="https://image.tmdb.org/t/p/w185${esc(x.poster_path)}" alt="" loading="lazy">` : icon(x.tmdb_type === 'movie' ? 'film' : 'tv', 18)}${x.done ? `<i aria-hidden="true">${icon('check', 12)}</i>` : ''}</span>
           <b translate="no">${esc(x.title)}</b><small>${[x.year, x.tmdb_type === 'movie' ? 'Movie' : 'TV Show'].filter(Boolean).join(' · ')}</small>
           ${status(x)}</button></li>`).join('')}</ul>` : '';
-    const prog = c.my_progress || 0, pct = Math.min(100, Math.round(prog / c.goal * 100));
+    const prog = Math.min(c.my_progress || 0, c.goal), pct = Math.min(100, Math.round(prog / c.goal * 100));
     const mine = joined || finished ? `<div class="chi-prog"><div class="ch-mine-n"><b>${prog}</b><span>/ ${c.goal}</span></div>
         <div class="ch-mine-main"><div class="ch-bar big" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${prog}" aria-label="Your progress"><i style="width:${pct}%"></i></div>
         <div class="ch-mine-text">${finished ? 'You finished — the medal is yours.' : !started ? 'You’re in — it starts soon.' : `${c.goal - prog} to go · ${pct}%`}</div></div></div>` : '';

@@ -5917,6 +5917,7 @@ button.mn-take:focus-visible { outline:2px solid var(--olive-light); outline-off
 /* a drawn scene (the desert) is shown at its own size, its sun right behind the medal; the fade starts under its dunes */
 .cx-stage.is-scene::before { background-size:1600px auto; background-position:center 0; }
 .cx.is-scene:not(.is-duo)::before { background-position:calc(17% - 528px) 18px; }
+@media(min-width:861px) { .cx.is-scene:not(.is-duo) .cx-top { place-items:start center; padding-top:44px; } }   /* the medal stays on the scene's light (at 142px), however tall the card */
 .cx.is-duo.is-scene::after { background:linear-gradient(180deg, transparent 150px, color-mix(in srgb, var(--cx-bg2) 55%, transparent) 212px, color-mix(in srgb, var(--cx-bg2) 93%, transparent) 248px, var(--cx-bg2) 290px); }
 /* the pair's block: the desert on one side, steel on the other */
 .cxd { border-radius:24px; padding:22px; color:var(--p-ivory-brand); border:1px solid color-mix(in srgb, var(--p-ivory-100) 26%, transparent);

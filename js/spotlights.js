@@ -50,6 +50,8 @@ const MSSSpotlights = [
     accent: '#5FE39A', glow: 'rgba(90,230,150,.30)', light: { accent: '#17734A', glow: 'rgba(30,120,80,.18)' } },
   { key: 'clayface-2026', name: 'Clayface', eyebrow: 'Now in cinemas', done: 'Take a bow. The mask is yours.',
     accent: '#D98A52', glow: 'rgba(200,60,50,.34)', light: { accent: '#9A4E22', glow: 'rgba(170,70,40,.20)' } },
+  { key: 'christmas-2026', name: 'Christmas 2026', eyebrow: 'Christmas', done: 'Merry Christmas. Your cabinet just got a little more festive.', confetti: ['#FFFFFF', '#F2CB72', '#C8303C', '#3F8A4E', '#FFF1C8'],
+    accent: '#F2CB72', glow: 'rgba(242,203,114,.34)', light: { accent: '#A61F2C', glow: 'rgba(190,40,50,.20)' } },
 ];
 
 const MSSSpotlight = (() => {
@@ -67,7 +69,7 @@ const MSSSpotlight = (() => {
   // "6 titles" · "10 horror movies"
   function what(c) {
     const n = (c.titles || []).length;
-    return c.count_mode === 'list' ? `${n} ${n === 1 ? 'title' : 'titles'}` : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
+    return c.count_mode === 'list' ? (c.goal === 1 && n > 1 ? `Any 1 of ${n} titles` : `${n} ${n === 1 ? 'title' : 'titles'}`) : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
   }
   // ✓ = you've got it already · ↻ = counts even if watched before the challenge
   // note: the line under them — your head start, and that already watched ones count (not once you've joined)
@@ -252,15 +254,16 @@ const MSSSpotlight = (() => {
       const yr = c.official ? MSSMedal.year(c.medal) : null;   // a year medal: its own colour, confetti and a shine, like the Member medal
       const col = yr ? (lt ? yr.light : yr.accent) : '';
       const pal = yr ? { accent: col, glow: `color-mix(in srgb, ${col} 34%, transparent)` } : e ? (lt && e.light ? e.light : e) : null;
+      const party = yr ? ['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A'] : e?.confetti || null;   // year medals, and a festive one (its own colours)
       const team = c.team_name ? { name: c.team_name, color: c.team_color } : null;
       const medal = c.official ? MSSMedal.official(c.medal, { size: 190, team, label: `${c.title} medal` })
         : MSSMedal.challenge(c.place || 3, c.cat, { size: 150, label: `${c.place === 1 ? 'Gold' : c.place === 2 ? 'Silver' : 'Bronze'} medal` });
       const line = yr ? YEAR_DONE[yr.cat].replace('A hundred films', c.goal === 100 ? 'A hundred films' : c.goal + ' films') : c.official ? (e?.done || 'Another one for the cabinet.')
         : c.place === 1 ? `First to the finish — out of ${c.racers}!` : c.place ? `You came ${ord(c.place)} out of ${c.racers}.` : 'You reached the goal.';
       const date = new Date(c.finished_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
-      openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: yr ? 'spot-done spot-member' : 'spot-done',
+      openPanel('done', { title: c.official ? 'Official challenge' : 'Challenge', label: `You finished ${c.title}`, cls: party ? 'spot-done spot-member' : 'spot-done',
         vars: vars(pal?.accent || (lt ? 'var(--olive)' : 'var(--olive-light)'), pal?.glow || 'var(--olive-faint)', lt ? '#fff' : '#14110b'),
-        html: `<div class="spot-hero${c.official ? ' ' + MSSMedal.stageCls(c.medal) : ''}"${c.official ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}><div class="spot-rays" aria-hidden="true"></div>${yr ? confetti(['#F3CE63', '#FFF4D2', yr.accent, yr.hi, '#C08A2A']) : ''}<div class="spot-medal${yr ? ' spot-shine' : ''}">${medal}</div></div>
+        html: `<div class="spot-hero${c.official ? ' ' + MSSMedal.stageCls(c.medal) : ''}"${c.official ? ` style="${esc(MSSMedal.stage(c.medal))}"` : ''}><div class="spot-rays" aria-hidden="true"></div>${party ? confetti(party) : ''}<div class="spot-medal${party ? ' spot-shine' : ''}">${medal}</div></div>
         <div class="spot-main">
           <div class="spot-eyebrow">${icon(c.official ? 'crown' : 'trophy', 13)} ${c.official ? 'Official challenge · ' : ''}Complete</div>
           <h2 class="spot-title" id="spotDoneTitle"><span class="spot-done-kicker">You finished</span><span translate="no">${esc(c.title)}</span></h2>

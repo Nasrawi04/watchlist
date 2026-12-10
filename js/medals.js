@@ -149,6 +149,7 @@ const MSSMedal = (() => {
     'melting-mask':   { name: 'Melting Mask',   metal: 'clay', shape: 'drip',   hi: '#4A1418', lo: '#330D10', em: '#C9824F' },
     arrakis:          { name: 'Walked the Desert' },   // Dunesday (152): drawn in METAL
     'doomsday-clock': { name: 'Survived Doomsday' },
+    'christmas-2026': { name: 'Christmas 2026' },   // 171: drawn in METAL
   };
   const SCENE = {
     // a jack-o'-lantern under a full moon, bats overhead
@@ -226,6 +227,45 @@ const MSSMedal = (() => {
           <path d="M92 26 79 43l4 5-10 8M83 48l11 6M73 56l-3 9 6 7-5 12 4 20" fill="none" stroke="#F6FFDC" stroke-width="1.5" stroke-linejoin="round"/>
           <path d="M20 54C24 34 42 22 62 22c14 0 26 5 34 14C74 32 42 36 20 54Z" fill="#FFF" opacity=".13"/></g>`;
     },
+    /* Christmas 2026 (171): a snowflake cut in gold — six long arms with ice barbs (turned 30°, so none is cut off at the top), six short — round a cranberry ring with
+       twelve sparkles (the twelve days of Christmas), a pine-green night with a raised gold tree, its star lit, snow on the
+       hills; holly on the plate. */
+    'christmas-2026'(id, off) {
+      const C = [60, 54], A = Math.PI / 12, pt = (r, a) => at(C[0], C[1], r, a), g = (on, no) => off ? no : on;
+      // each point cut in two; the halves facing the top left catch the light
+      const lit = a => -.6 * Math.sin(a) + .8 * Math.cos(a);
+      const arms = [...Array(12)].map((_, i) => { const a = i * 2 * A, R = i % 2 ? 56.5 : 49, l = lit(a - A / 2) > .05, r = lit(a + A / 2) > .05;
+        return `<path d="M60 54L${pt(43.5, a - A)}L${pt(R, a)}Z" fill="${g(l ? '#FFF0BE' : '#B98A2C', i % 2 ? '#45454D' : '#4C4C55')}"/><path d="M60 54L${pt(R, a)}L${pt(43.5, a + A)}Z" fill="${g(r ? '#E9BE52' : '#87591A', '#34343B')}"/>`; }).join('');
+      const barbs = off ? '' : [1, 3, 5, 7, 9, 11].map(i => { const a = i * A * 2;
+        return `<path d="M${pt(45.4, a - .1)}L${pt(49.6, a)}L${pt(45.4, a + .1)}M${pt(49.4, a - .055)}L${pt(52.4, a)}L${pt(49.4, a + .055)}" fill="none" stroke="#FFF8E2" stroke-width=".85" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`; }).join('');
+      const twelve = [...Array(12)].map((_, i) => { const [x, y] = pt(41.2, i * 2 * A + A).split(' ').map(Number), s = 1.9;
+        return `<path d="M${x} ${n1(y - s)}Q${n1(x + s * .2)} ${n1(y - s * .2)} ${n1(x + s)} ${y}Q${n1(x + s * .2)} ${n1(y + s * .2)} ${x} ${n1(y + s)}Q${n1(x - s * .2)} ${n1(y + s * .2)} ${n1(x - s)} ${y}Q${n1(x - s * .2)} ${n1(y - s * .2)} ${x} ${n1(y - s)}Z" fill="${g('#FFF1C8', '#5C5C66')}"/>`; }).join('');
+      const tree = 'M60 32.5 68.6 47.6H64.8L72.6 59.8H68.4L76.8 73.6H43.2L51.6 59.8H47.4L55.2 47.6H51.4Z';
+      const balls = [[55.4, 45.6, '#E2404B'], [65.4, 56.6, '#FFE7A0'], [52, 57.4, '#E2404B'], [69.2, 70.4, '#E2404B'], [58.6, 66.4, '#FFE7A0'], [48.6, 71, '#FFE7A0'], [62.6, 50.8, '#E2404B']];
+      const holly = (x, k) => `<g transform="translate(${x} 109.6) scale(${k} 1)"><path d="M0 0c-1.6-2.6-4.8-3.4-7.6-2.2.9.8 1 1.8.3 2.6 1 .4 1.4 1.3 1 2.3 2.4.6 4.8-.2 6.3-2.7Z" fill="${g('#3F8A4E', '#5C5C66')}"/><path d="M0 0c-1.6 2.5-4.6 3.5-7.4 2.6.8-.9.8-1.8 0-2.6" fill="${g('#2B6A3A', '#4C4C55')}"/><circle cx="1.3" cy="-1.2" r="1.45" fill="${g('#E2404B', '#6A6A74')}"/><circle cx="1.6" cy="1.5" r="1.3" fill="${g('#C92F3B', '#6A6A74')}"/></g>`;
+      return `<defs>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF2C4"/><stop offset=".3" stop-color="#D8A63C"/><stop offset=".55" stop-color="#8E6119"/><stop offset=".78" stop-color="#F3CE63"/><stop offset="1" stop-color="#9A6C1E"/></linearGradient>
+        <linearGradient id="${id}g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset=".42" stop-color="#F3CE63"/><stop offset="1" stop-color="#B07C22"/></linearGradient>
+        <radialGradient id="${id}e" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#2A6B55"/><stop offset=".5" stop-color="#13402F"/><stop offset="1" stop-color="#061B13"/></radialGradient>
+        <radialGradient id="${id}l"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".7"/><stop offset="1" stop-color="#FFF3C4" stop-opacity="0"/></radialGradient>
+        <clipPath id="${id}c"><circle cx="60" cy="54" r="35.5"/></clipPath></defs>
+        ${arms}${barbs}
+        <circle cx="60" cy="54" r="45" fill="${g(`url(#${id}r)`, '#45454D')}"/><circle cx="60" cy="54" r="43.4" fill="${g('#5E0F18', '#2C2C33')}"/>${twelve}
+        <circle cx="60" cy="54" r="38.6" fill="${g(`url(#${id}r)`, '#45454D')}"/><circle cx="60" cy="54" r="35.5" fill="${g(`url(#${id}e)`, '#34343B')}"/>
+        <g clip-path="url(#${id}c)"${off ? ' opacity=".6"' : ''}>
+          ${off ? '' : `<circle cx="60" cy="31" r="15" fill="url(#${id}l)"/>`}
+          <path d="M18 80c12-7 25-8 38-4 13 4 27 3 46-5v30H18Z" fill="${g('#BFD6D3', '#55555E')}"/><path d="M18 86c16-6 30-6 44-2 14 4 26 3 42-3v22H18Z" fill="${g('#EEF6F3', '#6A6A74')}"/>
+          <path d="${tree}" fill="${g('#2A1A08', '#1C1C20')}" transform="translate(.6 .9)"/><path d="${tree}" fill="${g(`url(#${id}g)`, '#7A7A84')}"/>
+          <path d="M60 32.5 68.6 47.6H64.8L72.6 59.8H68.4L76.8 73.6H60Z" fill="${g('#6B4410', '#2C2C33')}" opacity=".32"/>
+          <path d="M57.6 73.6h4.8v5.6h-4.8Z" fill="${g('#5A3A12', '#3A3A42')}"/>
+          ${off ? '' : balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="1.75" fill="${c}"/><circle cx="${n1(x - .55)}" cy="${n1(y - .55)}" r=".5" fill="#FFF" opacity=".75"/>`).join('')}
+          <path d="m60 23.6 1.9 4 4.3.5-3.2 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-3 4.3-.5Z" fill="${g('#FFF3C4', '#8A8A95')}" stroke="${g('#C9962F', '#3A3A42')}" stroke-width=".5" stroke-linejoin="round"/>
+          ${off ? '' : [[33, 36, 1.1], [86, 40, 1], [40, 62, .9], [80, 64, 1.1], [28, 50, .8], [90, 54, .8], [46, 26, .8], [75, 27, .9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#FFF" opacity=".85"/>`).join('')}
+          ${off ? '' : '<path d="M20 50C22 28 40 14 62 14c14 0 26 6 33 15C76 22 42 26 20 50Z" fill="#FFFFFF" opacity=".12"/>'}</g>
+        <path d="M17 97h86l-6 12.5 6 12.5H17l6-12.5Z" fill="${g(`url(#${id}r)`, '#45454D')}"/><path d="M21.5 99.2h77l-4.8 10.3 4.8 10.3h-77l4.8-10.3Z" fill="${g('#5E0F18', '#2C2C33')}"/>
+        ${holly(34, 1)}${holly(86, -1)}
+        <text x="60" y="117.2" text-anchor="middle" font-family="Bebas Neue, Oswald, sans-serif" font-size="22.5" fill="${g('#FFE9A8', '#8A8A95')}" textLength="41" lengthAdjust="spacingAndGlyphs">2026</text>`;
+    },
   };
   const wrap = (svg, o) => o.label ? svg.replace('<svg ', `<svg role="img" aria-label="${escHTML(o.label)}" `) : svg.replace('<svg ', '<svg aria-hidden="true" ');
 
@@ -285,6 +325,7 @@ const MSSMedal = (() => {
     'doomsday-clock': { bg: '#12260F', bg2: '#050905', accent: '#B8E07A', btn: '#9BD45A', on: '#0A140C', art: 'assets/dunesday/doom-tablet.webp', pos: '80% 0%' },
     halloween:        { bg: '#3A2163', bg2: '#0E0719', accent: '#F9B063', btn: '#F59A3A', on: '#241003' },
     'melting-mask':   { bg: '#56181D', bg2: '#170507', accent: '#EDB083', btn: '#E09A68', on: '#2A0C06' },
+    'christmas-2026': { bg: '#123B33', bg2: '#04110D', accent: '#F2CB72', btn: '#C8303C', on: '#FFF7EC', art: 'assets/christmas/winter-card.svg', pos: 'center 0', scene: true },
   };
   function stage(key) {
     const Y = yearOf(key), S = Y ? { bg: Y.mid, bg2: Y.lo, accent: Y.accent, btn: '#C5A15B', on: '#2A1C03' } : STAGE[key] || { bg: '#153C24', bg2: '#04130A', accent: '#D0BF9A', btn: '#C5A15B', on: '#2A1C03' };
