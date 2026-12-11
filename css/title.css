@@ -705,4 +705,10 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 /* a rating for every watch (msf-v262): the watch selector under Your score */
 .tp-mine.has-watches { gap:6px; }
 .tp-mine .mss-wpick { margin:2px 0 0; max-width:min(100%, 320px); }
+/* the ring and its label stay one centred pair; with a switcher under it the whole block keeps to the right edge (owner, 11 Dec 2026) */
+.tp-mine-ring { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.tp-mine.has-watches { align-items:flex-end; }
+.tp-scores:has(.tp-mine.has-watches) { align-items:flex-end; }
+.tp-page.is-phone .tp-mine-ring { gap:6px; }
+.tp-page.is-phone .tp-scores { margin-inline-start:auto; }   /* wrapped onto its own row it still sits at the right, never mid-row */
 .tp-page.is-phone .tp-mine .mss-wpick .nw-tab { min-height:28px; padding:0 10px; font-size:11px; }

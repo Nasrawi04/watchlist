@@ -293,13 +293,13 @@ function _tpPaintTiles() {
 // a rating for every watch (msf-v262): rewatched and rated more than once → a watch selector under the ring (latest first)
 let _tpRW = null;
 function _tpMineHTML(e) {
-  // every finished watch (msf-v264): one you didn't rate says Not rated — the ring keeps your latest rated watch's score
-  const items = e ? mssWatchPickItems(e) : [], last = e ? mssLatestRatedWatch(e) : null;
-  const at = _tpRW != null && items.some(x => x.watch === _tpRW) ? _tpRW : null, unrated = at != null && !!items.find(x => x.watch === at)?.empty;
-  const v = e ? liveScore(mssAtWatch(e, unrated ? null : at)) : null;
-  const pick = items.length > 1 && last != null ? mssWatchPickHTML(items.map(x => ({ watch: x.watch, latest: x.latest, empty: x.empty })), { sel: at ?? last, group: 'tpRate', big: true, label: 'Your score by watch', add: 'Not rated' }) : '';
-  const lab = at == null ? 'Your score' : unrated ? `${mssWatchLabel(at)}: not rated · your ${mssWatchLabel(last)} score` : `Your ${mssWatchLabel(at)}`;
-  if (v != null) return `<div class="tp-mine${pick ? ' has-watches' : ''}">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>${esc(lab)}</small>${pick}</div>`;
+  // only the watches you rated (owner, 11 Dec 2026): rated once → no switcher; 1st and 3rd rated → just those two
+  const items = e ? mssWatchPickItems(e).filter(x => !x.empty) : [], last = e ? mssLatestRatedWatch(e) : null;
+  const at = _tpRW != null && items.some(x => x.watch === _tpRW) ? _tpRW : null;
+  const v = e ? liveScore(mssAtWatch(e, at)) : null;
+  const pick = items.length > 1 && last != null ? mssWatchPickHTML(items.map(x => ({ watch: x.watch, latest: x.latest })), { sel: at ?? last, group: 'tpRate', big: true, label: 'Your score by watch' }) : '';
+  const lab = at == null || at === last ? 'Your score' : `Your ${mssWatchLabel(at)}`;
+  if (v != null) return `<div class="tp-mine${pick ? ' has-watches' : ''}"><div class="tp-mine-ring">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>${esc(lab)}</small></div>${pick}</div>`;
   if (!_tdUser) return '';
   return `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h3>Will you like it?</h3><b>…</b><p>Looking at your ratings</p></div>`;
 }
