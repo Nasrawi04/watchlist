@@ -4477,22 +4477,34 @@ function mssConfirmClose(overlay, then) {
 }
 // Drag a bottom card down to dismiss it (narrow screens only). Buttons and fields keep their taps.
 function mssSheetDrag(card, onDismiss) {
-  let y0 = 0, t0 = 0, dy = 0, id = null;
+  let y0 = 0, t0 = 0, dy = 0, id = null, pts = [];
   card.addEventListener('pointerdown', ev => {
     if (!matchMedia(MSS_CF_SHEET).matches || ev.button > 0 || ev.target.closest('button, a, input, select, textarea, label')) return;
-    id = ev.pointerId; y0 = ev.clientY; t0 = Date.now(); dy = 0;
+    id = ev.pointerId; y0 = ev.clientY; t0 = Date.now(); dy = 0; pts = [];
     card.setPointerCapture?.(id);
   });
   card.addEventListener('pointermove', ev => {
     if (ev.pointerId !== id) return;
     dy = Math.max(0, ev.clientY - y0);
+    pts.push([dy, ev.timeStamp]); if (pts.length > 5) pts.shift();      // the last few moves: the speed at the moment of letting go
     if (dy > 4) { card.classList.add('is-dragging'); card.style.transform = `translateY(${dy}px)`; }
   });
   const end = ev => {
     if (ev.pointerId !== id) return;
     id = null;
     card.classList.remove('is-dragging');
-    if (dy > 80 || dy / Math.max(1, Date.now() - t0) > 0.6) { onDismiss(); return; }
+    const a = pts[0], b = pts[pts.length - 1], v = a && b && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) : 0;   // px per ms, + is down
+    if (dy > 80 || dy / Math.max(1, Date.now() - t0) > 0.6) {
+      // motion pass (msf-v282): a flick keeps going at the speed it was let go with (touch only; the drag only runs on
+      // narrow screens), so the card is thrown off rather than stopping dead and fading where the finger left it.
+      // Only transform animates. A sheet with its own leaving animation (.lyr-sheet's lyrSink) overrides this, and that is fine.
+      if (dy > 4 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        card.style.transition = 'transform .18s cubic-bezier(.2,.6,.4,1)';
+        card.style.transform = `translateY(${Math.round(dy + Math.max(.5, Math.min(3, v)) * 180)}px)`;
+        setTimeout(() => { card.style.transition = ''; }, 200);       // gone by then; the next drag follows the finger again
+      }
+      onDismiss(); return;
+    }
     card.style.transition = 'transform .18s var(--layer-in)'; card.style.transform = '';
     setTimeout(() => { card.style.transition = ''; }, 200);
   };

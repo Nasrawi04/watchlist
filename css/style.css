@@ -246,8 +246,21 @@ html::-webkit-scrollbar-thumb {
   html::-webkit-scrollbar { width:3px; }
 }
 
+/* ── Motion pass (msf-v282): where each rule went, and where it was deliberately left out ──
+   Applied: small-overlay entrances (lyrMenu), button press (.dm-btn and the others nearby, "press feedback"), validation shake
+   (.mss-shake), the sign-up stepper (login.html), height to auto on small disclosures (legal.css .lg-toc, settings.css .imp-how),
+   a flick that keeps its speed (config.js mssSheetDrag), rubber banding that stiffens (focus-view.js), the error screen's scanline
+   on transform, and theme switching under reduced motion (.theme-transitioning).
+   Left out on purpose:
+   - tooltip delays: the site has no tooltip component, only native titles, and no dense toolbar that would need one
+   - springs on sheets and carousels: panel.js's sheet already projects the release velocity and rubber-bands past the top, and
+     focus-view.js already runs a spring carrying the flick's speed
+   - onboarding steps: they already slide in from the direction of travel (onboarding.css ob-step-in / ob-step-back)
+   - full layers, sheets and page changes: they keep their slide (lyrIn / lyrRise …); scale entrances are for small overlays only
+   - progress fills and sticky bars still transition width / top: a fill's width is its value, and a sticky offset can't be a transform
+   - .accordion-body (max-height) is unused, so it was left alone */
 /* ── Keyframes ── */
-@keyframes fadeUp  { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
 @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
 @keyframes slideUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:none} }
 @keyframes spin    { to{transform:rotate(360deg)} }
@@ -626,8 +639,11 @@ html.mss-guest .nav-auth-only { display:none !important; }
 .dm-prog-l { font-size:12px; color:rgba(255,255,255,.82); }
 .dm-acts { display:flex; flex-wrap:wrap; gap:8px; }
 .dm-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:0 14px; border-radius:var(--radius-sm); border:1px solid var(--border-2);
-  background:none; color:var(--text); font:700 13px var(--sans); text-decoration:none; cursor:pointer; white-space:nowrap; transition:border-color .15s, background .15s; }
+  background:none; color:var(--text); font:700 13px var(--sans); text-decoration:none; cursor:pointer; white-space:nowrap; transition:border-color .15s, background .15s, scale .15s var(--ease); }
 .dm-btn:hover { border-color:var(--border-olive); }
+/* Press feedback (motion pass, msf-v282): primary / secondary text buttons give a small press, scale(.97). The `scale` property,
+   not `transform`, so it never fights a button's own transform. Text links and icon-only buttons are left as they are on purpose. */
+.dm-btn:active { scale:.97; }
 .dm-btn.is-main { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary); }
 .dm-btn.is-main:hover { background:var(--action-primary-hover); }
 .dm-hero .dm-btn.is-main { background:var(--p-brass-400); border-color:var(--p-brass-400); color:var(--p-brass-950); }
@@ -775,7 +791,10 @@ html.mss-guest .nav-auth-only { display:none !important; }
 
 /* ── Account: the menu under the avatar (desktop), the Account page (phones) ── */
 .acct-menu { position:absolute; top:calc(100% + 14px); inset-inline-end:0; z-index:20; width:min(340px, calc(100vw - 24px)); padding:10px;
-  border-radius:var(--radius); border:1px solid var(--border-2); background:var(--card-solid); color:var(--text); animation:dmIn .16s var(--ease); }
+  border-radius:var(--radius); border:1px solid var(--border-2); background:var(--card-solid); color:var(--text);
+  animation:lyrMenu .18s var(--layer-in); transform-origin:top right; }   /* motion pass: drops from the avatar (it used to rise from below) */
+[dir="rtl"] .acct-menu { transform-origin:top left; }
+@media (prefers-reduced-motion:reduce) { .acct-menu { animation:fadeIn .12s linear; } }
 .acct-menu[hidden] { display:none; }
 /* the profile card (nav.js _acctCardHTML): your backdrop as a banner fading into the card, your photo (poster or circle)
    over its edge, name, Open profile, then your three chosen stats in one row. The whole card is the link. */
@@ -2048,7 +2067,8 @@ body.notif-sheet-open { overflow:hidden; }
 .cp-who { flex:1; min-width:0; }
 .cp-name { font-size:14px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cp-user { font-size:12px; color:var(--text-3); }
-.cp-btn { flex-shrink:0; min-height:36px; padding:0 14px; border-radius:var(--radius-sm); font-family:'Manrope',var(--sans); font-size:12.5px; font-weight:600; cursor:pointer; border:1px solid transparent; }
+.cp-btn { flex-shrink:0; min-height:36px; padding:0 14px; border-radius:var(--radius-sm); font-family:'Manrope',var(--sans); font-size:12.5px; font-weight:600; cursor:pointer; border:1px solid transparent; transition:scale .15s var(--ease); }
+.cp-btn:active:not(:disabled):not(.cp-sent) { scale:.97; }   /* press feedback (motion pass); "Sent" isn't pressable */
 .cp-invite { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary); }
 .cp-invite:hover:not(:disabled) { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }
 .cp-sent { background:transparent; border-color:var(--border-2); color:var(--text-3); cursor:default; }
@@ -2178,13 +2198,14 @@ body.notif-sheet-open { overflow:hidden; }
 .sf-clear-btn {
   flex:1; background:none; border:0.5px solid var(--border); border-radius:var(--radius-sm);
   padding:11px 14px; cursor:pointer; font-family:'Manrope',var(--sans); font-weight:500; font-size:13.5px; color:var(--text-2);
-  transition:border-color .15s;
+  transition:border-color .15s, scale .15s var(--ease);
 }
 .sf-clear-btn:hover { border-color:var(--border-olive); }
+.sf-clear-btn:active, .sf-apply-btn:active { scale:.97; }   /* press feedback (motion pass) */
 .sf-apply-btn {
   flex:1.4; background:var(--action-primary-bg); border:0.5px solid var(--action-primary-bg); border-radius:var(--radius-sm);
   padding:11px 14px; cursor:pointer; font-family:'Manrope',var(--sans); font-weight:600; font-size:13.5px; color:var(--text-on-primary);
-  transition:background .15s;
+  transition:background .15s, scale .15s var(--ease);
 }
 .sf-apply-btn:hover { background:var(--action-primary-hover); border-color:var(--action-primary-hover); color:var(--bg); }   /* --bg: dark text on the light green (dark mode), light on the dark green */
 
@@ -2464,7 +2485,8 @@ body.notif-sheet-open { overflow:hidden; }
 .es-file-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; padding-inline-start:14px; border-inline-start:3px solid var(--border-selected); }
 .es-file-t b { font:600 15px/1.25 var(--serif); letter-spacing:.01em; color:var(--text-heading-2); }
 .es-file-t small { font:500 12px/1.35 'Manrope',var(--sans); color:var(--text-muted); }
-.es-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 16px; border-radius:var(--radius-sm); border:1px solid var(--action-secondary-border); background:var(--action-secondary-bg); color:var(--text-body); font:700 13.5px 'Manrope',var(--sans); cursor:pointer; white-space:nowrap; }
+.es-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 16px; border-radius:var(--radius-sm); border:1px solid var(--action-secondary-border); background:var(--action-secondary-bg); color:var(--text-body); font:700 13.5px 'Manrope',var(--sans); cursor:pointer; white-space:nowrap; transition:scale .15s var(--ease); }
+.es-btn:active:not(:disabled) { scale:.97; }   /* press feedback (motion pass) */
 .es-btn:hover:not(:disabled) { background:var(--action-secondary-hover); }
 .es-btn.is-primary { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary); }
 .es-btn.is-primary:hover:not(:disabled) { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }
@@ -3199,6 +3221,12 @@ html:has(.lyr.is-sheet.open), html:has(.lyr.is-sheet.open) body { overscroll-beh
 .lyr-retry { flex:none; min-height:32px; padding:0 10px; border-radius:var(--radius-xs); border:1px solid var(--border-2); background:var(--panel); color:var(--text); font:700 13px 'Manrope',var(--sans); cursor:pointer; }
 .lyr-field-err { margin:6px 0 0; font-size:12px; color:var(--danger); }
 .is-invalid { border-color:var(--danger) !important; }
+/* Validation shake (motion pass, msf-v282): a field (panel.js fieldError) or a form's error line (login.html) gives a short
+   sideways shake, 300ms, when a submit fails. It moves on the `translate` property, so it never clobbers an element's own
+   transform. It plays once per failed attempt, never while you type. Reduced motion: the red border and message alone. */
+.mss-shake { animation:mssShake .3s var(--ease); }
+@keyframes mssShake { 20%, 60% { translate:-6px 0; } 40%, 80% { translate:6px 0; } }
+@media (prefers-reduced-motion:reduce) { .mss-shake { animation:none; } }
 .lyr-foot { flex:none; display:flex; align-items:center; gap:10px; padding:14px 20px; border-top:1px solid var(--border); background:var(--panel); }
 .lyr-foot[hidden] { display:none; }
 .lyr-foot.is-dock { display:block; }
@@ -3444,8 +3472,13 @@ html:has(.lyr.is-page.open .lyr-foot:not([hidden])) .toast { bottom:calc(96px + 
 .lyr-menu .lyr-menu-item.has-sub.is-danger .lyr-menu-ic { width:auto; height:auto; margin:0; border:0; color:inherit; }
 .lyr-menu.is-sheet .lyr-menu-txt small { font-size:13px; }
 @media (prefers-reduced-motion:reduce) { .lyr-sheet, .lyr-sheet-ov.is-leaving .lyr-sheet { animation:fadeIn .12s linear; } }
-@keyframes lyrMenu   { from { opacity:0; transform:translateY(-4px); } }
-@keyframes lyrMenuUp { from { opacity:0; transform:translateY(4px); } }
+/* Small-overlay entrance (motion pass, msf-v282): every dropdown, menu and popover that uses these (.lyr-menu, .mss-pick-menu,
+   .username-dropdown, .dr-pop, .dy-tl, .acct-menu) grows out of its button, from scale(.95) and opacity 0, never from scale(0).
+   It is anchored on the edge nearest the button, so it reads as opening from there. Sheets and full layers keep their own slides. */
+@keyframes lyrMenu   { from { opacity:0; transform:translateY(-4px) scale(.95); } }
+@keyframes lyrMenuUp { from { opacity:0; transform:translateY(4px) scale(.95); } }
+.lyr-menu, .mss-pick-menu, .username-dropdown, .dr-pop.is-popover, .dy-tl { transform-origin:top center; }
+.lyr-menu.is-up { transform-origin:bottom center; }
 @media (prefers-reduced-motion:reduce) { .lyr-menu, .lyr-menu.is-up { animation:fadeIn .12s linear; } }
 
 /* ═════════════════════════════════════════════════════════════
@@ -3585,6 +3618,12 @@ textarea.field-input { resize:vertical; min-height:80px; line-height:1.5; }
     border-color     260ms cubic-bezier(0.4,0,0.2,1),
     color            260ms cubic-bezier(0.4,0,0.2,1),
     box-shadow       260ms cubic-bezier(0.4,0,0.2,1) !important;
+}
+/* motion pass (msf-v282): the "no transitions while switching theme" rule is deliberately not used here. This class already does
+   that job: for those 320ms it replaces every element's own transitions (transform, opacity, scale…) with this one colour
+   crossfade, so nothing slides or jumps mid-switch, and the crossfade is the site's chosen look. Reduced motion: an instant switch. */
+@media (prefers-reduced-motion:reduce) {
+  .theme-transitioning, .theme-transitioning *, .theme-transitioning *::before, .theme-transitioning *::after { transition:none !important; }
 }
 
 /* ═════════════════════════════════════════════════════════════
@@ -6852,7 +6891,9 @@ html.mss-sideways body { overflow:hidden; }
 .mss-err-ring .v { stroke:var(--olive-light); stroke-linecap:round; stroke-dasharray:56.55; transition:stroke-dashoffset .25s linear; }
 .mss-err-code { margin-top:18px; font:500 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--text-3); letter-spacing:.4px; }
 
-@keyframes mssErrScan { to { top:100%; } }
+/* motion pass (msf-v282): the scanline moves on transform, not `top`, so the endless loop never triggers layout. Same path as
+   before: from top:-22% down to 100% is 122% of the screen, which is 122/22 = 554.5% of the line's own height */
+@keyframes mssErrScan { to { transform:translateY(554.5%); } }
 @keyframes mssErrWobble { 0%,100% { transform:rotate(-2deg); } 50% { transform:rotate(2deg); } }
 @keyframes mssErrFlicker { 0%,47%,49%,84%,100% { opacity:1; } 48% { opacity:.55; } 83% { opacity:.8; } }
 @media (prefers-reduced-motion:reduce) { .mss-err *, .mss-err *::before, .mss-err *::after { animation:none !important; } }
@@ -10542,7 +10583,8 @@ a.pw-tile:hover::after { opacity:1; }
 .ck-b-acts, .ck-acts { display:flex; flex-wrap:wrap; gap:8px; }
 .ck-btn { flex:1 1 auto; display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border-radius:var(--radius-sm);
   border:1px solid var(--action-secondary-border); background:var(--action-secondary-bg); color:var(--text-body); font:700 13.5px var(--sans); cursor:pointer;
-  white-space:nowrap; transition:background-color .15s, border-color .15s; }
+  white-space:nowrap; transition:background-color .15s, border-color .15s, scale .15s var(--ease); }
+.ck-btn:active { scale:.97; }   /* press feedback (motion pass) */
 .ck-btn:hover { background:var(--action-secondary-hover); }
 .ck-btn.is-primary { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary); }
 .ck-btn.is-primary:hover { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }

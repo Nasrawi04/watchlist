@@ -213,6 +213,9 @@ const MSSPanel = (() => {
     if (!m) { m = document.createElement('p'); m.className = 'lyr-field-err'; m.id = id; input.insertAdjacentElement('afterend', m); }
     m.textContent = msg;
     input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-errormessage', id);
+    // motion pass: a short shake as the error shows (css .mss-shake). Callers set errors only on a failed save / apply, never per keystroke
+    input.classList.remove('mss-shake'); void input.offsetWidth; input.classList.add('mss-shake');
+    input.addEventListener('animationend', () => input.classList.remove('mss-shake'), { once: true });
   }
   async function hero(P) {
     const b = P.o.backdrop, box = P.ov.querySelector('.lyr-hero');

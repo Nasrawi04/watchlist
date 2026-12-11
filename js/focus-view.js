@@ -304,7 +304,10 @@ const MSSFocus = (() => {
       const way = rtl() ? 1 : -1; s.dx = dx;
       let at = s.from + way * dx / V.gap;
       const last = V.items.length - 1;                          // nothing that way: it gives a little, then springs back
-      if (at < 0) at *= .3; else if (at > last) at = last + (at - last) * .3;
+      // motion pass (msf-v282): rubber banding whose resistance grows the further you pull. It gives about a third at first, then
+      // less and less, and never more than ~0.3 of a poster (it was a flat 0.3, which kept following a long pull). glide() springs it back.
+      const band = o => o * .35 / (1 + o * 1.2);
+      if (at < 0) at = -band(-at); else if (at > last) at = last + band(at - last);
       V.at = Math.max(V.i - 1, Math.min(V.i + 1, at)); place(V);
     }, { passive: true });
     V.root.addEventListener('pointerup', ev => {

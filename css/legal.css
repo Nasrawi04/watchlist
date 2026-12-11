@@ -39,6 +39,12 @@
 .lg-toc summary::-webkit-details-marker { display:none; }
 .lg-toc summary svg { width:16px; height:16px; transition:transform .2s; }
 .lg-toc[open] summary svg { transform:rotate(180deg); }
+/* motion pass (msf-v282): "On this page" (phones) opens and closes smoothly instead of snapping. interpolate-size lets height
+   reach `auto`; this is a short list, so animating its height is cheap. Browsers without ::details-content simply snap, as before. */
+.lg-toc { interpolate-size:allow-keywords; }
+.lg-toc::details-content { block-size:0; overflow:clip; transition:block-size .24s cubic-bezier(.4,0,.2,1), content-visibility .24s allow-discrete; }
+.lg-toc[open]::details-content { block-size:auto; }
+@media (prefers-reduced-motion:reduce) { .lg-toc::details-content { transition:none; } }
 .lg-toc summary:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; border-radius:var(--radius-sm); }
 @media (min-width:1024px) { .lg-toc summary { min-height:0; padding:0 0 10px 12px; pointer-events:none; } .lg-toc summary svg { display:none; } }
 .lg-toc ol { list-style:none; margin:0; padding:0 8px 10px; display:flex; flex-direction:column; }
@@ -107,7 +113,9 @@
 
 /* buttons on the pages (Cookie settings, email) */
 .lg-btn { display:inline-flex; align-items:center; gap:8px; min-height:42px; padding:0 16px; border-radius:var(--radius-sm); border:1px solid var(--action-secondary-border);
-  background:var(--action-secondary-bg); color:var(--text-body) !important; font:700 14px var(--sans); text-decoration:none !important; cursor:pointer; }
+  background:var(--action-secondary-bg); color:var(--text-body) !important; font:700 14px var(--sans); text-decoration:none !important; cursor:pointer;
+  transition:background-color .15s, border-color .15s, scale .15s var(--ease); }
+.lg-btn:active { scale:.97; }   /* press feedback (motion pass): primary / secondary buttons only */
 .lg-btn:hover { background:var(--action-secondary-hover); }
 .lg-btn.is-primary { background:var(--action-primary-bg); border-color:var(--action-primary-bg); color:var(--text-on-primary) !important; }
 .lg-btn.is-primary:hover { background:var(--action-primary-hover); border-color:var(--action-primary-hover); }

@@ -155,6 +155,14 @@ body { background:var(--bg); min-height:100dvh; }
 .au-steps span.on::before { background:var(--olive-light); }
 .au-steps span:last-child { text-align:end; }
 .au-step[hidden] { display:none; }
+/* motion pass (msf-v282): Continue / Back slide the step in from the way you're going, as a stepper should. The Sign in / Create
+   tabs above keep their crossfade, since they switch between tabs rather than move through steps. Only transform and opacity animate. */
+.au-step { --au-way:1; }
+[dir="rtl"] .au-step { --au-way:-1; }
+.au-step.is-fwd  { animation:au-step-in .28s cubic-bezier(.2,.8,.2,1); }
+.au-step.is-back { animation:au-step-in .28s cubic-bezier(.2,.8,.2,1); --au-from:-1; }
+@keyframes au-step-in { from { opacity:0; translate:calc(28px * var(--au-way) * var(--au-from, 1)) 0; } }
+@media (prefers-reduced-motion:reduce) { .au-step.is-fwd, .au-step.is-back { animation:fadeIn .15s linear; } }
 .au-avail { font-size:12px; font-weight:700; color:var(--text-3); }
 .au-avail.ok { color:var(--olive-light); }
 .au-avail.bad { color:var(--danger); }
@@ -439,7 +447,7 @@ MSSPosterWall.mount(document.getElementById('auWall'), { link: true });
   if (isRecovery) return; // Don't redirect — let reset form handle it
   const user = await getCurrentUser();
   if (user && !new URLSearchParams(location.search).has('preview')) { window.location.href = mssAfterLogin(); return; }
-  if (new URLSearchParams(location.search).has('ended')) showErr('siError', 'This device was signed out from your account’s Active Sessions. Sign in again if that was you.');
+  if (new URLSearchParams(location.search).has('ended')) showErr('siError', 'This device was signed out from your account’s Active Sessions. Sign in again if that was you.', true);
   const saved = MSSAccounts.list(), box = document.getElementById('authSaved');
   if (!saved.length) return;
   const ava = a => { const u = safeURL(a.avatar_url);
@@ -489,11 +497,14 @@ if (location.hash === '#signup') setMode(true);
 
 /* ── Helpers ── */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-function showErr(id, msg) {
+// calm: a message that isn't a failed attempt (signed out elsewhere, account created), so it doesn't shake
+function showErr(id, msg, calm) {
   const el = $(id);
   if (!el) return;
   el.textContent = msg;
   el.classList.toggle('show', !!msg);
+  // motion pass: a failed submit shakes its error line once (css/style.css .mss-shake), so a repeat of the same error still registers
+  if (msg && !calm) { el.classList.remove('mss-shake'); void el.offsetWidth; el.classList.add('mss-shake'); }
 }
 function clearErrors() { ['siError', 'suError', 'fpError', 'rpError'].forEach(id => showErr(id, '')); }
 function _auBtn(id, text, busy) {
@@ -589,8 +600,14 @@ function auPriv(on) {
   document.querySelectorAll('.au-priv-opt').forEach(b => { const a = (b.dataset.priv === '1') === _auPrivate; b.classList.toggle('on', a); b.setAttribute('aria-checked', a); });
 }
 // Step 1 of 2 (your account) → Step 2 of 2 (about you); Back keeps what you typed
+let _auAt = 1;
 function auStep(n) {
+  const from = _auAt; _auAt = n;
   $('suStep1').hidden = n !== 1; $('suStep2').hidden = n !== 2;
+  if (from !== n) {                                   // motion pass: slide in from the way you're going (css .au-step.is-fwd / .is-back)
+    const el = $('suStep' + n);
+    el.classList.remove('is-fwd', 'is-back'); void el.offsetWidth; el.classList.add(n > from ? 'is-fwd' : 'is-back');
+  }
   $('suStepBar2').classList.toggle('on', n === 2);
   $('suStepOf').textContent = n === 1 ? 'Step 1 of 2 · Free, and it takes a minute.' : 'Step 2 of 2 · Almost there.';
   showErr('suError', '');
@@ -690,7 +707,7 @@ async function doSignUp(e) {
         <p>We sent a confirmation link to<br><strong>${escHTML(email)}</strong>.<br>Open it and your folio is ready.</p>
       </div>`;
   } else {
-    showErr('suError', 'Account created! Please sign in.'); again();
+    showErr('suError', 'Account created! Please sign in.', true); again();
   }
 }
 
