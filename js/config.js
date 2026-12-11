@@ -2918,9 +2918,60 @@ document.addEventListener('keydown', ev => {
    Films: the runtime × each finished watch (a film you're rewatching right now counts its earlier ones). */
 function mssEpsWatched(e) {
   const done = e.status === 'completed' || e.status === 'ongoing', planned = e.status === 'queue' || e.status === 'up_next';
+  if (mssSeasonsWatched(e).length) {                 // an anthology: only the seasons you watched (and the one you're on)
+    const seen = mssSeasonsEps(e);
+    return (planned ? 0 : mssAnthologyEpsNow(e)) + (mssRewatchCount(e) - 1) * seen;
+  }
   const now = done ? (Number(e.total_eps) || Number(e.watched) || 0) : planned ? 0 : (Number(e.watched) || 0);
   const full = Number(e.total_eps) || (done ? now : 0);
   return now + (mssRewatchCount(e) - 1) * full;
+}
+/* ── Anthology shows (owner, 11 Dec 2026) ──
+   Every season is its own story (True Detective, Black Mirror, Fargo): finishing any season can count the show as
+   Watched. TMDB's "anthology" keyword (MSS_ANTHOLOGY_KEYWORD) marks them — saved as ratings._anthology: true the first
+   time it's seen (mssCheckAnthology, nav.js) — or MSS_ANTHOLOGY_IDS for one TMDB doesn't tag. Ordinary shows never
+   get any of this. ratings._seasons_watched: the seasons finished ([1] → "Watched · Season 1"); only their episodes
+   count (here, and sql/173 for medals and the Diary). */
+const MSS_ANTHOLOGY_KEYWORD = 9706;
+const MSS_ANTHOLOGY_IDS = new Set([113988]);   // Monster (Netflix): an anthology TMDB doesn't tag
+function mssIsAnthology(e) {
+  if (!e || mssIsMovieEntry(e)) return false;
+  return e.ratings?._anthology === true || (!!e.tmdb_id && e.tmdb_type === 'tv' && MSS_ANTHOLOGY_IDS.has(Number(e.tmdb_id)));
+}
+// The seasons you finished, in order: [1, 3]
+function mssSeasonsWatched(e) {
+  const s = e?.ratings?._seasons_watched;
+  return Array.isArray(s) ? [...new Set(s.map(Number).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b) : [];
+}
+const _mssSizes = e => Array.isArray(e?.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(n => Number(n) || 0) : [];
+// The episodes in the seasons you finished
+function mssSeasonsEps(e, list = mssSeasonsWatched(e)) {
+  const bd = _mssSizes(e);
+  return list.reduce((a, s) => a + (bd[s - 1] || 0), 0);
+}
+// …and the season you're on now, when it isn't one of them (Watching / Taking a Break / Dropped)
+function mssAnthologyEpsNow(e) {
+  const list = mssSeasonsWatched(e), on = Number(e.season) || 0;
+  const now = ['watching', 'paused', 'dropped'].includes(e.status) && on && !list.includes(on) ? Number(e.episode) || 0 : 0;
+  return mssSeasonsEps(e, list) + now;
+}
+// Did you finish every season TMDB has? Then it's just "Watched".
+function mssAllSeasonsWatched(e) {
+  const bd = _mssSizes(e), list = mssSeasonsWatched(e);
+  const aired = bd.map((n, i) => n > 0 ? i + 1 : 0).filter(Boolean);
+  return !!aired.length && aired.every(s => list.includes(s));
+}
+// "Season 1" · "Seasons 1 & 3" · "Seasons 1, 2 & 4"
+function mssSeasonsLabel(list) {
+  if (!list.length) return '';
+  if (list.length === 1) return `Season ${list[0]}`;
+  return `Seasons ${list.slice(0, -1).join(', ')} & ${list[list.length - 1]}`;
+}
+// A finished anthology that isn't every season: what it says after "Watched" ('' otherwise)
+function mssAnthologyDoneLabel(e) {
+  if (!e || (e.status !== 'completed' && e.status !== 'ongoing')) return '';
+  const list = mssSeasonsWatched(e);
+  return list.length && !mssAllSeasonsWatched(e) ? mssSeasonsLabel(list) : '';
 }
 function mssMovieMinsWatched(e) {
   const done = e.status === 'completed' || e.status === 'ongoing';
@@ -2935,6 +2986,12 @@ function mssMetaOf(e) {
   }
   const bd = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.filter(n => parseInt(n) > 0).map(Number) : [];
   const s = bd.length || Number(e.total_seasons) || 0, n = bd.length ? bd.reduce((a, b) => a + b, 0) : Number(e.total_eps) || 0;
+  const anth = mssAnthologyDoneLabel(e);
+  if (anth) {   // a finished anthology: the seasons you watched — "Season 1 of 4 · 8 Eps" (short "S1 of 4")
+    const list = mssSeasonsWatched(e), k = mssSeasonsEps(e, list);
+    const L = [`${anth}${s ? ` of ${s}` : ''}`, k ? `${k} ${k === 1 ? 'Ep' : 'Eps'}` : ''].filter(Boolean).join(' · ');
+    return { long: L, short: `${list.length === 1 ? `S${list[0]}` : `${list.length} seasons`}${s ? ` of ${s}` : ''}` };
+  }
   const L = [s ? `${s} ${s === 1 ? 'Season' : 'Seasons'}` : '', n ? `${n} ${n === 1 ? 'Ep' : 'Eps'}` : ''].filter(Boolean).join(' · ');
   const S = [s ? `S${s}` : '', n ? `E${n}` : ''].filter(Boolean).join(' · ');   // short: "S9 · E91"
   return { long: L, short: S };
@@ -4473,7 +4530,8 @@ const MSSPicker = (() => {
 // cancelText:null → a single-button notice (neutral tile; resolves true when dismissed).
 // choices: [[value, label, hint]] → a pick-one list in the popup (the first picked); then it resolves to
 // the picked value instead of true (false when cancelled)
-function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Confirm', cancelText = 'Cancel', iconName = 'x', iconHTML = '', tone = '', danger = true, choices = null, altText = null } = {}) {
+function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Confirm', cancelText = 'Cancel', iconName = 'x', iconHTML = '', tone = '', danger = true, choices = null, altText = null, multi = false } = {}) {
+  // multi: the choices are tick boxes ([value, label, hint, on]) and Save resolves the values ticked (an array)
   return new Promise((resolve) => {
     const overlay  = document.getElementById('confirmOverlay');
     if (!overlay) { resolve(window.confirm(message || title)); return; }
@@ -4497,12 +4555,21 @@ function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Con
     if (btnAlt) { btnAlt.hidden = !altText; btnAlt.textContent = altText || ''; btnAlt.parentElement.classList.toggle('has-alt', !!altText); }
     const box = document.getElementById('confirmChoices');
     let picked = choices?.[0]?.[0];
+    const ticked = new Set(multi ? (choices || []).filter(c => c[3]).map(c => String(c[0])) : []);
     if (box) {
       box.hidden = !choices?.length;
-      box.innerHTML = (choices || []).map(([v, label, hint], i) => `<button type="button" class="confirm-choice${i ? '' : ' on'}" role="radio" aria-checked="${!i}" data-v="${escHTML(v)}">
-          <span class="confirm-choice-dot" aria-hidden="true"></span><span class="confirm-choice-l"><b>${escHTML(label)}</b>${hint ? `<small>${escHTML(hint)}</small>` : ''}</span></button>`).join('');
+      box.classList.toggle('is-multi', !!multi);
+      const on = (v, i) => multi ? ticked.has(String(v)) : !i;
+      box.innerHTML = (choices || []).map(([v, label, hint], i) => `<button type="button" class="confirm-choice${on(v, i) ? ' on' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on(v, i)}" data-v="${escHTML(v)}">
+          <span class="confirm-choice-dot" aria-hidden="true">${multi ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span><span class="confirm-choice-l"><b>${escHTML(label)}</b>${hint ? `<small>${escHTML(hint)}</small>` : ''}</span></button>`).join('');
       box.onclick = ev => {
         const c = ev.target.closest('.confirm-choice'); if (!c) return;
+        if (multi) {   // a tick box: on / off
+          const v = c.dataset.v, now = !ticked.has(v);
+          if (now) ticked.add(v); else ticked.delete(v);
+          c.classList.toggle('on', now); c.setAttribute('aria-checked', String(now));
+          return;
+        }
         picked = c.dataset.v;
         box.querySelectorAll('.confirm-choice').forEach(x => { const on = x === c; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
       };
@@ -4512,7 +4579,7 @@ function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Con
         if (i < 0 || !['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(ev.key)) return;
         ev.preventDefault();
         const next = all[(i + (ev.key === 'ArrowDown' || ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
-        next.focus(); next.click();
+        next.focus(); if (!multi) next.click();   // tick boxes: the arrows only move; Space / Enter ticks
       };
     }
 
@@ -4526,7 +4593,7 @@ function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Con
       overlay._mssClose = null;
       mssConfirmClose(overlay, () => resolve(val));
     }
-    const onOk     = () => done(choices?.length ? picked : true);
+    const onOk     = () => done(multi ? (choices || []).map(c => String(c[0])).filter(v => ticked.has(v)) : choices?.length ? picked : true);
     const onCancel = () => done(notice);
     const onAlt    = () => done('alt');
     btnAlt?.addEventListener('click', onAlt);

@@ -1870,9 +1870,12 @@ async function _dmPlusOne(btn, id) {
     const r = await mssStepEpisode(e, 1, window._navUser.id);
     if (r === 'finish') {
       _dmHide();
-      const st = await showConfirm({ title: `Finished “${e.title}”`, message: 'Has the show ended, or are more seasons coming?', confirmText: 'Save', danger: false,
-        iconName: 'trophy', choices: [['completed', 'Watched', 'The show has ended'], ['ongoing', 'To Be Continued', 'More seasons coming']] });
-      if (st) { await mssFinishShow(e, window._navUser.id, st); if (!mssRewatchFinished(e)) showToast(`Added to ${st === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); }
+      const st = await mssFinishShowChoice(e);   // an anthology: Watched with this season, or on to the next (db.js)
+      if (st === 'season' || st === 'next') {
+        await mssAnthologySave(e, window._navUser.id, st);
+        if (st === 'next') showToast(`On to Season ${e.season}!`);
+        else if (!mssRewatchFinished(e)) showToast(`Added to Watched · ${mssAnthologyDoneLabel(e) || 'every season'}.`);
+      } else if (st) { await mssFinishShow(e, window._navUser.id, st); if (!mssRewatchFinished(e)) showToast(`Added to ${st === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); }
     } else if (!(r === 'movie_done' && mssRewatchFinished(e))) showToast(r === 'movie_done' ? `“${e.title}” marked as watched!` : 'Progress updated');
     document.dispatchEvent(new CustomEvent('mss:progress', { detail: { entry: e } }));
   } catch (err) { console.error(err); showToast('Error updating progress.', 'err'); }
@@ -2839,6 +2842,36 @@ async function mssPersonSearch(q, { dept, gender, skip } = {}) {
 const mssPersonItem = x => ({ id: Number(x.id), name: x.name, path: x.profile_path || null,
   known: (x.known_for || []).map(k => k.title || k.name).filter(Boolean)[0] || null, gender: Number(x.gender) || 0 });
 
+/* ── Anthology shows (config.js mssIsAnthology) ──
+   Is one of your shows tagged "anthology" on TMDB (True Detective, Black Mirror, Fargo)? Asked once per show
+   (the answer kept on the device), and saved on the title as ratings._anthology: true only when it is one — an
+   ordinary show is never written to. rerender: called after it's saved. Resolves true for an anthology. */
+const _MSS_ANTH_KEY = 'mss_anth_v1';
+async function mssCheckAnthology(entry, userId, rerender) {
+  try {
+    if (!entry?.tmdb_id || entry.tmdb_type !== 'tv' || mssIsMovieEntry(entry)) return false;
+    if (entry.ratings?._anthology === true) return true;
+    const id = Number(entry.tmdb_id);
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem(_MSS_ANTH_KEY) || '{}') || {}; } catch {}
+    let yes = MSS_ANTHOLOGY_IDS.has(id) || seen[id] === 1;
+    if (!yes && seen[id] == null) {
+      const res = await tmdbFetch(`${TMDB_BASE}/tv/${id}/keywords`);
+      if (!res.ok) return false;
+      const d = await res.json();
+      yes = (d.results || []).some(k => Number(k.id) === MSS_ANTHOLOGY_KEYWORD);
+      seen[id] = yes ? 1 : 0;
+      try { localStorage.setItem(_MSS_ANTH_KEY, JSON.stringify(seen)); } catch {}
+    }
+    if (!yes || !userId || entry.user_id && entry.user_id !== userId) return yes;
+    const ratings = { ...(entry.ratings || {}), _anthology: true };
+    await updateProgress(entry.id, userId, { ratings });
+    entry.ratings = ratings;
+    if (typeof rerender === 'function') rerender();
+    return true;
+  } catch { return false; }
+}
+
 /* ── Fetch TV detail (seasons/episodes) ── */
 async function _tmdbTV(id) {
   try {
@@ -3086,6 +3119,7 @@ async function _refreshTmdbSeasonData(entry, userId, rerender) {
     if (!entry || !entry.tmdb_id || entry.tmdb_type !== 'tv' || !userId) return;
     const isMovie = entry.cat === 'movies' || entry.ratings?._media_type === 'movie';
     if (isMovie) return;
+    await mssCheckAnthology(entry, userId, rerender);   // an anthology show? (config.js mssIsAnthology) — first, so the two saves never cross
 
     const res = await tmdbFetch(`${TMDB_BASE}/tv/${entry.tmdb_id}?language=en-US`);
     if (!res.ok) return;
@@ -3811,7 +3845,7 @@ function _notifTimeAgo(d) {
 const _NF_KIND = { friend_started: 'watched', friend_episode: 'watched', friend_finished: 'watched', friend_dropped: 'watched',
   friend_watchlist: 'watchlist', friend_queued: 'watchlist', friend_note: 'notes', friend_rated: 'ratings', friend_list: 'lists', friend_poll: '' };
 const _NF_KINDS = [['watched', 'Watched'], ['watchlist', 'Watchlist'], ['notes', 'Notes'], ['ratings', 'Ratings'], ['lists', 'Lists']];
-const _NF_SYSTEM = new Set(['new_episode', 'new_release', 'on_this_day', 'achievement', 'report_actioned', 'moderation_notice', 'new_sign_in', 'sign_in_failed']);
+const _NF_SYSTEM = new Set(['new_episode', 'new_release', 'on_this_day', 'achievement', 'report_actioned', 'moderation_notice', 'new_sign_in', 'sign_in_failed', 'site_news']);
 const _nfFriends = n => n.type in _NF_KIND;
 function _nfMatch(n, f) {
   return f === 'all' || (f === 'you' ? !_nfFriends(n) : f === 'friends' ? _nfFriends(n) : _NF_KIND[n.type] === f);
@@ -3907,6 +3941,9 @@ function _nfListHTML(rows, opts) {
 const _nfThumb = u => { u = safeURL(u); const m = u && /^(https:\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)(\/.+)$/.exec(u); return m ? { src: m[1] + 'w92' + m[2], set: ` srcset="${m[1]}w92${m[2]} 1x, ${m[1]}w185${m[2]} 2x"` } : (u ? { src: u, set: '' } : null); };
 const _nfPoster = (url, title) => { const t = _nfThumb(url); return `<span class="ntf-poster">${t ? `<img src="${t.src}"${t.set} alt="" decoding="async" onerror="mssImgError(this)" data-letter="${escHTML((title || '?')[0])}">` : escHTML((title || '?')[0].toUpperCase())}</span>`; };
 
+// News from MSF: only one of the site's own pages (a plain file name, with an optional ?query / #part) — never another site
+const _nfNewsHref = h => typeof h === 'string' && /^[a-z0-9-]+\.html(?:[?#][\w=&%.#-]*)?$/i.test(h) ? h : 'index.html';
+
 // The pieces of one notification's row: photo, badge icon, sentence, quote, buttons, link, posters
 function _nfParts(n) {
   const name = n.actor ? escHTML(n.actor.display_name || n.actor.username) : 'Someone';
@@ -3915,9 +3952,10 @@ function _nfParts(n) {
   const m = n.meta || {};
   const av = n.type === 'on_this_day' ? `<span class="notif-av-otd">${(m.posters || []).slice(0, 3).map(u => safeURL(u) ? `<img src="${safeURL(u)}" alt="">` : '').join('') || icon('calendar', 18)}</span>`
     : n.type === 'achievement' ? `<span class="notif-av-ach">${icon('trophy', 18)}</span>`
+    : n.type === 'site_news' && !(m.kind === 'seasons' && safeURL(m.poster_url)) ? `<span class="notif-av-ach">${icon('sparkles', 18)}</span>`
     : n.type === 'report_actioned' || n.type === 'moderation_notice' ? `<span class="notif-av-ach notif-av-mod">${icon('flag', 17)}</span>`
     : n.type === 'new_sign_in' || n.type === 'sign_in_failed' ? `<span class="notif-av-ach notif-av-mod">${icon('lock', 17)}</span>`
-    : (n.type === 'new_episode' || n.type === 'new_release') && safeURL(m.poster_url) ? (t => `<img src="${t.src}"${t.set} alt="" decoding="async">`)(_nfThumb(m.poster_url))
+    : (n.type === 'new_episode' || n.type === 'new_release' || n.type === 'site_news') && safeURL(m.poster_url) ? (t => `<img src="${t.src}"${t.set} alt="" decoding="async">`)(_nfThumb(m.poster_url))
     : n.actor && safeURL(n.actor.avatar_url) ? `<img src="${safeURL(n.actor.avatar_url)}" alt="" loading="lazy">`
     : escHTML(((n.actor && n.actor.username) || '?')[0].toUpperCase());
   let text = '', actions = '', quote = '', href = '', ic = '', posters = [];
@@ -4002,6 +4040,18 @@ function _nfParts(n) {
     text = `<b>On This Day</b> · ${escHTML(Number(m.count) === 1 ? '1 title' : `${m.count} titles`)} — <span translate="no">${t.slice(0, 2).map(escHTML).join(', ')}</span>${more > 0 ? ` and ${more} more` : ''}`;
     ic = 'calendar';
     href = `diary.html?otd=${encodeURIComponent(m.date || '')}`;
+  } else if (n.type === 'site_news') {
+    // News from MSF (174): something new on the site, sent once to everyone — its title, a line, and where it goes
+    if (m.kind === 'seasons') {
+      // one of your anthology shows, marked Watched before you could choose seasons: tap → Seasons I watched
+      text = `Did you watch every season of <b translate="no">${escHTML(m.title || 'this show')}</b>? Every season is its own story, so you can count just the ones you saw.`;
+      ic = 'check';   // the show's poster is the row's picture
+      href = n.entry_id ? `item.html?id=${encodeURIComponent(n.entry_id)}&seasons=1` : 'library.html';
+    } else {
+      text = `<b>${escHTML(m.title || 'New on MyScreenFolio')}</b>${m.body ? ` — ${escHTML(m.body)}` : ''}`;
+      ic = 'sparkles';
+      href = _nfNewsHref(m.href);
+    }
   } else if (n.type === 'achievement') {
     // Achievements (060): the first time, one "check your cabinet" for everything already earned
     const more = (Number(m.count) || 1) - 1;
@@ -4455,6 +4505,7 @@ function _notifShortText(n) {
     case 'recommendation':       return `${who} recommended ${n.meta?.kind === 'list' ? `the list “${escHTML(n.meta?.title || '')}”` : t} to you`;
     case 'movie_night':          return _notifNightText(n.meta || {}, who);
     case 'on_this_day':          return `On This Day · ${escHTML(Number(n.meta?.count) === 1 ? '1 title' : `${n.meta?.count || ''} titles`)}`;
+    case 'site_news':            return n.meta?.kind === 'seasons' ? `Did you watch every season of ${t}?` : escHTML(n.meta?.title || 'New on MyScreenFolio');
     case 'achievement':          return n.meta?.kind === 'welcome' ? 'Your Achievement Cabinet is open — take a look!' : `New medal: ${escHTML(n.meta?.name || 'Achievement')}`;
     case 'challenge':            return n.meta?.kind === 'finished' ? `${who} finished ${t}` : `${who} ${n.meta?.kind === 'open' ? 'started a challenge you can join' : 'challenged you'}: ${t}`;
     case 'episode_chat':         return `${who} commented on S${escHTML(n.meta?.season)} · E${escHTML(n.meta?.episode)} of ${t}`;

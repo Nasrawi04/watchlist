@@ -65,6 +65,7 @@ initPageGuest(async () => {
     tab: ['info', 'ratings', 'review', 'comments'].includes(tab) ? tab : null,
     edit: q.get('edit') === '1',
     note: q.get('note') === '1',
+    seasons: q.get('seasons') === '1',   // an anthology's notification (174): opens Seasons I watched
     rec: q.get('rec') === '1',        // opened from a recommendation: ⋯ has Not interested
     seed: /^(movie|tv):\d{1,10}$/.test(q.get('seed') || '') ? { k: q.get('seed'), title: (q.get('st') || 'that title').slice(0, 120) } : null,   // …and Less like <the title behind its reason>
   }).catch(err => { console.error(err); return false; });

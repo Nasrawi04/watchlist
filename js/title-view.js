@@ -190,8 +190,8 @@ const MSSViews = (() => {
       case 'up_next': return 'Up next';
       case 'watching': return 'Watching' + (show ? pos(e) : '');
       case 'paused': return 'Taking a break' + (show ? pos(e) : '');
-      case 'completed': return '✓ Watched' + (e.completed_date ? ' · ' + fmtDate(e.completed_date) : '');
-      case 'ongoing': return 'To Be Continued' + (show ? pos(e) : '');
+      case 'completed': return '✓ Watched' + (mssAnthologyDoneLabel(e) ? ' · ' + mssAnthologyDoneLabel(e) : '') + (e.completed_date ? ' · ' + fmtDate(e.completed_date) : '');   // an anthology: "· Season 1"
+      case 'ongoing': return 'To Be Continued' + (mssAnthologyDoneLabel(e) ? ' · ' + mssAnthologyDoneLabel(e) : show ? pos(e) : '');
       case 'dropped': return mssDroppedLabel(e);
     }
     return '';
@@ -221,7 +221,7 @@ const MSSViews = (() => {
       case 'watching': {
         if (movie) return B('doneMovie', 'Mark as done', 'check', 'is-main') + list;
         const pct = e.total_eps ? ((e.watched ?? 0) / e.total_eps) * 100 : 0;
-        const end = pct >= 100 || (!e.total_eps && (e.episode ?? 0) > 0 && !e.ratings?._season_breakdown?.length);
+        const end = pct >= 100 || seasonEnd(e) || (!e.total_eps && (e.episode ?? 0) > 0 && !e.ratings?._season_breakdown?.length);
         return (end ? B('finish', 'Mark as done', 'check', 'is-main') : B('plus1', '1 episode', 'plus', 'is-main'))
           + S('pause', 'Taking a break', 'pause') + list;
       }
@@ -253,7 +253,13 @@ const MSSViews = (() => {
     if (e.status !== 'watching') return '';
     if (isMovie(t)) return b('doneMovie', 'Mark as done', 'check');
     const pct = e.total_eps ? ((e.watched ?? 0) / e.total_eps) * 100 : 0;
-    return pct >= 100 ? b('finish', 'Mark as done', 'check') : b('plus1', '+1 episode', 'plus');
+    return pct >= 100 || seasonEnd(e) ? b('finish', 'Mark as done', 'check') : b('plus1', '+1 episode', 'plus');
+  }
+  // an anthology at the last episode of a season: that season is done (MSSProgress.finishShow asks)
+  function seasonEnd(e) {
+    if (!mssIsAnthology(e)) return false;
+    const n = Number(e.ratings?._season_breakdown?.[(Number(e.season) || 1) - 1]) || 0;
+    return n > 0 && (Number(e.episode) || 0) >= n;
   }
   // ⋯ — the less-used actions (Delete last)
   function moreItems(t) {
@@ -265,6 +271,9 @@ const MSSViews = (() => {
       if (e.status === 'queue') items.push({ ...MSSPriority.menuItem(null, e), onSelect: () => MSSPriority.choose(moreEl || document.querySelector('[data-a="more"]'), e, () => { changed(); paint(); }) });
       if (canRateEps(e) && (rd || ['watching', 'paused'].includes(e.status))) add('Rate episodes', 'ratingStar', () => act('rateEps'));
       if (!isMovie(t) && ['watching', 'paused'].includes(e.status)) add('−1 episode', 'minus', () => act('minus1'));
+      // an anthology (True Detective, Black Mirror): each season is its own story
+      if (mssIsAnthology(e) && (e.status === 'completed' || e.status === 'ongoing') && !mssAllSeasonsWatched(e)) add('Watch another season', 'play', () => act('anotherSeason'));
+      if (mssIsAnthology(e) && e.status !== 'queue' && e.status !== 'up_next') add('Seasons I watched', 'check', () => act('seasons'));
       if (rd && e.status === 'watching') add('Taking a break', 'pause', () => act('pause'));
       if (rd && canList()) add('Add to list', 'layers', () => act('list'));
       if (it.tmdb_id) add('Recommend', 'send', () => act('recommend'));
@@ -787,6 +796,7 @@ const MSSViews = (() => {
       const finished = e.status === 'completed' || e.status === 'ongoing';
       return row(`${B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"')}${progressButton(t, phone)}
         ${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}
+        ${finished && mssIsAnthology(e) ? S('seasons', 'Seasons I watched', 'check') : ''}
         ${finished && typeof rewatchEntry === 'function' ? S('rewatch', 'Rewatch', 'refresh') : ''}
         ${e.status === 'dropped' ? S('pickup', 'Pick back up', 'play') : ''}
         ${typeof createShareCard === 'function' && rated(e) ? S('card', 'Create card', 'image') : ''}
@@ -1244,6 +1254,9 @@ const MSSViews = (() => {
     // someone else's title from a copy without its synopsis (db.js mssOthersEntries): just this one's, now
     if (t.e?.id && !('description' in t.e)) sb.from('entries').select('description').eq('id', t.e.id).maybeSingle()
       .then(({ data }) => { t.e.description = data?.description ?? null; if (T === t) paint(); }, () => { t.e.description = null; });
+    // your show: an anthology on TMDB? (nav.js) — then its ⋯ has Seasons I watched
+    if (t.own && t.e && !mssIsAnthology(t.e) && typeof mssCheckAnthology === 'function')
+      mssCheckAnthology(t.e, window._navUser?.id, () => { if (T === t) paint(); });
     await mssLoadScript('js/panel.js');
     if (T !== t) return;
     if (!panel) {
@@ -1289,6 +1302,12 @@ const MSSViews = (() => {
     bind(root);
     paint();
     load(t);
+    // "Did you watch every season?" (the notification, sql/174): straight to Seasons I watched, once
+    if (q.seasons && t.own && t.e && !isMovie(t)) {
+      try { const u = new URL(location.href); u.searchParams.delete('seasons'); history.replaceState(history.state, '', u); } catch {}
+      MSSProgress.seasons(t.e, () => { if (T === t) paint(); });
+    } else if (t.own && t.e && !mssIsAnthology(t.e) && typeof mssCheckAnthology === 'function')   // an anthology? (nav.js)
+      mssCheckAnthology(t.e, (await getCurrentUser())?.id, () => { if (T === t) paint(); });
     let wasPhone = innerWidth < 768;
     addEventListener('resize', () => { const p = innerWidth < 768; if (p !== wasPhone) { wasPhone = p; paint(); } });
     phoneSwipe(root);
@@ -1429,6 +1448,8 @@ const MSSViews = (() => {
       case 'plus1': return MSSProgress.step(e, 1, after(t));
       case 'minus1': return MSSProgress.step(e, -1, after(t));
       case 'finish': return MSSProgress.finishShow(e, after(t));
+      case 'seasons': return MSSProgress.seasons(e, after(t));
+      case 'anotherSeason': return MSSProgress.anotherSeason(e, after(t));
       case 'doneMovie': return MSSProgress.doneMovie(e, after(t));
       case 'rateEps': return MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1));
       case 'rewatch': return rewatchEntry(e.id);

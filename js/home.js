@@ -138,7 +138,8 @@ const MSSHome = (() => {
     const list = all(), done = list.filter(e => e.status === 'completed' || e.status === 'ongoing');
     const scores = done.map(liveScore).filter(s => s != null).map(s => Number(Number(s).toFixed(2)));
     const eps = list.filter(e => !isMovie(e) && e.status !== 'queue').reduce((a, e) =>
-      a + ((e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0)), 0);
+      a + (mssSeasonsWatched(e).length ? mssAnthologyEpsNow(e)   // an anthology: only the seasons you watched
+        : (e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0)), 0);
     const now = new Date(), month = done.filter(e => { const d = ymd(doneAt(e)); return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).length;
     const year = MSSGoal.count(list);   // the Year goal's count — the same one your Profile shows (year-goal.js)
     return { avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, rated: scores.length, scores, done: done.length, eps,

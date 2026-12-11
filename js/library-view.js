@@ -397,9 +397,10 @@ function _libProg(e, main, opts){
   var bar = function(muted){ return pct == null ? '' : '<div class="lp-bar'+(muted?' is-muted':'')+'" aria-hidden="true"><i style="width:'+pct+'%"></i></div><div class="lp-count">'+w+' of '+total+' episodes · '+pct+'%'+(total > w ? ' · '+(total - w)+' left' : '')+'</div>'; };
   if (!movie && (st === 'watching' || st === 'paused')) {
     var s = e.season || 1, n = (e.episode || 0) + 1, bd = Array.isArray(e.ratings && e.ratings._season_breakdown) ? e.ratings._season_breakdown.map(Number) : [];
-    if (bd[s-1] && n > bd[s-1] && bd[s]) { s++; n = 1; }
-    lines = '<div class="lp-next">'+(st === 'paused' ? 'Paused on <b>'+_libEsc(_libSE(e))+'</b>' : 'Next: <b>S'+s+' E'+n+'</b>')
-      + (st === 'watching' && e.tmdb_id ? '<span class="lp-epname" data-ep="'+_libEsc(e.tmdb_id+':'+s+':'+n)+'"></span>' : '') + '</div>' + bar(st === 'paused');
+    var anthEnd = mssIsAnthology(e) && bd[s-1] && n > bd[s-1];   // an anthology at a season's end: that season is done (Mark as done asks)
+    if (bd[s-1] && n > bd[s-1] && bd[s] && !anthEnd) { s++; n = 1; }
+    lines = '<div class="lp-next">'+(st === 'paused' ? 'Paused on <b>'+_libEsc(_libSE(e))+'</b>' : anthEnd ? 'Finished <b>Season '+s+'</b>' : 'Next: <b>S'+s+' E'+n+'</b>')
+      + (st === 'watching' && e.tmdb_id && !anthEnd ? '<span class="lp-epname" data-ep="'+_libEsc(e.tmdb_id+':'+s+':'+n)+'"></span>' : '') + '</div>' + bar(st === 'paused');
   } else if (st === 'ongoing' && ne) {
     lines = '<div class="lp-next">New: <b>S'+ne.s+' E'+ne.n+'</b> · out '+_libEsc(_libDate(ne.air))+' · you’re on '+_libEsc(_libSE(e))+'</div>';
   } else if (st === 'watching' || st === 'up_next') {

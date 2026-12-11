@@ -8026,6 +8026,11 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .confirm-choice-dot { flex-shrink:0; width:18px; height:18px; margin-top:1px; border-radius:50%; border:1.5px solid var(--border-2); background:var(--panel); transition:border-width .12s, border-color .12s; }
 .confirm-choice.on .confirm-choice-dot { border:5px solid var(--olive-light); }
 .confirm-choice-l { display:flex; flex-direction:column; gap:3px; min-width:0; }
+/* tick boxes (showConfirm multi: an anthology's Seasons I watched) — a long list scrolls inside the card */
+.confirm-choices.is-multi { max-height:min(46vh, 420px); overflow-y:auto; overscroll-behavior:contain; padding:2px; }
+.confirm-choices.is-multi .confirm-choice { min-height:44px; padding:10px 14px; align-items:center; }
+.confirm-choices.is-multi .confirm-choice-dot { display:grid; place-items:center; margin-top:0; border-radius:5px; color:transparent; }
+.confirm-choices.is-multi .confirm-choice.on .confirm-choice-dot { border:1.5px solid var(--olive-light); background:var(--olive-light); color:var(--panel); }
 .confirm-choice-l b { font:600 14px 'Manrope',var(--sans); }
 .confirm-choice-l small { font-size:12.5px; line-height:1.45; color:var(--text-2); }
 /* ═════════════════════════════════════════════════════════════
