@@ -2730,13 +2730,6 @@ function mssScoreHTML(v, o = {}) {
   const s = Number(v).toFixed(2);
   return `<span class="msf-score${o.off ? ' is-off' : mssTierCls(v) + (mssIsGold(v) ? ' is-gold' : '') + mssHiCls(v)}${o.cls ? ' ' + o.cls : ''}"${o.off ? ' title="Doesn’t count"' : ''}>★ ${s}</span>`;
 }
-// A list's header (.lh: your lists, Discover lists). Phones: the picture keeps the name, and its numbers (.lh-side) are a card
-// under it, so the backdrop isn't covered (owner, 4 Dec 2026); wider screens: on the picture
-function mssListSide(hero) {
-  const side = hero?.querySelector('.lh-side'), home = side?.parentElement, ph = matchMedia('(max-width:640px)'); if (!side) return;
-  const place = () => ph.matches ? hero.after(side) : home.append(side);
-  ph.addEventListener('change', place); place();
-}
 // The type tag says the format — Movie or TV Show — for anime and cartoons too (owner, 7 Dec 2026), coloured by it (film brown, TV blue — .type-label)
 function mssTypeOf(cat, isMovie) {
   return { label: isMovie ? 'Movie' : 'TV Show', tv: !isMovie };

@@ -148,18 +148,17 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
   .dh-side > * { flex:1; min-width:0; }
 }
 @media (max-width:640px) {
-  /* the header itself — the name on the picture, the numbers in a card under it — is every list's (style.css .lh, .lh-side) */
+  /* the header itself — tall, the name and its numbers on the picture — is every list's (style.css .lh, .lh-side) */
   .dh-eyebrow { margin-bottom:6px; }
   .dh-side { flex-direction:column; gap:0; }
   .dh-side .lh-stat.is-by { display:none; }
   /* Your progress: its name and the count on one line, the bar, then what's next */
   .dh-prog { display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:baseline; gap:8px 12px; padding:12px 14px; border:0; border-radius:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
-  .lh-stats:not([hidden]) + .dh-prog { border-top:1px solid var(--border); }
-  .dh-prog-h { margin:0; color:var(--olive-light); }
-  .dh-prog-n { justify-content:flex-end; gap:5px; } .dh-prog-n b { font-size:22px; color:var(--text); } .dh-prog-n span { color:var(--text-2); }
-  .dh-prog-bar { grid-column:1 / -1; margin:0; background:var(--border-2); } .dh-prog-bar i { background:var(--olive-light); }
-  .dh-prog-next { grid-column:1 / -1; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .dh-prog-next b { color:var(--text); }
-  .dh-prog-next svg { color:var(--olive-light); }
+  .lh-stats:not([hidden]) + .dh-prog { border-top:1px solid rgba(255,255,255,.14); }
+  .dh-prog-h { margin:0; }
+  .dh-prog-n { justify-content:flex-end; gap:5px; } .dh-prog-n b { font-size:22px; }
+  .dh-prog-bar { grid-column:1 / -1; margin:0; }
+  .dh-prog-next { grid-column:1 / -1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dh-cap { max-width:100%; }
   .dl-bar { top:auto; position:relative; padding:6px 8px; }
 }

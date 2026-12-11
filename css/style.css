@@ -6631,24 +6631,29 @@ html.mss-sideways body { overflow:hidden; }
   .lv-rows .lp-yr { display:inline-block; padding:3px 6px; border-radius:6px; color:var(--text-2); background:color-mix(in srgb, var(--lib-card, var(--card)) 88%, transparent); }   /* readable over the backdrop */
 }
 @media(max-width:640px) {
-  /* the list's name sits on the picture (no glass box), its numbers in a card under it (mssListSide, config.js) */
-  .lh { min-height:340px; margin-bottom:10px; padding:12px 14px 14px; border-radius:18px; gap:12px; }
-  :is(.lh, .lh.dh) .lh-shade { background:linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,.14) 28%, rgba(0,0,0,.72) 54%, rgba(0,0,0,.88) 100%); }   /* white text ≥ 4.5:1 on any picture */
-  .lh-in { flex-direction:column; align-items:stretch; gap:10px; }
+  /* Discover's phone hero (owner, 11 Dec 2026): a tall picture, clear at the top, and everything on it at the bottom — the
+     name on the picture (no glass box), its numbers in one glass strip under it (was a card under the hero, 4 Dec) */
+  .lh { min-height:520px; margin-bottom:12px; padding:14px 16px 16px; border-radius:18px; gap:12px; }
+  :is(.lh, .lh.dh) .lh-shade { background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.2) 30%, rgba(0,0,0,.78) 64%, rgba(0,0,0,.9) 100%); }   /* white text ≥ 4.5:1 on any picture (.df-shade's) */
+  .lh-in { flex-direction:column; align-items:stretch; gap:14px; }
   .lh .lh-text { padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   .lh .lh-title { font-size:32px; }
   .lh .lh-desc { margin-top:6px; font-size:13px; line-height:1.45; }
-  .lh-side { display:flex; flex-direction:column; width:auto; gap:0; margin:0 0 12px; border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); overflow:hidden; }
+  .lh-side { display:flex; flex-direction:column; width:auto; gap:0; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.4); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); overflow:hidden; }
   .lh-side:not(:has(> :not([hidden]))) { display:none; }
   .lh-side .lh-stats { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:auto; justify-content:stretch; gap:0; width:100%; padding:12px 0; border:0; border-radius:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   .lh-side .lh-stat { display:flex; flex-direction:column; align-items:center; gap:4px; padding:0 8px; text-align:center; }
-  .lh-side .lh-stat + .lh-stat { border-inline-start:1px solid var(--border); }
-  .lh-side .lh-stat dt { margin:0; font-size:9.5px; letter-spacing:.1em; white-space:nowrap; color:var(--text-3); }
-  .lh-side .lh-stat dd { display:grid; align-items:center; min-height:22px; font-size:12.5px; white-space:nowrap; color:var(--text); } .lh-side .lh-stat dd b, .lh-side .lh-score { font-size:21px; line-height:22px; }
-  .lh-side .lh-score.msf-score, .lh-side .lh-score.msf-score.is-gold { color:var(--st, var(--olive-light)); }
+  .lh-side .lh-stat + .lh-stat { border-inline-start:1px solid rgba(255,255,255,.14); }
+  .lh-side .lh-stat dt { margin:0; font-size:9.5px; letter-spacing:.1em; white-space:nowrap; color:rgba(255,255,255,.7); }
+  .lh-side .lh-stat dd { display:grid; align-items:center; min-height:22px; font-size:12.5px; white-space:nowrap; color:#fff; } .lh-side .lh-stat dd b, .lh-side .lh-score { font-size:21px; line-height:22px; }
   .lv-btn[data-top-more] { display:none; }     /* ⋯ is in the top bar */
   .lh-bd-btn span { display:none; } .lh-bd-btn { width:36px; padding:0; justify-content:center; }
   .lv-btn span { display:none; } .lv-btn { width:40px; padding:0; } .lv-btn.is-main span, .lv-react .lv-btn span { display:inline; } .lv-btn.is-main, .lv-react .lv-btn { width:auto; padding:0 14px; }
+}
+@media(max-width:380px) {   /* the smallest phones: four numbers still fit across the picture */
+  .lh-side .lh-stat { padding:0 4px; }
+  .lh-side .lh-stat dt { font-size:9px; letter-spacing:.06em; }
+  .lh-side .lh-stat dd { font-size:11.5px; }
 }
 
 /* ── The list editor (list-studio.js — list-view.html?…&edit=1 / ?new=1): details + your list left, Add titles right ── */
