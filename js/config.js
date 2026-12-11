@@ -1802,7 +1802,7 @@ const MSSEmoji = (() => {
     ['travel', '✈️', 'Travel & Places'], ['objects', '💡', 'Objects'], ['symbols', '❤️', 'Symbols'], ['flags', '🏁', 'Flags']];
   const STARTERS = ['😂', '❤️', '👍', '😭', '🔥'];     // until you've used five of your own
   const USE_KEY = 'mss_emoji_use', RECENT_MAX = 27;
-  let data = null, loading = null, field = null, saved = null, trigger = null, bar = null, ov = null;
+  let data = null, loading = null, field = null, saved = null, trigger = null, bar = null, ov = null, chosen = null;
   const isRte = el => el && el.classList?.contains('mss-rte');
 
   /* what you've used: { emoji: [times, last used] } → most used, recently used */
@@ -2010,12 +2010,14 @@ const MSSEmoji = (() => {
     ov.querySelectorAll('.mss-emo-tab').forEach(t => t.classList.toggle('on', t.dataset.tab === on));
   }
   function all(f) {
+    chosen = null;
     if (f) { field = f; if (!saved) remember(); }
     if (!ov) build();
     ov.querySelector('input').value = '';
     MSSDialog.open(ov, { focus: '.mss-emo-search input' });
     // desktop: under (or above) the smiley / the box, kept on screen; phones: the full page (CSS)
-    const card = ov.firstElementChild, a = (bar?._at || field)?.getBoundingClientRect?.();
+    const card = ov.firstElementChild, a = (all._at || bar?._at || field)?.getBoundingClientRect?.();
+    all._at = null;
     if (a && innerWidth >= 560) {
       const w = card.offsetWidth, h = card.offsetHeight, up = a.bottom + 6 + h > innerHeight - 8 && a.top - 6 - h > 8;
       card.style.left = Math.max(8, Math.min(a.right - w, innerWidth - w - 8)) + 'px';
@@ -2028,6 +2030,7 @@ const MSSEmoji = (() => {
   function closeAll() {
     if (!ov || !MSSDialog.isOpen(ov)) return;
     MSSDialog.close(ov);
+    if (chosen) { chosen = null; return; }
     setTimeout(() => {
       const f = field; if (!f?.isConnected) return;
       f.focus({ preventScroll: true });
@@ -2038,6 +2041,7 @@ const MSSEmoji = (() => {
   // pick one → it goes in where you were typing; the popup stays open for more
   let addedT;
   function pick(e) {
+    if (chosen) { const cb = chosen; used(e); closeAll(); cb(e); return; }
     if (!put(e)) return;
     const n = ov.querySelector('.mss-emo-added');
     n.textContent = 'Added ' + e;
@@ -2084,7 +2088,16 @@ const MSSEmoji = (() => {
     hideTrigger();
     quick(f, b);
   }
-  return { quick, all, _close: closeAll, _tb: fromToolbar, enabled: () => FINE.matches };
+  /* pick ONE emoji for something that isn’t a box (a message reaction): the same popup, on
+     phones too; picking closes it and hands the emoji to cb. MSSEmoji.choose(cb, anchor) */
+  function choose(cb, anchor) {
+    if (!ov) build();
+    all._at = anchor || null;
+    all(null);
+    chosen = cb;
+    ov.querySelector(".mss-emo-name").textContent = "Pick an emoji";
+  }
+  return { quick, all, choose, _close: closeAll, _tb: fromToolbar, enabled: () => FINE.matches };
 })();
 
 
@@ -4060,6 +4073,85 @@ function mssRecommend(item) {
   sc.onerror = () => showToast('Couldn’t open that right now — try again.', 'err');
   document.head.appendChild(sc);
 }
+
+/* ══════════════════════════════════════════
+   FOCUS RINGS — MSSFocus
+   The ring around what has focus shows only while you move with the keyboard (Tab, the arrow keys,
+   Home / End): a tap or a click hides it again (<html class="mss-kbd"> while it's keyboard). Settings →
+   Focus rings can turn them off for good on this device (<html class="mss-rings-off">). Text boxes keep
+   theirs (where you're typing). Styles: style.css "Focus rings".
+   The site's dropdowns (.td-dd: Sort, Filter, genres…) answer the keys too: ↓ / ↑ open them and move
+   through the options, Home / End, Enter or Space picks, Esc closes back onto the button. Menus with
+   role="menu" / "listbox" that don't handle the keys themselves get ↑ ↓ Home End as well.
+     MSSFocus.on() → rings allowed · MSSFocus.set(on)
+══════════════════════════════════════════ */
+const MSSFocus = (() => {
+  const KEY = 'mss_focus_rings', root = document.documentElement;
+  const off = () => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } };
+  const paint = () => root.classList.toggle('mss-rings-off', off());
+  paint();
+  const NAV = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+  addEventListener('keydown', ev => { if (NAV.has(ev.key) && !ev.metaKey && !ev.ctrlKey && !ev.altKey) root.classList.add('mss-kbd'); }, true);
+  addEventListener('pointerdown', () => root.classList.remove('mss-kbd'), true);
+  addEventListener('storage', ev => { if (ev.key === KEY) paint(); });
+
+  /* ── keys in dropdowns and menus ── */
+  const shown = el => !el.hidden && el.offsetParent !== null;
+  const OPT = '.td-dd-opt, .sf-check-row, [role="option"], .td-dd-menu button, .td-dd-menu label';
+  const opts = menu => [...new Set([...menu.querySelectorAll(OPT)].map(o => o.closest('.sf-check-row') || o))].filter(shown);
+  const move = (list, i, key) => {
+    const k = { ArrowDown: i + 1, ArrowUp: i < 0 ? list.length - 1 : i - 1, Home: 0, End: list.length - 1 }[key];
+    const el = list[(k + list.length) % list.length]; if (!el) return;
+    if (el.matches('label')) { const box = el.querySelector('input'); if (box) { box.focus(); el.scrollIntoView?.({ block: 'nearest' }); return; } }
+    if (!el.matches('button, a, input, [tabindex]')) el.tabIndex = -1;
+    el.focus({ preventScroll: false });
+    el.scrollIntoView?.({ block: 'nearest' });
+  };
+  // the dropdowns first (capture: before the page's own Esc handlers)
+  document.addEventListener('keydown', ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const key = ev.key, t = ev.target;
+    const dd = t.closest?.('.td-dd');
+    if (dd && !t.closest('[role="combobox"]') && !dd.querySelector('[role="combobox"]')) {   // a typed one (Pick for me's genres) has its own keys
+      const trigger = dd.querySelector('.td-dd-trigger, .sf-dd-trigger'), menu = dd.querySelector('.td-dd-menu');
+      if (!trigger || !menu) return;
+      const inMenu = menu.contains(t), typing = t.matches('input[type="text"], input[type="search"], input:not([type])');
+      if (key === 'Escape' && dd.classList.contains('open')) {
+        ev.preventDefault(); ev.stopPropagation();
+        trigger.click();                       // its own toggle closes it
+        if (dd.classList.contains('open')) dd.classList.remove('open');
+        trigger.focus(); return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key) || (typing && (key === 'Home' || key === 'End'))) {
+        if (inMenu && (key === 'Enter' || key === ' ') && !t.matches('button, a, input, label') && !typing) { ev.preventDefault(); t.click(); }
+        return;
+      }
+      ev.preventDefault(); ev.stopPropagation();
+      const wasOpen = dd.classList.contains('open');
+      if (!wasOpen) trigger.click();
+      (wasOpen ? f => f() : requestAnimationFrame)(() => {
+        const list = opts(menu); if (!list.length) return;
+        if (inMenu && !typing) { move(list, list.findIndex(o => o === t || o.contains(t)), key); return; }
+        const act = list.findIndex(o => o.classList.contains('active') || o.getAttribute('aria-selected') === 'true');
+        move(list, key === 'ArrowUp' ? (act >= 0 ? act + 1 : 0) : key === 'ArrowDown' ? (act >= 0 ? act - 1 : -1) : 0, key);
+      });
+    }
+  }, true);
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const key = ev.key, t = ev.target;
+    // any other menu / list box that doesn't move with the keys itself
+    const box = t.closest?.('[role="menu"], [role="listbox"]');
+    if (!box || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+    if (t.matches('input, textarea') && (key === 'Home' || key === 'End')) return;
+    const list = [...box.querySelectorAll('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]')].filter(o => shown(o) && o.getAttribute('aria-disabled') !== 'true');
+    if (!list.length) return;
+    ev.preventDefault();
+    move(list, list.indexOf(t), key);
+  });
+
+  return { on: () => !off(), set(on) { try { if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'off'); } catch {} paint(); } };
+})();
 
 /* ══════════════════════════════════════════
    DIALOG SHELL — MSSDialog

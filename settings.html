@@ -393,6 +393,11 @@
                 <button type="button" class="push-switch" id="ssSwitch" role="switch" aria-checked="true" aria-labelledby="ssLabel" aria-describedby="ssDesc" onclick="toggleScreensaverSetting()"><span aria-hidden="true"></span></button>
               </div>
             </div>
+            <div class="set-row" id="setFocusRings">
+              <span class="set-ic" data-ic="focusview"></span>
+              <div class="set-txt"><div class="set-name" id="frLabel">Focus rings</div><div class="set-desc" id="frDesc">A ring around what’s selected while you move with the keyboard (Tab, the arrow keys) — never after a tap or a click. Off: no rings at all. Just for this device.</div></div>
+              <div class="set-ctl"><button type="button" class="push-switch" id="frSwitch" role="switch" aria-checked="true" aria-labelledby="frLabel" aria-describedby="frDesc" onclick="toggleFocusRings()"><span aria-hidden="true"></span></button></div>
+            </div>
             <div class="set-row" id="setCharReplies" hidden>
               <span class="set-ic" data-ic="comment"></span>
               <div class="set-txt"><div class="set-name" id="crLabel">Character replies</div><div class="set-desc" id="crDesc">On Dune: Part Three and Avengers: Doomsday, a character answers when you save a rating or a note.</div></div>
@@ -1343,6 +1348,15 @@ function toggleScreensaverSetting() {
   refreshScreensaverSetting();
   showToast(on ? 'Saved — screensaver on.' : 'Saved — screensaver off on this device.');
 }
+// Focus rings (MSSFocus, config.js): on = only while you use the keyboard (the default); off = never. This device only.
+function refreshFocusRings() { document.getElementById('frSwitch')?.setAttribute('aria-checked', String(MSSFocus.on())); }
+function toggleFocusRings() {
+  const on = !MSSFocus.on();
+  MSSFocus.set(on);
+  refreshFocusRings();
+  showToast(on ? 'Saved — focus rings show when you use the keyboard.' : 'Saved — no focus rings on this device.');
+}
+document.addEventListener('DOMContentLoaded', refreshFocusRings);
 // Preview: starts it now (any move or key brings you back)
 async function previewScreensaver() {
   await mssLoadScript('js/screensaver.js');

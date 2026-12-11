@@ -57,7 +57,7 @@
    Styles: css/showcase.css "Achievement Cabinet".
 ═══════════════════════════════════════════════════════════════ */
 const esc = s => escHTML(s == null ? '' : String(s));
-const CAB = { user: null, ach: [], badges: [], tab: 'all', sort: 'close', locked: false, secretTotal: 0, rar: {}, sc: null };
+const CAB = { user: null, ach: [], badges: [], tab: 'all', sort: 'close', locked: false, secretTotal: 0, rar: {}, sc: null, ch: null };
 const num = n => Number(n || 0).toLocaleString(MSSI18n.locale);
 const when = d => new Date(d).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
 const topLevel = a => Math.max(0, ...(a.earned || []).map(e => e.level));
@@ -73,6 +73,7 @@ async function cabLoad() {
   const params = new URLSearchParams(location.search);
   if (TABS.some(t => t[0] === params.get('tab'))) CAB.tab = params.get('tab');
   if (SORTS.some(t => t[0] === params.get('sort'))) CAB.sort = params.get('sort');
+  if (params.get('locked') === '1') { CAB.locked = true; cabLoadLocked(); }
   const [ach, badges, cfg, sc] = await Promise.all([
     rpc('sync_achievements', {}),
     rpc('my_badges', { p_user: CAB.user.id }),
@@ -148,7 +149,7 @@ function toolsHTML() {
   return `<div class="cab-tools"><div class="pn-toggle cab-tabs" role="tablist" aria-label="Show">${TABS.map(([k, l]) =>
       `<button type="button" role="tab" class="pn-toggle-btn${CAB.tab === k ? ' active' : ''}" aria-selected="${CAB.tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
     <span class="cab-gap"></span>
-    <label class="cab-sort">${icon('sort', 14)}<span class="sr-only">Sort</span><select id="cabSort">${SORTS.map(([k, l]) => `<option value="${k}"${CAB.sort === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+    <button type="button" class="cab-sort" id="cabSortBtn" data-cab="sort" aria-haspopup="menu" aria-expanded="false" aria-label="Sort: ${esc(SORTS.find(x => x[0] === CAB.sort)[1])}">${icon('sort', 14)}<span>${SORTS.find(x => x[0] === CAB.sort)[1]}</span><svg class="cab-sort-chev" width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="tv-btn cab-lock-btn${CAB.locked ? ' is-on' : ''}" data-cab="locked" aria-pressed="${CAB.locked}">${icon('lock', 14)} Show locked</button></div>`;
 }
 const sortB = list => list.slice().sort(CAB.sort === 'rare' ? (a, b) => rare(a) - rare(b) : CAB.sort === 'az' ? (a, b) => MSSShowcase.name(a).localeCompare(MSSShowcase.name(b)) : (a, b) => new Date(b.earned_at) - new Date(a.earned_at));
@@ -156,18 +157,53 @@ function specHTML(b) {
   return `<li><button type="button" class="cab-sp" data-badge="${esc(b.id)}" aria-label="${esc(MSSShowcase.name(b))}, ${esc(MSSShowcase.sub(b))}, ${when(b.earned_at)}">
     <span class="cab-sp-m" aria-hidden="true">${MSSShowcase.medal(b, 76)}</span><b translate="no">${esc(MSSShowcase.name(b))}</b><small>${esc(MSSShowcase.sub(b))}</small><small>${b.kind === 'member' ? 'Since ' : ''}${when(b.earned_at)}</small></button></li>`;
 }
+// Show locked: every medal you haven't got — official and friends' challenges not finished (missed or still on),
+// levels not reached, secrets not found (greyed, unnamed). The challenges load the first time it's turned on.
+function lockedHTML(b) {
+  const tag = b.ach ? 'button' : 'span', attrs = b.ach ? `type="button" data-ach="${esc(b.ach)}"` : '';
+  return `<li><${tag} ${attrs} class="cab-sp is-locked" aria-label="${esc(b.name)}, ${esc(b.sub)}, locked"><span class="cab-sp-m" aria-hidden="true">${b.medal}</span><b translate="no">${esc(b.name)}</b><small>${esc(b.sub)}</small>${b.note ? `<small>${esc(b.note)}</small>` : ''}</${tag}></li>`;
+}
+const lockedSort = l => CAB.sort === 'az' ? l.slice().sort((a, b) => a.name.localeCompare(b.name)) : l;
+function lockedOf(kind) {
+  if (!CAB.locked) return [];
+  if (kind === 'ach') return CAB.ach.flatMap(a => { const top = topLevel(a), D = MSSMedal.ACH[a.key] || { name: a.name };
+    return a.levels.map((at, i) => i + 1).filter(l => l > top).map(l => ({ ach: a.key, name: D.name, sub: `${LV()[l - 1]} · ${num(a.levels[l - 1])}`,
+      note: a.count != null ? `${num(Math.min(a.count, a.levels[l - 1]))} of ${num(a.levels[l - 1])}` : 'Not started', pct: a.count != null ? a.count / a.levels[l - 1] : 0,
+      medal: MSSMedal.achievement(a.key, l, { size: 76, locked: true, at: a.levels[l - 1] }) })); })
+    .sort((p, q) => CAB.sort === 'close' ? q.pct - p.pct : CAB.sort === 'az' ? p.name.localeCompare(q.name) : 0);
+  if (kind === 'secret') { const got = new Set(CAB.badges.filter(b => b.kind === 'secret').map(b => b.medal));
+    return Object.keys(MSSMedal.SECRET).filter(k => !got.has(k)).map(k => ({ name: 'Still hidden', sub: 'Keep exploring', medal: MSSMedal.secret(k, { size: 76 }).replace('<svg ', '<svg style="filter:grayscale(1) brightness(.72)" ') })); }
+  const C = CAB.ch; if (!C) return [];
+  const ended = c => c.state === 'ended', why = c => ended(c) ? (c.my_status === 'joined' ? 'Not finished · ended' : 'Missed · ended') : c.state === 'soon' ? 'Starts soon' : c.my_status === 'joined' ? `In progress · ${num(c.my_progress || 0)} of ${num(c.goal)}` : 'Still on — join in';
+  if (kind === 'official') return lockedSort(C.official.filter(c => !c.my_finished_at && c.state !== 'hidden' && c.medal)
+    .map(c => ({ name: c.title || MSSMedal.officialName(c.medal), sub: why(c), medal: MSSMedal.official(c.medal, { size: 76, locked: true }) })));
+  if (kind === 'challenge') return lockedSort(C.friends.filter(c => !c.my_finished_at && (c.my_status === 'joined' || ended(c)))
+    .map(c => ({ name: c.title || 'Challenge', sub: why(c), medal: MSSMedal.challenge(1, c.cat, { size: 76, locked: true }) })));
+  return [];
+}
+async function cabLoadLocked() {
+  if (CAB.ch || CAB._chLoading) return;
+  CAB._chLoading = true;
+  const get = async (a, b) => { try { return await rpc(a, {}); } catch { try { return await rpc(b, {}); } catch { return null; } } };
+  const [fr, of] = await Promise.all([get('get_challenges_v2', 'get_challenges'), get('official_challenges_v2', 'official_challenges')]);
+  CAB._chLoading = false;
+  CAB.ch = { friends: (Array.isArray(fr) ? fr : []).filter(c => !c.official), official: of?.list || [] };
+  if (CAB.locked) cabDraw(true);
+}
 // Specials: Member, Official, Challenges and Secrets share one card — it wraps as it grows
 function specialsHTML() {
   const B = CAB.badges, t = CAB.tab, show = k => t === 'all' || t === k;
   const groups = [];
   if (t === 'all') { const m = B.filter(b => b.kind === 'member'); if (m.length) groups.push(['Member', m.map(specHTML).join('')]); }
-  if (show('official')) { const o = sortB(B.filter(b => b.kind === 'official')); if (o.length || t === 'official') groups.push(['Official', o.length ? o.map(specHTML).join('') : `<li class="cab-sp-none">Finish an official challenge and its medal lands here.</li>`]); }
-  if (show('challenge')) { const c = sortB(B.filter(b => b.kind === 'challenge')); if (c.length || t === 'challenge') groups.push(['Challenges', c.length ? c.map(specHTML).join('') : `<li class="cab-sp-none">Race friends in a challenge — 1st gets gold, 2nd silver, everyone after bronze.</li>`]); }
+  if (show('official')) { const o = sortB(B.filter(b => b.kind === 'official')); const ol = lockedOf('official'); if (o.length || ol.length || t === 'official') groups.push(['Official', o.length || ol.length ? o.map(specHTML).join('') + ol.map(lockedHTML).join('') : `<li class="cab-sp-none">Finish an official challenge and its medal lands here.</li>`]); }
+  if (show('challenge')) { const c = sortB(B.filter(b => b.kind === 'challenge')); const cl = lockedOf('challenge'); if (c.length || cl.length || t === 'challenge') groups.push(['Challenges', c.length || cl.length ? c.map(specHTML).join('') + cl.map(lockedHTML).join('') : `<li class="cab-sp-none">Race friends in a challenge — 1st gets gold, 2nd silver, everyone after bronze.</li>`]); }
   if (show('secret')) {
-    const s = sortB(B.filter(b => b.kind === 'secret')), hidden = Math.max(0, CAB.secretTotal - s.length);
-    if (s.length || hidden) groups.push([`Secrets · ${s.length} of ${CAB.secretTotal}`, s.map(specHTML).join('') + Array.from({ length: hidden }, () =>
+    const s = sortB(B.filter(b => b.kind === 'secret')), sl = lockedOf('secret'), hidden = Math.max(0, CAB.secretTotal - s.length - sl.length);
+    if (s.length || sl.length || hidden) groups.push([`Secrets · ${s.length} of ${CAB.secretTotal}`, s.map(specHTML).join('') + sl.map(lockedHTML).join('') + Array.from({ length: hidden }, () =>
       `<li><span class="cab-sp is-hidden" aria-label="A secret medal, still hidden"><span class="cab-sp-q" aria-hidden="true">?</span><b>Still hidden</b><small>Keep exploring</small></span></li>`).join('')]);
   }
+  if (show('ach')) { const l = lockedOf('ach'); if (l.length) groups.push([`Levels to reach · ${l.length}`, l.map(lockedHTML).join('')]); }
+  if (CAB.locked && !CAB.ch && (t === 'all' || t === 'official' || t === 'challenge')) groups.push(['Challenges', '<li class="cab-sp-none">Loading the challenges you haven’t finished…</li>']);
   if (!groups.length) return '';
   return `<section class="cab-sec" aria-labelledby="cabSpH"><div class="cab-sec-head"><h2 class="cab-sec-title" id="cabSpH">Specials</h2></div>
     <div class="cab-specials">${groups.map(([h, body]) => `<div class="cab-spg"><span class="cab-spg-h">${esc(h)}</span><ul>${body}</ul></div>`).join('')}</div></section>`;
@@ -198,8 +234,9 @@ function achsHTML() {
   return `<section class="cab-sec" aria-labelledby="cabAchH"><div class="cab-sec-head"><h2 class="cab-sec-title" id="cabAchH">Achievements</h2><span class="cab-sec-count">${num(levels)} of ${num(CAB.ach.length * 4)} levels</span></div>
     ${list.length ? `<ul class="cab-ladders">${list.map(ladderHTML).join('')}</ul>` : '<p class="cab-sp-none">Nothing earned yet — “Show locked” shows every achievement and what it takes.</p>'}</section>`;
 }
-function cabDraw() {
+function cabDraw(keep) {
   const page = document.getElementById('cabPage');
+  const ae = keep ? document.activeElement : null, sel = ae?.matches?.('[data-cab="locked"]') ? '[data-cab="locked"]' : ae?.id === 'cabSortBtn' ? '#cabSortBtn' : null, y = scrollY;
   page.innerHTML = `${cabBack()}
     <div class="cab-head"><div>
       <div class="cab-eyebrow">Your medals</div>
@@ -207,6 +244,7 @@ function cabDraw() {
       <div class="cab-sub" data-phone="${num(CAB.badges.length)} medal${CAB.badges.length === 1 ? '' : 's'} · ${num(CAB.badges.filter(b => b.kind === 'achievement').length)} of ${num(CAB.ach.length * 4)} levels">Every medal you’ve earned — and how close you are to the next one.</div></div>
       <div class="cab-acts"><button type="button" class="tv-btn" data-cab="share">${icon('share', 16)}<span>Share</span></button><button type="button" class="tv-btn is-main" data-cab="edit">${icon('edit', 16)}<span>Edit showcase</span></button></div></div>
     ${summaryHTML()}${nextHTML()}${toolsHTML()}${specialsHTML()}${achsHTML()}`;
+  if (keep) { if (sel) document.querySelector(sel)?.focus({ preventScroll: true }); scrollTo(0, y); }
 }
 function setParam(k, v, def) { const u = new URL(location.href); if (v === def) u.searchParams.delete(k); else u.searchParams.set(k, v); history.replaceState(null, '', u); }
 
@@ -245,12 +283,17 @@ function cabShare() {
 document.addEventListener('click', ev => {
   const t = ev.target.closest('.cab-tabs [data-tab]'); if (t) { CAB.tab = t.dataset.tab; setParam('tab', CAB.tab, 'all'); cabDraw(); document.querySelector(`.cab-tabs [data-tab="${CAB.tab}"]`)?.focus(); return; }
   const c = ev.target.closest('[data-cab]');
-  if (c) { const k = c.dataset.cab; if (k === 'locked') { CAB.locked = !CAB.locked; cabDraw(); document.querySelector('[data-cab="locked"]')?.focus(); } else if (k === 'edit') cabEdit(); else if (k === 'share') cabShare(); return; }
+  if (c) { const k = c.dataset.cab; if (k === 'locked') { CAB.locked = !CAB.locked; setParam('locked', CAB.locked ? '1' : '', ''); cabDraw(true); if (CAB.locked) cabLoadLocked(); } else if (k === 'sort') cabSortMenu(c); else if (k === 'edit') cabEdit(); else if (k === 'share') cabShare(); return; }
   const a = ev.target.closest('[data-ach]');
   if (a) { const x = CAB.ach.find(y => y.key === a.dataset.ach); if (x) cabCard(achBadge(x)); return; }
   const b = ev.target.closest('[data-badge]'); if (b) { const x = CAB.badges.find(y => y.id === b.dataset.badge); if (x) cabCard(x); }
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'cabSort') { CAB.sort = ev.target.value; setParam('sort', CAB.sort, 'close'); cabDraw(); document.getElementById('cabSort')?.focus(); } });
+// Sort: the site's own menu (MSSPopover — under the button; a small panel of rows on phones)
+async function cabSortMenu(btn) {
+  await mssLoadScript('js/panel.js');
+  MSSPopover.open(btn, { title: 'Sort by', label: 'Sort by', align: 'start',
+    items: SORTS.map(([k, l]) => ({ label: l, on: CAB.sort === k, onSelect: () => { if (CAB.sort === k) return; CAB.sort = k; setParam('sort', k, 'close'); cabDraw(true); } })) });
+}
 
 // While it loads: the summary, Next up and ladder cards as blocks (mssSkeleton)
 mssSkeleton.define('cabinet', () => `<div class="cab-head"><div><div class="cab-eyebrow" data-skel-keep>Your medals</div><h1 class="cab-title" data-skel-keep>Achievement Cabinet</h1><div class="cab-sub">Every medal you’ve earned</div></div></div>

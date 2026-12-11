@@ -40,7 +40,7 @@ const MSSSettingsNav = (() => {
     setBlocked: 'block unblock users', setPassword: 'change new reset', setSessions: 'devices sessions logins sign out log out everywhere others',
     setMessages: 'passcode pin chats messages recovery code', setLang: 'translate english', setEpisodes: 'rate prompt ask always never',
     setWeekStart: 'diary calendar monday sunday saturday first day', setRegion: 'country where to watch streaming release dates',
-    setScreensaver: 'bouncing logo idle preview', setNotInt: 'not interested hidden hide recommend recommendations discover picked for your taste show again', setTheme: 'dark mode light mode system colour color night', nsAlerts: 'pop-up alerts bell sound',
+    setScreensaver: 'bouncing logo idle preview', setFocusRings: 'focus ring rings outline keyboard tab arrow keys accessibility highlight', setNotInt: 'not interested hidden hide recommend recommendations discover picked for your taste show again', setTheme: 'dark mode light mode system colour color night', nsAlerts: 'pop-up alerts bell sound',
   };
 
   let shell, shown = null;

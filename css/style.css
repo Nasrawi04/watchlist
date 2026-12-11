@@ -10626,3 +10626,11 @@ a.pw-tile:hover::after { opacity:1; }
 /* Never on a box pinned to the screen (position:fixed): Safari then draws it in the wrong place — the slim title / Editing bar
    floated over the page (owner, 5 Dec 2026). Its picture layers are cut to its corners instead. */
 .tv-mini > :is(.tv-hero-bg, .tv-hero-shade) { clip-path:inset(0 round calc(var(--radius-lg) - 1px)); }
+
+/* ── Focus rings (MSSFocus, config.js): only while you move with the keyboard (html.mss-kbd) — a tap or a click
+   leaves none; Settings → Focus rings → off: never (html.mss-rings-off). Text boxes keep theirs: that's where you type. ── */
+html:not(.mss-kbd) :focus:not(input, textarea, select, [contenteditable="true"]),
+html.mss-rings-off :focus:not(input, textarea, select, [contenteditable="true"]),
+html:not(.mss-kbd) .st-sort:focus-within, html.mss-rings-off .st-sort:focus-within { outline:none !important; }
+html:not(.mss-kbd) :is(.lyr-menu-item, .mss-emo-q, .mss-emo-e, .mss-pick-trigger):focus,
+html.mss-rings-off :is(.lyr-menu-item, .mss-emo-q, .mss-emo-e, .mss-pick-trigger):focus { box-shadow:none !important; }

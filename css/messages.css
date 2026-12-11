@@ -187,9 +187,11 @@ button.chat-react { cursor:pointer; }
 
 .chat-sheet-ov { z-index:3000; }
 .chat-sheet { display:flex; flex-direction:column; align-items:stretch; width:min(300px, calc(100vw - 24px)); padding:6px; gap:2px; text-align:start; background:var(--panel); border:1px solid var(--border-2); border-radius:12px; }
-.chat-sheet-emoji { display:grid; grid-template-columns:repeat(6, 1fr); gap:2px; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--border); }
+.chat-sheet-emoji { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:2px; padding-bottom:6px; margin-bottom:4px; border-bottom:1px solid var(--border); }
 .chat-sheet-emoji button { height:44px; font-size:21px; line-height:1; background:none; border:none; border-radius:8px; cursor:pointer; }
 .chat-sheet-emoji button:hover { background:var(--olive-faint); }
+.chat-sheet-emoji .chat-sheet-more { display:flex; align-items:center; justify-content:center; color:var(--olive-light); }
+.chat-sheet-emoji .chat-sheet-more svg { width:22px; height:22px; padding:3px; border-radius:50%; background:var(--bg-3); border:0.5px solid var(--border-olive); box-sizing:content-box; }
 .chat-sheet-emoji button[aria-pressed="true"] { background:var(--olive-faint); box-shadow:none; outline:1px solid var(--olive-light); }
 .chat-sheet-item { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:8px 10px; box-sizing:border-box; font:inherit; font-size:14px; font-weight:500; text-align:start; color:var(--text); background:none; border:none; border-radius:8px; cursor:pointer; }
 .chat-sheet-item:hover { background:var(--olive-faint); }

@@ -522,14 +522,19 @@ const MSSChat = (() => {
   }
   const reactionOf = (m, r) => {
     const v = MSSKeys.decrypt({ ciphertext: r.ciphertext, nonce: r.nonce, sender_pub: m.sender_pub, recipient_pub: m.recipient_pub })?.r;
-    return REACTIONS[v] ? v : null;
+    return isEmoji(v) ? v : null;
   };
+  // any one emoji (the 6 quick ones, or one from the full picker) — never text
+  const isEmoji = v => typeof v === 'string' && v.length <= 32
+    && /^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Component}\u200d\ufe0f\u20e3]+$/u.test(v)
+    && /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(v);
+  const reactName = e => REACTIONS[e] || e;
   function reactions(m) {
     const items = (m.reactions || []).map(r => ({ who: r.user_id, e: reactionOf(m, r) })).filter(r => r.e);
     if (!items.length) return '';
     return `<div class="chat-reacts">${items.map(r => r.who === me
-      ? `<button type="button" class="chat-react is-mine" onclick="MSSChat.react(${attrJSON(m.id)}, ${attrJSON(r.e)})" aria-label="You reacted ${esc(REACTIONS[r.e])}. Remove">${r.e}</button>`
-      : `<span class="chat-react" role="img" aria-label="${esc(name(cur?.other))} reacted ${esc(REACTIONS[r.e])}">${r.e}</span>`).join('')}</div>`;
+      ? `<button type="button" class="chat-react is-mine" onclick="MSSChat.react(${attrJSON(m.id)}, ${attrJSON(r.e)})" aria-label="You reacted ${esc(reactName(r.e))}. Remove">${r.e}</button>`
+      : `<span class="chat-react" role="img" aria-label="${esc(name(cur?.other))} reacted ${esc(reactName(r.e))}">${r.e}</span>`).join('')}</div>`;
   }
   function bubble(m) {
     const mine = m.sender_id === me, p = m._p, ready = !m._pending && !m._failed;
@@ -724,7 +729,7 @@ const MSSChat = (() => {
     const el = document.createElement('div');
     el.className = 'confirm-overlay chat-sheet-ov';
     el.innerHTML = `<div class="confirm-card chat-sheet" role="dialog" aria-modal="true" aria-label="Message options">
-        ${chat ? `<div class="chat-sheet-emoji" role="group" aria-label="React">${Object.entries(REACTIONS).map(([e, label]) => `<button type="button" data-react="${e}" aria-label="${label}" aria-pressed="${e === myReaction}">${e}</button>`).join('')}</div>` : ''}
+        ${chat ? `<div class="chat-sheet-emoji" role="group" aria-label="React">${Object.entries(REACTIONS).map(([e, label]) => `<button type="button" data-react="${e}" aria-label="${label}" aria-pressed="${e === myReaction}">${e}</button>`).join('')}${myReaction && !REACTIONS[myReaction] ? `<button type="button" data-react="${myReaction}" aria-label="${myReaction}" aria-pressed="true">${myReaction}</button>` : ''}<button type="button" class="chat-sheet-more" data-act="emoji" aria-label="More emoji" title="More emoji">${icon('plus', 20)}</button></div>` : ''}
         ${chat ? `<button type="button" class="chat-sheet-item" data-act="reply">${icon('reply', 17)} Reply</button>` : ''}
         <button type="button" class="chat-sheet-item" data-act="star">${icon('star', 17)} ${m.starred ? 'Unstar' : 'Star'}</button>
         ${p ? `<button type="button" class="chat-sheet-item" data-act="copy">${icon('copy', 17)} Copy</button>` : ''}
@@ -744,10 +749,10 @@ const MSSChat = (() => {
     el.addEventListener('click', ev => {
       if (ev.target === el) return done();
       const b = ev.target.closest('button'); if (!b) return;
-      refocus = b.dataset.act !== 'reply';
+      refocus = b.dataset.act !== 'reply' && b.dataset.act !== 'emoji';
       done();
       if (b.dataset.react) return react(id, b.dataset.react);
-      ({ reply: () => startReply(m), star: () => toggleStar(m), copy: () => copy(m), delete: () => removeMsg(m) })[b.dataset.act]?.();
+      ({ emoji: () => MSSEmoji.choose(e => react(id, e)), reply: () => startReply(m), star: () => toggleStar(m), copy: () => copy(m), delete: () => removeMsg(m) })[b.dataset.act]?.();
     });
     MSSDialog.open(el, { focus: el.querySelector('button') });
     if (wide()) {     // beside the message, kept on screen
