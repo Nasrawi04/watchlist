@@ -388,9 +388,10 @@
 .tx-msg-t { margin: 0; }
 .tx[data-who="paul"] .tx-msg { padding: 2px 0 2px 18px; border-inline-start: 2px solid rgba(233,176,96,.5); }
 .tx[data-who="paul"] .tx-msg-t { font: italic 500 18.5px/1.6 'Manrope', var(--sans); color: #F4E6CB; animation: txSand 1.6s cubic-bezier(.2,.7,.2,1) both; }
-.tx[data-who="doom"] .tx-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 12px 14px; border-radius: 3px;
+.tx[data-who="doom"] .tx-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-radius: 3px;
   background: rgba(140,200,165,.05); border: 1px solid rgba(140,200,165,.14); animation: txLock .45s cubic-bezier(.2,.8,.2,1) both; }
-.tx-msg-n { font: 400 20px/1 'Bebas Neue', var(--sans); letter-spacing: .06em; color: #6FCF97; }
+/* each message's sender: his initial on the site's no-photo avatar (.soc-av: a Forest Green circle, the ivory initial) */
+.tx-msg-av { width: 30px; height: 30px; font-size: 13px; margin-top: -2px; }
 .tx[data-who="doom"] .tx-msg-t { font: 600 18.5px/1.38 'Oswald', var(--sans); letter-spacing: .015em; color: #EEF3EF; }
 .tx-wait { display: flex; gap: 6px; padding: 6px 2px; }
 .tx-wait i { width: 7px; height: 7px; border-radius: 50%; opacity: .3; animation: txDot 1.1s infinite; }
@@ -422,6 +423,7 @@
   .tx-mono { width: 52px; height: 52px; }
   .tx[data-who="paul"] .tx-name { font-size: 34px; } .tx[data-who="doom"] .tx-name { font-size: 28px; }
   .tx[data-who="paul"] .tx-msg-t, .tx[data-who="doom"] .tx-msg-t { font-size: 16.5px; }
+  .tx-msg-av { width: 26px; height: 26px; font-size: 11px; margin-top: -1px; }
   .tx-keep { width: 100%; }
   .tx-alert { max-width: calc(100vw - 84px); left: calc(50% - 22px); }
 }

@@ -139,7 +139,8 @@ const MSSReplies = (() => {
     });
     later(at - 1200, () => el.classList.add('is-done'));
   }
-  const lineHTML = (r, l, i) => `<li class="tx-msg">${r.who === 'doom' ? `<span class="tx-msg-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>` : ''}<p class="tx-msg-t">${esc(l)}</p></li>`;
+  // Doom's messages each carry his initial on a circle — the site's own no-photo avatar (.soc-av, css/style.css)
+  const lineHTML = (r, l) => `<li class="tx-msg">${r.who === 'doom' ? `<span class="soc-av tx-msg-av" aria-hidden="true">${esc((r.mark || r.name || '?')[0].toUpperCase())}</span>` : ''}<p class="tx-msg-t">${esc(l)}</p></li>`;
 
   // Doom: the line decrypts — scrambled letters settling left to right (the real text is there for screen readers)
   function decrypt(p, text) {

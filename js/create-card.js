@@ -757,7 +757,7 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
   const secs = [];
   if (core.length) secs.push({ label: 'Core ratings', count: `${core.reduce((n, g) => n + g.items.length, 0)} rated`, ...split(core) });
   if (enjoy) secs.push({ enjoy: enjoy.items[0] });
-  // the messages, in order: Doom's numbered in his square type, Paul's beside a rule in his calm italic
+  // the messages, in order: Doom's each beside his initial on a circle, Paul's beside a rule in his calm italic
   const doom = tx?.who === 'doom', msgF = doom ? `600 ${25 * k}px ${CC_OSW}` : `italic 500 ${24 * k}px ${CC_MAN}`, msgLH = (doom ? 25 : 24) * k * (doom ? 1.32 : 1.5);
   const msgIn = doom ? 52 * k : 26 * k, msgGap = 24 * k;
   const msgLines = tx ? tx.lines.map(l => _ccWrapWords(ctx, l, msgF, w - msgIn)) : [];
@@ -805,7 +805,11 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
         let my = gy;
         sc.msgs.forEach((ls, i) => {
           const hh = ls.length * msgLH;
-          if (doom) _ccTxt(ctx, String(i + 1).padStart(2, '0'), x, my + msgLH * 0.74, `400 ${30 * k}px ${CC_BEB}`, S.link);
+          if (doom) {   // his initial on a circle — the card's own no-photo avatar (as in the footer)
+            const d = 34 * k, cy = my + msgLH * 0.5;
+            ctx.save(); ctx.fillStyle = S.brand; ctx.beginPath(); ctx.arc(x + d / 2, cy, d / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            _ccTxt(ctx, (tx.mark || tx.name || '?')[0].toUpperCase(), x + d / 2, cy + 1, `700 ${14 * k}px ${CC_MAN}`, S.onBrand, 'center', 0, 'middle');
+          }
           else { ctx.fillStyle = S.link; ctx.fillRect(x, my + 4 * k, 3 * k, hh - 8 * k); }
           ls.forEach((ln, li) => _ccTxt(ctx, ln, x + msgIn, my + li * msgLH + msgLH * 0.72, msgF, S.text));
           my += hh + msgGap;
