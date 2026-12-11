@@ -169,7 +169,7 @@ async function createShareCard(id, startPage, restrictToStartPage, opts = {}) {
 
 function _ccBodyHTML() {
   const e = _cardEntry, seg = (id, label, options, value, key) =>
-    `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h" id="${id}">${label}</h3>${mssSegHTML({ labelledby: id, options, value, data: { cc: key } })}</div>`;
+    `<div class="lyr-sec cc-sec cc-sec-${key}"><h3 class="lyr-sec-h" id="${id}">${label}</h3>${mssSegHTML({ labelledby: id, options, value, data: { cc: key } })}</div>`;
   return `<div class="cc-stage">
       <div class="cc-pv" id="createCardPreviewWrap" aria-live="polite"><div class="cc-pv-load">Making your card…</div></div>
       <div class="cc-thumbs" id="ccThumbs" hidden></div>

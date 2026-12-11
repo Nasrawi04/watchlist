@@ -4406,6 +4406,11 @@ a.ud-item { color:inherit; text-decoration:none; }
 .cc-size { margin:10px 0 0; text-align:center; font:600 12px/1.4 'Manrope',var(--sans); color:var(--text-muted); font-variant-numeric:tabular-nums; }
 .cc-prompt { text-align:center; padding:14px 10px 0; }
 .cc-opts > .cc-sec:first-child { margin-top:20px; }
+/* Layout on phones: two to a row, so "Rating Breakdown", "Title Overview" and "Transmission" show in full (a lone last one spans the row) */
+@media (max-width:600px) {
+  .cc-sec-card .lyr-seg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .cc-sec-card .lyr-seg-opt:last-child:nth-child(odd) { grid-column:1 / -1; }
+}
 .cc-opts .xs-switch { padding:9px 12px; }
 .lyr.is-page .cc-stage { flex-direction:column; padding:12px; }
 .lyr.is-page .cc-canvas, .lyr.is-page .cc-pv img { max-height:54dvh; }
