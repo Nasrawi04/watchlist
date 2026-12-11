@@ -34,6 +34,8 @@
   --border-brand: #1D3B47; --border-selected: #1D3B47; --focus-ring: #1D3B47;
   --dd-veil: rgba(246,225,190,.86);
 }
+/* the unrated part of a ten-segment rating bar: a muted sand, not --border-strong's rust (which read as a bad score) */
+:root[data-event-theme="dune"] :is(.rf-segs, .ep-bar-segs) { --border-2: #DCC08F; }
 
 /* ── Doom (dark) ── */
 :root[data-event-theme="doom"], [data-skin="doom"] {
