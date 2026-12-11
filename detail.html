@@ -143,6 +143,11 @@
               </select>
               <div id="dStatusDD"></div>
             </div>
+            <!-- an anthology (True Detective, Black Mirror): which seasons you watched — only those count (msf-v291) -->
+            <div class="de-field" id="dSeasonsWrap" hidden>
+              <span class="de-label" id="dSeasonsL">Seasons I watched</span>
+              <button type="button" class="tv-btn" data-de="seasons" aria-labelledby="dSeasonsL dSeasonsV"><span data-ic="check" data-s="15"></span><span id="dSeasonsV">Choose seasons</span></button>
+            </div>
             <div class="de-years">
               <div class="de-year">
                 <label class="de-label" for="dYear">Release</label>
@@ -981,8 +986,33 @@ function updateStatusUI() {
   // Only auto-set date if there is no date already AND entry has no existing completed_date
   if ((status === 'completed' || status === 'ongoing') && !mssDateParts('dC').y && !_detEntry?.completed_date) mssDateSet('dC', _mssTodayIso(), true);
   if (_deFilled) _deWDRender();          // every watch's day and time (msf-v263)
+  _deSeasonsUI();
   _deProgress();
   _deHeroText();
+}
+
+/* ── An anthology's Seasons I watched (msf-v291) ──
+   Under Status on a show TMDB tags "anthology" (config.js mssIsAnthology): the seasons you watched ("Season 1"),
+   a tap opens the same tick boxes as the title page. Kept in draftRatings._seasons_watched and saved with Save. */
+function _deAnthEntry() {
+  return { ...(_detEntry || {}), title: _deEl('dTitle')?.value || _detEntry?.title || '', cat: _deEl('dCat')?.value || _detEntry?.cat,
+    ratings: { ...draftRatings, _media_type: getMediaType(), _season_breakdown: _deSizes() } };
+}
+function _deSeasonsUI() {
+  const wrap = _deEl('dSeasonsWrap'); if (!wrap) return;
+  const st = _deEl('dStatus').value, e = _deAnthEntry();
+  wrap.hidden = !mssIsAnthology(e) || st === 'queue' || st === 'up_next';
+  if (wrap.hidden) return;
+  const list = mssSeasonsWatched(e);
+  _deEl('dSeasonsV').textContent = !list.length ? 'Choose seasons' : mssAllSeasonsWatched(e) ? 'Every season' : mssSeasonsLabel(list);
+}
+async function _deSeasons() {
+  const list = await mssPickSeasonsWatched(_deAnthEntry(), null, { save: false });
+  if (!Array.isArray(list)) return;
+  draftRatings._seasons_watched = list;
+  draftRatings._anthology = true;
+  _deSeasonsUI();
+  _deChanged();
 }
 
 function updatePosterLetter() {
@@ -1590,6 +1620,9 @@ function _detFill(e) {
   if (!_deFilled) {        // once: the TMDB extras (genres, cast / seasons / tagline)
     _detSyncGenres(e);
     if (_pendingTmdbId && _pendingTmdbType) _favLoadData(_pendingTmdbId, _pendingTmdbType);
+    // an anthology on TMDB? (nav.js) — then Seasons I watched shows under Status
+    if (e?.id && !mssIsAnthology(e) && typeof mssCheckAnthology === 'function')
+      mssCheckAnthology(e, window._navUser?.id || e.user_id, () => { draftRatings._anthology = true; _deSeasonsUI(); });
   }
   _deFilled = true;
 
@@ -1939,6 +1972,7 @@ function _deAct(b, ev) {
     case 'favClear': return _favClearField(b.dataset.w, b.dataset.f);
     case 'rewatch': { const el = _deEl('dRewatchCount'); el.value = Math.min(999, Math.max(1, (parseInt(el.value) || 1) + Number(b.dataset.d))); _deWDRender(); return; }
     case 'epRate': draftRatings._ep_rate = draftRatings._ep_rate === 'on' ? 'off' : 'on'; return _deSwitches();
+    case 'seasons': return _deSeasons();
     case 'anim':
       draftRatings._animEnabled = !draftRatings._animEnabled;
       if (!draftRatings._animEnabled) delete draftRatings.animation;
@@ -2005,7 +2039,7 @@ function _deSnapshot() {
     watchedOn: _parseCompletedDate() || '', wd: _deWDState(), rewatch: v('dRewatchCount'), poster: _posterUrl || '',
   };
   ['fav', 'low'].forEach(w => ['Character', 'Episode', 'Season'].forEach(f => { o[w + f] = v(w + f); }));
-  Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop', '_ep_rate'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
+  Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop', '_ep_rate', '_seasons_watched'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
   const wr = _deWRAll(); o.wr = JSON.stringify(Object.keys(wr).sort().map(w => [w, Object.keys(wr[w]).sort().map(k => k + '=' + wr[w][k]).join(',')]));   // every watch's rating (msf-v262)
   if (draftRatings._backdrop_pos) o['r:_backdrop_pos'] = JSON.stringify(draftRatings._backdrop_pos);
   return o;

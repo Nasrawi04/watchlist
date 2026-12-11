@@ -386,7 +386,8 @@ async function mssAnthologySave(e, userId, how) {
 }
 // "Seasons I watched": tick the seasons you saw; a Watched show stays Watched, with just those. At least one
 // has to be ticked. Never deletes anything from the Diary. Resolves true when it saved.
-async function mssPickSeasonsWatched(e, userId) {
+// o.save false (the Edit page, which saves with its own Save): resolves the seasons ticked ([1, 3]) without saving.
+async function mssPickSeasonsWatched(e, userId, o = {}) {
   const sizes = _mssSizes(e), mine = mssSeasonsWatched(e);
   const seasons = sizes.map((n, i) => n > 0 ? i + 1 : 0).filter(Boolean);
   if (!seasons.length) { showToast('No seasons found for this show yet.', 'err'); return false; }
@@ -398,6 +399,7 @@ async function mssPickSeasonsWatched(e, userId) {
   if (!Array.isArray(picked)) return false;
   const list = picked.map(Number).filter(n => n > 0).sort((a, b) => a - b);
   if (!list.length) { showToast('Tick at least one season.', 'err'); return false; }
+  if (o.save === false) return list;
   const ratings = { ...(e.ratings || {}), _anthology: true, _seasons_watched: list };   // chosen by season: an anthology from now on
   const u = { ratings };
   // Watched / To Be Continued: where you are moves to the end of the last season you ticked

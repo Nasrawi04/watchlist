@@ -4559,6 +4559,7 @@ function showConfirm({ title = 'Are you sure?', message = '', confirmText = 'Con
     if (box) {
       box.hidden = !choices?.length;
       box.classList.toggle('is-multi', !!multi);
+      box.setAttribute('role', multi ? 'group' : 'radiogroup');   // tick boxes are a group, not a radio group
       const on = (v, i) => multi ? ticked.has(String(v)) : !i;
       box.innerHTML = (choices || []).map(([v, label, hint], i) => `<button type="button" class="confirm-choice${on(v, i) ? ' on' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on(v, i)}" data-v="${escHTML(v)}">
           <span class="confirm-choice-dot" aria-hidden="true">${multi ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</span><span class="confirm-choice-l"><b>${escHTML(label)}</b>${hint ? `<small>${escHTML(hint)}</small>` : ''}</span></button>`).join('');
