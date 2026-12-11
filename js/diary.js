@@ -198,10 +198,13 @@ const MSSDiary = (() => {
     }
     if (!rows.length) return;
     told[entryId] = newest;
+    // a Dune / Doom transmission is this save's confirmation (config.js mssSaveQuiet): no "Logged" over it, nor after it
+    if (typeof mssSaveQuiet === 'function' && mssSaveQuiet(entryId)) return;
+    const tag = () => { const t = document.getElementById('toast'); if (t) t.dataset.saveOf = String(entryId); };
     rows.sort((a, b) => (a.season ?? 0) - (b.season ?? 0) || (a.episode ?? 0) - (b.episode ?? 0));
     const r = rows[0];
     if (!r.watched_date) {
-      showActionToast(`Saved to No date · ${what(rows)}`, 'Set date', () => change(rows), 8000);
+      showActionToast(`Saved to No date · ${what(rows)}`, 'Set date', () => change(rows), 8000); tag();
     } else if (rows.length > 1 && new Set(rows.map(x => x.season)).size > 1) {
       // a show logged across seasons: a day per season, or one for all (Cancel keeps the day they were logged)
       seasonsPanel(rows);
@@ -211,7 +214,7 @@ const MSSDiary = (() => {
         date: r.watched_date, time: r.watched_at ? hhmm(r.watched_at) : null, noDate: true, onSave: (d, t) => move(rows, d, t) });
     } else {
       const fin = rows.some(x => x.completes_title) ? ' · Finished' : '';
-      showActionToast(`Logged · ${dayText(r.watched_date)}${r.watched_at ? ' ' + timeText(hhmm(r.watched_at)) : ''}${fin}`, 'Change', () => change(rows), 7000);
+      showActionToast(`Logged · ${dayText(r.watched_date)}${r.watched_at ? ' ' + timeText(hhmm(r.watched_at)) : ''}${fin}`, 'Change', () => change(rows), 7000); tag();
     }
   }
 

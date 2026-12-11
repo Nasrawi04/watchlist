@@ -977,6 +977,7 @@ function _mssToastShow(msg, { type = 'ok', label = '', onClick = null, ms = 4000
   t.querySelector('.toast-msg').textContent = msg;
   t.className = 'toast visible' + (type === 'err' ? ' toast-err' : '') + (label ? ' toast-has-undo' : '');
   delete t.dataset.skin;                                            // an event's title skin is only for its own save (mssEntrySaved)
+  delete t.dataset.saveOf;                                          // whose save it confirms, when it's one (diary.js "Logged") — mssTxSend
   t.style.setProperty('--toast-ms', ms + 'ms');
   _mssToastRun(t, ms);
   const btn = t.querySelector('.toast-undo');
@@ -1109,8 +1110,19 @@ function mssTxCheck(e, before) {
   const watch = Math.max(...fresh);
   return { skin, watch, score: now.get(watch) };
 }
+/* While a transmission plays, it is the save's only confirmation (owner, 11 Dec 2026): the save's own toasts stay
+   quiet — mssEntrySaved sends none, and the Diary's "Logged · …" (diary.js, which arrives on its own after the save)
+   asks mssSaveQuiet(id) first and stays away for good. One already up for this title is taken down. Nothing is
+   queued for later; other toasts (errors, anything not about this save) are untouched. */
+const _mssTxQuiet = new Set();
+const mssSaveQuiet = id => !!id && _mssTxQuiet.has(id);
 function mssTxSend(e, tx) {
   try { const s = _mssTxSent(); s[e.id + ':' + tx.watch] = Date.now(); localStorage.setItem(_MSS_TX_KEY, JSON.stringify(s)); } catch {}
+  _mssTxQuiet.add(e.id);
+  const quietOff = ev => { if (ev.detail?.entry?.id !== e.id) return; _mssTxQuiet.delete(e.id); document.removeEventListener('mss:tx-closed', quietOff); };
+  document.addEventListener('mss:tx-closed', quietOff);
+  const t = document.getElementById('toast');
+  if (t?.classList.contains('visible') && t.dataset.saveOf === String(e.id)) { clearTimeout(_mssToast.t); _mssToast.t = null; t.classList.remove('visible'); }
   mssLoadScript('js/character-replies.js').then(() => typeof MSSReplies !== 'undefined' && MSSReplies.transmit({ skin: tx.skin, entry: e, watch: tx.watch, score: tx.score }))
     .catch(err => { console.warn('Transmission:', err); showToast('Saved!'); document.dispatchEvent(new CustomEvent('mss:tx-closed', { detail: { entry: e, watch: tx.watch, kept: false } })); });
 }
