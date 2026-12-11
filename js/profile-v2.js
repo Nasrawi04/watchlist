@@ -360,10 +360,11 @@ const MSSProfile = (() => {
       t5m = top5HTML(keys.filter(k => SECTIONS[k].moment), 'pfT5MRail', 'Top 5', 'Seasons, Episodes & Characters');
     o.el.innerHTML = `<div class="pf-ov">
       <div class="pf-main">${fav || (t5 || o.editable ? '' : mssEmpty({ compact: true, art: 'watched', title: 'Nothing picked yet', text: 'No favourites on show here. Yet.' }))}</div>
-      <aside class="pf-side" aria-label="Library and ratings">${goalHTML()}${libraryHTML()}${MSSCurve.html(o.entries, { user: o.editable ? null : o.user })}${identityHTML()}</aside>
+      <aside class="pf-side" aria-label="Library and ratings">${libraryHTML()}${MSSCurve.html(o.entries, { user: o.editable ? null : o.user })}${identityHTML()}</aside>
       ${t5 ? `<div class="pf-t5-wrap">${t5}</div>` : ''}
       ${t5m ? `<div class="pf-t5-wrap pf-t5p-wrap pf-t5m-wrap">${t5m}</div>` : ''}
       ${t5p ? `<div class="pf-t5-wrap pf-t5p-wrap">${t5p}</div>` : ''}
+      <div class="pf-goal-wrap">${goalHTML()}</div>
     </div>`;
     paintFavArt();
     if (typeof mssPaintLogo === 'function') o.el.querySelectorAll('.pf-fav[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.pf-fav-title'), byId(t.dataset.fav)));   // the titles' name artwork
@@ -534,7 +535,8 @@ const MSSProfile = (() => {
   }
 
   /* ── The side column ── */
-  /* Year goal: Home's tracker (year-goal.js — the same goal, count and pace), at the top of the side column. Only when a goal
+  /* Year goal: Home's tracker (year-goal.js — the same goal, count and pace), at the end of the Overview, under everything
+     (for now — owner, 11 Dec 2026; a redesign comes later). Only when a goal
      is set for this year: no goal, no card. Your own: Change, as on Home, and it keeps up when Home (another tab) changes it.
      Someone else's: their goal comes with their profile (home_layout — signed-in viewers; the Overview isn't drawn at all for a
      private account you can't see), counted from the same titles their Library shows. */
@@ -553,10 +555,8 @@ const MSSProfile = (() => {
   }
   // just the card, where it is (the rest of the Overview stays as it is)
   function goalPaint() {
-    const o = O(), side = o?.el.querySelector('.pf-side'); if (!side) return;
-    const html = goalHTML(), old = side.querySelector('.pf-goal');
-    if (old) { if (html) old.outerHTML = html; else old.remove(); } else if (html) side.insertAdjacentHTML('afterbegin', html);
-    requestAnimationFrame(balance);
+    const o = O(), box = o?.el.querySelector('.pf-goal-wrap'); if (!box) return;
+    box.innerHTML = goalHTML();
   }
   function goalEdit(on = true) {
     goalForm = on; goalPaint();
