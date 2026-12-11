@@ -299,6 +299,15 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-bar.is-thin { height:5px; }
 .pf-lib-foot { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); font:500 12px 'Manrope',var(--sans); color:var(--text-3); }
 .pf-lib-foot b { color:var(--text); font-weight:700; }
+/* Year goal: Home's tracker (year-goal.js, style.css "Year goal") as a side card — the ring, the percentage and the pace */
+.pf-goal .pf-card-h { margin-bottom:10px; }
+.pf-goal .pf-card-h .pf-link { padding:0 2px; font-size:12.5px; }
+.pf-goal .mh-goal { gap:14px; }
+.pf-goal .mh-ring.is-sm { width:76px; height:76px; }
+.pf-goal .mh-ring-v b { font-size:24px; }
+.pf-goal .mh-goal-t > b { font-size:28px; }
+.pf-goal .mh-goal-t > span { line-height:1.35; }
+.pf-goal .mh-goal-form { font:500 13px 'Manrope',var(--sans); }
 /* Entertainment identity: who they are as a viewer — an emblem, the label, why, their top genres */
 .pf-idn { position:relative; overflow:hidden; isolation:isolate; }
 .pf-idn::before { content:''; position:absolute; z-index:-1; top:-90px; inset-inline-end:-80px; width:240px; aspect-ratio:1; border-radius:50%;
@@ -474,6 +483,14 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-t5 { padding:14px 14px 8px; }
   .pf-t5-row.is-lead .pf-t5-img { width:64px; }
   .pf-side { grid-template-columns:minmax(0, 1fr); }
+  /* the Year goal stays one short row: a smaller ring beside its numbers */
+  .pf-goal { padding:12px 14px; }
+  .pf-goal .pf-card-h { margin-bottom:6px; }
+  .pf-goal .pf-card-h .pf-link { min-height:32px; }
+  .pf-goal .mh-ring.is-sm { width:64px; height:64px; }
+  .pf-goal .mh-ring-v b { font-size:21px; }
+  .pf-goal .mh-goal-t { gap:2px; }
+  .pf-goal .mh-goal-t > b { font-size:24px; }
   /* the Overview: each section — its name, its tabs and all five — fits one screen between the bars (owner, 4 Dec 2026).
      svh: the heights stay put while the browser's own bars come and go */
   .pf-ov .pf-sec { margin-bottom:26px; }

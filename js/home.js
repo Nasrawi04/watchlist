@@ -96,7 +96,7 @@ const MSSHome = (() => {
     // how many: a saved choice, else (layouts saved before it existed) what the old size meant — Top Favorites S #1 · M top 3 · L all 5
     const count = {}; IDS.filter(id => W[id].count).forEach(id => { const c = Number(x.count?.[id]), old = { S: 1, M: 3, L: 5 }[x.size?.[id]];
       count[id] = W[id].count.includes(c) ? c : W[id].count.includes(old) ? old : W[id].count[1]; });
-    const goal = x.goal && Number(x.goal.n) > 0 ? { year: Number(x.goal.year) || new Date().getFullYear(), n: Math.min(9999, Math.round(Number(x.goal.n))) } : null;
+    const goal = MSSGoal.clean(x.goal);
     return { v: 1, preset: PRESETS[x.preset] ? x.preset : 'custom', order, hidden, size, count, goal, name: x.name === 'simple' ? 'simple' : 'signature' };
   }
   function readLocal() { try { return clean(JSON.parse(localStorage.getItem(LKEY()) || 'null')); } catch { return null; } }
@@ -140,7 +140,7 @@ const MSSHome = (() => {
     const eps = list.filter(e => !isMovie(e) && e.status !== 'queue').reduce((a, e) =>
       a + ((e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0)), 0);
     const now = new Date(), month = done.filter(e => { const d = ymd(doneAt(e)); return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).length;
-    const year = done.filter(e => { const d = ymd(doneAt(e)); return d && d.getFullYear() === now.getFullYear(); }).length;
+    const year = MSSGoal.count(list);   // the Year goal's count — the same one your Profile shows (year-goal.js)
     return { avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, rated: scores.length, scores, done: done.length, eps,
       queue: list.filter(e => e.status === 'queue').length, month, year };
   }
@@ -260,11 +260,7 @@ const MSSHome = (() => {
   }
 
   /* ── At a glance → your profile ── */
-  function ring(avg, size) {
-    const r = size / 2 - 5, c = 2 * Math.PI * r, f = avg == null ? 0 : Math.max(0, Math.min(1, avg / 10));
-    return `<svg class="lg-ring-svg${mssTierCls(avg)}" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="lg-ring-bg"/>`
-      + `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="lg-ring-fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`;
-  }
+  const ring = (avg, size) => MSSGoal.ring(avg, size);
   function wGlance() {
     const g = glance(), n = v => Number(v).toLocaleString(loc());
     const kpi = (l, v, sub) => `<div class="lg-kpi"><dt>${l}</dt><dd><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</dd></div>`;
@@ -489,18 +485,14 @@ const MSSHome = (() => {
         <span class="lp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${p}" aria-label="${esc(c.title)} progress"><i style="width:${done ? 100 : pct}%"></i></span></a></li>`; }).join('')}</ul>`;
   }
 
-  /* ── Year goal: titles finished this year (movies, and shows you finished) against your target ── */
+  /* ── Year goal: titles finished this year (movies, and shows you finished) against your target ──
+     The count, the pace and the tracker are MSSGoal's (year-goal.js): your Profile shows the same one */
   function wGoal() {
-    const g = glance(), y = new Date().getFullYear(), goal = L.goal && L.goal.year === y ? L.goal.n : null;
+    const g = glance(), y = MSSGoal.year(), goal = MSSGoal.active(L.goal)?.n || null;
     const h = head('goal', `<span class="lf-sub">${y}</span>`);
-    if (goalForm) return h + `<form class="mh-goal-form" onsubmit="event.preventDefault();MSSHome.saveGoal(this)"><label for="mhGoalN">How many titles do you want to finish in ${y}?</label>
-      <div class="mh-goal-row"><input id="mhGoalN" type="number" inputmode="numeric" min="1" max="9999" required value="${goal || 50}">
-      <button type="submit" class="lc-btn is-primary"><span>Save</span></button><button type="button" class="lc-btn" onclick="MSSHome.setGoal(false)"><span>Cancel</span></button></div></form>`;
+    if (goalForm) return h + MSSGoal.form({ id: 'mhGoalN', value: goal, save: 'MSSHome.saveGoal(this)', cancel: 'MSSHome.setGoal(false)' });
     if (!goal) return h + `<div class="mh-goal is-unset"><p><b>${g.year}</b> finished so far this year.</p>${btn('is-primary', 'Set a goal', 'Set a goal for ' + y, 'MSSHome.setGoal()', 'flag')}</div>`;
-    const start = new Date(y, 0, 1), end = new Date(y + 1, 0, 1), f = (Date.now() - start) / (end - start), expect = Math.round(goal * f), pct = Math.min(100, Math.round(g.year / goal * 100));
-    const pace = g.year >= goal ? 'Goal reached — nice.' : g.year >= expect ? `On track · ${goal - g.year} to go` : `${expect - g.year} behind pace · ${goal - g.year} to go`;
-    return h + `<div class="mh-goal"><span class="mh-ring is-sm">${ring(pct / 10, 84)}<span class="mh-ring-v"><b>${g.year}</b><small>of ${goal}</small></span></span>
-      <div class="mh-goal-t"><b>${pct}%</b><span>${esc(pace)}</span>${btn('', 'Change', 'Change your goal for ' + y, 'MSSHome.setGoal()', 'edit')}</div></div>`;
+    return h + MSSGoal.body({ done: g.year, n: goal, change: 'MSSHome.setGoal()' });
   }
   let goalForm = false;
   function setGoal(on = true) {
@@ -508,9 +500,9 @@ const MSSHome = (() => {
     if (on) { const i = $('mhGoalN'); i?.focus(); i?.select(); } else $('mhw-goal')?.querySelector('.mh-goal .lc-btn')?.focus();
   }
   async function saveGoal(form) {
-    const n = Math.round(Number(form.querySelector('input').value));
+    const n = MSSGoal.read(form);
     if (!isFinite(n) || n < 1) return;
-    L.goal = { year: new Date().getFullYear(), n: Math.min(9999, n) };
+    L.goal = MSSGoal.clean({ year: MSSGoal.year(), n });
     setGoal(false);
     // while customizing: the goal is kept even if you Cancel the rest — saved on top of the layout you started from
     if (before) before.goal = L.goal;
@@ -1007,6 +999,12 @@ const MSSHome = (() => {
     // (Home's old 7-day copy of your in-progress titles is gone: the library's own copy, msf-store.js, is quicker and never behind)
     try { localStorage.removeItem('msf_home_snap_' + uid); } catch {}
     build();
+    // the goal changed on your Profile (another tab), or Back brought this page back: the Year goal keeps up
+    MSSGoal.watch(uid, g => {
+      if (!L || JSON.stringify(g) === JSON.stringify(L.goal)) return;
+      L.goal = g; if (before) before.goal = g;
+      if (!goalForm) draw('goal');
+    });
 
     // your account's layout (when it differs from this device's) — the nav's profile
     const prof = (async () => { for (let i = 0; i < 40 && !window._navUserProfile; i++) await new Promise(r => setTimeout(r, 100)); return window._navUserProfile; })();

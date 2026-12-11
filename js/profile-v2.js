@@ -348,6 +348,7 @@ const MSSProfile = (() => {
   function overview(el, ctx) {
     if (!el) return;
     P.ov = { el, ...ctx, profile: ctx.profile || {} };
+    goalKeepUp(P.ov);
     draw();
   }
   function draw() {
@@ -359,7 +360,7 @@ const MSSProfile = (() => {
       t5m = top5HTML(keys.filter(k => SECTIONS[k].moment), 'pfT5MRail', 'Top 5', 'Seasons, Episodes & Characters');
     o.el.innerHTML = `<div class="pf-ov">
       <div class="pf-main">${fav || (t5 || o.editable ? '' : mssEmpty({ compact: true, art: 'watched', title: 'Nothing picked yet', text: 'No favourites on show here. Yet.' }))}</div>
-      <aside class="pf-side" aria-label="Library and ratings">${libraryHTML()}${MSSCurve.html(o.entries, { user: o.editable ? null : o.user })}${identityHTML()}</aside>
+      <aside class="pf-side" aria-label="Library and ratings">${goalHTML()}${libraryHTML()}${MSSCurve.html(o.entries, { user: o.editable ? null : o.user })}${identityHTML()}</aside>
       ${t5 ? `<div class="pf-t5-wrap">${t5}</div>` : ''}
       ${t5m ? `<div class="pf-t5-wrap pf-t5p-wrap pf-t5m-wrap">${t5m}</div>` : ''}
       ${t5p ? `<div class="pf-t5-wrap pf-t5p-wrap">${t5p}</div>` : ''}
@@ -533,6 +534,47 @@ const MSSProfile = (() => {
   }
 
   /* ── The side column ── */
+  /* Year goal: Home's tracker (year-goal.js — the same goal, count and pace), at the top of the side column. Only when a goal
+     is set for this year: no goal, no card. Your own: Change, as on Home, and it keeps up when Home (another tab) changes it.
+     Someone else's: their goal comes with their profile (home_layout — signed-in viewers; the Overview isn't drawn at all for a
+     private account you can't see), counted from the same titles their Library shows. */
+  let goalForm = false, goalWatch = false;
+  const goalOf = o => o.editable ? MSSGoal.mine(window._navUser?.id) : MSSGoal.active(o.profile?.home_layout?.goal);
+  function goalHTML() {
+    const o = O(); if (!o || typeof MSSGoal === 'undefined') return '';
+    const g = goalOf(o);
+    if (!g) { goalForm = false; return ''; }
+    const done = MSSGoal.count(o.entries), own = !!o.editable;
+    return `<section class="pf-card pf-goal${goalForm ? ' is-editing' : ''}" aria-label="${esc(`Year goal: ${done} of ${g.n} titles finished in ${g.year}`)}">
+      <div class="pf-card-h"><span class="pf-eyebrow">Year goal · ${g.year}</span>${own && !goalForm ? `<button type="button" class="pf-link" onclick="MSSProfile.goalEdit()" aria-label="${esc(`Change your goal for ${g.year}`)}">${icon('edit', 13)} Change</button>` : ''}</div>
+      ${goalForm ? MSSGoal.form({ id: 'pfGoalN', value: g.n, save: 'MSSProfile.goalSave(this)', cancel: 'MSSProfile.goalEdit(false)' })
+        : MSSGoal.body({ done, n: g.n, cls: 'pf-goal-in' })}
+    </section>`;
+  }
+  // just the card, where it is (the rest of the Overview stays as it is)
+  function goalPaint() {
+    const o = O(), side = o?.el.querySelector('.pf-side'); if (!side) return;
+    const html = goalHTML(), old = side.querySelector('.pf-goal');
+    if (old) { if (html) old.outerHTML = html; else old.remove(); } else if (html) side.insertAdjacentHTML('afterbegin', html);
+    requestAnimationFrame(balance);
+  }
+  function goalEdit(on = true) {
+    goalForm = on; goalPaint();
+    const card = O()?.el.querySelector('.pf-goal');
+    if (on) { const i = document.getElementById('pfGoalN'); i?.focus(); i?.select(); } else card?.querySelector('.pf-link')?.focus();
+  }
+  async function goalSave(form) {
+    const n = MSSGoal.read(form), uid = window._navUser?.id;
+    if (!uid || !isFinite(n) || n < 1) return;
+    const r = await MSSGoal.save(uid, { year: MSSGoal.year(), n });
+    goalEdit(false);
+    showToast(r === 'error' ? 'Couldn’t save your goal — try again.' : 'Goal saved.', r === 'error' ? 'err' : undefined);
+  }
+  function goalKeepUp(o) {
+    if (goalWatch || !o.editable || !window._navUser?.id || typeof MSSGoal === 'undefined') return;
+    goalWatch = true;
+    MSSGoal.watch(window._navUser.id, () => { if (O()?.editable && !goalForm) goalPaint(); });
+  }
   function libraryHTML() {
     const es = O().entries || [];
     const cats = [['tv', 'TV Shows'], ['movies', 'Movies'], ['anime', 'Anime'], ['cartoons', 'Cartoons']].map(([c, l]) => {
@@ -1156,7 +1198,7 @@ const MSSProfile = (() => {
       <div class="pf-t5-rail">${['Movies', 'TV Shows', 'Anime', 'Cartoons'].map(panel).join('')}</div></section></div></div>`;
   });
 
-  return { header, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS,
+  return { header, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS, goalEdit, goalSave,
     statLabel: label, bannerURL, timeOf,
     _open: id => O()?.openEntry && O().openEntry(id) };
 })();
