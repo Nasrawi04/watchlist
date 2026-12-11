@@ -286,11 +286,46 @@ const MSSChat = (() => {
     drawFriends();
     drawList();
   }
-  function fitViewport() {
-    const vv = window.visualViewport;
-    document.documentElement.style.setProperty('--chat-vh', (vv ? vv.height : innerHeight) + 'px');
-    document.documentElement.style.setProperty('--chat-top', (vv ? vv.offsetTop : 0) + 'px');
-    if (cur?.atBottom) scrollBottom();
+  /* The keyboard (phones). The open chat covers what you can see above the keyboard. iPhone doesn't shrink the
+     page for it: it slides the whole page up with the keyboard (visualViewport.offsetTop), and its viewport events
+     come in bursts, with the height and the slide not always updated together. So:
+     · one update a frame, however many events come in (resize + scroll + the window's resize)
+     · the chat's bottom never goes past the page's own bottom, so a half-updated reading can't drop the box
+       under the keyboard and bounce it back up
+     · it moves with transform (no layout), and only when a number really changed
+     · the newest message stays put as the list gets shorter or taller (keepBottom)
+     · when the slide arrives in one go, the header eases back into place instead of jumping */
+  let fitRaf = 0, fitAt = null;
+  function fitViewport() { if (!fitRaf) fitRaf = requestAnimationFrame(fitNow); }
+  function fitNow() {
+    fitRaf = 0;
+    const vv = window.visualViewport, page = innerHeight;
+    const top = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+    const height = Math.round(Math.min(vv ? vv.height : page, page - top));
+    if (fitAt && fitAt.top === top && fitAt.height === height) return;
+    const was = fitAt;
+    fitAt = { top, height };
+    const s = document.documentElement.style;
+    s.setProperty('--chat-top', top + 'px');
+    s.setProperty('--chat-vh', height + 'px');
+    document.body.classList.toggle('chat-kb', !!vv && page - vv.height > 150);
+    const d = was ? top - was.top : 0;           // how far the page slid since the last frame we saw
+    if (Math.abs(d) > 24 && (vv?.scale ?? 1) < 1.01 && document.body.classList.contains('chat-open') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('chatMain')?.querySelectorAll(':scope > .chat-head, :scope > .chat-notice').forEach(el => {
+        const t = getComputedStyle(el).transform, from = (t && t !== 'none' ? new DOMMatrix(t).m42 : 0) - d;   // from where it is now, mid-ease or not
+        el.getAnimations().forEach(a => a.cancel());
+        el.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      });
+    }
+  }
+  // The newest message stays in view whenever the list changes height (keyboard, a taller box, a reply bar):
+  // a ResizeObserver runs after layout and before paint, so there's no frame with it out of place
+  let keepRO = null;
+  function keepBottom(box) {
+    keepRO?.disconnect();
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    keepRO = new ResizeObserver(() => { if (cur?.atBottom && box.isConnected) box.scrollTop = box.scrollHeight; });
+    keepRO.observe(box);
   }
 
   /* ── The list ── */
@@ -424,6 +459,7 @@ const MSSChat = (() => {
     drawMsgs();
     paintReply();
     $('chatMsgs').addEventListener('scroll', onScroll, { passive: true });
+    keepBottom($('chatMsgs'));
     pressToOpen($('chatMsgs'));
     const input = $('chatInput');
     if (input) {

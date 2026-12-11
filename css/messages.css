@@ -129,11 +129,21 @@ body.chat-open .chat-page-back { display:none; }
   .chat-side { border:0.5px solid var(--border); border-radius:var(--radius-lg); background:var(--card); overflow:hidden; }
   .chat-list { overflow:visible; }
   .chat-main { display:none; }
-  body.chat-open .chat-main { display:flex; position:fixed; inset-inline:0; top:var(--chat-top, 0px); height:var(--chat-vh, 100dvh); z-index:500; background:var(--bg-2); padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+  /* the keyboard: fitViewport (messages.js) sets --chat-top (how far iPhone slid the page up) and --chat-vh (the
+     height left above the keyboard). It moves with transform, so following the keyboard never lays the page out again. */
+  body.chat-open .chat-main { display:flex; position:fixed; inset-inline:0; top:0; transform:translate3d(0, var(--chat-top, 0px), 0); height:var(--chat-vh, 100dvh); z-index:500; background:var(--bg-2); padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+  /* while iPhone slides the page for the keyboard, the chat can trail it by a frame: these keep the page under it
+     from showing through above the header and below the box */
+  body.chat-open .chat-main::before, body.chat-open .chat-main::after { content:''; position:absolute; inset-inline:0; height:100vh; background:var(--card); pointer-events:none; }
+  body.chat-open .chat-main::before { bottom:100%; }
+  body.chat-open .chat-main::after { top:100%; }
+  body.chat-open .chat-head { position:relative; z-index:2; }
+  body.chat-open .chat-notice { position:relative; z-index:1; }
   body.chat-open { overflow:hidden; }
   body.chat-open .bnav { display:none; }
   .chat-back { display:grid; }
   .chat-compose { padding-bottom:max(10px, env(safe-area-inset-bottom)); }
+  body.chat-kb .chat-compose { padding-bottom:10px; }   /* the keyboard covers the home bar: no gap above it */
   .chat-compose textarea { font-size:16px; }   /* iPhone doesn't zoom in */
   .chat-msg { max-width:86%; }
 }
