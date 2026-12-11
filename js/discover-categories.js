@@ -1294,6 +1294,8 @@ function initInlineSearch(inputId, opts = {}) {
     box.innerHTML = `<div class="inline-search-head"><div class="section-eyebrow">Search</div>
         <div class="section-title" style="margin-bottom:0">Results for “${esc(q)}”</div>
         <div class="inline-search-count"><b>${list.length + users.length}</b> ${list.length + users.length === 1 ? 'result' : 'results'}${hidden ? ` · ${hidden} hidden` : ''}</div>${filterBtn()}</div>`
+      // nothing for what was typed, but TMDB knew a near spelling (nav.js _tmdbSearch)
+      + (results.didYouMean ? `<p class="inline-search-fix">No exact match for “${esc(q)}”. Showing results for <b translate="no">${esc(results.didYouMean)}</b>.</p>` : '')
       + (users.length ? `<div class="section-eyebrow inline-search-sub">Users</div><div class="inline-search-grid msf-grid">${users.map(userCard).join('')}</div>`
           + (list.length ? `<div class="section-eyebrow inline-search-sub">Titles &amp; people</div>` : '') : '')
       + (list.length ? `<div class="inline-search-grid msf-grid">${list.map(cardHTML).join('')}</div>`

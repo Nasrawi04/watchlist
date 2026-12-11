@@ -290,13 +290,21 @@ const SF = (() => {
      punctuation ignored, so "spiderman" finds "Spider-Man") or be the year ── */
   const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   // cfg.searchText(e) → more text to search as well (the Notes page: the note itself)
+  // …and when nothing matches like that, a small typo is forgiven ("intersteller", "godfahter" — search-kit.js);
+  // those come after the plain matches, each group in your sort order
   function matches(e, words, more) {
     const hay = norm(`${e.title || ''} ${e.ratings?._original_title || ''} ${more ? more(e) || '' : ''}`), flat = hay.replace(/ /g, ''), year = String(e.year || '').slice(0, 4);
-    return words.every(w => hay.includes(w) || flat.includes(w) || w === year);
+    if (words.every(w => hay.includes(w) || flat.includes(w) || w === year)) return 2;
+    if (typeof MSSFind === 'undefined') return 0;
+    const rest = words.filter(w => w !== year).join(' ');
+    return rest && MSSFind.score(rest, hay) ? 1 : 0;
   }
   function searchFilter(s, list) {
     const words = norm(s.query).split(' ').filter(Boolean);
-    return words.length ? list.filter(e => matches(e, words, s.cfg.searchText)) : list;
+    if (!words.length) return list;
+    const plain = [], near = [];
+    list.forEach(e => { const m = matches(e, words, s.cfg.searchText); if (m === 2) plain.push(e); else if (m) near.push(e); });
+    return plain.concat(near);
   }
 
   function list(scope, section) {
@@ -849,7 +857,7 @@ const SF = (() => {
     return `<div class="sf-search${q ? ' has-q' : ''}" role="search" data-scope="${escHTML(scope)}">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" class="sf-search-input" placeholder="${escHTML(placeholder || 'Search…')}" aria-label="${escHTML(placeholder || 'Search')}" value="${escHTML(q)}"
-          autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+          data-recents="sf-${escHTML(scope)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
           oninput="SF._search('${escHTML(scope)}', this.value)" onkeydown="if(event.key==='Escape'&&this.value){event.stopPropagation();SF._search('${escHTML(scope)}','',true)}">
         <span class="sf-search-count" aria-live="polite"></span>
         <button type="button" class="sf-search-clear" onclick="SF._search('${escHTML(scope)}','',true)" aria-label="Clear search">${icon('x', 14)}</button>

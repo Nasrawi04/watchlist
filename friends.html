@@ -62,7 +62,7 @@
         <span class="sf-search-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
         <input class="sf-search-input" id="addFriendInput" placeholder="Search friends or find people by @username" aria-label="Search friends, or find people by username"
                type="search" name="mss-people-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other"
-               oninput="_frFind(this.value)" onkeydown="_udKeydown(event)">
+               oninput="_frFind(this.value)" onkeydown="_udKeydown(event)" data-recents="people">
         <button type="button" class="sf-search-clear" onclick="_frFind('', true)" aria-label="Clear search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         <button type="button" class="sf-search-go" onclick="_udEnter()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search</span></button>
       </div>
@@ -247,7 +247,9 @@ function _frRenderFriends() {
   // Your friends — the full cards
   if (_frPeople === 'friends' && !_frOf) {
     const q = _frQuery.trim().replace(/^@/, '').toLowerCase();
-    const list = SF.list('frFriends', 'all').filter(f => !q || [_frName(f.friendId), f.friendProfile?.username].some(t => (t || '').toLowerCase().includes(q)));
+    // forgiving (search-kit.js): a small typo, accents or the names in any order still find them; plain matches first
+    const all = SF.list('frFriends', 'all'), who = f => `${_frName(f.friendId) || ''} ${f.friendProfile?.username || ''}`;
+    const list = !q ? all : typeof MSSFind !== 'undefined' ? MSSFind.rank(all, q, who) : all.filter(f => who(f).toLowerCase().includes(q));
     mssSkeleton.shape('fr', { n: Math.min(_frAccepted.length, 8) });
     // Sort sits on the Friends heading's line (owner, 25 Nov 2026), so the switch above gets the whole width
     document.getElementById('frToolbar').style.display = 'none';

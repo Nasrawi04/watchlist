@@ -88,7 +88,8 @@ function _cmpGroups() {
   });
 }
 SF.register('frShared', {
-  base: () => _cmpMine ? _cmpGroups().filter(g => !_cmpQuery || (g.title || '').toLowerCase().includes(_cmpQuery.toLowerCase())) : [],
+  base: () => _cmpMine ? (!_cmpQuery ? _cmpGroups() : typeof MSSFind !== 'undefined' ? MSSFind.rank(_cmpGroups(), _cmpQuery, g => g.title)   // forgiving: search-kit.js
+    : _cmpGroups().filter(g => (g.title || '').toLowerCase().includes(_cmpQuery.toLowerCase()))) : [],
   render: () => _frRender(),
   defaultSort: 'agree',
   presets: {
@@ -222,7 +223,7 @@ function _cmpSharedHTML() {
   const list = SF.list('frShared', 'all');
   return `<div class="cp-shared-head"><div class="fr-sec-head"><h2 class="fr-sec-title">Shared titles</h2><span class="fr-sec-sub" id="cmpCount">${list.length} ${list.length === 1 ? 'title' : 'titles'}</span></div>${SF.bar('frShared', 'all')}</div>
     <div class="sf-search cp-search2${_cmpQuery ? ' has-q' : ''}" role="search"><span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
-      <input type="search" id="cmpInput" class="sf-search-input" placeholder="Search shared titles…" aria-label="Search shared titles" autocomplete="off" spellcheck="false" value="${escHTML(_cmpQuery)}" oninput="_cmpQuery=this.value;this.parentElement.classList.toggle('has-q',!!this.value);SF.invalidate&&SF.invalidate('frShared');_cmpRenderList()">
+      <input type="search" id="cmpInput" data-recents="compare" class="sf-search-input" placeholder="Search shared titles…" aria-label="Search shared titles" autocomplete="off" spellcheck="false" value="${escHTML(_cmpQuery)}" oninput="_cmpQuery=this.value;this.parentElement.classList.toggle('has-q',!!this.value);SF.invalidate&&SF.invalidate('frShared');_cmpRenderList()">
       <button type="button" class="sf-search-clear" aria-label="Clear search" onclick="const i=document.getElementById('cmpInput');i.value='';i.dispatchEvent(new Event('input'));i.focus()">${icon('x', 14)}</button></div>
     <div id="cmpList"></div>`;
 }

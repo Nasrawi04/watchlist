@@ -129,13 +129,14 @@ const MSSSearch = (() => {
       R.people = tmdb.filter(r => r.media_type === 'person').map(r => ({ kind: 'person', r }));
     };
     part(mine(), lib => {
-      const own = lib.filter(e => (e.title || '').toLowerCase().includes(ql))
-        .sort((a, b) => ((b.title || '').toLowerCase().startsWith(ql) - (a.title || '').toLowerCase().startsWith(ql)) || (a.title || '').localeCompare(b.title || ''));
+      // forgiving (search-kit.js): accents, word order, a small typo — the closest first
+      const sc = e => typeof MSSFind !== 'undefined' ? MSSFind.score(q, e.title) : ((e.title || '').toLowerCase().includes(ql) ? 700 + ((e.title || '').toLowerCase().startsWith(ql) ? 200 : 0) : 0);
+      const own = lib.map(e => [e, sc(e)]).filter(x => x[1]).sort((a, b) => (b[1] - a[1]) || (a[0].title || '').localeCompare(b[0].title || '')).map(x => x[0]);
       ownIds = new Set(own.map(e => e.tmdb_type + ':' + e.tmdb_id));
       R.lib = own.map(e => ({ kind: 'lib', e }));
       titles();
     });
-    part(_tmdbSearch(q, 20, true), r => { tmdb = r; titles(); });
+    part(_tmdbSearch(q, 20, true), r => { tmdb = r; R.fix = r.didYouMean || null; titles(); });
     part(typeof searchUsers === 'function' ? searchUsers(q, 10) : Promise.resolve([]), u => { R.users = u.map(x => ({ kind: 'user', u: x })); });
   }
 
@@ -165,7 +166,9 @@ const MSSSearch = (() => {
       return;
     }
     let i = 0;
-    v.list.innerHTML = groups.map(([h, rows], g) => `<div role="group" aria-labelledby="shs-${v.k}-g${g}">
+    // TMDB found nothing for what was typed, but did for a near spelling (nav.js _tmdbSearch)
+    const fix = R.fix && (f === 'all' || f === 'titles' || f === 'people') ? `<div class="shs-state shs-fix" role="presentation">No exact match for “${escHTML(v.q)}”. Showing results for <b translate="no">${escHTML(R.fix)}</b>.</div>` : '';
+    v.list.innerHTML = fix + groups.map(([h, rows], g) => `<div role="group" aria-labelledby="shs-${v.k}-g${g}">
         <div class="shs-gh" id="shs-${v.k}-g${g}" role="presentation">${h}</div>
         ${rows.map(x => row(v, x, i++)).join('')}</div>`).join('');
     if (v.active >= 0) setActive(v, v.active, false);
@@ -266,7 +269,7 @@ const MSSSearch = (() => {
       ov.classList.add('is-search');
       const head = ov.querySelector('.shell-page-head');
       head.querySelector('.shell-page-t').classList.add('sr-only');
-      head.insertAdjacentHTML('beforeend', `<div class="shs-page-field">${icon('search', 16)}<input type="search" id="shsPageInput" placeholder="Search titles, people…" aria-label="Search titles and people" enterkeyhint="search" spellcheck="false"></div>`);
+      head.insertAdjacentHTML('beforeend', `<div class="shs-page-field">${icon('search', 16)}<input type="search" id="shsPageInput" placeholder="Search titles, people…" aria-label="Search titles and people" enterkeyhint="search" spellcheck="false" data-recents="titles"></div>`);
       const body = ov.querySelector('.shell-page-body');
       views.page = setup('page', document.getElementById('shsPageInput'), body);
       body.classList.add('shs-panel', 'is-page');

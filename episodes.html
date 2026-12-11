@@ -364,7 +364,7 @@ function _egHeadHTML() {
       </div>
       ${_egLeft ? '' : `<div class="lib-head-r"><div class="lib-search"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
-        <input type="search" class="sf-search-input" id="egSearch" placeholder="Find a show to rate…" aria-label="Find a show to rate: search every TV show" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <input type="search" class="sf-search-input" id="egSearch" data-recents="episodes" placeholder="Find a show to rate…" aria-label="Find a show to rate: search every TV show" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
         <span class="sf-search-count" aria-live="polite"></span>
         <button type="button" class="sf-search-clear" onclick="_egFind('', true)" aria-label="Clear search">${icon('x', 14)}</button>
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button>

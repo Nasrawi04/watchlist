@@ -175,7 +175,7 @@ function _listsTools() {
     ? `<div id="listsSearchWrap"><div class="sf-search" id="listsSearchWrapInner" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" id="listsSearchInput" class="sf-search-input" placeholder="Search lists, people or titles…" aria-label="Search lists, people or titles"
-          autocomplete="off" spellcheck="false" enterkeyhint="search" oninput="_llSearch(this.value)" onkeydown="_llKeydown(event)">
+          autocomplete="off" spellcheck="false" enterkeyhint="search" oninput="_llSearch(this.value)" onkeydown="_llKeydown(event)" data-recents="lists-community">
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button></div></div>`
     : SF.searchHTML(scope, _listsMode === 'friends' ? 'Search your friends’ lists…' : 'Search your lists…');
   _listsBar(SF.bar(scope, 'all'));
@@ -815,8 +815,9 @@ async function _llSearch(val) {
         .neq('id', _listsUser?.id || '')
         .limit(5);
 
-      const listMatches = _socialListsRaw
-        .filter(l => (l.title || '').toLowerCase().includes(q))
+      // forgiving (search-kit.js): a small typo or words in any order, plain matches first
+      const fits = t => typeof MSSFind !== 'undefined' ? MSSFind.matches(q, t) : (t || '').toLowerCase().includes(q);
+      const listMatches = (typeof MSSFind !== 'undefined' ? MSSFind.rank(_socialListsRaw, q, l => l.title) : _socialListsRaw.filter(l => fits(l.title)))
         .slice(0, 5);
 
       const seenEntryTitles = new Set();
@@ -826,7 +827,7 @@ async function _llSearch(val) {
           const e = _resolveSocialItem(id);
           if (!e || !e.title) continue;
           const key = e.title.toLowerCase();
-          if (!key.includes(q) || seenEntryTitles.has(key)) continue;
+          if (!fits(e.title) || seenEntryTitles.has(key)) continue;
           seenEntryTitles.add(key);
           itemMatches.push(e);
           if (itemMatches.length >= 5) break;

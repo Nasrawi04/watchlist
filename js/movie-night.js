@@ -384,7 +384,7 @@ const MSSNight = (() => {
   function searchBox(key, arg, placeholder) {
     return `<div class="mn-search"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
-        <input type="search" class="sf-search-input" id="mnQ-${esc(key)}" placeholder="${esc(placeholder)}" aria-label="Search movies and shows" autocomplete="off" spellcheck="false" enterkeyhint="search"
+        <input type="search" data-recents="titles" class="sf-search-input" id="mnQ-${esc(key)}" placeholder="${esc(placeholder)}" aria-label="Search movies and shows" autocomplete="off" spellcheck="false" enterkeyhint="search"
           oninput="this.closest('.sf-search').classList.toggle('has-q', !!this.value);MSSNight._q(${arg}, this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();MSSNight._q(${arg}, this.value, true)}">
         <button type="button" class="sf-search-clear" aria-label="Clear search" onclick="const i=this.parentElement.querySelector('input');i.value='';i.dispatchEvent(new Event('input'));i.focus()">${icon('x', 14)}</button>
         <button type="button" class="sf-search-go" onclick="const i=this.parentElement.querySelector('input');MSSNight._q(${arg}, i.value, true);i.focus()">${icon('search', 16)}<span>Search</span></button>

@@ -203,7 +203,7 @@ const MSSChat = (() => {
             <button type="button" class="btn-add-entry chat-new" onclick="MSSChat.newChat()">${icon('plus', 15)} New chat</button>
           </div>
           <div class="chat-side-head">
-            <span class="chat-search-wrap">${icon('search', 15)}<input class="field-input chat-search" id="chatSearch" type="search" placeholder="Search chats by name…" aria-label="Search chats by name" autocomplete="off"></span>
+            <span class="chat-search-wrap">${icon('search', 15)}<input class="field-input chat-search" id="chatSearch" data-recents="chats" type="search" placeholder="Search chats by name…" aria-label="Search chats by name" autocomplete="off"></span>
           </div>
           <div class="fr-tabs chat-filters" role="group" aria-label="Show">
             <button type="button" class="fr-tab chat-filter active" data-f="all" aria-pressed="true" onclick="MSSChat.filter('all')">All</button>
@@ -309,7 +309,8 @@ const MSSChat = (() => {
     const box = $('chatList'); if (!box) return;
     const unread = chats.reduce((t, c) => t + (c.unread ? 1 : 0), 0), badge = $('chatSideN');
     if (badge) { badge.hidden = !unread; badge.textContent = unread; badge.setAttribute('aria-label', `${unread} unread`); }
-    const rows = chats.filter(c => (filterBy !== 'unread' || c.unread) && (!query || name(c.other).toLowerCase().includes(query) || (c.other.username || '').toLowerCase().includes(query)));
+    const rows = chats.filter(c => (filterBy !== 'unread' || c.unread) && (!query || name(c.other).toLowerCase().includes(query) || (c.other.username || '').toLowerCase().includes(query)
+      || (typeof MSSFind !== 'undefined' && MSSFind.matches(query, `${name(c.other)} ${c.other.username || ''}`))));
     if (!rows.length) {
       box.innerHTML = query ? `<div class="chat-none">No chats match that.</div>` : filterBy === 'unread' ? `<div class="chat-none">You’re all caught up.</div>` : `<div class="chat-none">${mssEmpty({ compact: true, art: 'chat', title: 'No chats yet', text: 'Say hi to a friend and tell them what to watch next.', actions: [{ label: 'New chat', icon: 'plus', onclick: 'MSSChat.newChat()', primary: true }] })}</div>`;
       return;

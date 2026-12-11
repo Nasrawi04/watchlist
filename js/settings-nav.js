@@ -180,22 +180,71 @@ const MSSSettingsNav = (() => {
     const i = norm(text).indexOf(q);
     return i < 0 ? escHTML(text) : escHTML(text.slice(0, i)) + `<mark>${escHTML(text.slice(i, i + q.length))}</mark>` + escHTML(text.slice(i + q.length));
   }
+  /* Other ways of saying it: what people type → words the settings use. Searched when the words themselves find
+     nothing, and their settings shown as "Similar" — so "night mode" finds Theme and "pfp" finds the photo. */
+  const SYN = [
+    ['dark mode night mode light mode colour color colours colors scheme look skin', 'theme'],
+    ['password pass pw login log in sign in 2fa two factor secure security hack hacked', 'password devices'],
+    ['pin passcode lock code chat lock message lock', 'passcode messages'],
+    ['pfp avatar profile picture profile pic photo face selfie', 'photo'],
+    ['cover header banner wallpaper', 'backdrop'],
+    ['handle username user name rename at name', 'username'],
+    ['mail e-mail email inbox', 'email'],
+    ['logout log out sign out signout leave', 'sign out'],
+    ['delete remove close deactivate quit cancel account', 'delete account'],
+    ['backup back up download save my data csv pdf', 'export'],
+    ['letterboxd imdb trakt anilist myanimelist upload file transfer move', 'import'],
+    ['private hidden invisible public visibility who can see stalk', 'private'],
+    ['block ban mute ignore harass harassment', 'blocked'],
+    ['alert alerts push ping sound buzz email notifications emails', 'notify alerts'],
+    ['language translate translation english', 'language'],
+    ['country location region streaming where to watch netflix', 'region'],
+    ['week calendar monday sunday', 'week'],
+    ['recommendations recs suggestions not interested hidden titles', 'not interested'],
+    ['screen saver idle', 'screensaver'],
+    ['episodes episode ratings rate episodes', 'episodes'],
+    ['comments replies reply', 'replies'],
+    ['gender pronoun pronouns', 'pronouns'],
+  ].map(([say, find]) => [norm(say).split(' '), find]);
+  const fuzzy = (q, h) => typeof MSSFind !== 'undefined' ? MSSFind.score(q, `${h.name} ${h.desc} ${h.more} ${h.where}`) : 0;
+  // the words the setting itself uses, for what was typed ("dark mode" → theme)
+  function alt(q) {
+    const ws = q.split(/\s+/), out = new Set();
+    SYN.forEach(([say, find]) => {
+      if (ws.some(w => ((w.length >= 3 || ws.length === 1) && say.includes(w)) || (typeof MSSFind !== 'undefined' && w.length >= 4 && say.some(s => MSSFind.score(w, s) > 0)))) out.add(find);
+    });
+    return [...out];
+  }
   let hits = [], active = 0;
   function search() {
     const raw = $('setSearch').value.trim(), q = norm(raw), box = $('setHits');
     $('setList').hidden = !!q;
     box.hidden = !q;
     if (!q) { box.innerHTML = ''; $('setSearchLive').textContent = ''; hits = []; return; }
-    const words = q.split(/\s+/);
-    hits = index().filter(h => words.every(w => norm(`${h.name} ${h.desc} ${h.more} ${h.where}`).includes(w)))
+    const words = q.split(/\s+/), all = index();
+    hits = all.filter(h => words.every(w => norm(`${h.name} ${h.desc} ${h.more} ${h.where}`).includes(w)))
       .sort((a, b) => (norm(b.name).startsWith(q) - norm(a.name).startsWith(q)) || (norm(b.name).includes(q) - norm(a.name).includes(q)));
+    // nothing word for word: a small typo forgiven ("pasword", "notifcations" — search-kit.js), the closest first
+    let kind = 'exact';
+    if (!hits.length) { hits = all.map(h => [h, fuzzy(raw, h)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]); kind = 'near'; }
+    // still nothing: what it's called here (synonyms), or any setting that shares a word → "Similar"
+    if (!hits.length) {
+      const seen = new Set(), add = h => { if (!seen.has(h.href + h.name)) { seen.add(h.href + h.name); hits.push(h); } };
+      alt(q).forEach(a => all.filter(h => a.split(' ').every(w => norm(`${h.name} ${h.more}`).includes(w)) || fuzzy(a, h)).forEach(add));
+      all.map(h => [h, words.filter(w => w.length >= 3).reduce((s, w) => s + (fuzzy(w, h) ? 1 : 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).forEach(x => add(x[0]));
+      hits = hits.slice(0, 6);
+      kind = hits.length ? 'similar' : 'browse';
+    }
+    // and if not even that: every section, to browse — never a dead end
+    if (kind === 'browse') hits = SECTIONS.map(([id, name, sub]) => ({ name, desc: sub, more: '', href: '#' + id, where: sub }));
     active = 0;
     const n = hits.length;
-    $('setSearchLive').textContent = n ? `${n} ${n === 1 ? 'result' : 'results'}` : 'No results';
-    box.innerHTML = n
-      ? `<div class="set-hits-n" aria-hidden="true">${n} ${n === 1 ? 'result' : 'results'}</div>${hits.map((h, i) => `<a class="set-hit${i === 0 ? ' is-on' : ''}" href="${h.href}" data-i="${i}">
-          <span class="set-hit-t"><b>${mark(h.name, q)}</b><small>${escHTML(h.where)}</small></span></a>`).join('')}`
-      : mssEmpty({ compact: true, art: 'search', title: `No luck with “${raw}”`, text: 'Try another word, like “password” or “blocked”.' });
+    const head = kind === 'exact' ? `${n} ${n === 1 ? 'result' : 'results'}`
+      : kind === 'near' ? `No exact match for “${raw}” — ${n === 1 ? 'the closest setting' : `the ${n} closest settings`}`
+      : kind === 'similar' ? `No setting called “${raw}”. Similar:` : `Nothing for “${raw}”. Browse the sections:`;
+    $('setSearchLive').textContent = kind === 'exact' ? head : kind === 'browse' ? `No results for ${raw}. ${n} sections to browse` : `No exact results for ${raw}. ${n} similar ${n === 1 ? 'setting' : 'settings'}`;
+    box.innerHTML = `<div class="set-hits-n${kind === 'exact' ? '' : ' is-fallback'}" aria-hidden="true">${escHTML(head)}</div>${hits.map((h, i) => `<a class="set-hit${i === 0 ? ' is-on' : ''}" href="${h.href}" data-i="${i}">
+          <span class="set-hit-t"><b>${kind === 'exact' ? mark(h.name, q) : escHTML(h.name)}</b><small>${escHTML(h.where)}</small></span></a>`).join('')}`;
   }
   function go(h) {
     if (!h) return;

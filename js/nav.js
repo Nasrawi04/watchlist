@@ -1060,7 +1060,7 @@ function injectChrome() {
       <div class="nav-right">
         ${ownSearch ? '' : `<div class="shs-wrap" id="shsWrap">
           <span class="shs-ic" aria-hidden="true">${icon('search', 15)}</span>
-          <input type="text" id="globalSearch" placeholder="Search titles, people…" aria-label="Search titles and people" autocomplete="off" spellcheck="false">
+          <input type="text" id="globalSearch" placeholder="Search titles, people…" aria-label="Search titles and people" autocomplete="off" spellcheck="false" data-recents="titles">
           <kbd class="shs-key" aria-hidden="true">/</kbd>
         </div>`}
         <button type="button" class="nav-add-btn nav-auth-only" id="navCreate" onclick="shellCreate(event)" aria-haspopup="menu" aria-expanded="false">${icon('plus', 15)}<span>Add</span></button>
@@ -1120,6 +1120,8 @@ function injectChrome() {
   _bnavInit(bottomNavEl);
   _dmInit();
   _acctInit();
+  // Every search box: recent searches and forgiving matches (search-kit.js — MSSFind)
+  mssLoadScript('js/search-kit.js');
   // Search: the header field on every page but Home and Discover (they have their own); shell-search.js does the rest
   if (!ownSearch) mssLoadScript('js/shell-search.js').then(() => { if (typeof MSSSearch !== 'undefined') MSSSearch.mount(document.getElementById('globalSearch')); });
 }
@@ -2242,7 +2244,7 @@ function _nshCreateHTML() {
   return `<div class="nsh-head nsh-chead"><h2 class="nsh-t" id="nshT">Create</h2>
       <button type="button" class="nsh-x" onclick="shellSheetClose()" aria-label="Close">${icon('x', 18)}</button></div>
     <div class="nsh-search" role="search"><span aria-hidden="true">${icon('search', 16)}</span>
-      <input id="nshQ" type="search" placeholder="Add a title — type to search" aria-label="Add a title — type to search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true"></div>
+      <input id="nshQ" data-recents="titles" type="search" placeholder="Add a title — type to search" aria-label="Add a title — type to search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true"></div>
     <p class="nsh-status sr-only" id="nshStatus" role="status"></p>
     <ul class="nsh-results" id="nshResults" aria-label="Search results" hidden></ul>
     <div class="nsh-tiles" id="nshTiles">${SHELL_CREATE.filter(([k]) => k !== 'title').map(([k, ic, label]) =>
@@ -2801,14 +2803,21 @@ async function _anilistSearch(query) {
 }
 
 /* ── TMDB multi-search ── */
-async function _tmdbSearch(query, limit = 6, includePersons = false) {
+async function _tmdbSearch(query, limit = 6, includePersons = false, noRetry = false) {
   try {
     const url = `${TMDB_BASE}/search/multi?query=${encodeURIComponent(query)}&language=en-US&include_adult=false&page=1`;
     const res = await tmdbFetch(url);
     if (!res.ok) { console.error('[TMDB] search failed:', res.status); return []; }
     const json = await res.json();
     const allowed = includePersons ? ['movie', 'tv', 'person'] : ['movie', 'tv'];
-    return (json.results || []).filter(r => allowed.includes(r.media_type)).slice(0, limit);
+    const out = (json.results || []).filter(r => allowed.includes(r.media_type)).slice(0, limit);
+    // nothing for a misspelling ('interstelar'): one more try with the words cut short, keeping only titles close to
+    // what was typed (search-kit.js). The list says what it found instead (.didYouMean), for 'Showing results for …'.
+    if (!out.length && !noRetry && typeof MSSFind !== 'undefined') {
+      const fix = await MSSFind.retry(query, q => _tmdbSearch(q, 20, includePersons, true));
+      if (fix) return Object.assign(fix.results.slice(0, limit), { didYouMean: fix.q });
+    }
+    return out;
   } catch(e) { console.error('[TMDB] fetch error:', e); return []; }
 }
 

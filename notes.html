@@ -168,7 +168,7 @@ function _notesTools() {
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input id="notesUserSearchInput" class="sf-search-input" placeholder="Search people or titles…" aria-label="Search people or titles"
           type="search" name="mss-notes-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other"
-          oninput="this.value=this.value.replace(/[^a-zA-Z0-9_ ]/g,'');_nuSearch(this.value);" onkeydown="_nuKeydown(event)">
+          oninput="this.value=this.value.replace(/[^a-zA-Z0-9_ ]/g,'');_nuSearch(this.value);" onkeydown="_nuKeydown(event)" data-recents="notes-community">
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button></div></div>`
     : SF.searchHTML(scope, _notesMode === 'friends' ? 'Search your friends’ notes…' : 'Search your notes…');
   document.getElementById('notesBar').innerHTML = SF.bar(scope, 'all');
@@ -805,7 +805,7 @@ async function openNotesSearchPopup() {
   await mssLoadScript('js/panel.js');
   const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Write a note',
     body: `<div class="lyr-search"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>
-        <input type="text" id="notesSearchInput" class="lyr-field" placeholder="Search your library…" aria-label="Search your library" autocomplete="off" enterkeyhint="search" oninput="_notesPageSearch(this.value)" onkeydown="_notesPageSearchKeydown(event)"></div>
+        <input type="text" id="notesSearchInput" class="lyr-field" placeholder="Search your library…" aria-label="Search your library" autocomplete="off" enterkeyhint="search" data-recents="notes-add" oninput="_notesPageSearch(this.value)" onkeydown="_notesPageSearchKeydown(event)"></div>
       <div id="notesSearchResults" aria-live="polite"></div>`,
     onClose: () => {
       if (_notesSearchPanel === h) _notesSearchPanel = null;
@@ -825,7 +825,8 @@ function _notesPageSearch(query) {
   const q = query.trim().toLowerCase();
   _notesActiveId = -1;
   // A review is written on a rated title's Review tab — titles you haven't rated have no note (Cards 2)
-  _notesSearchResultsList = q ? _notesEntries.filter(e => _notesCanWrite(e) && e.title && e.title.toLowerCase().includes(q)).slice(0, 20) : [];
+  _notesSearchResultsList = q ? (typeof MSSFind !== 'undefined' ? MSSFind.rank(_notesEntries.filter(e => _notesCanWrite(e) && e.title), q, e => e.title)
+    : _notesEntries.filter(e => _notesCanWrite(e) && e.title && e.title.toLowerCase().includes(q))).slice(0, 20) : [];   // forgiving: search-kit.js
   if (!q) { resultsEl.innerHTML = ''; return; }
   if (!_notesSearchResultsList.length) { resultsEl.innerHTML = `<p class="lyr-rows-msg">No matches in your library.</p>`; return; }
   resultsEl.innerHTML = `<ul class="lyr-rows">${_notesSearchResultsList.map((e, i) => mssRowHTML({ img: e.poster_url, title: e.title,

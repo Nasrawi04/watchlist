@@ -1280,6 +1280,9 @@ nav.bnav, [data-theme="light"] nav.bnav { top:auto; background:none; border:0; -
 .inline-search-sub { margin:0 0 10px; }   /* Discover results: Users · Titles & people */
 .inline-search-grid + .inline-search-sub { margin-top:28px; }
 .inline-search-count { font-size:12px; color:var(--text-3); }
+.inline-search-fix { margin:-.5rem 0 1rem; font-size:13px; color:var(--text-2); }   /* "Showing results for …" (a near spelling: nav.js _tmdbSearch) */
+.inline-search-fix b, .shs-fix b { color:var(--text); }
+.shs-fix { display:block; padding:10px 12px 4px; }
 .inline-search-count b { font-family:var(--bebas); font-weight:400; font-size:15px; color:var(--text-2); }/* ── Profile tabs' panels (profile.html + profile-view.html; the tab bar is the title page's — profile.css) ── */
 .prof-panel { display:none; }
 .prof-panel.active { display:block; }

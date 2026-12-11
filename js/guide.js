@@ -36,7 +36,7 @@ const MSSGuide = (() => {
         : `<div class="gd-home-t">${page() ? `<button type="button" class="lyr-back gd-back gd-close" aria-label="Close Help & Guides">${icon('chevleft', 18)}</button>` : ''}<div><span class="gd-eyebrow">Discover MSF</span><h2 class="gd-title">Help &amp; Guides</h2></div></div>`}
         <button type="button" class="lyr-x gd-x" aria-label="Close Help & Guides">${icon('x', 16)}</button></div>
       <div class="sf-search" role="search"><span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
-        <input type="search" class="sf-search-input" id="gdQ" placeholder="Search any feature…" aria-label="Search Help & Guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <input type="search" class="sf-search-input" id="gdQ" data-recents="help" placeholder="Search any feature…" aria-label="Search Help & Guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
         <button type="button" class="sf-search-clear" data-g="clear" aria-label="Clear search">${icon('x', 14)}</button>
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true">${icon('search', 16)}<span>Search</span></button></div></div>`;
   }
@@ -105,7 +105,9 @@ const MSSGuide = (() => {
       for (const w of ws) {
         const st = w.length > 3 ? w.replace(/(ing|ed|es|s)$/, '') : w;           // "ratings" finds "rating", "rated"
         const hit = x => x.includes(st);
-        const p = (hit(t) ? 6 : 0) + (hit(k) ? 4 : 0) + (hit(sn) ? 2 : 0) + (hit(body) ? 1 : 0);
+        let p = (hit(t) ? 6 : 0) + (hit(k) ? 4 : 0) + (hit(sn) ? 2 : 0) + (hit(body) ? 1 : 0);
+        // a small typo forgiven in the name and its keywords ("pasword", "watchlsit" — search-kit.js), ranked below
+        if (!p && typeof MSSFind !== 'undefined') p = (MSSFind.score(w, t) ? 3 : 0) + (MSSFind.score(w, k) ? 2 : 0);
         if (!p) return null;
         sc += p;
       }

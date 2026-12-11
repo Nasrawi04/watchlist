@@ -1010,7 +1010,7 @@ const MSSDiaryPage = (() => {
     function searchStep() {
       h.setFooter(null);
       h.setBody(`<div class="lyr-search"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span><label class="sr-only" for="dyAddQ">Search for a movie or show</label>
-        <input class="lyr-field" id="dyAddQ" type="search" placeholder="Search for a movie or show…" autocomplete="off" enterkeyhint="search"></div>
+        <input class="lyr-field" id="dyAddQ" data-recents="titles" type="search" placeholder="Search for a movie or show…" autocomplete="off" enterkeyhint="search"></div>
         <div id="dyAddRes" aria-live="polite"></div>`);
       const q = body.querySelector('#dyAddQ'), res = body.querySelector('#dyAddRes');
       let timer;

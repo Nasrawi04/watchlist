@@ -284,9 +284,17 @@ const MSSEpHome = (() => {
   }
 
   /* ── Search: all of TMDB, split into shows you've watched (started, in your library) and the rest ── */
-  async function search(el, q) {
+  const tvSearch = async q => {
     const res = await tmdbFetch(`${TMDB_BASE}/search/tv?language=en-US&query=${encodeURIComponent(q)}`);
-    const results = res.ok ? ((await res.json()).results || []).filter(r => r.poster_path).slice(0, 20) : [];
+    return res.ok ? ((await res.json()).results || []).filter(r => r.poster_path).slice(0, 20) : [];
+  };
+  async function search(el, q) {
+    let results = await tvSearch(q), fix = null;
+    // nothing for a misspelling ("breking bad"): one more try for a near spelling (search-kit.js)
+    if (!results.length && typeof MSSFind !== 'undefined') {
+      const f = await MSSFind.retry(q, tvSearch);
+      if (f) { results = f.results; fix = f.q; }
+    }
     const mine = r => H.byTmdb[r.id];
     const seen = results.filter(r => STARTED.includes(mine(r)?.status)), rest = results.filter(r => !seen.includes(r));
     const tmdbRow = r => {
@@ -302,7 +310,7 @@ const MSSEpHome = (() => {
     };
     const group = (id, t, list) => list.length ? `<section class="egh-card egh-rated" aria-labelledby="${id}"><header class="egh-head"><h2 class="lg-kicker" id="${id}">${t} · ${list.length}</h2></header>
       <div class="egh-rows">${list.map(tmdbRow).join('')}</div></section>` : '';
-    el.innerHTML = results.length ? group('ephSeenH', 'Shows you’ve watched', seen) + group('ephRestH', 'Shows you haven’t watched', rest)
+    el.innerHTML = results.length ? (fix ? `<p class="inline-search-fix">No exact match for “${esc(q)}”. Showing results for <b translate="no">${esc(fix)}</b>.</p>` : '') + group('ephSeenH', 'Shows you’ve watched', seen) + group('ephRestH', 'Shows you haven’t watched', rest)
       : mssEmpty({ compact: true, art: 'search', title: `No luck with “${q}”`, text: 'Check the spelling, or try the original title. TMDB knows a lot, but not everything.' });
   }
 
