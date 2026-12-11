@@ -1348,11 +1348,11 @@ function toggleScreensaverSetting() {
   refreshScreensaverSetting();
   showToast(on ? 'Saved — screensaver on.' : 'Saved — screensaver off on this device.');
 }
-// Focus rings (MSSFocus, config.js): on = only while you use the keyboard (the default); off = never. This device only.
-function refreshFocusRings() { document.getElementById('frSwitch')?.setAttribute('aria-checked', String(MSSFocus.on())); }
+// Focus rings (MSSFocusRing, config.js): on = only while you use the keyboard (the default); off = never. This device only.
+function refreshFocusRings() { document.getElementById('frSwitch')?.setAttribute('aria-checked', String(MSSFocusRing.on())); }
 function toggleFocusRings() {
-  const on = !MSSFocus.on();
-  MSSFocus.set(on);
+  const on = !MSSFocusRing.on();
+  MSSFocusRing.set(on);
   refreshFocusRings();
   showToast(on ? 'Saved — focus rings show when you use the keyboard.' : 'Saved — no focus rings on this device.');
 }

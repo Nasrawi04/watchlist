@@ -10627,7 +10627,7 @@ a.pw-tile:hover::after { opacity:1; }
    floated over the page (owner, 5 Dec 2026). Its picture layers are cut to its corners instead. */
 .tv-mini > :is(.tv-hero-bg, .tv-hero-shade) { clip-path:inset(0 round calc(var(--radius-lg) - 1px)); }
 
-/* ── Focus rings (MSSFocus, config.js): only while you move with the keyboard (html.mss-kbd) — a tap or a click
+/* ── Focus rings (MSSFocusRing, config.js): only while you move with the keyboard (html.mss-kbd) — a tap or a click
    leaves none; Settings → Focus rings → off: never (html.mss-rings-off). Text boxes keep theirs: that's where you type. ── */
 html:not(.mss-kbd) :focus:not(input, textarea, select, [contenteditable="true"]),
 html.mss-rings-off :focus:not(input, textarea, select, [contenteditable="true"]),

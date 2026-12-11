@@ -4075,7 +4075,7 @@ function mssRecommend(item) {
 }
 
 /* ══════════════════════════════════════════
-   FOCUS RINGS — MSSFocus
+   FOCUS RINGS — MSSFocusRing
    The ring around what has focus shows only while you move with the keyboard (Tab, the arrow keys,
    Home / End): a tap or a click hides it again (<html class="mss-kbd"> while it's keyboard). Settings →
    Focus rings can turn them off for good on this device (<html class="mss-rings-off">). Text boxes keep
@@ -4083,9 +4083,9 @@ function mssRecommend(item) {
    The site's dropdowns (.td-dd: Sort, Filter, genres…) answer the keys too: ↓ / ↑ open them and move
    through the options, Home / End, Enter or Space picks, Esc closes back onto the button. Menus with
    role="menu" / "listbox" that don't handle the keys themselves get ↑ ↓ Home End as well.
-     MSSFocus.on() → rings allowed · MSSFocus.set(on)
+     MSSFocusRing.on() → rings allowed · MSSFocusRing.set(on)
 ══════════════════════════════════════════ */
-const MSSFocus = (() => {
+const MSSFocusRing = (() => {
   const KEY = 'mss_focus_rings', root = document.documentElement;
   const off = () => { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } };
   const paint = () => root.classList.toggle('mss-rings-off', off());
