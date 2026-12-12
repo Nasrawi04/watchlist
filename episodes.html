@@ -511,7 +511,7 @@ async function loadMine() {
   const rows = await mssWithEpNotes(data || []);   // Friends / Only me notes too (108)
   if (seq !== _egMineSeq) return;
   const mine = {};
-  rows.forEach(r => { mine[key(r.season_number, r.episode_number)] = r; });
+  rows.forEach(r => { if (r.episode_number > 0 || !S.epsOnly) mine[key(r.season_number, r.episode_number)] = r; });
   S.mine = mine;
 }
 
@@ -669,7 +669,7 @@ function gridHTML() {
     return `<td><div class="eg-cell ${cls}" title="Season ${sn} average">${S.source === 'diff' ? (a > 0 ? '+' : '') + mssR1(a) : a >= 10 ? '★ 10' : mssR1(a)}</div></td>`;
   }).join('')}${fill}</tr>`;
   const canRate = !S.readOnly && S.entry;
-  const seasonRow = `<tr class="eg-avg eg-season-row"><th class="eg-ep" scope="row" title="Whole-season rating">SEASON</th>${vis().map(sn => {
+  const seasonRow = S.epsOnly ? '' : `<tr class="eg-avg eg-season-row"><th class="eg-ep" scope="row" title="Whole-season rating">SEASON</th>${vis().map(sn => {
     const v = seasonScore(sn);
     const cls = v == null ? 'eg-empty' : S.source === 'diff' ? (Math.abs(v) < 0.3 ? 'eg-diff-same' : v > 0 ? 'eg-diff-up' : 'eg-diff-down') : bandCls(v);
     const txt = v == null ? (canRate && S.source === 'mine' ? '+' : '·') : (S.source === 'diff' && v > 0 ? '+' : '') + mssR1(v);

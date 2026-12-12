@@ -758,7 +758,7 @@ const MSSStudio = (() => {
     let episodes = null;
     if (single() && list[0].cat !== 'movies' && MSSPdf.kindOf(list[0]) !== 'title') {   // one title: its episode ratings too
       const id = list[0].id, me2 = S;
-      if (!S.epCache[id]) { const { data } = await sb.from('episode_ratings').select('season_number, episode_number, score').eq('entry_id', id); me2.epCache[id] = data || []; }
+      if (!S.epCache[id]) { const { data } = await sb.from('episode_ratings').select('season_number, episode_number, score').eq('entry_id', id); me2.epCache[id] = (data || []).filter(r => r.episode_number > 0 || !mssBySeason(list[0])); }
       episodes = me2.epCache[id];
     }
     return baseJob(list, episodes);

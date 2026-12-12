@@ -46,13 +46,16 @@ const MSSEpChart = (() => {
     const { data: entry } = await sb.from('entries').select('*').eq('user_id', userId).eq('tmdb_id', tmdbId).eq('tmdb_type', 'tv').limit(1).maybeSingle();
     X.entry = entry || null;
     X.readOnly = userId !== meId;
+    // rated season by season (True Detective): a season's score belongs to the Library; here it's episodes only (owner, 13 Dec 2026)
+    X.epsOnly = mssAnthologyKind(X.entry || { tmdb_id: tmdbId, tmdb_type: 'tv', cat: 'tv' }) === 'season' && X.seasons.length > 1;
+    const keep = r => r.episode_number > 0 || !X.epsOnly;
     if (X.entry) {
       const { data } = await sb.from('episode_ratings').select('*').eq('entry_id', X.entry.id);
-      (await mssWithEpNotes(data || [])).forEach(r => { X.mine[key(r.season_number, r.episode_number)] = r; });   // Friends / Only me notes too (108)
+      (await mssWithEpNotes((data || []).filter(keep))).forEach(r => { X.mine[key(r.season_number, r.episode_number)] = r; });   // Friends / Only me notes too (108)
     }
     try {
       const { data: comm } = await sb.rpc('get_episode_community', { p_tmdb_id: tmdbId });
-      (comm || []).forEach(r => { X.comm[key(r.season_number, r.episode_number)] = r; });
+      (comm || []).filter(keep).forEach(r => { X.comm[key(r.season_number, r.episode_number)] = r; });
     } catch {}
     return X;
   }
