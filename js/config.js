@@ -3019,7 +3019,7 @@ function mssAnthologyDoneLabel(e) {
      mssSeasonNums(e)        its season numbers                       mssSeasonState(e, n)  { status, episode } or null (not in the library)
      mssSeasonCard(e, n)     that season as an entry of its own, for cards: id "<show id>~s1", title "True Detective S1",
                              _show = the real entry, _season = 1
-     mssSeasonCards(list)    a list of entries with every season anthology replaced by its seasons' cards
+     mssSeasonCards(list)    a list of entries with every season anthology replaced by its seasons' cards (one card once all are rated: mssOneCard)
      mssSeasonScores(e)      [{ season, score }], rated seasons only  mssSeasonsAvg(ratings)  their average (null: none rated) */
 function mssAnthologyKind(e) {
   if (!mssIsAnthology(e)) return '';
@@ -3124,8 +3124,17 @@ function mssSeasonCard(e, n) {
     completed_date: st.status !== 'completed' ? null : row.end || (Number(e.season) === n || !e.season ? e.completed_date : null),
     completed_at: st.status !== 'completed' ? null : row.end ? row.end + 'T12:00:00Z' : e.completed_at };
 }
-const mssSeasonCards = list => (list || []).flatMap(e => {
-  if (!mssBySeason(e)) return [e];
+// Every season watched and rated (seasons that aren't out yet don't count): the show is one card again, with their average,
+// unless its owner asked for a card per season on the Edit page (ratings._season_cards; owner, 12 Dec 2026)
+function mssAllSeasonsRated(e, rated = n => _mssSeasonRow(e, n)?.score != null && (mssSeasonState(e, n)?.status === 'completed' || !!e.ratings?._is_rewatching)) {
+  if (!e || !mssBySeason(e)) return false;
+  const out = _mssSPosterMap()[e.tmdb_id]?.l, all = mssSeasonNums(e), nums = out?.length ? all.filter(n => out.includes(n)) : all;
+  return nums.length > 1 && nums.every(n => rated(n));
+}
+const mssOneCard = e => !e?.ratings?._season_cards && mssAllSeasonsRated(e);
+// split: every season whatever its owner chose (activity: each season is news of its own)
+const mssSeasonCards = (list, split) => (list || []).flatMap(e => {
+  if (!mssBySeason(e) || (!split && mssOneCard(e))) return [e];
   const nums = mssSeasonNums(e).filter(n => mssSeasonState(e, n));
   return nums.length ? nums.map(n => mssSeasonCard(e, n)) : [e];
 });

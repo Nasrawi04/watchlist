@@ -258,6 +258,11 @@
               <span class="de-set-t"><b id="deEpRateL">Rate episodes</b><small>Score each episode as you watch</small></span>
               <button type="button" class="de-switch" role="switch" id="deEpRate" data-de="epRate" aria-labelledby="deEpRateL" aria-checked="false"></button>
             </div>
+            <!-- every season rated: one card in the Library, or one for each season -->
+            <div class="de-set" id="deCardsRow" hidden>
+              <span class="de-set-t"><b id="deCardsL">Show as separate cards</b><small id="deCardsS"></small></span>
+              <button type="button" class="de-switch" role="switch" id="deCards" data-de="cards" aria-labelledby="deCardsL" aria-describedby="deCardsS" aria-checked="false"></button>
+            </div>
             <div class="de-set" id="deAnimRow" hidden>
               <span class="de-set-t"><b id="deAnimL">Animation quality</b><small>Extra core category for animated titles</small></span>
               <button type="button" class="de-switch" role="switch" id="deAnim" data-de="anim" aria-labelledby="deAnimL" aria-checked="false"></button>
@@ -428,7 +433,7 @@ let _originalStatus = null; // track status at load time to detect new completio
 let _deSzD = {};      // the other seasons' unsaved changes: n → { e (the card as you left it), start, p (what to save), c (how many changes) }
 let _deSh = null;    // while you're on a season: the whole show as you left it (_deShowKeep)
 let _deK = null;     // …being put back (_detFill, _deNoteInit and _deWDLoad take it from here)
-const _DE_SHARED = new Set(['title', 'cat', 'media', 'year', 'end', 'desc', 'genres', 'noteVis', 'titleVis', 'rewatch', 'r:_ep_rate', 'r:_seasons_watched',
+const _DE_SHARED = new Set(['title', 'cat', 'media', 'year', 'end', 'desc', 'genres', 'noteVis', 'titleVis', 'rewatch', 'r:_ep_rate', 'r:_seasons_watched', 'r:_season_cards',
   ...['fav', 'low'].flatMap(w => ['Character', 'Episode', 'Season'].map(f => w + f))]);
 const _DE_SH_IDS = ['dTitle', 'dCat', 'dMediaType', 'dYear', 'dCompletionYear', 'dDesc', 'dRewatchCount', ...['fav', 'low'].flatMap(w => ['Character', 'Episode', 'Season'].map(f => w + f))];
 const _deShowR = () => _deSz ? _deSh.r : draftRatings;         // the show's own settings (ratings._ep_rate …), on any tab
@@ -1983,7 +1988,7 @@ function _detFill(e, shared) {
   if (_deSz) _deSeasonFill(e);
   _deSaved = _deSnapshot();
   if (_deSz) _DE_SHARED.forEach(k => { _deSaved[k] = _deSh.saved[k]; });      // a change to the show made on another tab is still a change
-  _deStrip();
+  _deStrip(); _deCardsUI();
   _deSavedScore = e ? liveScore(e) : null;
   _deSavedAt = e?.updated_at || null;
   _deMiniPoster(); _dePaintBackdrop();
@@ -2311,6 +2316,7 @@ function _deAct(b, ev) {
     case 'favClear': return _favClearField(b.dataset.w, b.dataset.f);
     case 'rewatch': { const el = _deEl('dRewatchCount'); el.value = Math.min(999, Math.max(1, (parseInt(el.value) || 1) + Number(b.dataset.d))); _deWDRender(); return; }
     case 'epRate': { const r = _deShowR(); r._ep_rate = r._ep_rate === 'on' ? 'off' : 'on'; return _deSwitches(); }
+    case 'cards': { const r = _deShowR(); if (r._season_cards) delete r._season_cards; else r._season_cards = true; return _deCardsUI(); }
     case 'seasons': return _deSeasons();
     case 'szMove': return _deSeasonMove(b);
     case 'season': return _deOpenSeason(Number(b.dataset.n));
@@ -2384,7 +2390,7 @@ function _deSnapshot() {
   };
   ['fav', 'low'].forEach(w => ['Character', 'Episode', 'Season'].forEach(f => { o[w + f] = v(w + f); }));
   Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
-  ['_ep_rate', '_seasons_watched'].forEach(k => { if (k in _deShowR()) o['r:' + k] = String(_deShowR()[k] ?? ''); });
+  ['_ep_rate', '_seasons_watched', '_season_cards'].forEach(k => { if (k in _deShowR()) o['r:' + k] = String(_deShowR()[k] ?? ''); });
   const wr = _deWRAll(); o.wr = JSON.stringify(Object.keys(wr).sort().map(w => [w, Object.keys(wr[w]).sort().map(k => k + '=' + wr[w][k]).join(',')]));   // every watch's rating (msf-v262)
   if (draftRatings._backdrop_pos) o['r:_backdrop_pos'] = JSON.stringify(draftRatings._backdrop_pos);
   return o;
@@ -2413,7 +2419,7 @@ function _deChanged() {
     _deHere = _deCount('own'); _deHereSh = _deCount('shared');
     const n = _deHere + _deHereSh + (_deSz ? _deSh.c : 0) + Object.values(_deSzD).reduce((a, d) => a + d.c, 0);      // (and the other tabs')
     _deDirty = n;
-    _deStrip();
+    _deStrip(); _deCardsUI();
     const saved = _deSavedAt ? `last saved ${_deAgo(_deSavedAt)}` : 'not saved yet';
     _deEl('deDirty').innerHTML = `${n ? `<i aria-hidden="true"></i>${n} unsaved change${n === 1 ? '' : 's'}` : 'No unsaved changes'} · ${saved}`;
     _deEl('deReset').disabled = !n;
@@ -2733,6 +2739,16 @@ function _deScore() {
   _deSwitches();
   _deCalib();
   _deRatePaint();
+}
+// "Show as separate cards": there once every season is watched and rated, as they are on the page now (config.js mssOneCard)
+function _deCardsUI() {
+  const show = _deStripShow(), on = !!_deShowR()._season_cards, cur = _deSz?.n;
+  _deEl('deCardsRow').hidden = !show?.id || !mssAllSeasonsRated(show, n => {
+    const d = _deSzD[n], st = n === cur ? _deEl('dStatus').value : d ? d.e.status : mssSeasonState(show, n)?.status;
+    return (n === cur ? _deLiveScore() : d && 'score' in d.p ? d.p.score : show.ratings?._seasons?.[n]?.score) != null && (st === 'completed' || !!show.ratings?._is_rewatching);
+  });
+  _deEl('deCards').setAttribute('aria-checked', on);
+  _deEl('deCardsS').textContent = on ? 'Every season has its own card' : 'You’ve rated every season, so the show is one card';
 }
 function _deSwitches() {
   _deEl('deEpRate').setAttribute('aria-checked', _deShowR()._ep_rate === 'on');

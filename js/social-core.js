@@ -248,7 +248,7 @@ function _frEvents() {
   // (several seasons, no dates of their own) stays one event.
   const each = e => {
     if (!mssBySeason(e)) return [e];
-    const rows = e.ratings._seasons || {}, all = mssSeasonCards([e]).filter(c => c._season), own = all.filter(c => rows[c._season] || c.status !== 'completed');
+    const rows = e.ratings._seasons || {}, all = mssSeasonCards([e], true).filter(c => c._season), own = all.filter(c => rows[c._season] || c.status !== 'completed');
     const out = Object.keys(rows).length ? own : all.length === 1 || e.status !== 'completed' ? all.filter(c => all.length === 1 || c.status !== 'completed') : [];
     if (!out.length) return [e];
     return out.map(c => { const now = c.status === e.status && c._season === (Number(e.season) || 1); window._frEntryMap[c.id] = c;
