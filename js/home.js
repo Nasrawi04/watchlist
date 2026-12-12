@@ -257,7 +257,7 @@ const MSSHome = (() => {
     const id = wl ? 'From your watchlist' : W.progress.t;
     const h = `<header class="mh-wh"><h2 class="lg-kicker mh-wt" id="mhwt-progress">${esc(id)}</h2>${count(wl ? all().filter(e => e.status === 'queue').length : rest.length)}${more(wl ? 'library.html?sec=watchlist' : 'library.html?sec=watching', 'Library')}</header>`;
     if (!list.length) return h + empty('watching', 'Nothing else on the go', 'Titles you’re watching, taking a break from or have up next show here.');
-    return h + `<div class="mh-plist">${list.map(e => MSSCard.row(mssEntryCard(e, { onclick: `MSSHome.act.open(${attrJSON(e.id)})`, controls: ctrls(e, true), cls: 'mh-prow' }))).join('')}</div>`;
+    return h + `<div class="mh-plist">${list.map(e => MSSCard.row(mssEntryCard(e, { onclick: `MSSHome.act.open(${attrJSON(e.id)})`, controls: ctrls(e, true), cls: isMovie(e) ? 'mh-prow mh-prow--movie' : 'mh-prow' }))).join('')}</div>`;
   }
 
   /* ── At a glance → your profile ── */
