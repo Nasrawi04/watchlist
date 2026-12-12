@@ -191,18 +191,30 @@ const MSSFind = (() => {
     if (b.parentElement !== host) host.appendChild(b);
     b.hidden = false;
     place(input);
+    // the page may still be sliding in: stay under the box while the list is open
+    const turn = n, follow = () => { if (b.hidden || cur !== input || turn !== n) return; place(input); requestAnimationFrame(follow); };
+    requestAnimationFrame(follow);
     // screen readers hear that the list is there (a plain textbox can't say it's expanded)
     const hint = document.getElementById('msfRecentsHint') || document.body.appendChild(Object.assign(document.createElement('span'), { id: 'msfRecentsHint', className: 'sr-only', hidden: true }));
     hint.textContent = `${list.length} recent ${list.length === 1 ? 'search' : 'searches'}: press Down arrow to choose one.`;
     const ids = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
     if (!ids.includes('msfRecentsHint')) input.setAttribute('aria-describedby', [...ids, 'msfRecentsHint'].join(' '));
   }
+  // the box as you see it: the header's and some others draw the border on a wrapper, with the icon beside the bare input
+  function frame(input) {
+    const known = input.closest('.shs-wrap, .sf-search, .set-search, .lyr-search, .nsh-search, .shs-page-field, .chat-search-wrap');
+    if (known) return known;
+    for (let p = input, i = 0; p && i < 3; p = p.parentElement, i++) if (parseFloat(getComputedStyle(p).borderTopWidth)) return p;
+    return input;
+  }
   // under the box, fixed; fits what's visible: above the phone's bottom bar and keyboard, scrolling inside if it must
   function place(input) {
-    const anchor = input.closest('.sf-search, .set-search, .lyr-search, .nsh-search, .shs-page-field, .chat-search-wrap') || input;
+    const anchor = frame(input);
     const r = anchor.getBoundingClientRect(), w = Math.min(Math.max(r.width, Math.min(280, innerWidth - 16)), innerWidth - 16);
     const vv = window.visualViewport, bar = document.querySelector('.bnav');
     const limit = Math.min(vv ? vv.offsetTop + vv.height : innerHeight, bar?.getClientRects().length ? bar.getBoundingClientRect().top : Infinity);
+    // in front of the header and side panels for a box in one of them; a box on the page scrolls away under the header
+    box.style.zIndex = input.closest('#mainNav, .lyr, #nsh, [role="dialog"]') ? 2060 : '';
     Object.assign(box.style, { position: 'fixed', left: Math.max(8, Math.min(r.left, innerWidth - 8 - w)) + 'px', top: r.bottom + 4 + 'px', width: w + 'px',
       maxHeight: Math.max(160, limit - r.bottom - 14) + 'px' });
   }
