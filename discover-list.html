@@ -375,11 +375,11 @@ function _dlProgress() {
   const nextI = st.findIndex(s => !s), next = items[nextI];
   const of = `of ${_dlFmt(items.length)}`;
   const pct = Math.round(n / items.length * 100);
-  if (next) window._discItemMap[`${next.media_type}:${next.id}`] = next;
+  if (next) window._discItemMap[`${next.media_type}:${next.id}${next._season ? `~s${next._season}` : ''}`] = next;
   draw(`<div class="dh-prog-h">Your progress</div>
     <div class="dh-prog-n"><b>${n}</b><span>${of} ${_dlUpcoming ? 'on your list' : 'seen'}</span></div>
     <div class="dh-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${pct}% ${_dlUpcoming ? 'on your list' : 'seen'}"><i style="width:${pct}%"></i></div>
-    ${next ? `<button type="button" class="dh-prog-next" onclick="MSSInfo.fromDiscover(window._discItemMap['${next.media_type}:${next.id}'])">Next not in your library: <b translate="no">${_dlRanked ? '#' + (nextI + 1) + ' ' : ''}${escHTML(next.title)}</b></button>`
+    ${next ? `<button type="button" class="dh-prog-next" onclick="MSSInfo.fromDiscover(window._discItemMap['${next.media_type}:${next.id}${next._season ? `~s${next._season}` : ''}'])">Next not in your library: <b translate="no">${_dlRanked ? '#' + (nextI + 1) + ' ' : ''}${escHTML(next.title)}</b></button>`
       : `<div class="dh-prog-next is-done">${icon('check', 13)} Every one of these is in your library</div>`}`);
 }
 let _dlMine = null;                                          // your library is here (true), so “seen” means something · null: on its way · false: a guest

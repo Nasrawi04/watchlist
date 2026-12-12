@@ -125,21 +125,26 @@ const MSSSearch = (() => {
     });
     const titles = () => {   // TMDB titles you don't already have (they show under In your library)
       if (!tmdb) return;
-      R.titles = tmdb.filter(r => r.media_type !== 'person' && !ownIds.has(r.media_type + ':' + r.id)).map(r => ({ kind: 'title', r }));
+      R.titles = tmdb.filter(r => r.media_type !== 'person' && !ownIds.has(keyOf(r))).map(r => ({ kind: 'title', r }));
       R.people = tmdb.filter(r => r.media_type === 'person').map(r => ({ kind: 'person', r }));
     };
     part(mine(), lib => {
       // forgiving (search-kit.js): accents, word order, a small typo — the closest first
       const sc = e => typeof MSSFind !== 'undefined' ? MSSFind.score(q, e.title) : ((e.title || '').toLowerCase().includes(ql) ? 700 + ((e.title || '').toLowerCase().startsWith(ql) ? 200 : 0) : 0);
       const own = lib.map(e => [e, sc(e)]).filter(x => x[1]).sort((a, b) => (b[1] - a[1]) || (a[0].title || '').localeCompare(b[0].title || '')).map(x => x[0]);
-      ownIds = new Set(own.map(e => e.tmdb_type + ':' + e.tmdb_id));
-      R.lib = own.map(e => ({ kind: 'lib', e }));
+      const cards = mssSeasonCards(own);                  // an anthology: each of its seasons you have
+      ownIds = new Set(cards.map(e => e.tmdb_type + ':' + e.tmdb_id + (e._season ? '~s' + e._season : '')));
+      R.lib = cards.map(e => ({ kind: 'lib', e }));
       titles();
     });
-    part(_tmdbSearch(q, 20, true), r => { tmdb = r; R.fix = r.didYouMean || null; titles(); });
+    part(_tmdbSearch(q, 20, true).then(r => mssSearchSeasons(r)), r => { tmdb = r; R.fix = r.didYouMean || null; titles(); });
     part(typeof searchUsers === 'function' ? searchUsers(q, 10) : Promise.resolve([]), u => { R.users = u.map(x => ({ kind: 'user', u: x })); });
   }
 
+  // one result's key: "tv:46648~s3" for one season of an anthology (mssSearchSeasons)
+  const keyOf = r => r.media_type + ':' + r.id + (r._season ? '~s' + r._season : '');
+  // the short list: at most 3 seasons of one show, so the others still fit
+  const few = rows => { const n = {}; return rows.filter(x => !x.r._season || (n[x.r.id] = (n[x.r.id] || 0) + 1) <= 3).slice(0, 5); };
   function draw(v) {
     const all = v.panel.querySelector('.shs-all');
     all.href = v.q ? `discover.html?q=${encodeURIComponent(v.q)}` : 'discover.html';
@@ -153,7 +158,7 @@ const MSSSearch = (() => {
     const groups = [
       (f === 'all' || f === 'titles') && R.lib.length && ['In your library', R.lib.slice(0, f === 'all' ? 3 : 6)],
       (f === 'all' || f === 'users') && R.users.length && ['Users', R.users.slice(0, f === 'all' ? 3 : 10)],
-      (f === 'all' || f === 'titles') && R.titles.length && ['Titles', R.titles.slice(0, f === 'all' ? 5 : 10)],
+      (f === 'all' || f === 'titles') && R.titles.length && ['Titles', f === 'all' ? few(R.titles) : R.titles.slice(0, 20)],
       (f === 'all' || f === 'people') && R.people.length && ['People', R.people.slice(0, f === 'all' ? 3 : 10)],
     ].filter(Boolean);
     const was = v.rows[v.active];
@@ -195,10 +200,11 @@ const MSSSearch = (() => {
       return `<div role="option" id="${id}" class="shs-opt" data-i="${i}" aria-selected="false">${pic(r.profile_path ? IMG + r.profile_path : '', r.name, true)}
         <span class="shs-tx"><b translate="no">${escHTML(r.name)}</b><small>${escHTML([r.known_for_department, known].filter(Boolean).join(' · '))}</small></span></div>`;
     }
-    const movie = r.media_type === 'movie', year = (r.release_date || r.first_air_date || '').slice(0, 4);
-    return `<div role="option" id="${id}" class="shs-opt" data-i="${i}" aria-selected="false"${MSSAge.attr(r.media_type, r.id, 'soft')}>${pic(r.poster_path ? IMG + r.poster_path : '', r.title || r.name)}
-      <span class="shs-tx"><b translate="no">${escHTML(r.title || r.name)}</b><small>${movie ? 'Movie' : 'TV Show'}${year ? ' · ' + year : ''}</small></span>
-      <span class="shs-add${added.has(r.media_type + ':' + r.id) ? ' is-added' : ''}" aria-hidden="true" title="Add to your Watchlist">${added.has(r.media_type + ':' + r.id) ? icon('check', 13) : icon('plus', 13)}<span class="shs-add-l">${added.has(r.media_type + ':' + r.id) ? 'Added' : 'Watchlist'}</span></span></div>`;
+    const movie = r.media_type === 'movie', z = r._season ? mssSeasonItem({ ...r, title: r.name, poster_url: '', year: '' }) : null, on = added.has(keyOf(r));
+    const year = z?.year || (r.release_date || r.first_air_date || '').slice(0, 4), name = z?.title || r.title || r.name;
+    return `<div role="option" id="${id}" class="shs-opt" data-i="${i}" aria-selected="false"${MSSAge.attr(r.media_type, r.id, 'soft')}>${pic(z?.poster_url || (r.poster_path ? IMG + r.poster_path : ''), name)}
+      <span class="shs-tx"><b translate="no">${escHTML(name)}</b><small>${movie ? 'Movie' : 'TV Show'}${year ? ' · ' + year : ''}</small></span>
+      <span class="shs-add${on ? ' is-added' : ''}" aria-hidden="true" title="Add to your Watchlist">${on ? icon('check', 13) : icon('plus', 13)}<span class="shs-add-l">${on ? 'Added' : 'Watchlist'}</span></span></div>`;
   }
   const pic = (u, name, round) => `<span class="shs-pic${round ? ' is-round' : ''}" aria-hidden="true">${u ? `<img src="${escHTML(u)}" alt="" loading="lazy">` : escHTML((name || '?')[0].toUpperCase())}</span>`;
 
@@ -229,7 +235,8 @@ const MSSSearch = (() => {
   function go(v, i) {
     const x = v.rows[i]; if (!x) return;
     if (x.kind === 'user') { location.href = `profile-view.html?id=${encodeURIComponent(x.u.id)}&u=${encodeURIComponent(x.u.username || '')}`; return; }
-    if (x.kind === 'lib') { const e = x.e; location.href = e.tmdb_id && e.tmdb_type ? `title.html?type=${encodeURIComponent(e.tmdb_type)}&id=${encodeURIComponent(e.tmdb_id)}` : 'library.html'; return; }
+    if (x.kind === 'lib') { const e = x.e; location.href = e._season ? `season.html?show=${encodeURIComponent(e.tmdb_id)}&s=${e._season}` : e.tmdb_id && e.tmdb_type ? `title.html?type=${encodeURIComponent(e.tmdb_type)}&id=${encodeURIComponent(e.tmdb_id)}` : 'library.html'; return; }
+    if (x.kind === 'title' && x.r._season) { location.href = `season.html?show=${encodeURIComponent(x.r.id)}&s=${x.r._season}`; return; }
     location.href = x.kind === 'person' ? `person.html?id=${encodeURIComponent(x.r.id)}` : `title.html?type=${encodeURIComponent(x.r.media_type)}&id=${encodeURIComponent(x.r.id)}`;
   }
   // "+ Watchlist": straight onto your Watchlist (MSSInfo.quickAdd), with Undo. The button says
@@ -243,17 +250,18 @@ const MSSSearch = (() => {
   async function watchlist(v, i) {
     const x = v.rows[i];
     if (!x || x.kind !== 'title') return;
-    const r = x.r, key = r.media_type + ':' + r.id, title = r.title || r.name;
+    const r = x.r, key = keyOf(r), n = r._season, title = (r.title || r.name) + (n ? ` S${n}` : '');
     if (added.has(key)) return;
     if (mssGuestGate('add titles to your Watchlist')) return;
     added.add(key); paintAdd(v, i, true);
     try {
       if (typeof MSSInfo === 'undefined') await mssLoadScript('js/info-popup.js');
-      const entry = await MSSInfo.quickAdd({ tmdb_id: r.id, media_type: r.media_type, title, year: (r.release_date || r.first_air_date || '').slice(0, 4),
-        poster_url: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null });
+      const got = { tmdb_id: r.id, media_type: r.media_type, title: r.title || r.name, year: (r.release_date || r.first_air_date || '').slice(0, 4),
+        poster_url: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null };
+      const one = n ? await MSSInfo.addSeason(got, n) : null, entry = n ? one?.entry : await MSSInfo.quickAdd(got);
       if (!entry) { added.delete(key); paintAdd(v, i, false); return; }
       document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } }));
-      showUndoToast(`Added “${title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); added.delete(key); paintAdd(v, i, false); });
+      showUndoToast(`Added “${title}” to your Watchlist`, async () => { if (one) { await one.undo(); document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } })); } else await deleteEntry(entry.id, window._navUser.id); added.delete(key); paintAdd(v, i, false); });
     } catch (err) {
       const dup = String(err?.message || '').startsWith('DUPLICATE:');
       if (!dup) { added.delete(key); paintAdd(v, i, false); }

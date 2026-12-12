@@ -251,7 +251,7 @@ const MSSOnboarding = (() => {
     if (p) window._navUserProfile = { ...prof(), ...p };
     const ids = (Array.isArray(prof().top_picks) ? prof().top_picks : []).slice(0, 5);
     const [ents, fs] = await Promise.all([
-      ids.length ? sb.from('entries').select('*').in('id', ids).then(r => r.data || [], () => []) : [],
+      ids.length ? mssEntriesById(ids).then(r => r.data || [], () => []) : [],
       getFollowState(uid()).catch(() => null),
     ]);
     D.picks = ids.map(id => ents.find(e => e.id === id)).filter(Boolean);

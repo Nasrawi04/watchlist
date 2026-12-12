@@ -905,7 +905,7 @@ async function _bannerOf(p) {
   const own = mssBannerURL(p, b); if (own) return { url: own, pos: b.pos?.desk || null };
   const first = (Array.isArray(p?.top_picks) ? p.top_picks : [])[0];
   if (!first) return null;
-  const { data } = await sb.from('entries').select('*').eq('id', first).maybeSingle().then(r => r, () => ({}));
+  const { data } = await sb.from('entries').select('*').eq('id', mssShowId(first)).maybeSingle().then(r => r, () => ({}));
   const url = data ? await MSSBackdrop.url(data).catch(() => null) : null;
   return url ? { url, pos: MSSBackdrop.pos(data, 'banner') } : null;
 }

@@ -297,7 +297,7 @@ function _cmpBack() { _cmpKey = null; _frRender(); }
 
 const _CMP_STATUS = { completed: 'Watched', ongoing: 'To Be Continued', watching: 'Watching', paused: 'Taking a Break', up_next: 'Up Next', queue: 'Watchlist', dropped: 'Dropped' };
 function _cmpFavTags(uid, e) {
-  const p = _cmpProfiles[uid] || {}, tags = [], pos = arr => Array.isArray(arr) ? arr.indexOf(e.id) : -1;
+  const p = _cmpProfiles[uid] || {}, tags = [], pos = arr => Array.isArray(arr) ? arr.findIndex(x => mssShowId(x) === e.id) : -1;
   let i = pos(p.top_picks); if (i >= 0) tags.push(`Top Favorite #${i + 1}`);
   i = pos(p.recommended); if (i >= 0) tags.push('Would Recommend');
   const k = { tv: 'fav_tv', movies: 'fav_movies', anime: 'fav_anime', cartoons: 'fav_cartoons' }[e.cat];
@@ -306,7 +306,7 @@ function _cmpFavTags(uid, e) {
 }
 function _cmpListsFor(uid, e) {
   const lists = uid === _fUser.id ? _cmpMyLists : _frLists.filter(l => l.user_id === uid);
-  return lists.filter(l => (l.items || []).includes(e.id)).map(l => l.title);
+  return lists.filter(l => (l.items || []).some(x => mssShowId(x) === e.id)).map(l => l.title);
 }
 function _cmpShowTitle(picker) {
   const g = _cmpGroups().find(x => x.key === _cmpKey);

@@ -315,7 +315,8 @@ const MSSPick = (() => {
     if (!o.user) { close(); mssJoin('start watching'); return; }   // a guest (the example library)
     try {
       const e = cur;
-      await updateProgress(e.id, o.user.id, { status: 'watching' });
+      if (e._season) await mssSaveSeason(e, e._season, { status: 'watching' });      // one season of an anthology
+      else await updateProgress(e.id, o.user.id, { status: 'watching' });
       close();
       showToast(`Enjoy “${e.title}”! It’s in Currently Watching.`);
       o.onStarted?.(e);

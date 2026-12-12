@@ -163,7 +163,7 @@ const MSSProfile = (() => {
   async function bannerURL(p, entries) {
     const b = layoutOf(p).banner;
     const own = mssBannerURL(p, b); if (own) return { url: own, pos: b.pos || null, own: !!b.up };
-    const fav = (Array.isArray(p.top_picks) ? p.top_picks : []).map(id => (entries || []).find(e => e.id === id)).find(Boolean);
+    const fav = (Array.isArray(p.top_picks) ? p.top_picks : []).map(id => mssSeasonById(entries, id)).find(Boolean);
     if (!fav) return null;
     const url = await MSSBackdrop.url(fav, MSSBackdrop.size(null, { full: true })).catch(() => null);
     return url ? { url, entry: fav } : null;
@@ -332,7 +332,7 @@ const MSSProfile = (() => {
   };
   const T5 = ['fav_movies', 'fav_tv', 'fav_anime', 'fav_cartoons', 'fav_actors', 'fav_actresses', 'fav_directors', 'fav_seasons', 'fav_episodes', 'fav_characters'];
   const O = () => P.ov;
-  const byId = id => O().entries.find(e => e.id === id);
+  const byId = id => mssSeasonById(O().entries, id);   // ("<show id>~s1": one season of an anthology)
   const idsOf = key => (Array.isArray(O().profile?.[key]) ? O().profile[key] : []).filter(id => byId(id)).slice(0, MAX);
   // a list as stored: its own column, or (inLayout) a key inside profile_layout
   const rawOf = key => SECTIONS[key]?.inLayout ? layoutOf(O().profile)[key] : O().profile?.[key];
@@ -350,6 +350,8 @@ const MSSProfile = (() => {
     P.ov = { el, ...ctx, profile: ctx.profile || {} };
     goalKeepUp(P.ov);
     draw();
+    const at = P.ov, shows = [...new Set(['top_picks', 'fav_tv', 'fav_anime', 'fav_cartoons'].flatMap(itemsOf).map(e => e._show).filter(Boolean))];   // their seasons' posters
+    if (shows.length) mssLoadSeasonPosters(shows).then(got => { if (got && P.ov === at) draw(); }, () => {});
   }
   function draw() {
     const o = O(); if (!o) return;
@@ -765,7 +767,7 @@ const MSSProfile = (() => {
       if (ev.target.closest('[data-more]')) { pk.limit += PICK_PAGE; pickDraw(); }
     });
     if (!h.isPage) q.focus();
-    if (!people && !m) return pickDraw();
+    if (!people && !m) { mssLoadSeasonPosters(O().entries).then(got => { if (got && pk === at) pickDraw(); }, () => {}); return pickDraw(); }
     resBox().innerHTML = hint('Finding suggestions…');
     await mssLoadScript('js/fav-suggest.js');
     if (pk !== at || typeof MSSFavSuggest === 'undefined') { if (pk === at) resBox().innerHTML = hint(people ? 'Type a name to search TMDB.' : 'Search above.'); return; }
@@ -777,7 +779,7 @@ const MSSProfile = (() => {
     const taken = new Set(idsOf(pk.key));
     // only titles you've watched or are watching — Watched first, best-rated first (as before)
     const PICKABLE = { completed: 0, ongoing: 0, watching: 1, paused: 1 };
-    const list = O().entries.filter(e => e.status in PICKABLE && (!sec.cat || e.cat === sec.cat) && !taken.has(e.id) && (!q || (e.title || '').toLowerCase().includes(q)))
+    const list = mssSeasonCards(O().entries).filter(e => e.status in PICKABLE && (!sec.cat || e.cat === sec.cat) && !taken.has(e.id) && (!q || (e.title || '').toLowerCase().includes(q)))
       .sort((a, b) => PICKABLE[a.status] - PICKABLE[b.status] || (liveScore(b) || 0) - (liveScore(a) || 0));
     const shown = list.slice(0, pk.limit), box = resBox();
     box.innerHTML = list.length ? shown.map(e => `<button type="button" class="dp-item" data-pick="${esc(e.id)}">

@@ -129,7 +129,9 @@ const MSSHome = (() => {
   }
   const SE = e => `S${e.season || 1} · E${e.episode || 0}`;
   const all = () => D.entries || [];
-  const inProgress = () => all().filter(e => ['watching', 'up_next', 'paused'].includes(e.status) || (e.status === 'ongoing' && D.newEps[e.id]));
+  const cards = () => mssSeasonCards(all());   // a show with a new story every season: each season you have is a title of its own
+  const queued = () => cards().filter(e => e.status === 'queue');
+  const inProgress = () => cards().filter(e => ['watching', 'up_next', 'paused'].includes(e.status)).concat(all().filter(e => e.status === 'ongoing' && D.newEps[e.id]));
   function heroEntry() {
     const list = inProgress();
     return list.filter(e => e.status === 'watching').sort(byUpdated)[0] || list.sort(byUpdated)[0] || null;
@@ -148,21 +150,22 @@ const MSSHome = (() => {
 
   /* ══ Opening a title, and the shared change handler ══ */
   function open(id, start) {
-    const e = all().find(x => x.id === id);
+    const e = entry(id);
     if (!e) return;
     if (guest) return MSSInfo.fromDiscover({ id: Number(e.tmdb_id), media_type: e.tmdb_type, title: e.title, poster_url: e.poster_url });
     MSSViews.open(e, { own: true, start: start || 'info', from: 'index.html', ...(start === 'note' ? { note: true } : {}),
       onChange: changed, onDelete: x => { D.entries = all().filter(y => y.id !== x.id); changed(); } });
   }
   function changed() { drawEntryWidgets(); }
-  const entry = id => all().find(x => x.id === id);
+  const entry = id => mssSeasonById(all(), id);   // ("<show id>~s1": one season of an anthology)
   const act = {
     step: (id, d) => { const e = entry(id); if (e) MSSProgress.step(e, d, changed); },
     start: id => { const e = entry(id); if (!e) return; (e.status === 'ongoing' || e.status === 'paused') ? MSSProgress.resume(e, changed) : MSSProgress.start(e, changed); },
     done: id => { const e = entry(id); if (e) MSSProgress.doneMovie(e, changed); },
-    rate: id => { const e = entry(id); if (e && typeof MSSEp !== 'undefined') MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: changed }); },
+    rate: id => { const e = entry(id); if (e && typeof MSSEp !== 'undefined') MSSEp.rate(e._show || e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: changed }); },
     ep: id => act.rate(id),
     edit: id => {
+      if (entry(id)?._season) return open(id, 'rate');            // one season: its own form, on the show's page
       try { sessionStorage.setItem('detailId', id); sessionStorage.setItem('detailFrom', 'index.html'); } catch {}
       location.href = 'detail.html';
     },
@@ -196,9 +199,10 @@ const MSSHome = (() => {
     const id = attrJSON(e.id), movie = isMovie(e), st = e.status, t = mssTypeOf(e.cat, movie), year = e.year ? String(e.year).slice(0, 4) : '';
     const total = Number(e.total_eps) || 0, w = Number(e.watched) || 0, pct = total ? Math.min(100, Math.round(w / total * 100)) : null;
     const rt = Number(e.ratings?._ep_runtime) || 0, left = total > w && rt ? (total - w) * rt : 0;
-    const nx = nextOf(e), label = st === 'watching' ? 'Watching' : st === 'paused' ? 'Taking a break' : st === 'up_next' ? 'Up next' : 'New episode';
+    const nx = nextOf(e), over = !!e._season && total > 0 && nx.n > total;   // (over: an anthology's season, every episode seen — the button finishes it)
+    const label = st === 'watching' ? 'Watching' : st === 'paused' ? 'Taking a break' : st === 'up_next' ? 'Up next' : 'New episode';
     const badge = `<span class="mh-badge"><i aria-hidden="true"></i>${esc(label)}${!movie && e.season != null && st !== 'up_next' ? ' · ' + esc(`S${e.season || 1} E${e.episode || 0}`) : ''}</span>`;
-    const upnext = !movie && e.tmdb_id && (st === 'watching' || st === 'paused' || st === 'ongoing')
+    const upnext = over ? '' : !movie && e.tmdb_id && (st === 'watching' || st === 'paused' || st === 'ongoing')
       ? `<div class="mh-up" data-ep="${esc(e.tmdb_id + ':' + nx.s + ':' + nx.n)}"><span class="mh-up-still" aria-hidden="true"></span>
           <span class="mh-up-t"><small>Up next · S${nx.s} E${nx.n}</small><b class="mh-up-name">Episode ${nx.n}</b><span class="mh-up-rt">${rt ? rt + ' min' : ''}</span></span></div>`
       : movie ? `<div class="mh-up is-movie"><span class="mh-up-t"><small>${esc(t.label)}${year ? ' · ' + year : ''}</small><b>${esc(mssMetaOf(e).long || 'Ready when you are')}</b></span></div>` : '';
@@ -206,7 +210,7 @@ const MSSHome = (() => {
         <div class="lp-count">${w} of ${total} episodes · ${pct}%${left ? ` · ≈ ${left >= 60 ? Math.round(left / 60) + 'h' : left + 'm'} left` : ''}</div></div>` : '';
     let acts;
     if (guest) acts = join('Get started', true);
-    else if (st === 'watching' && !movie) acts = `${btn('is-primary mh-main', `Watched S${nx.s} E${nx.n}`, `Mark S${nx.s} E${nx.n} of ${e.title} watched`, `MSSHome.act.step(${id},1)`, 'check')}`
+    else if (st === 'watching' && !movie) acts = `${btn('is-primary mh-main', over ? `Finish Season ${nx.s}` : `Watched S${nx.s} E${nx.n}`, over ? `Finish ${e.title}` : `Mark S${nx.s} E${nx.n} of ${e.title} watched`, `MSSHome.act.step(${id},1)`, 'check')}`
       + btn('lc-ic', '', 'Remove one episode, ' + e.title, `MSSHome.act.step(${id},-1)`, 'minus')
       + btn('', `Rate S${e.season || 1} E${Math.max(1, e.episode || 1)}`, `Rate S${e.season || 1} E${Math.max(1, e.episode || 1)} of ${e.title}`, `MSSHome.act.rate(${id})`, 'ratingStar')
       + btn('', 'Edit', 'Edit ' + e.title, `MSSHome.act.edit(${id})`, 'edit');
@@ -251,11 +255,11 @@ const MSSHome = (() => {
 
   /* ── Also in progress: four at most; nothing else on the go → four from your Watchlist ── */
   function wProgress() {
-    const hero = heroEntry(), rest = inProgress().filter(e => e !== hero).sort(byUpdated);
+    const hero = heroEntry(), rest = inProgress().filter(e => e.id !== hero?.id).sort(byUpdated);
     const wl = !rest.length;
-    const list = wl ? (D.wl || (D.wl = shuffle(all().filter(e => e.status === 'queue')))).slice(0, 4) : rest.slice(0, 4);
+    const list = wl ? (D.wl ||= shuffle(queued()).map(e => e.id)).map(entry).filter(e => e?.status === 'queue').slice(0, 4) : rest.slice(0, 4);
     const id = wl ? 'From your watchlist' : W.progress.t;
-    const h = `<header class="mh-wh"><h2 class="lg-kicker mh-wt" id="mhwt-progress">${esc(id)}</h2>${count(wl ? all().filter(e => e.status === 'queue').length : rest.length)}${more(wl ? 'library.html?sec=watchlist' : 'library.html?sec=watching', 'Library')}</header>`;
+    const h = `<header class="mh-wh"><h2 class="lg-kicker mh-wt" id="mhwt-progress">${esc(id)}</h2>${count(wl ? queued().length : rest.length)}${more(wl ? 'library.html?sec=watchlist' : 'library.html?sec=watching', 'Library')}</header>`;
     if (!list.length) return h + empty('watching', 'Nothing else on the go', 'Titles you’re watching, taking a break from or have up next show here.');
     return h + `<div class="mh-plist">${list.map(e => MSSCard.row(mssEntryCard(e, { onclick: `MSSHome.act.open(${attrJSON(e.id)})`, controls: ctrls(e, true), cls: isMovie(e) ? 'mh-prow mh-prow--movie' : 'mh-prow' }))).join('')}</div>`;
   }
@@ -290,8 +294,11 @@ const MSSHome = (() => {
     if (oneErr && (oneErr.code === 'PGRST202' || oneErr.code === '42883')) { try { sessionStorage.setItem('msf_no_friend_fn', '1'); } catch {} }   // this tab: don't ask again
     if (!oneErr && one) {
       (one.profiles || []).forEach(p => { FP[p.id] = p; });
-      const rows1 = (one.rows || []).filter(e => !isNaN(friendAt(e)));
-      rows1.forEach(e => { FE[e.id] = e; e._at = friendAt(e); });
+      const raw = one.rows || [];
+      await mssLoadSeasonPosters(raw.filter(e => e._act_season)).catch(() => {});
+      // one season finished or dropped (sql/176) → that season's card
+      const rows1 = raw.map(e => e._act_season ? Object.assign(mssSeasonCard(e, e._act_season), { _at: new Date(e._act_at) }) : Object.assign(e, { _at: friendAt(e) })).filter(e => !isNaN(e._at));
+      rows1.forEach(e => { FE[e.id] = e; });
       friendsSave(rows1);
       return rows1;
     }
@@ -343,7 +350,7 @@ const MSSHome = (() => {
 
   /* ── Pick for me: a fresh pick on every visit; Again rolls another ── */
   function rollPick() {
-    const pool = all().filter(e => e.status === 'queue' && !D.pickSkip.has(e.id));
+    const pool = queued().filter(e => !D.pickSkip.has(e.id));
     if (!pool.length) { D.pickSkip.clear(); D.pick = null; return; }
     let next = pool[Math.floor(Math.random() * pool.length)];
     if (pool.length > 1 && D.pick && next.id === D.pick) next = pool.find(e => e.id !== D.pick);
@@ -366,13 +373,14 @@ const MSSHome = (() => {
   }
   function again() { rollPick(); draw('pick'); const b = document.querySelector('#mhw-pick .mh-pick-acts .lc-btn:last-child'); b?.focus(); }
   async function pickPanel() {
-    MSSPick.open({ pool: () => all().filter(e => e.status === 'queue'), all, user: window._navUser, onStarted: () => refresh() });
+    MSSPick.open({ pool: queued, all, user: window._navUser, onStarted: () => refresh() });
   }
 
 
   /* ── Recently rated: your latest scores, as the standard cards ── */
   function wRated() {
-    const list = all().filter(e => (e.status === 'completed' || e.status === 'ongoing') && liveScore(e) != null)
+    const list = all().flatMap(e => mssWholeScore(e) != null ? [e] : mssSeasonCards([e]))   // (a show you scored before its seasons had scores: still one card)
+      .filter(e => (e.status === 'completed' || e.status === 'ongoing') && liveScore(e) != null)
       .sort((a, b) => String(doneAt(b) || b.updated_at || '') > String(doneAt(a) || a.updated_at || '') ? 1 : -1).slice(0, 8);
     const h = head('rated', '', more('library.html?sec=watched', 'Watched'));
     if (!list.length) return h + empty('watched', 'Nothing rated yet', 'Rate a title you’ve finished and your latest scores line up here.');
@@ -382,7 +390,7 @@ const MSSHome = (() => {
 
   /* ── From your watchlist: a random dozen, a fresh mix each visit ── */
   function wWatchlist() {
-    const q = all().filter(e => e.status === 'queue');
+    const q = queued();
     const h = head('watchlist', count(q.length), more('library.html?sec=watchlist', 'See all'));
     if (!q.length) return h + empty('watchlist', 'Your watchlist is empty', 'Save titles from Discover and a few show up here.', [{ label: 'Browse Discover', icon: 'compass', href: 'discover.html' }]);
     const pick = (D.wlRail ||= shuffle(q).slice(0, 12).map(e => e.id)).map(entry).filter(e => e && e.status === 'queue');
@@ -518,6 +526,7 @@ const MSSHome = (() => {
     const h = head('favs', '', more('profile.html', 'Profile'));
     if (!p || D.entries == null) return h + skel('favs');
     const list = (Array.isArray(p.top_picks) ? p.top_picks : []).map(entry).filter(Boolean).slice(0, n);
+    mssLoadSeasonPosters(list.filter(e => e._season).map(e => e._show)).then(got => { if (got) draw('favs'); }, () => {});
     if (!list.length) return h + empty('medal', 'No Top Favorites yet', 'Pick your Top 5 on your profile and they show up here.', [{ label: 'Pick your favourites', icon: 'plus', href: 'profile.html' }]);
     return h + favGrid(list.map((e, i) => favTile(e, i, list.length)).join(''), list.length);
   }
@@ -755,8 +764,8 @@ const MSSHome = (() => {
     $('mhHello').innerHTML = `${greet()}${name ? `, <em translate="no">${esc(name)}</em>` : ''}`;
     if (D.entries == null) return;
     const e = heroEntry(), g = glance(), bits = [];
-    if (e) bits.push(isMovie(e) || e.status === 'up_next' ? `<b>${esc(e.title)}</b> is up next` : `You’re on <b>${esc(`S${e.season || 1} E${e.episode || 0}`)}</b> of <span translate="no">${esc(e.title)}</span>`);
-    bits.push(`<b>${g.month}</b> ${g.month === 1 ? 'title' : 'titles'} finished this month`, `<b>${g.queue.toLocaleString(loc())}</b> on your watchlist`);   // the counts need your whole library
+    if (e) bits.push(isMovie(e) || e.status === 'up_next' ? `<b>${esc(e.title)}</b> is up next` : `You’re on <b>${esc(`S${e.season || 1} E${e.episode || 0}`)}</b> of <span translate="no">${esc((e._show || e).title)}</span>`);
+    bits.push(`<b>${g.month}</b> ${g.month === 1 ? 'title' : 'titles'} finished this month`, `<b>${queued().length.toLocaleString(loc())}</b> on your watchlist`);   // the counts need your whole library
     $('mhSum').innerHTML = bits.join(' · ');
   }
 
@@ -1019,6 +1028,7 @@ const MSSHome = (() => {
     drawEntryWidgets();
     pack();
     mssPerfMark('Home drawn');
+    mssLoadSeasonPosters(entries).then(got => { if (got) changed(); }).catch(() => {});   // the seasons' own posters
     if (typeof MSSEp !== 'undefined' && MSSEp.warm) MSSEp.warm(inProgress().sort(byUpdated));   // episode pictures ready before + / an episode opens
 
     // the rest, side by side

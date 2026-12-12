@@ -41,11 +41,13 @@ const MSSList = (() => {
   const pending = new Set();
   const stale = id => !cache[id] || !('tmdb_score' in cache[id]);   // looked up before scores were kept: once more
   async function fetchOne(pid) {
-    const [, type, tid] = pid.split(':');
+    const [, type, key] = pid.split(':'), tid = mssShowId(key), sn = mssSeasonOfId(key);   // "tmdb:tv:46648~s1": one season of an anthology
     try {
       const res = await tmdbFetch(`${TMDB_BASE}/${type}/${tid}?language=en-US`);
       if (!res.ok) return;
       const d = await res.json();
+      if (sn) mssKeepSeasonPosters(Number(tid), d);
+      const S = sn ? (d.seasons || []).find(x => x.season_number === sn) : null;
       cache[pid] = {
         id: pid, title: (type === 'movie' ? d.title : d.name) || '',
         poster_url: d.poster_path ? TMDB_FULL + d.poster_path : null,
@@ -56,6 +58,8 @@ const MSSList = (() => {
         tmdb_score: d.vote_count && d.vote_average ? Number(mssR1(d.vote_average)) : null,
         cat: type === 'movie' ? 'movies' : 'tv', _t: Date.now(),
       };
+      if (sn) Object.assign(cache[pid], { _season: sn, title: `${d.name || ''} S${sn}`, tmdb_score: S?.vote_average ? Number(mssR1(S.vote_average)) : cache[pid].tmdb_score,
+        ...(S?.poster_path ? { poster_url: TMDB_FULL + S.poster_path } : {}), ...(S?.air_date ? { released: S.air_date, year: S.air_date.slice(0, 4) } : {}) });
     } catch (e) { console.error('List item lookup failed:', pid, e); }
     finally { pending.delete(pid); }
   }
@@ -172,7 +176,7 @@ const MSSList = (() => {
 
   /* ── "Add to List" picker ── */
   let add = null;     // { entry, lists, map }
-  const tmdbKey = e => e.tmdb_id && e.tmdb_type ? `tmdb:${e.tmdb_type}:${e.tmdb_id}` : null;
+  const tmdbKey = e => e._season ? `tmdb:tv:${e.tmdb_id}~s${e._season}` : e.tmdb_id && e.tmdb_type ? `tmdb:${e.tmdb_type}:${e.tmdb_id}` : null;
   const holds = (l, e) => (l.items || []).some(id => id === e.id || (tmdbKey(e) && id === tmdbKey(e)));
   const addResolve = id => isTmdbId(id) ? tmdb(id) : add?.map[id] || null;
   // a side panel S (full page on phones) with the title's backdrop: your lists to tick, New list, Done
@@ -205,7 +209,7 @@ const MSSList = (() => {
       // titles of shared lists that aren't yours (their posters on the cards)
       const foreign = [...new Set(lists.flatMap(l => (l.items || []).slice(0, 5)))].filter(id => !isTmdbId(id) && !cur.map[id]);
       if (foreign.length) {
-        ((await sb.from('entries').select('*').in('id', foreign)).data || []).forEach(e => { cur.map[e.id] = e; });
+        ((await mssEntriesById(foreign)).data || []).forEach(e => { cur.map[e.id] = e; });
         await mssFillHiddenListItems(foreign, cur.map);   // a collaborator's hidden title (073)
       }
       if (add !== cur) return;

@@ -48,8 +48,9 @@ const MSSResults = (() => {
   const mine = it => !it.href && it.id != null && it.media_type ? MSSMine.get(typeOf(it), it.id) : null;
   const added = new Set();                     // + Watchlist pressed on this page
   function stateOf(it) {
-    const e = mine(it);
-    if (!e) return added.has(`${typeOf(it)}:${it.id}`) ? { k: 'list', label: 'On watchlist', icon: 'check' } : null;
+    let e = mine(it);
+    if (e && it._season) e = mssSeasonState(e, it._season) ? mssSeasonCard(e, it._season) : null;   // one season of an anthology
+    if (!e) return added.has(kOf(it)) ? { k: 'list', label: 'On watchlist', icon: 'check' } : null;
     const rated = ['completed', 'ongoing', 'dropped'].includes(e.status) ? liveScore(e) : null;
     const st = {
       completed: { k: 'seen', label: 'Watched', icon: 'check' }, ongoing: { k: 'seen', label: 'Watched', icon: 'check' },
@@ -85,9 +86,9 @@ const MSSResults = (() => {
     if (!signedIn() || it.href || it.id == null) return '';
     const s = stateOf(it);
     if (s) return `<span class="dx-pill is-${s.k}" title="${esc(s.label)}"><span>${esc(s.label)}</span></span>`;   // Discover's hero and Also trending
-    const key = `${typeOf(it)}:${it.id}`;
+    const key = kOf(it);
     window._discItemMap[key] = it;
-    return `<button type="button" class="dx-add" data-add="${esc(key)}" onclick="MSSResults.add(this)" aria-label="Add ${esc(it.title)} to your Watchlist">${icon('plus', 12)}<span>Watchlist</span></button>`;
+    return `<button type="button" class="dx-add" data-add="${esc(key)}" onclick="event.stopPropagation();MSSResults.add(this)" aria-label="Add ${esc(mssSeasonItem(it).title)} to your Watchlist">${icon('plus', 12)}<span>Watchlist</span></button>`;
   }
   /* The row (the person page's Filmography row): rank or year · poster · title, a green line (type, year,
      where it is in your library), genres and votes, two lines of overview · score chips You · MSF · TMDB
@@ -101,8 +102,9 @@ const MSSResults = (() => {
   // or one per title when that isn't there; the chips fill in when it arrives
   const msf = new Map(), want = new Map();
   let wantT = 0, batchOK = true;
-  const kOf = it => `${typeOf(it)}:${it.id}`;
+  const kOf = it => `${typeOf(it)}:${it.id}${it._season ? `~s${it._season}` : ''}`;
   function msfOf(it) {
+    it = { ...it, _season: 0 };                       // (the show's)
     const k = kOf(it);
     if (!msf.has(k) && !want.has(k) && typeof sb !== 'undefined') { want.set(k, it); clearTimeout(wantT); wantT = setTimeout(loadMsf, 60); }
     const m = msf.get(k);
@@ -139,7 +141,8 @@ const MSSResults = (() => {
      o.compact (a narrow column — Also trending): smaller, no overview, You (when you've rated it) + TMDB only. */
   const TYPE_CLS = { movies: 'movie', tv: 'tv', anime: 'anime', cartoons: 'cartoon' };
   function row(it, o = {}) {
-    const r = o.rank || 0, s = signedIn() ? stateOf(it) : null, small = !!o.compact;
+    const r = o.rank || 0, s = signedIn() ? stateOf(it) : null, small = !!o.compact, src = it;
+    it = mssSeasonItem(it);
     const tmdb = it.score != null && !isNaN(it.score) ? Number(_discFloorScore(it.score)) : null;
     const cat = _discCatOf(it);
     const typeL = it.href ? '' : !o.plainType && cat === 'anime' ? 'Anime' : !o.plainType && cat === 'cartoons' ? 'Cartoon' : it.media_type === 'movie' ? 'Movie' : 'TV Show';
@@ -153,7 +156,7 @@ const MSSResults = (() => {
     const chips = small
       ? `${you != null ? chip(you, 'You', 'Your score') : ''}${chip(tmdb, 'TMDB', it.votes ? `TMDB · ${fmtVotes(it.votes)}` : 'TMDB')}`
       : `${signedIn() && !it.href ? `<span class="dx-you-slot">${youHTML(it)}</span>` : ''}${
-        o.mss ? chip(mssV, 'MSF', 'MyScreenFolio average') : it.href ? '' : msfChipHTML(kOf(it))}${
+        o.mss ? chip(mssV, 'MSF', 'MyScreenFolio average') : it.href ? '' : msfChipHTML(kOf({ ...it, _season: 0 }))}${
         o.mss ? (it.tmdb_score != null ? chip(Number(_discFloorScore(it.tmdb_score)), 'TMDB', it.votes ? `TMDB · ${fmtVotes(it.votes)}` : 'TMDB') : '')
           : chip(tmdb, 'TMDB', it.votes ? `TMDB · ${fmtVotes(it.votes)}` : 'TMDB')}`;
     // the right side: the title's backdrop, fading in from the row (MSSBackdrop paints it as the row comes near —
@@ -162,7 +165,7 @@ const MSSResults = (() => {
     const art = !small && bdKey ? `<span class="msf-row__art is-bd dx-art" data-bd="${esc(bdKey)}" aria-hidden="true"></span>` : '';
     // the age check (MSSAge: a mature title is left out for 13–17 accounts) sits on the whole row, not on its button
     return `<div class="dx-row${r && r <= 3 ? ' is-top' : ''}${small ? ' is-compact' : ''}${art ? ' has-art' : ''}${o.cls ? ' ' + o.cls : ''}"${MSSAge.attr(typeOf(it), it.show_id || it.id, true)}>${art}
-      <div class="dx-main" ${_discClickAttr(it).replace(/ data-age[^ ]*/g, '')} role="button" tabindex="0" aria-label="${esc(label)}"
+      <div class="dx-main" ${_discClickAttr(src).replace(/ data-age[^ ]*/g, '')} role="button" tabindex="0" aria-label="${esc(label)}"
         onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();this.click()}">
         ${r ? `<span class="dx-rank" aria-hidden="true">${r}</span>` : ''}
         <span class="dx-poster" aria-hidden="true">${poster(it)}${r ? `<span class="cg-rank-badge dx-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}">${r}</span>` : ''}</span>
@@ -186,10 +189,12 @@ const MSSResults = (() => {
     const put = on => { if (!box) return; if (on) added.add(key); else added.delete(key); box.innerHTML = slot ? youHTML(it) : actHTML(it); };
     put(true);
     try {
-      const entry = await MSSInfo.quickAdd({ tmdb_id: it.id, media_type: it.media_type, title: it.title, year: it.year, poster_url: it.poster_url });
+      const got = { tmdb_id: it.id, media_type: it.media_type, title: it.title, year: it.year, poster_url: it.poster_url };
+      const one = it._season ? await MSSInfo.addSeason(got, it._season) : null, entry = it._season ? one?.entry : await MSSInfo.quickAdd(got);
       if (!entry) { put(false); return; }
-      document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } }));
-      showUndoToast(`Added “${it.title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); put(false); });
+      const changed = () => document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } }));
+      changed();
+      showUndoToast(`Added “${mssSeasonItem(it).title}” to your Watchlist`, async () => { if (one) { await one.undo(); changed(); } else await deleteEntry(entry.id, window._navUser.id); put(false); });
     } catch (err) {
       const dup = String(err?.message || '').startsWith('DUPLICATE:');
       if (!dup) put(false);
@@ -203,8 +208,9 @@ const MSSResults = (() => {
   /* Focus view. A season / episode has no page of its own to look up: just the score and text it came with.
      o.mss: an MSF list, where the title's own score is MSF's average */
   function focusItem(it, o = {}) {
+    it = mssSeasonItem(it);
     const page = !it.href && it.id != null, n = v => v == null || isNaN(v) ? null : Number(v);
-    return { key: `${it.media_type}:${it.id ?? it.title}`, title: it.title, sub: it.href ? it.sub : '', year: it.year, poster: it.poster_url, rank: o.rank || 0, overview: it.overview,
+    return { key: `${it.media_type}:${it.id ?? it.title}${it._season ? `~s${it._season}` : ''}`, title: it.title, sub: it.href ? it.sub : '', year: it.year, poster: it.poster_url, rank: o.rank || 0, overview: it.overview,
       type: typeOf(it), tmdb_id: page ? it.id : null, tmdb: !o.mss ? n(it.score) : n(it.tmdb_score) ?? (page ? undefined : null), msf: o.mss ? n(it.score) : page ? undefined : null,
       age: it.show_id || page ? [typeOf(it), it.show_id || it.id, true] : null };
   }

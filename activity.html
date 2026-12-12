@@ -205,7 +205,9 @@ function _frRenderSide() {
   const activeIds = [...new Set(ev.filter(x => x._at >= today).sort((p, q) => q._at - p._at).map(x => x.user_id))];
   const pop = {};
   ev.filter(x => now - x._at < 7 * 864e5 && x._ev !== 'list' && (x.tmdb_id || x.title)).forEach(x => {
-    const k = x.tmdb_id ? `${x.tmdb_type || x.cat}:${x.tmdb_id}` : x.title;
+    const sn = x._season || (x._epr && mssBySeason(x) ? Number(x._epr.season_number) : 0);   // an anthology: each season on its own
+    if (sn && !x._season) { x = { ...mssSeasonCard(x, sn), user_id: x.user_id, _at: x._at, _ev: x._ev }; window._frEntryMap[x.id] = x; }
+    const k = x.tmdb_id ? `${x.tmdb_type || x.cat}:${x.tmdb_id}:${sn}` : x.title;
     const p = pop[k] || (pop[k] = { x, who: new Set(), eps: 0 });
     p.who.add(x.user_id); if (x._ev === 'rated_ep' || x._ev === 'episode') p.eps++;
   });
@@ -223,7 +225,7 @@ function _frActItemHTML(x, a, sc) {
   return `<article class="fa-item" onclick="_frOpenEvent(${attrJSON(x.id.split(':')[0])}, '${x._ev}')">
     ${_frWho(x, a)}
     <div class="fa-body">
-      <div class="fa-text"><b translate="no">${escHTML(_frName(x.user_id))}</b> ${_frVerb(x)}${x._ev === 'episode' ? ` S${_frEpOf(x).s} · E${_frEpOf(x).e} of` : ''}</div>
+      <div class="fa-text"><b translate="no">${escHTML(_frName(x.user_id))}</b> ${_frVerb(x)}${x._ev === 'episode' ? `${x._season ? '' : ` S${_frEpOf(x).s} ·`} E${_frEpOf(x).e} of` : ''}</div>
       <div class="fa-title" translate="no">${escHTML(x.title)}${x.year ? ` <span>${escHTML(String(x.year).slice(0, 4))}</span>` : ''}</div>
       ${x._ev === 'episode' && x.tmdb_id ? mssEpNameHTML(x.tmdb_id, _frEpOf(x).s, _frEpOf(x).e, 'fa-ep-name') : ''}
       <div class="fa-meta">${_frTypeBadge(x)}${x._ev === 'dropped' && mssDroppedAt(x) ? `<span class="w-ep-badge">at ${escHTML(mssDroppedAt(x))}</span>` : ''}<span>${x._ev === 'finished' || x._ev === 'rewatched' || x._ev === 'logged' ? x._at.toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric' }) : _frTime(x._at)}</span></div>

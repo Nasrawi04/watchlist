@@ -60,7 +60,7 @@ const MSSShareCard = (() => {
   function favPosters(p) {
     const ids = [...new Set([p.top_picks, p.fav_movies, p.fav_tv, p.fav_anime, p.fav_cartoons].flatMap(x => Array.isArray(x) ? x : []).filter(x => typeof x === 'string'))].slice(0, 8), k = ids.join();
     if (!ids.length) return Promise.resolve([]);
-    return favs[k] ||= sb.from('entries').select('id, poster_url, visibility').in('id', ids).then(({ data, error }) => {
+    return favs[k] ||= mssEntriesById(ids).then(({ data, error }) => {
       if (error) { delete favs[k]; return []; }
       const by = Object.fromEntries((data || []).map(e => [e.id, e]));
       return ids.map(id => by[id]).filter(e => e && e.visibility !== 'private' && safeURL(e.poster_url)).slice(0, 5).map(e => e.poster_url.replace(/\/(w\d+|original)\//, '/w342/'));

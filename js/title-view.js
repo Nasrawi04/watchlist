@@ -239,7 +239,7 @@ const MSSViews = (() => {
     const who = t.o?.profileButton && t.e?.user_id && !t.own;
     return B('discover', 'Discover', 'compass', 'is-main')
       + (who ? S('profile', 'View profile', 'user') : '')
-      + (t.mine ? S('mine', 'In your library', 'check') : S('add', 'Add to library', 'plus'))
+      + (t.mine && !(t.it?._season && mssBySeason(t.mine) && !mssSeasonState(t.mine, t.it._season)) ? S('mine', 'In your library', 'check') : S('add', t.it?._season ? `Add Season ${t.it._season}` : 'Add to library', 'plus'))
       + (user && t.it.tmdb_id && !who ? S('recommend', 'Recommend', 'send') : '');
   }
   // RATING design, still watching (rated mid-way): the one progress button, beside Edit ratings in the
@@ -261,6 +261,12 @@ const MSSViews = (() => {
     const n = Number(e.ratings?._season_breakdown?.[(Number(e.season) || 1) - 1]) || 0;
     return n > 0 && (Number(e.episode) || 0) >= n;
   }
+  // the season the main button rates: the card you came from, else the latest watched one without a score, else the latest
+  function rateSeasonOf(t) {
+    const nums = mssSeasonNums(t.e), seen = mssSeasonsSeen(t.e), has = n => t.e.ratings?._seasons?.[n]?.score != null;
+    return t.season && nums.includes(t.season) ? t.season : [...seen].reverse().find(n => !has(n)) || seen[seen.length - 1] || Number(t.e.season) || nums[0];
+  }
+  const rateSeasonLabel = t => { const n = rateSeasonOf(t); return `${t.e.ratings?._seasons?.[n]?.score != null ? 'Edit' : 'Rate'} Season ${n}`; };
   // ⋯ — the less-used actions (Delete last)
   function moreItems(t) {
     const e = t.e, user = window._navUser, it = t.it, items = [];
@@ -274,6 +280,9 @@ const MSSViews = (() => {
       // an anthology (True Detective, Black Mirror): each season is its own story
       if (mssIsAnthology(e) && (e.status === 'completed' || e.status === 'ongoing') && !mssAllSeasonsWatched(e)) add('Watch another season', 'play', () => act('anotherSeason'));
       if (mssIsAnthology(e) && e.status !== 'queue' && e.status !== 'up_next') add('Seasons I watched', 'check', () => act('seasons'));
+      if (rd && bySeason(t)) add('Edit title', 'edit', () => act('edit'));
+      // TMDB calls it an anthology, but we may have the wrong kind: theirs to switch (nothing is lost either way)
+      if (mssAnthologyKind(e) && mssSeasonNums(e).length > 1) add(mssAnthologyKind(e) === 'season' ? 'Rate it as one show' : 'Rate each season on its own', 'layers', () => act('anthKind'));
       if (rd && e.status === 'watching') add('Taking a break', 'pause', () => act('pause'));
       if (rd && canList()) add('Add to list', 'layers', () => act('list'));
       if (it.tmdb_id) add('Recommend', 'send', () => act('recommend'));
@@ -509,7 +518,20 @@ const MSSViews = (() => {
   const noteVisHTML = t => t.e && t.own ? `<section class="tv-sec tv-vis">${_mssVisHTML('note', 'tvRevVis', t.e.note_visibility, { entryId: t.e.id, label: 'Who can view this note', hide: 'note' })}</section>` : '';
 
   /* My Ratings: each group with its average and full-width bars; bonus groups two by two */
+  // a season anthology (config.js mssBySeason): every season with its score, above the averaged categories
+  const bySeason = t => !!t.e && mssBySeason(t.e);
+  const seasonsHTML = t => bySeason(t) ? sec(t.own ? 'Your seasons' : 'Season by season', mssSeasonListHTML(t.e, { own: t.own, cur: t.season, name: t.own ? 'Your' : pro(t).Their, onChange: after(t) }), 'tv-seasons') : '';
+  const groupCard = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${avg(g.avg)}">
+      <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${mssTierCls(g.avg).trim()}">${avg(g.avg)}</b></div>
+      <ul>${g.items.map(x => `<li class="${mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
   function ratingsHTML(t, m) {
+    if (!bySeason(t)) return showRatingsHTML(t, m);
+    const rated = mssSeasonScores(t.e).length;
+    if (!rated && mssRatedGroups(t.e.ratings, t.e.cat, false).length) return seasonsHTML(t) + showRatingsHTML(t, m);   // still the whole show's rating
+    const g = mssRatedGroups(mssSeasonsCats(t.e), t.e.cat, false);
+    return `${seasonsHTML(t)}${g.length ? `<h3 class="tv-bonus-h">${rated > 1 ? 'Averaged over the seasons' : 'By category'}</h3><div class="tv-groups">${g.map(groupCard).join('')}</div>${statsHTML(t, g)}` : ''}${m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + favsHTML(t) : ''}`;
+  }
+  function showRatingsHTML(t, m) {
     const e = atW(t), pick = ratePickHTML(t);
     const groups = mssRatedGroups(e.ratings, e.cat, isMovie(t));
     // an earlier watch with only its score (kept from the Diary, sql/167)
@@ -519,12 +541,9 @@ const MSSViews = (() => {
         text: t.own ? 'Rate it to see your scores here, category by category.' : `${pro(t).They} ${pro(t).v('haven’t', 'hasn’t')} rated it yet.`,
         actions: t.own ? [{ label: 'Rate it', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'edit\')' }] : [] });
     }
-    const card = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${avg(g.avg)}">
-      <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${mssTierCls(g.avg).trim()}">${avg(g.avg)}</b></div>
-      <ul>${g.items.map(x => `<li class="${mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
     const core = groups.filter(g => g.kind === 'core'), bonus = groups.filter(g => g.kind === 'bonus');
-    return `${pick}<div class="tv-groups">${core.map(card).join('')}</div>
-      ${bonus.length ? `<h3 class="tv-bonus-h">Bonus</h3><div class="tv-groups is-bonus">${bonus.map(card).join('')}</div>` : ''}
+    return `${pick}<div class="tv-groups">${core.map(groupCard).join('')}</div>
+      ${bonus.length ? `<h3 class="tv-bonus-h">Bonus</h3><div class="tv-groups is-bonus">${bonus.map(groupCard).join('')}</div>` : ''}
       ${statsHTML(t, groups)}
       ${m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + favsHTML(t) : ''}`;
   }
@@ -776,7 +795,7 @@ const MSSViews = (() => {
     if (t.o?.otd && t.e) return `<div class="tv-body">${ratingDesign(t) ? titleInfoHTML(t, 'panel') : overviewHTML(t) + castRowHTML(t, 6) + glanceHTML(t, 'panel')}</div>`;
     if (!t.e) return `<div class="tv-body">${overviewHTML(t)}${castRowHTML(t, 6)}${glanceHTML(t, 'panel')}</div>`;
     const x = t.tab;
-    const inner = !ratingDesign(t) && x === 'info' ? overviewHTML(t) + castRowHTML(t, 6) + glanceHTML(t, 'panel') : x === 'ratings' ? ratingsHTML(t, 'panel') : x === 'review' ? reviewHTML(t, 'panel') : x === 'info' ? titleInfoHTML(t, 'panel') : commentsHTML(t);
+    const inner = !ratingDesign(t) && x === 'info' ? seasonsHTML(t) + overviewHTML(t) + castRowHTML(t, 6) + glanceHTML(t, 'panel') : x === 'ratings' ? ratingsHTML(t, 'panel') : x === 'review' ? reviewHTML(t, 'panel') : x === 'info' ? titleInfoHTML(t, 'panel') : commentsHTML(t);
     return `${tabBarHTML(t, 'panel')}<div class="tv-body" role="tabpanel" id="tvPanel" aria-labelledby="tvTab-${x}" tabindex="0">${inner}${x === 'info' ? visHTML(t) : ''}</div>`;   // who can see the title: Title Info only (Review has its note's own)
   }
   // the bar at the bottom (panel footer, the page's bottom bar): the main action + a few small ones, ⋯ for the rest.
@@ -794,9 +813,9 @@ const MSSViews = (() => {
     if (rd && t.tab === 'review' && phone) return hasReview(e) || t.own ? row(`${reactHTML(t)}${t.own ? B('editReview', hasReview(e) ? 'Edit review' : 'Write review', 'edit', 'is-main is-grow') : ''}`) : '';
     if (rd && t.own) {
       const finished = e.status === 'completed' || e.status === 'ongoing';
-      return row(`${B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"')}${progressButton(t, phone)}
+      return row(`${bySeason(t) ? B('rateSeason', rateSeasonLabel(t), 'ratingStar', 'is-main' + (phone ? ' is-grow' : '')) : B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"')}${progressButton(t, phone)}
         ${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}
-        ${finished && mssIsAnthology(e) ? S('seasons', 'Seasons I watched', 'check') : ''}
+        ${finished && mssIsAnthology(e) && !bySeason(t) ? S('seasons', 'Seasons I watched', 'check') : ''}
         ${finished && typeof rewatchEntry === 'function' ? S('rewatch', 'Rewatch', 'refresh') : ''}
         ${e.status === 'dropped' ? S('pickup', 'Pick back up', 'play') : ''}
         ${typeof createShareCard === 'function' && rated(e) ? S('card', 'Create card', 'image') : ''}
@@ -816,7 +835,7 @@ const MSSViews = (() => {
     if (x === 'comments') return `<div class="tv-box tv-cm-box"><div class="tv-cm-scroll" tabindex="0" aria-label="Comments">${commentsHTML(t)}</div><div class="tv-cm-dock">${composerHTML(t)}</div></div>`;
     const full = html => html.trim() ? `<div class="tp-full">${html}</div>` : '';   // the rows of posters: the full width, under both columns
     if (!ratingDesign(t)) return `<div class="tv-cols is-fit">
-        <div class="tv-main">${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 8)}${crewHTML(t)}</div>
+        <div class="tv-main">${seasonsHTML(t)}${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 8)}${crewHTML(t)}</div>
         <aside class="tv-side">${detailsHTML(t)}${visHTML(t)}${listsBoxHTML(t)}</aside></div>${full(collectionHTML(t, true) + recsHTML(t) + moreDirHTML(t, true))}`;
     if (x === 'ratings') return `<div class="tv-cols"><div class="tv-main">${ratingsHTML(t, 'page')}</div><aside class="tv-side">${reviewBoxHTML(t)}${favsHTML(t)}${castRowHTML(t, 5)}</aside></div>`;
     if (x === 'review') return `<div class="tv-cols"><div class="tv-main">${reviewHTML(t, 'page')}</div><aside class="tv-side">${myGlanceHTML(t)}${noteVisHTML(t)}${favsHTML(t)}</aside></div>`;
@@ -827,7 +846,7 @@ const MSSViews = (() => {
   function phoneBody(t) {
     // phones, a title you haven't rated: overview, details, Will you like it?, director & cast, At a glance, collection,
     // If you like this, crew, More from the director, who can see it (owner, 13 Nov 2026)
-    const info = `${overviewHTML(t)}${detailsHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 6)}${glanceHTML(t)}${collectionHTML(t)}${recsHTML(t)}${crewHTML(t)}${moreDirHTML(t)}${visHTML(t)}`;
+    const info = `${seasonsHTML(t)}${overviewHTML(t)}${detailsHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 6)}${glanceHTML(t)}${collectionHTML(t)}${recsHTML(t)}${crewHTML(t)}${moreDirHTML(t)}${visHTML(t)}`;
     if (!t.e) return `<div class="tv-body">${info}</div>`;
     const x = t.tab;
     return `<div class="tv-body" role="tabpanel" id="tvPanel" aria-labelledby="tvTab-${x}" tabindex="0">${!ratingDesign(t) && x === 'info' ? info : x === 'ratings' ? ratingsHTML(t, 'phone')
@@ -1228,24 +1247,26 @@ const MSSViews = (() => {
   }
   async function open(entry, o = {}) {
     if (!entry) return;
+    const sn = mssSeasonOfId(entry.id);
+    if (sn && !String(entry.id).startsWith('tmdb:')) { o = { ...o, start: o.start && o.start !== 'info' ? o.start : 'rate', season: sn }; entry = entry._show || { ...entry, id: mssShowId(entry.id) }; }   // one season of an anthology: its show, on that season
     // a list's title added straight from Discover ("tmdb:movie:123") is no one's entry: the title itself
     if (String(entry.id || '').startsWith('tmdb:') && !entry.entry_id) return openItem({ ...entry, id: entry.tmdb_id, media_type: entry.tmdb_type || entry.media_type });
     if (!o.own && entry.tmdb_id && !(await MSSAge.guard(entry.tmdb_type || entry.media_type, entry.tmdb_id))) return;
     // On This Day for a title you've since removed: the title itself (TMDB), still with its own bar
     const e = o.otd && !entry.entry_id ? null : await full(entry);
     const own = !!e && (!!o.own || (!!window._navUser?.id && e.user_id === window._navUser.id));
-    const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && hasReview(e) };
+    const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && hasReview(e), season: Number(o.season) || 0 };
     start(t, o.start || (o.note ? 'note' : undefined));
     if (o.edit && own && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
-    if (!sideFits() && !o.otd) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
+    if (!sideFits() && !o.otd) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '') + (t.season ? `&s=${t.season}` : '')); return; }
     show(t);
   }
   async function openItem(item) {
     const it = { ...item, tmdb_id: item.tmdb_id || item.id || null, media_type: item.media_type === 'movie' ? 'movie' : 'tv' };
     if (!it.tmdb_id) return;
     if (!(await MSSAge.guard(it.media_type, it.tmdb_id))) return;
-    const t = { e: null, it, own: false, o: {}, mine: undefined, tab: null, rec: item.why || lastCard?.matches?.('.dz-rec') ? { seed: item.seed || null } : null };   // a recommendation's card (seed: the title behind its reason)
-    if (!sideFits()) { goPage(pageURL(t)); return; }
+    const t = { e: null, it, own: false, o: {}, mine: undefined, tab: null, season: Number(it._season) || 0, rec: item.why || lastCard?.matches?.('.dz-rec') ? { seed: item.seed || null } : null };   // a recommendation's card (seed: the title behind its reason)
+    if (!sideFits()) { goPage(pageURL(t) + (t.season ? `&s=${t.season}` : '')); return; }
     show(t);
   }
   async function show(t) {
@@ -1257,6 +1278,7 @@ const MSSViews = (() => {
     // your show: an anthology on TMDB? (nav.js) — then its ⋯ has Seasons I watched
     if (t.own && t.e && !mssIsAnthology(t.e) && typeof mssCheckAnthology === 'function')
       mssCheckAnthology(t.e, window._navUser?.id, () => { if (T === t) paint(); });
+    if (bySeason(t)) mssLoadSeasonPosters([t.e]).then(got => { if (got && T === t) paint(); });
     await mssLoadScript('js/panel.js');
     if (T !== t) return;
     if (!panel) {
@@ -1288,14 +1310,15 @@ const MSSViews = (() => {
       if (!(await MSSAge.guard(q.item.media_type, q.item.tmdb_id))) return false;
       const me = (await getCurrentUser())?.id;
       const mine = me ? await getOwnEntryByTmdb(me, Number(q.item.tmdb_id), q.item.media_type, '').catch(() => null) : null;
-      if (mine) { location.replace(`item.html?id=${encodeURIComponent(mine.id)}`); return true; }   // it's in your library: your entry
+      if (mine) { location.replace(`item.html?id=${encodeURIComponent(mine.id)}${Number(q.season) ? `&s=${Number(q.season)}` : ''}`); return true; }   // it's in your library: your entry
       const d = await details(q.item);
       if (!d) return false;
       const movie = q.item.media_type === 'movie';
-      t = { e: null, it: { ...q.item, title: movie ? d.title : d.name, year: ((movie ? d.release_date : d.first_air_date) || '').slice(0, 4), poster_url: d.poster_path ? TMDB_FULL + d.poster_path : null, overview: d.overview }, own: false, o: {}, mine: null, d, rec: q.rec ? { seed: q.seed || null } : null };
+      t = { e: null, it: { ...q.item, title: movie ? d.title : d.name, year: ((movie ? d.release_date : d.first_air_date) || '').slice(0, 4), poster_url: d.poster_path ? TMDB_FULL + d.poster_path : null, overview: d.overview, ...(Number(q.season) ? { _season: Number(q.season) } : {}) }, own: false, o: {}, mine: null, d, rec: q.rec ? { seed: q.seed || null } : null };
       if (t.rec) { await MSSNotInterested.load(); t.rec.hidden = MSSNotInterested.has(t.it.media_type, t.it.tmdb_id); }
     } else return false;
     t.noteView = !!q.note && !!t.e && hasReview(t.e);
+    t.season = Number(q.season) || 0;                          // opened from one season's card
     start(t, q.tab === 'review' || (t.noteView && !q.tab) ? 'note' : q.tab);
     if (q.edit && t.own && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }
     T = t;
@@ -1306,12 +1329,31 @@ const MSSViews = (() => {
     if (q.seasons && t.own && t.e && !isMovie(t)) {
       try { const u = new URL(location.href); u.searchParams.delete('seasons'); history.replaceState(history.state, '', u); } catch {}
       MSSProgress.seasons(t.e, () => { if (T === t) paint(); });
+    } else if (q.howSeasons && t.own && t.e && !isMovie(t)) {
+      try { const u = new URL(location.href); u.searchParams.delete('how'); history.replaceState(history.state, '', u); } catch {}
+      (async () => {
+        if (!mssIsAnthology(t.e) && await mssCheckAnthology(t.e, (await getCurrentUser())?.id)) paint();
+        if (bySeason(t)) howSeasons(t, root);
+      })();
     } else if (t.own && t.e && !mssIsAnthology(t.e) && typeof mssCheckAnthology === 'function')   // an anthology? (nav.js)
       mssCheckAnthology(t.e, (await getCurrentUser())?.id, () => { if (T === t) paint(); });
+    if (bySeason(t)) mssLoadSeasonPosters([t.e]).then(got => { if (got && T === t) paint(); });
     let wasPhone = innerWidth < 768;
     addEventListener('resize', () => { const p = innerWidth < 768; if (p !== wasPhone) { wasPhone = p; paint(); } });
     phoneSwipe(root);
     return true;
+  }
+  // The notification about rating season by season (177): what's new in a few lines, then your seasons
+  async function howSeasons(t, root) {
+    const whole = mssWholeScore(t.e);
+    const go = await showConfirm({ title: `Rate ${t.e.title} season by season`, iconName: 'ratingStar', danger: false, cancelText: 'Later', confirmText: 'See my seasons',
+      message: ['Each season has its own card in your Library, with its own score, note and dates.', 'Tap a season to rate it with the full form.',
+        whole != null ? `The show’s score becomes the average of your seasons. Your ${mssR1(whole)} stays until you rate one.` : 'The show’s score is the average of your seasons.'].join('\n\n') });
+    if (!go || T !== t) return;
+    const box = root.querySelector('.tv-seasons');
+    if (!box) return;
+    box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    box.querySelector('[data-sz]')?.focus({ preventScroll: true });
   }
   // phones: swipe from the left edge → Back
   function phoneSwipe(root) {
@@ -1427,7 +1469,7 @@ const MSSViews = (() => {
         return MSSInfo.addToLibrary({ ...it, entry: e && !t.own ? e : undefined }, { details: t.d, onAdded: x => { if (t === T) { t.mine = x; paint(); } } });
       }
       case 'mine': if (!t.mine) return;   // your own copy: here, or on its page where this page has no note editor
-        return typeof MSSNote === 'undefined' ? goPage(`item.html?id=${encodeURIComponent(t.mine.id)}`) : open(t.mine, { own: true });
+        return typeof MSSNote === 'undefined' ? goPage(`item.html?id=${encodeURIComponent(t.mine.id)}${t.season ? `&s=${t.season}` : ''}`) : open(t.mine, { own: true, ...(t.season ? { season: t.season, start: 'rate' } : {}) });
       case 'notInt': return notInterested(t);
       case 'recMore': return recPref(t, 'more');
       case 'recLess': return recPref(t, 'less');
@@ -1449,6 +1491,19 @@ const MSSViews = (() => {
       case 'minus1': return MSSProgress.step(e, -1, after(t));
       case 'finish': return MSSProgress.finishShow(e, after(t));
       case 'seasons': return MSSProgress.seasons(e, after(t));
+      case 'rateSeason': return mssSeasonForm(e, rateSeasonOf(t), { focus: 'ratings', onChange: after(t) });
+      case 'anthKind': {
+        const to = mssAnthologyKind(e) === 'season' ? 'episode' : 'season';
+        if (!(await showConfirm(to === 'season'
+          ? { title: 'Rate each season on its own?', message: `Every season of “${e.title}” gets its own card and rating. Your current score stays until you rate a season.`, confirmText: 'Switch', iconName: 'layers', danger: false }
+          : { title: 'Rate it as one show?', message: `“${e.title}” becomes one card with one rating. Your season ratings are kept, and come back if you switch again.`, confirmText: 'Switch', iconName: 'layers', danger: false }))) return;
+        try {
+          const d = await updateProgress(e.id, window._navUser?.id || e.user_id, { ratings: { ...(e.ratings || {}), _anthology: true, _anth_kind: to } });
+          e.ratings = d.ratings; e.final_score = d.final_score;
+          after(t)(); showToast(to === 'season' ? 'Now rated season by season.' : 'Now rated as one show.');
+        } catch (err) { console.error(err); showToast('Couldn’t switch it. Try again.', 'err'); }
+        return;
+      }
       case 'anotherSeason': return MSSProgress.anotherSeason(e, after(t));
       case 'doneMovie': return MSSProgress.doneMovie(e, after(t));
       case 'rateEps': return MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1));

@@ -572,16 +572,18 @@ const MSSStudio = (() => {
     const ids = l.items.filter(x => !(typeof x === 'string' && x.startsWith('tmdb:')));
     const known = Object.fromEntries(S.all.map(e => [e.id, e]));
     const need = ids.filter(x => !known[x]);
-    if (need.length) { const { data } = await sb.from('entries').select('*').in('id', need); (data || []).forEach(e => { known[e.id] = e; }); }
+    if (need.length) { const { data } = await mssEntriesById(need); (data || []).forEach(e => { known[e.id] = e; }); }
     const tm = {};
     await Promise.all(l.items.filter(x => typeof x === 'string' && x.startsWith('tmdb:')).map(async pid => {
       if (typeof tmdbFetch !== 'function') return;
-      const [, type, tid] = pid.split(':');
+      const [, type, key] = pid.split(':'), tid = mssShowId(key), sn = mssSeasonOfId(key);
       try {
         const r = await tmdbFetch(`${TMDB_BASE}/${type}/${tid}?language=en-US`); if (!r.ok) return;
         const d = await r.json();
         tm[pid] = { id: pid, title: type === 'movie' ? d.title : d.name, year: ((type === 'movie' ? d.release_date : d.first_air_date) || '').slice(0, 4),
           cat: type === 'movie' ? 'movies' : 'tv', genres: tmdbGenreNames(d.genres), poster_url: d.poster_path ? TMDB_FULL + d.poster_path : null, tmdb_id: Number(tid), tmdb_type: type };
+        const z = sn && (d.seasons || []).find(x => x.season_number === sn);
+        if (sn) Object.assign(tm[pid], { title: `${d.name} S${sn}`, _season: sn, ...(z?.poster_path ? { poster_url: TMDB_FULL + z.poster_path } : {}), ...(z?.air_date ? { year: z.air_date.slice(0, 4) } : {}) });
       } catch {}
     }));
     if (S !== me2 || S.list !== l) return;

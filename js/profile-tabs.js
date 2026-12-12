@@ -179,7 +179,7 @@ const MSSTabs = (() => {
     // Titles from other people's libraries (shared lists, imports) + Discover titles
     const foreign = [...new Set(L.lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !L.map[id]);
     if (foreign.length) {
-      const { data } = await sb.from('entries').select('*').in('id', foreign.slice(0, 1000));
+      const { data } = await mssEntriesById(foreign.slice(0, 1000));
       (data || []).forEach(e => { L.map[e.id] = e; });
       await mssFillHiddenListItems(foreign.slice(0, 1000), L.map);   // hidden titles (073): name + poster only
       renderLists();

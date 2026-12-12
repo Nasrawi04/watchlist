@@ -1421,7 +1421,7 @@ async function _tdLoadLists() {
     const c = _tpEl('tdListsCount'); if (c) c.textContent = _tdLists.length || '';
     if (!_tdLists.length) { box.innerHTML = mssEmpty({ compact: true, art: 'watchlist', title: 'Not in any lists yet', text: 'When people add it to a public list, the lists show here.' }); return; }
     const ids = [...new Set(_tdLists.slice(0, TD_LISTS).flatMap(l => (l.items || []).slice(0, 8)))].filter(id => !MSSList.isTmdbId(id));
-    if (ids.length) ((await sb.from('entries').select('*').in('id', ids)).data || []).forEach(e => { _tdListMap[e.id] = e; });
+    if (ids.length) ((await mssEntriesById(ids)).data || []).forEach(e => { _tdListMap[e.id] = e; });
     _tdRenderLists();
     if (await MSSList.hydrate(_tdLists.slice(0, TD_LISTS), 8)) _tdRenderLists();
   } catch (err) { console.error('Lists for title:', err); box.innerHTML = '<div class="td-notes-empty">Couldn’t load lists right now.</div>'; }

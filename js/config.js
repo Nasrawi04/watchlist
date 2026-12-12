@@ -618,8 +618,11 @@ function mssRatingSuggest(cat, isMovie, genres, ratings) {
 
 /* ── Score calculation ── */
 // Final = 70% Core avg (excl. enjoyment) + 20% Enjoyment + 10% Bonus avg
+// A season anthology rated season by season (mssBySeason): the average of its seasons instead.
 function calcFinal(ratings, cat) {
   if (!ratings) return null;
+  const bySeason = mssSeasonsAvg(ratings);
+  if (bySeason != null) return bySeason;
   const { core: coreArr, bonus: bonusArr } = getRatings(cat, cat === 'movies' || ratings._media_type === 'movie');
   const isAnimated = cat === 'anime' || cat === 'cartoons';
   // Core keys — for non-animated, add animation if it was rated via toggle
@@ -2853,7 +2856,7 @@ function mssAtWatch(e, w) {
   if (!e || w == null || w === mssRatingWatchOf(e)) return e;
   const x = mssWatchRatings(e).find(y => y.watch === w);
   if (!x) return e;
-  const meta = {}; Object.keys(e.ratings || {}).forEach(k => { if (k.startsWith('_')) meta[k] = e.ratings[k]; });
+  const meta = {}; Object.keys(e.ratings || {}).forEach(k => { if (k.startsWith('_') && k !== '_seasons') meta[k] = e.ratings[k]; });   // (_seasons: this watch's own score, not the seasons' average)
   return { ...e, ratings: { ...meta, ...x.cats }, final_score: x.score, _atWatch: w };
 }
 /* every watch's rating as one map { watch: cats } (the Edit page edits this) and back: the latest rated watch's
@@ -2918,7 +2921,7 @@ document.addEventListener('keydown', ev => {
    Films: the runtime × each finished watch (a film you're rewatching right now counts its earlier ones). */
 function mssEpsWatched(e) {
   const done = e.status === 'completed' || e.status === 'ongoing', planned = e.status === 'queue' || e.status === 'up_next';
-  if (mssSeasonsWatched(e).length) {                 // an anthology: only the seasons you watched (and the one you're on)
+  if (mssSeasonsWatched(e).length || (mssBySeason(e) && Array.isArray(e.ratings?._seasons_watched))) {   // an anthology: only the seasons you watched (and the one you're on)
     const seen = mssSeasonsEps(e);
     return (planned ? 0 : mssAnthologyEpsNow(e)) + (mssRewatchCount(e) - 1) * seen;
   }
@@ -2933,9 +2936,32 @@ function mssEpsWatched(e) {
    get any of this. ratings._seasons_watched: the seasons finished ([1] → "Watched · Season 1"); only their episodes
    count (here, and sql/173 for medals and the Diary). */
 const MSS_ANTHOLOGY_KEYWORD = 9706;
-const MSS_ANTHOLOGY_IDS = new Set([113988]);   // Monster (Netflix): an anthology TMDB doesn't tag
+const MSS_ANTHOLOGY_IDS = new Set([113988,      // Monster (Netflix): an anthology TMDB doesn't tag
+  // …and the ones it tags where every season is a new story: known straight away, without asking TMDB
+  // True Detective, Fargo, American Horror Story, The White Lotus, The Sinner, American Crime Story, BEEF, The Terror, Castle Rock…
+  46648, 60622, 1413, 111803, 39852, 64513, 154385, 75191, 71116, 72597, 120462, 64387, 98201, 65784, 78950, 67752, 91425, 70128, 61555, 69851,
+  93749, 86799, 60791, 102316, 87984, 69190, 13796, 137635, 197103, 73199, 212055, 69222, 14424, 38583, 40774, 121612, 212385, 258231, 293531,
+  246066, 36729, 210240, 298477, 105248]);
+/* Tagged "anthology" too, but a new story every EPISODE (Black Mirror, Love, Death & Robots, Inside No. 9, The Twilight Zone),
+   or one long story (Sherlock): one entry, rated as a whole. Any other tagged show is rated season by season (mssAnthologyKind).
+   Checked against every tagged show with 2+ seasons, Dec 2026. Someone can switch their own copy: ratings._anth_kind. */
+const MSS_WHOLE_ANTHOLOGY_IDS = new Set([
+  250, 810, 854, 895, 948, 1026, 1350, 1386, 1627, 1737, 1918, 2143, 2199, 2391, 2751, 2913, 3073, 3470, 3604, 3741, 4038, 4259,
+  4318, 4405, 4520, 4603, 4779, 4981, 4994, 5273, 5835, 6075, 6323, 6357, 6521, 8271, 8591, 9454, 9855, 9961, 10029, 10217, 10282,
+  10370, 10377, 10642, 10643, 10809, 10962, 11035, 11267, 11290, 11303, 11442, 11447, 11448, 11477, 11576, 11617, 11706, 12089,
+  12272, 12277, 12369, 12447, 12964, 13126, 13178, 13455, 13654, 13813, 14328, 14628, 14668, 14722, 14944, 14976, 15487, 15826,
+  17340, 18021, 18162, 18337, 18473, 18538, 18567, 18696, 18899, 18914, 19125, 19449, 19463, 19885, 20532, 20619, 20869, 21031,
+  21309, 21504, 21545, 21552, 21561, 21728, 21868, 22097, 22468, 22523, 22615, 22892, 22893, 23633, 23695, 23931, 24225, 24608,
+  24684, 25020, 25643, 26310, 26452, 26592, 27033, 27068, 27119, 27616, 27750, 28157, 29854, 29917, 30504, 31613, 32419, 32940,
+  32970, 33841, 35401, 37478, 38258, 39388, 39426, 39479, 42009, 43712, 44495, 44587, 44697, 44844, 45658, 45719, 45832, 48070,
+  48262, 56875, 57749, 58321, 58974, 59969, 61006, 61385, 61395, 61746, 61898, 67780, 68845, 70260, 71488, 72432, 72581, 72874,
+  77757, 78036, 80250, 80336, 81901, 83135, 83639, 86831, 87846, 89007, 90235, 90815, 90961, 91363, 91602, 91605, 94251, 95673,
+  98007, 98430, 98815, 99306, 99308, 99312, 103926, 103981, 107867, 109433, 111843, 112226, 112973, 113036, 114478, 115009, 119916,
+  120197, 123737, 132891, 135373, 138476, 153342, 154290, 158141, 203940, 205764, 206816, 211134, 227554, 229279, 235565, 236312,
+  241006, 242334, 251608, 258925, 283665, 290655, 292879, 293182, 293831, 295205, 295897, 299052, 301520, 304303, 305605, 312719,
+  316416, 316809, 317520, 324362, 325335, 326911, 327536, 327565, 331522, 331526, 334924, 340036]);
 function mssIsAnthology(e) {
-  if (!e || mssIsMovieEntry(e)) return false;
+  if (!e || e._season || mssIsMovieEntry(e)) return false;   // (one season of a show — mssSeasonCard — is never one itself)
   return e.ratings?._anthology === true || (!!e.tmdb_id && e.tmdb_type === 'tv' && MSS_ANTHOLOGY_IDS.has(Number(e.tmdb_id)));
 }
 // The seasons you finished, in order: [1, 3]
@@ -2973,6 +2999,179 @@ function mssAnthologyDoneLabel(e) {
   const list = mssSeasonsWatched(e);
   return list.length && !mssAllSeasonsWatched(e) ? mssSeasonsLabel(list) : '';
 }
+/* ══ Season by season (owner, 12 Dec 2026; sql/175) ══
+   A show with a new story every season (True Detective, Fargo, Monster): every season is its own entry — its own card, status,
+   rating form, score, note, dates and poster. The show stays ONE row (so stats, medals, community scores and alerts count one
+   show); its seasons are on it as ratings._seasons = { "1": { status, episode, score, r: {categories}, note, has_note, start,
+   end, poster, added, at } }, a copy the database keeps of season_entries. Nobody writes it from here: mssSaveSeason (db.js).
+     mssAnthologyKind(e)     'season' · 'episode' (one entry, rated as a whole) · '' (not an anthology)
+     mssBySeason(e)          true → its seasons are separate entries (it has 2+ seasons, or one is saved already)
+     mssSeasonNums(e)        its season numbers                       mssSeasonState(e, n)  { status, episode } or null (not in the library)
+     mssSeasonCard(e, n)     that season as an entry of its own, for cards: id "<show id>~s1", title "True Detective S1",
+                             _show = the real entry, _season = 1
+     mssSeasonCards(list)    a list of entries with every season anthology replaced by its seasons' cards
+     mssSeasonScores(e)      [{ season, score }], rated seasons only  mssSeasonsAvg(ratings)  their average (null: none rated) */
+function mssAnthologyKind(e) {
+  if (!mssIsAnthology(e)) return '';
+  const own = e.ratings?._anth_kind;
+  return own === 'season' || own === 'episode' ? own : MSS_WHOLE_ANTHOLOGY_IDS.has(Number(e.tmdb_id)) ? 'episode' : 'season';
+}
+const _mssSeasonRow = (e, n) => e?.ratings?._seasons?.[n] || null;
+function mssSeasonNums(e) {
+  const out = new Set(_mssSizes(e).map((n, i) => n > 0 ? i + 1 : 0).filter(Boolean));
+  if (!out.size) for (let i = 1; i <= Math.min(Number(e?.total_seasons) || 0, 200); i++) out.add(i);
+  Object.keys(e?.ratings?._seasons || {}).forEach(k => { if (Number(k) > 0) out.add(Number(k)); });
+  return [...out].sort((a, b) => a - b);
+}
+const mssBySeason = e => mssAnthologyKind(e) === 'season' && (mssSeasonNums(e).length > 1 || !!Object.keys(e.ratings?._seasons || {}).length);
+// The seasons you've finished. A show marked Watched before seasons could be picked counts all of them; part-way through
+// one, the ones before it (the database works it out the same way: _seasons_seen, sql/175)
+function mssSeasonsSeen(e) {
+  if (Array.isArray(e?.ratings?._seasons_watched)) return mssSeasonsWatched(e);
+  const st = e?.status, on = Number(e?.season) || 0, nums = mssSeasonNums(e), sizes = _mssSizes(e);
+  if (st === 'completed') return nums;
+  if (st === 'ongoing') return nums.filter(n => !on || n < on || (n === on && (Number(e.episode) || 0) >= Math.max(sizes[n - 1] || 0, 1)));
+  return ['watching', 'paused', 'dropped'].includes(st) ? nums.filter(n => n < on) : [];
+}
+function mssSeasonState(e, n) {
+  const row = _mssSeasonRow(e, n), size = _mssSizes(e)[n - 1] || 0, done = e.status === 'completed' || e.status === 'ongoing';
+  const at = !done && (Number(e.season) || 1) === n;
+  if (at && e.ratings?._is_rewatching) return { status: e.status, episode: Number(e.episode) || 0 };   // watching it again
+  if (mssSeasonsSeen(e).includes(n)) return { status: 'completed', episode: size || Number(row?.episode) || 0 };
+  if (at) return { status: e.status, episode: Number(e.episode) || 0 };
+  if (e.status === 'ongoing' && Number(e.season) === n) return { status: 'watching', episode: Number(e.episode) || 0 };
+  return row ? { status: row.status === 'completed' ? 'queue' : row.status, episode: Number(row.episode) || 0 } : null;
+}
+// The average of the seasons you rated (a dropped one doesn't count, as with any title)
+function mssSeasonsAvg(ratings) {
+  const s = ratings?._seasons;
+  if (!s || typeof s !== 'object' || ratings._anth_kind === 'episode') return null;
+  const v = Object.values(s).filter(x => x && x.score != null && x.status !== 'dropped').map(x => Number(x.score));
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 : null;
+}
+function mssSeasonScores(e) {
+  if (!e || mssAnthologyKind(e) !== 'season') return [];
+  return Object.entries(e.ratings?._seasons || {}).filter(([, x]) => x?.score != null).map(([k, x]) => ({ season: Number(k), score: Number(x.score) })).sort((a, b) => a.season - b.season);
+}
+// Each category averaged over the rated seasons — the show's own bars on its title page
+function mssSeasonsCats(e) {
+  const sum = {}, n = {};
+  mssSeasonScores(e).forEach(({ season }) => Object.entries(mssRatingCats(_mssSeasonRow(e, season).r)).forEach(([k, v]) => {
+    if (!k.startsWith('_') && !isNaN(Number(v))) { sum[k] = (sum[k] || 0) + Number(v); n[k] = (n[k] || 0) + 1; } }));
+  return Object.fromEntries(Object.keys(sum).map(k => [k, Math.round(sum[k] / n[k] * 10) / 10]));
+}
+// Season posters: the one saved with your season, else TMDB's (asked once per show, kept on the device 30 days)
+const _MSS_SPOSTER_KEY = 'mss_season_posters_v1';
+let _mssSPosters = null;
+const _mssSPosterMap = () => _mssSPosters || (_mssSPosters = (() => { try { return JSON.parse(localStorage.getItem(_MSS_SPOSTER_KEY) || '{}') || {}; } catch { return {}; } })());
+function mssSeasonPoster(e, n) {
+  const p = _mssSPosterMap()[e?.tmdb_id]?.p?.[n];
+  return _mssSeasonRow(e, n)?.poster || (p ? 'https://image.tmdb.org/t/p/w500' + p : '');
+}
+function mssKeepSeasonPosters(id, data) {
+  const m = _mssSPosterMap(), p = {}, y = {}, v = {}, l = [], now = new Date().toISOString().slice(0, 10);   // (the year each season came out, TMDB's score for it, and which are out)
+  (data?.seasons || []).forEach(s => { if (s.season_number > 0) { if (s.poster_path) p[s.season_number] = s.poster_path; if (s.air_date) y[s.season_number] = s.air_date.slice(0, 4);
+    if (s.vote_average) v[s.season_number] = s.vote_average; if (s.air_date && s.air_date <= now && s.episode_count > 0) l.push(s.season_number); } });
+  m[id] = { t: Date.now(), p, y, v, l };
+  const keys = Object.keys(m); if (keys.length > 80) keys.sort((a, b) => m[a].t - m[b].t).slice(0, keys.length - 80).forEach(k => delete m[k]);
+  try { localStorage.setItem(_MSS_SPOSTER_KEY, JSON.stringify(m)); } catch {}
+}
+// Asks TMDB for the posters these shows don't have yet; resolves true when there's something new to draw
+const _mssSPAsked = new Map();                     // once per page each, whatever TMDB answers: id → the request (everyone asking waits for it)
+const mssLoadSeasonPosters = async list => mssAskSeasons((list || []).filter(mssBySeason).map(e => e.tmdb_id));
+async function mssAskSeasons(list) {
+  if (typeof tmdbFetch !== 'function') return false;
+  const ids = [...new Set((list || []).map(Number).filter(Boolean))].filter(id => { const c = _mssSPosterMap()[id]; return !c?.l || Date.now() - c.t > 7 * 864e5; });
+  let got = false;
+  for (let i = 0; i < ids.length; i += 4) await Promise.all(ids.slice(i, i + 4).map(async id => {
+    if (!_mssSPAsked.has(id)) _mssSPAsked.set(id, (async () => { try { const r = await tmdbFetch(`${TMDB_BASE}/tv/${id}?language=en-US`); if (r.ok) { mssKeepSeasonPosters(id, await r.json()); return true; } } catch {} return false; })());
+    if (await _mssSPAsked.get(id)) got = true;
+  }));
+  return got;
+}
+/* ── Season anthologies on Discover (a TMDB title, not an entry of yours) ──
+     mssSeasonShow(id)         a show with a new story every season? (the known list, or one TMDB told this device about; not one you rate as a whole)
+     mssSeasonItem(it)         a Discover item with ._season → its season's title, poster, year and TMDB score ("True Detective S4")
+     mssNewestSeasons(items)   Trending and the like: each such show becomes its newest season (._season) — one card per show
+     mssSearchSeasons(results) TMDB search results: each such show becomes all its seasons, one result each */
+function mssSeasonShow(id) {
+  id = Number(id); if (!id || MSS_WHOLE_ANTHOLOGY_IDS.has(id)) return false;
+  if (typeof MSSMine !== 'undefined' && MSSMine.get('tv', id)?.ratings?._anth_kind === 'episode') return false;
+  if (MSS_ANTHOLOGY_IDS.has(id)) return true;
+  try { return JSON.parse(localStorage.getItem('mss_anth_v1') || '{}')?.[id] === 1; } catch { return false; }
+}
+const mssSeasonsOut = id => _mssSPosterMap()[id]?.l || [];
+function mssSeasonItem(it) {
+  const n = it?._season, c = n && _mssSPosterMap()[it.id ?? it.tmdb_id]; if (!n) return it;
+  return { ...it, title: `${it.title} S${n}`, poster_url: c?.p?.[n] ? 'https://image.tmdb.org/t/p/w500' + c.p[n] : it.poster_url, year: c?.y?.[n] || it.year, score: c?.v?.[n] || it.score };
+}
+async function mssNewestSeasons(items) {
+  const shows = (items || []).filter(it => it && !it.href && it.media_type === 'tv' && mssSeasonShow(it.id));
+  if (shows.length) await mssAskSeasons(shows.map(it => it.id)).catch(() => {});
+  shows.forEach(it => { const l = mssSeasonsOut(it.id); if (l.length > 1) it._season = l[l.length - 1]; });
+  return items;
+}
+async function mssSearchSeasons(results) {
+  const shows = (results || []).filter(r => r.media_type === 'tv' && mssSeasonShow(r.id));
+  if (!shows.length) return results;
+  await mssAskSeasons(shows.map(r => r.id)).catch(() => {});
+  const out = results.flatMap(r => { const l = shows.includes(r) ? mssSeasonsOut(r.id) : []; return l.length > 1 ? l.map(n => ({ ...r, _season: n })) : [r]; });
+  return Object.assign(out, results.didYouMean ? { didYouMean: results.didYouMean } : {});
+}
+const mssSeasonTitle = (e, n) => `${e?.title || ''} S${n}`;
+function mssSeasonCard(e, n) {
+  const st = mssSeasonState(e, n) || { status: 'queue', episode: 0 }, row = _mssSeasonRow(e, n) || {}, size = _mssSizes(e)[n - 1] || 0, R = e.ratings || {};
+  const at = !['completed', 'ongoing'].includes(e.status) && (Number(e.season) || 1) === n, keep = {};
+  ['_media_type', '_backdrop', '_ep_runtime', '_rewatch_count', '_is_rewatching', '_director', '_cast_names', '_last_episode_date', '_notes_spoiler'].forEach(k => { if (k in R) keep[k] = R[k]; });
+  if (st.status !== 'completed' && !at) { delete keep._rewatch_count; delete keep._is_rewatching; }
+  return { ...e, id: `${e.id}~s${n}`, _show: e, _season: n, title: mssSeasonTitle(e, n), status: st.status, season: n, episode: st.episode, watched: st.episode,
+    total_seasons: null, total_eps: size || null, year: _mssSPosterMap()[e.tmdb_id]?.y?.[n] || e.year, poster_url: mssSeasonPoster(e, n) || e.poster_url,
+    ratings: { ...keep, ...(row.r || {}), _season_breakdown: Array.from({ length: n }, (_, i) => i === n - 1 ? size : 0) },
+    final_score: row.score ?? null, notes: row.note || null, created_at: row.added || e.created_at,
+    updated_at: at ? e.updated_at : row.at || e.updated_at,
+    // a date of its own; a show finished before its seasons were split: the show's, on the season it ended on
+    completed_date: st.status !== 'completed' ? null : row.end || (Number(e.season) === n || !e.season ? e.completed_date : null),
+    completed_at: st.status !== 'completed' ? null : row.end ? row.end + 'T12:00:00Z' : e.completed_at };
+}
+const mssSeasonCards = list => (list || []).flatMap(e => {
+  if (!mssBySeason(e)) return [e];
+  const nums = mssSeasonNums(e).filter(n => mssSeasonState(e, n));
+  return nums.length ? nums.map(n => mssSeasonCard(e, n)) : [e];
+});
+// A card's id back to its entry: the show's own, or "<show id>~s1" → that season
+const mssShowId = id => String(id ?? '').replace(/~s\d+$/, '');   // "<title id>~s1" → its title's id (any other id as it is)
+const mssSeasonOfId = id => Number(/~s(\d+)$/.exec(String(id))?.[1]) || 0;
+function mssSeasonById(list, id) {
+  const [, show, n] = /^(.+)~s(\d+)$/.exec(String(id)) || [], e = (list || []).find(x => x.id === (show || id));
+  return e && n ? mssSeasonCard(e, Number(n)) : e;
+}
+// The show's old score, while none of its seasons is rated yet (null otherwise)
+const mssWholeScore = e => e && mssBySeason(e) && !mssSeasonScores(e).length ? liveScore(e) : null;
+/* Every season of a show with its score, or "Not rated", and the average of them (title page, Edit page).
+   o: { own, cur (the season to mark), name ("Your" / "Their"), onChange }. Yours: a row opens that season's form (data-sz, below). */
+const _mssSeasonLists = {};                         // the shows whose list is on the page (yours): id → { e, onChange }
+document.addEventListener('click', ev => {
+  const b = ev.target.closest?.('[data-sz], [data-sz-move]'), L = b && _mssSeasonLists[b.dataset.szId]; if (!L) return;
+  if (b.dataset.szMove) { b.disabled = true; mssMoveScore(L.e, Number(b.dataset.szMove), L.onChange).then(ok => { if (!ok) b.disabled = false; }); }
+  else mssSeasonForm(L.e, Number(b.dataset.sz), { focus: 'ratings', onChange: L.onChange });
+});
+function mssSeasonListHTML(e, o = {}) {
+  if (o.own) _mssSeasonLists[e.id] = { e, onChange: o.onChange };
+  const your = o.name || 'Your', avg = mssSeasonsAvg(e.ratings), n = mssSeasonScores(e).filter(x => _mssSeasonRow(e, x.season).status !== 'dropped').length, whole = mssWholeScore(e), one = o.own && mssMoveSeason(e);
+  const date = d => { try { return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } };
+  const rows = mssSeasonNums(e).map(s => {
+    const st = mssSeasonState(e, s), row = _mssSeasonRow(e, s), size = _mssSizes(e)[s - 1] || 0, pic = safeURL(mssSeasonPoster(e, s) || e.poster_url), sc = row?.score;
+    const word = !st ? (o.own ? 'Not in your library' : 'Not watched') : { completed: 'Watched', watching: 'Watching', paused: 'On a break', queue: 'Watchlist', up_next: 'Up next', dropped: 'Dropped' }[st.status] || '';
+    const sub = [word, st?.status === 'completed' && row?.end ? date(row.end) : st && ['watching', 'paused'].includes(st.status) && size ? `${st.episode} of ${size} episodes` : size ? `${size} ${size === 1 ? 'episode' : 'episodes'}` : ''].filter(Boolean).join(' · ');
+    const inner = `<span class="sl-p">${pic ? `<img src="${pic.replace(/\/(w\d+|original)\//, '/w185/')}" alt="" loading="lazy">` : ''}</span><span class="sl-t"><b>Season ${s}</b><small>${escHTML(sub)}</small></span>
+      ${sc != null ? `<b class="sl-s${mssTierCls(sc)}">${Number(sc).toFixed(2)}</b>` : '<span class="sl-s is-none">Not rated</span>'}`;
+    const cls = `sl-row${st ? '' : ' is-out'}${s === o.cur ? ' is-cur' : ''}`;
+    return `<li>${o.own ? `<button type="button" class="${cls}" data-sz="${s}" data-sz-id="${escHTML(e.id)}"${s === o.cur ? ' aria-current="true"' : ''}>${inner}<span class="sl-go" aria-hidden="true">${icon(sc != null ? 'edit' : 'ratingStar', 14)}</span><span class="sr-only">${sc != null ? 'Edit' : 'Rate'}</span></button>` : `<div class="${cls}">${inner}</div>`}</li>`;
+  }).join('');
+  const head = avg != null ? `<div class="sl-avg"><span>${n > 1 ? `Average of ${your.toLowerCase()} ${n} rated seasons` : 'From the one season rated so far'}</span><b class="${mssTierCls(avg).trim()}">${avg.toFixed(2)}</b></div>`
+    : whole != null ? `<div class="sl-avg"><span>${escHTML(your)} score for the whole show${o.own ? '. It stays until you rate a season' : ''}</span><b class="${mssTierCls(whole).trim()}">${whole.toFixed(2)}</b></div>` : '';
+  return `<div class="sl">${head}${one ? `<button type="button" class="lc-btn sl-move" data-sz-move="${one}" data-sz-id="${escHTML(e.id)}">${icon('ratingStar', 15)}<span>Use ${mssR1(whole)} for Season ${one}</span></button>` : ''}<ul>${rows}</ul></div>`;
+}
 function mssMovieMinsWatched(e) {
   const done = e.status === 'completed' || e.status === 'ongoing';
   return ((Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0)) * Math.max(0, mssRewatchCount(e) - (done ? 0 : 1));
@@ -2984,6 +3183,7 @@ function mssMetaOf(e) {
     const t = h || m ? (h ? `${h}h ${m}m` : `${m}m`) : '';
     return { long: t, short: t };
   }
+  if (e._season) { const k = Number(e.total_eps) || 0, t = k ? `${k} ${k === 1 ? 'Ep' : 'Eps'}` : ''; return { long: t, short: t }; }   // one season of an anthology
   const bd = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.filter(n => parseInt(n) > 0).map(Number) : [];
   const s = bd.length || Number(e.total_seasons) || 0, n = bd.length ? bd.reduce((a, b) => a + b, 0) : Number(e.total_eps) || 0;
   const anth = mssAnthologyDoneLabel(e);
@@ -3016,6 +3216,7 @@ function mssEntryCard(e, o = {}) {
   const movie = mssIsMovieEntry(e), st = e.status;
   const c = { title: e.title, year: e.year, posterHTML: posterHTML(e, 'big', MSF_CARD_SIZES), art: e.poster_url, bd: MSSBackdrop.key(e), bdStyle: MSSBackdrop.style(e, false, 'list'), type: mssTypeOf(e.cat, movie),
     rewatch: mssRewatchCount(e), dropped: st === 'dropped', skin: mssSkin(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id) };
+  if (e._season) { c.title = e._show.title; c.titleEnd = `S${e._season}`; }      // its own piece, so a long title never cuts it off
   if (st === 'up_next' || st === 'paused') c.status = st;
   if ((st === 'watching' || st === 'paused') && !movie && (e.total_eps || e.season != null || e.watched)) {
     const pct = e.total_eps ? Math.round(((e.watched ?? 0) / e.total_eps) * 100) : null;
@@ -3079,7 +3280,7 @@ const MSSCard = (() => {
   }
   const metaTxt = m => !m ? null : typeof m === 'string' ? { long: m, short: m } : m;
   function label(o, t) {
-    const p = [o.title, o.year ? String(o.year).slice(0, 4) : '', t && t.label];
+    const p = [o.titleEnd ? `${o.title} ${o.titleEnd}` : o.title, o.year ? String(o.year).slice(0, 4) : '', t && t.label];
     if (o.status) p.push(STATUS[o.status][0]);
     if (o.progress) p.push([o.progress.badge, o.progress.count, o.progress.pct != null ? `${o.progress.pct}% watched` : ''].filter(Boolean).join(', '));
     if (o.score != null) p.push(`your score ${Number(o.score).toFixed(2)}${o.off ? ', doesn’t count' : ''}`);
@@ -3104,7 +3305,7 @@ const MSSCard = (() => {
         ${o.rankHTML || (o.rank ? `<span class="cg-rank-badge ${RANK(o.rank)}" aria-hidden="true">${o.rank}</span>` : '')}
         ${tr ? `<div class="msf-card__tr" aria-hidden="true">${tr}</div>` : ''}${br ? `<div class="msf-card__br" aria-hidden="true">${br}</div>` : ''}${typeTag(t)}${o.over || ''}</div>
       <div class="msf-card__info">
-        <div class="msf-card__line1"><span class="msf-card__title" translate="no">${escHTML(o.title || '')}</span>${o.year ? `<span class="msf-card__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}</div>
+        <div class="msf-card__line1"><span class="msf-card__title" translate="no">${escHTML(o.title || '')}</span>${o.titleEnd ? `<span class="msf-card__end">${escHTML(o.titleEnd)}</span>` : ''}${o.year ? `<span class="msf-card__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}</div>
         ${o.sub ? `<div class="msf-card__sub">${o.sub}</div>` : ''}${line2}${o.below || ''}
       </div>`;
     const controls = o.controls ? `<div class="msf-card__controls" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${o.controls}</div>` : '';
@@ -3132,7 +3333,7 @@ const MSSCard = (() => {
     const main = `<div class="msf-row__poster">${o.posterHTML != null ? o.posterHTML : img(o.poster, o.title)}
         ${o.rankHTML || (o.rank ? `<span class="cg-rank-badge ${RANK(o.rank)}" aria-hidden="true">${o.rank}</span>` : '')}${o.over || ''}</div>
       <div class="msf-row__body">
-        <div class="msf-row__line1"><span class="msf-row__title" translate="no">${escHTML(o.title || '')}</span>${o.year ? `<span class="msf-row__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}
+        <div class="msf-row__line1"><span class="msf-row__title" translate="no">${escHTML([o.title, o.titleEnd].filter(Boolean).join(' '))}</span>${o.year ? `<span class="msf-row__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}
           ${o.rewatch > 1 || o.status ? `<span class="msf-row__badges" aria-hidden="true">${o.rewatch > 1 ? mssRewatchBadgeHTML(o.rewatch) : ''}${mssStatusPillHTML(o.status)}</span>` : ''}</div>
         <div class="msf-row__tags" aria-hidden="true">${t ? `<span class="type-label${t.tv ? ' type-label-tv' : ''}">${escHTML(t.label)}</span>` : ''}${pr && pr.badge ? `<span class="w-ep-badge">${escHTML(pr.badge)}</span>` : ''}${
           !pr && m && (m.long || m.short) ? `<span class="msf-row-meta"><span class="is-long">${escHTML(m.long || m.short)}</span><span class="is-short">${escHTML(m.short || m.long)}</span></span>` : ''}${o.sub ? `<span class="msf-row__sub">${o.sub}</span>` : ''}</div>
@@ -3154,8 +3355,9 @@ const MSSCard = (() => {
   }
   // A TMDB item ({ id, media_type, title, year, poster_url, score }) — with your status when it's yours
   function tmdb(it, o = {}) {
-    const type = it.media_type === 'movie' ? 'movie' : 'tv';
-    const e = it.id != null && it.media_type ? MSSMine.get(type, it.id) : null;
+    const type = it.media_type === 'movie' ? 'movie' : 'tv', was = it, sn = it._season;
+    let e = it.id != null && it.media_type ? MSSMine.get(type, it.id) : null;
+    if (sn) { it = { ...mssSeasonItem(it), title: it.title }; e = e && mssSeasonState(e, sn) ? mssSeasonCard(e, sn) : null; }   // one season of an anthology
     let c;
     if (e) {
       c = mssEntryCard(e, { title: it.title || e.title, year: it.year || e.year });
@@ -3168,10 +3370,11 @@ const MSSCard = (() => {
       if (it.score != null) c.tmdb = it.score;
     } else c = { title: it.title, year: it.year, poster: it.poster_url, type: mssTypeOf(it.cat, type === 'movie'), tmdb: it.score != null ? it.score : undefined, meta: it.meta,
       bd: it.id != null && it.media_type ? `${type}:${Number(it.id)}` : '' };
+    if (sn) c.titleEnd = `S${sn}`;
     if (it.id != null && it.media_type) {
       c.skin = mssSkin(type, it.id);
       const key = MSSMine.key(type, it.id);
-      c.tk = key; c.tki = MSSMine.reg.push({ it, o }) - 1;
+      c.tk = key; c.tki = MSSMine.reg.push({ it: was, o }) - 1;
       MSSMine.load();
     }
     return (o.asRow ? row : poster)(Object.assign(c, o));   // asRow: a list row instead of a card

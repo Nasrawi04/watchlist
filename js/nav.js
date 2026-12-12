@@ -1795,8 +1795,8 @@ function _dmListBd(box) {
     const [pick, path] = String(row.backdrop_item || '').split('|');
     if (ok(path)) return `https://image.tmdb.org/t/p/w780${path}`;
     const item = pick || (row.items || [])[0]; if (!item) return null;
-    if (String(item).startsWith('tmdb:')) { const [, type, tid] = String(item).split(':'); return MSSBackdrop.url({ tmdb_id: Number(tid), tmdb_type: type }, 'w780'); }
-    const { data: e } = await sb.from('entries').select('id, tmdb_id, tmdb_type, cat, ratings, poster_url').eq('id', item).maybeSingle();
+    if (String(item).startsWith('tmdb:')) { const [, type, tid] = mssShowId(item).split(':'); return MSSBackdrop.url({ tmdb_id: Number(tid), tmdb_type: type }, 'w780'); }
+    const { data: e } = await sb.from('entries').select('id, tmdb_id, tmdb_type, cat, ratings, poster_url').eq('id', mssShowId(item)).maybeSingle();
     return e ? MSSBackdrop.url(e, 'w780') : null;
   })().catch(() => null)).then(u => {
     if (!u || !img.isConnected) return;
@@ -1874,7 +1874,7 @@ async function _dmPlusOne(btn, id) {
       if (st === 'season' || st === 'next') {
         await mssAnthologySave(e, window._navUser.id, st);
         if (st === 'next') showToast(`On to Season ${e.season}!`);
-        else if (!mssRewatchFinished(e)) showToast(`Added to Watched · ${mssAnthologyDoneLabel(e) || 'every season'}.`);
+        else if (!mssRewatchFinished(e)) showToast(mssBySeason(e) ? 'Added to Watched.' : `Added to Watched · ${mssAnthologyDoneLabel(e) || 'every season'}.`);
       } else if (st) { await mssFinishShow(e, window._navUser.id, st); if (!mssRewatchFinished(e)) showToast(`Added to ${st === 'ongoing' ? 'To Be Continued' : 'Watched'}.`); }
     } else if (!(r === 'movie_done' && mssRewatchFinished(e))) showToast(r === 'movie_done' ? `“${e.title}” marked as watched!` : 'Progress updated');
     document.dispatchEvent(new CustomEvent('mss:progress', { detail: { entry: e } }));
@@ -3124,6 +3124,7 @@ async function _refreshTmdbSeasonData(entry, userId, rerender) {
     const res = await tmdbFetch(`${TMDB_BASE}/tv/${entry.tmdb_id}?language=en-US`);
     if (!res.ok) return;
     const data = await res.json();
+    mssKeepSeasonPosters(entry.tmdb_id, data);
 
     // Aired episodes only — a season that's announced but not out yet doesn't count (mssAired)
     const aired = mssAired(data);
@@ -3952,7 +3953,7 @@ function _nfParts(n) {
   const m = n.meta || {};
   const av = n.type === 'on_this_day' ? `<span class="notif-av-otd">${(m.posters || []).slice(0, 3).map(u => safeURL(u) ? `<img src="${safeURL(u)}" alt="">` : '').join('') || icon('calendar', 18)}</span>`
     : n.type === 'achievement' ? `<span class="notif-av-ach">${icon('trophy', 18)}</span>`
-    : n.type === 'site_news' && !(m.kind === 'seasons' && safeURL(m.poster_url)) ? `<span class="notif-av-ach">${icon('sparkles', 18)}</span>`
+    : n.type === 'site_news' && !(['seasons', 'season_ratings'].includes(m.kind) && safeURL(m.poster_url)) ? `<span class="notif-av-ach">${icon('sparkles', 18)}</span>`
     : n.type === 'report_actioned' || n.type === 'moderation_notice' ? `<span class="notif-av-ach notif-av-mod">${icon('flag', 17)}</span>`
     : n.type === 'new_sign_in' || n.type === 'sign_in_failed' ? `<span class="notif-av-ach notif-av-mod">${icon('lock', 17)}</span>`
     : (n.type === 'new_episode' || n.type === 'new_release' || n.type === 'site_news') && safeURL(m.poster_url) ? (t => `<img src="${t.src}"${t.set} alt="" decoding="async">`)(_nfThumb(m.poster_url))
@@ -4047,6 +4048,12 @@ function _nfParts(n) {
       text = `Did you watch every season of <b translate="no">${escHTML(m.title || 'this show')}</b>? Every season is its own story, so you can count just the ones you saw.`;
       ic = 'check';   // the show's poster is the row's picture
       href = n.entry_id ? `item.html?id=${encodeURIComponent(n.entry_id)}&seasons=1` : 'library.html';
+    } else if (m.kind === 'season_ratings') {
+      // your shows with a new story every season can be rated season by season (177): tap → how it works, then your seasons
+      const more = Number(m.more) || 0;
+      text = `You can now rate <b translate="no">${escHTML(m.title || 'this show')}</b> season by season${more ? `, and ${more} more of your shows` : ''}.`;
+      ic = 'ratingStar';
+      href = n.entry_id ? `item.html?id=${encodeURIComponent(n.entry_id)}&how=seasons` : 'library.html';
     } else {
       text = `<b>${escHTML(m.title || 'New on MyScreenFolio')}</b>${m.body ? ` — ${escHTML(m.body)}` : ''}`;
       ic = 'sparkles';
@@ -4505,7 +4512,7 @@ function _notifShortText(n) {
     case 'recommendation':       return `${who} recommended ${n.meta?.kind === 'list' ? `the list “${escHTML(n.meta?.title || '')}”` : t} to you`;
     case 'movie_night':          return _notifNightText(n.meta || {}, who);
     case 'on_this_day':          return `On This Day · ${escHTML(Number(n.meta?.count) === 1 ? '1 title' : `${n.meta?.count || ''} titles`)}`;
-    case 'site_news':            return n.meta?.kind === 'seasons' ? `Did you watch every season of ${t}?` : escHTML(n.meta?.title || 'New on MyScreenFolio');
+    case 'site_news':            return n.meta?.kind === 'seasons' ? `Did you watch every season of ${t}?` : n.meta?.kind === 'season_ratings' ? `You can now rate ${t} season by season` : escHTML(n.meta?.title || 'New on MyScreenFolio');
     case 'achievement':          return n.meta?.kind === 'welcome' ? 'Your Achievement Cabinet is open — take a look!' : `New medal: ${escHTML(n.meta?.name || 'Achievement')}`;
     case 'challenge':            return n.meta?.kind === 'finished' ? `${who} finished ${t}` : `${who} ${n.meta?.kind === 'open' ? 'started a challenge you can join' : 'challenged you'}: ${t}`;
     case 'episode_chat':         return `${who} commented on S${escHTML(n.meta?.season)} · E${escHTML(n.meta?.episode)} of ${t}`;

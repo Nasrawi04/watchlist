@@ -590,6 +590,27 @@ function renderRatingGrids() {
   const isMovie = getMediaType() === 'movie';
   if (isMovie) delete draftRatings.bingeable;      // movies don't have Binge Appeal
   const genres = [...document.querySelectorAll('#detailLayout .genre-opt.selected')].map(o => o.dataset.genre);
+  // a season anthology: each season has its own rating form (saved on its own), so this tab lists the seasons
+  if (!isMovie && _detEntry?.id && mssBySeason(_deAnthEntry())) {
+    const was = { dStatus: _detEntry.status, dSeason: _detEntry.season, dEpisode: _detEntry.episode, dWatched: _detEntry.watched };
+    document.getElementById('rateForm').innerHTML = mssSeasonListHTML(_detEntry, { own: true, onChange: x => {
+      Object.assign(_detEntry, x);
+      _deSavedAt = x.updated_at || new Date().toISOString();
+      if (!_deDirty) { _detFill(_detEntry); return; }                     // nothing else changed here: the saved entry, as it is now
+      // other changes waiting: only what the season changed moves on, and it isn't one of your unsaved changes
+      const before = _deSnapshot();
+      ['_seasons', '_seasons_watched', '_show_score', '_anthology', '_imported'].forEach(k => { if (x.ratings && k in x.ratings) draftRatings[k] = x.ratings[k]; else delete draftRatings[k]; });
+      const now = { dStatus: x.status, dSeason: x.season, dEpisode: x.episode, dWatched: x.watched };
+      Object.keys(was).forEach(id => { const el = _deEl(id); if (String(el.value) === String(was[id] ?? '')) { el.value = now[id] ?? ''; el._ddSync?.(); } });
+      const after = _deSnapshot();
+      new Set([...Object.keys(before), ...Object.keys(after)]).forEach(k => { if (before[k] !== after[k]) _deSaved[k] = after[k]; });
+      _deSavedScore = liveScore(x);
+      renderRatingGrids(); _deSeasonsUI(); _deProgress();
+    } });
+    mssLoadSeasonPosters([_detEntry]).then(got => { if (got) renderRatingGrids(); });
+    recalcFinal();
+    return;
+  }
   MSSRateForm.mount(document.getElementById('rateForm'), { cat, isMovie, genres, ratings: draftRatings, onChange: recalcFinal });
   recalcFinal();
 }
@@ -690,7 +711,7 @@ function _deRateFrom() {
 }
 function _deRatePaint() {
   const box = document.getElementById('deWatchRate'); if (!box) return;
-  box.hidden = !_deMulti();
+  box.hidden = !_deMulti() || !!(_detEntry?.id && mssSeasonScores(_deAnthEntry()).length);   // rated season by season: no watches to pick
   if (box.hidden) return;
   const m = _deWRAll(), n = Math.max(_deWatches(), ...Object.keys(m).map(Number)), rated = Object.keys(m).map(Number);
   const top = rated.length ? Math.max(...rated) : null, probe = { ratings: draftRatings, cat: _deEl('dCat').value };
@@ -2222,7 +2243,7 @@ async function _deFrameOpen() {
   // Places on your profile this title's backdrop shows: its Top Favorites tile, and the banner when it's your #1 and
   // you haven't chosen a banner of your own (profile-v2.js) — only offered when it's really there
   const prof = window._navUserProfile || {}, picks = Array.isArray(prof.top_picks) ? prof.top_picks : [];
-  const rank = _detId ? picks.indexOf(_detId) + 1 : 0;
+  const rank = _detId ? picks.findIndex(x => mssShowId(x) === _detId) + 1 : 0;
   if (rank) {
     const [fw, fh] = _FR_FAV(rank);
     targets.fav = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet; Home's Top Favorites when it's wide`, aspect: fw / fh, preview: () => _frFavHTML(fw, fh, rank) };
@@ -2368,6 +2389,10 @@ function _deScore() {
   const parts = mssScoreParts(draftRatings, _deEl('dCat').value, getMediaType() === 'movie'), f = x => x != null ? x.toFixed(2) : '—';
   const sum = `<span>Core</span><b class="${mssTierCls(parts.core).trim()}">${f(parts.core)}</b><span>Bonus</span><b>${f(parts.bonus)}</b><span>Enjoyment</span><b class="${mssTierCls(parts.enjoyment).trim()}">${parts.enjoyment != null ? mssR1(parts.enjoyment) : '—'}</b>`;
   _deEl('deTabSum').innerHTML = sum; _deEl('deSumPhone').innerHTML = sum;
+  // a season anthology: its seasons are what's rated here
+  const bySeason = !!_detEntry?.id && mssBySeason(_deAnthEntry());
+  if (bySeason) { _deEl('deTabRated').textContent = `${mssSeasonScores(_detEntry).length}/${mssSeasonNums(_detEntry).length}`; _deEl('deTabSum').innerHTML = ''; }
+  _deEl('deSumPhone').hidden = bySeason;
   _deSwitches();
   _deCalib();
   _deRatePaint();

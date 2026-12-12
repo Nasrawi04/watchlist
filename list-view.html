@@ -489,7 +489,7 @@ async function _lvLoad() {
     const items = list.items || [], map = {};
     const entryIds = items.filter(id => !MSSList.isTmdbId(id));
     if (entryIds.length) {
-      const { data: rows } = await sb.from('entries').select('*').in('id', entryIds);
+      const { data: rows } = await mssEntriesById(entryIds);
       (rows || []).forEach(e => { map[e.id] = e; });
       await mssFillHiddenListItems(entryIds, map);   // titles hidden from you (073): name + poster only
     }
@@ -520,8 +520,9 @@ function _lvShow() {
 /* ── Edit mode: ?list=…&edit=1 (yours, or shared with you) and ?new=1 — the list editor (list-studio.js) ── */
 async function _lvEdit(list) {
   await mssLoadScript('js/list-studio.js');
-  const entries = await getEntries(_lvUser.id) || [];
-  const map = Object.fromEntries(entries.map(e => [e.id, e]));
+  const shows = await getEntries(_lvUser.id) || [], entries = mssSeasonCards(shows);   // an anthology's seasons, each on its own
+  await mssLoadSeasonPosters(shows).then(got => { if (got) entries.splice(0, entries.length, ...mssSeasonCards(shows)); }, () => {});
+  const map = Object.fromEntries([...shows, ...entries].map(e => [e.id, e]));
   _lvItems.forEach(e => { if (!map[e.id]) map[e.id] = e; });   // a shared list's titles that aren't yours
   const resolve = id => MSSList.isTmdbId(id) ? MSSList.tmdb(id) : map[id] || null;
   if (list) { list._collab = !_lvOwn(); list._owner = list.profiles; }

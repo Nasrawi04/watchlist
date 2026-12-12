@@ -86,13 +86,15 @@ const MSSListActions = (() => {
     try {
       const { data: done } = await sb.from('favorite_lists').select('id').eq('user_id', me()).eq('forked_from', list.id).limit(1);
       if (done?.length) { showToast('It’s already in your Lists.'); return false; }
-      const { data: mine } = await sb.from('entries').select('id, tmdb_id, tmdb_type').eq('user_id', me()).not('tmdb_id', 'is', null);
-      const myByTmdb = Object.fromEntries((mine || []).map(e => [`${e.tmdb_type}:${e.tmdb_id}`, e.id]));
+      const { data: mine } = await sb.from('entries').select('id, tmdb_id, tmdb_type, status, season, episode, total_seasons, cat, ratings').eq('user_id', me()).not('tmdb_id', 'is', null);
+      const myByTmdb = Object.fromEntries((mine || []).map(e => [`${e.tmdb_type}:${e.tmdb_id}`, e]));
+      // one season of an anthology: yours when you have that season, else that season from TMDB
+      const mineOf = (t, n, s) => { const e = myByTmdb[`${t}:${n}`]; return !e ? null : !s ? e.id : mssSeasonState(e, s) ? `${e.id}~s${s}` : null; };
       const items = [];
       (list.items || []).forEach(id => {
         let next = id;
-        if (MSSList.isTmdbId(id)) { const [, t, n] = id.split(':'); next = myByTmdb[`${t}:${n}`] || id; }
-        else { const e = resolve?.(id); if (e?.tmdb_id && e?.tmdb_type) next = myByTmdb[`${e.tmdb_type}:${e.tmdb_id}`] || `tmdb:${e.tmdb_type}:${e.tmdb_id}`; }
+        if (MSSList.isTmdbId(id)) { const [, t, n] = id.split(':'); next = mineOf(t, mssShowId(n), mssSeasonOfId(n)) || id; }
+        else { const e = resolve?.(id); if (e?.tmdb_id && e?.tmdb_type) next = mineOf(e.tmdb_type, e.tmdb_id, e._season) || `tmdb:${e.tmdb_type}:${e.tmdb_id}${e._season ? `~s${e._season}` : ''}`; }
         if (!items.includes(next)) items.push(next);
       });
       const { error } = await sb.from('favorite_lists').insert({ user_id: me(), cat: 'custom', genre: list.genre || '', title: list.title,

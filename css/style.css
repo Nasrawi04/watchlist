@@ -2894,7 +2894,7 @@ body.notif-sheet-open { overflow:hidden; }
 .confirm-icon { color:var(--text-3); }
 .confirm-icon svg { width:36px; height:36px; }
 .confirm-title { font-family:var(--serif); font-size:20px; font-weight:600; line-height:1.2; color:var(--text-heading); }
-.confirm-msg   { font-size:14px; color:var(--text-2); line-height:1.55; }
+.confirm-msg   { font-size:14px; color:var(--text-2); line-height:1.55; white-space:pre-line; }
 .confirm-actions { display:flex; gap:10px; width:100%; margin-top:6px; }
 .confirm-actions.has-alt { flex-wrap:wrap; }
 .confirm-actions .confirm-alt { order:3; flex-basis:100%; }
@@ -10649,3 +10649,51 @@ html.mss-rings-off :focus:not(input, textarea, select, [contenteditable="true"])
 html:not(.mss-kbd) .st-sort:focus-within, html.mss-rings-off .st-sort:focus-within { outline:none !important; }
 html:not(.mss-kbd) :is(.lyr-menu-item, .mss-emo-q, .mss-emo-e, .mss-pick-trigger):focus,
 html.mss-rings-off :is(.lyr-menu-item, .mss-emo-q, .mss-emo-e, .mss-pick-trigger):focus { box-shadow:none !important; }
+
+/* ══ Season by season (anthologies: config.js mssBySeason) ══ */
+/* a watched season with no score yet, on a show you rated as a whole: "Whole show 7.4" */
+.lib-whole { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:600 11.5px/1.4 'Manrope',var(--sans); color:var(--text-3); }
+.lib-whole b { color:var(--olive-light); font-weight:800; }
+.msf-card .lib-whole { margin-top:3px; font-size:clamp(10px, 1.3cqi + 8px, 12px); color:var(--mc-m); }
+.lib-pod .lib-whole { margin-top:8px; color:rgba(255,255,255,.72); }
+.lib-pod .lib-whole b { color:#E7C873; }
+
+/* the season after a card's title: never cut off, however long the title */
+.msf-card__title:has(+ .msf-card__end) { flex:0 1 auto; }
+.msf-card__end { flex:none; margin-inline:-2px auto; font:600 clamp(11.5px, 2.6cqi + 8.6px, 15px)/1.22 var(--serif); letter-spacing:.15px; color:var(--text-heading); }
+
+.de-page .de-sum-row[hidden], .de-sum-row[hidden] { display:none !important; }   /* Edit page: the seasons are listed instead */
+
+/* every season with its score (title page, Edit page) */
+.tv-seasons { scroll-margin-top:72px; }   /* under the sticky tabs (the season-by-season notification scrolls here) */
+.tv-seasons + .tv-groups, .tv-seasons + .tv-sec { margin-top:20px; }
+.sl ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap:8px; }
+.sl-avg { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; padding:10px 14px; border-radius:var(--radius-sm); background:var(--raised); border:1px solid var(--border); font:600 13px/1.4 'Manrope',var(--sans); color:var(--text-2); }
+.sl-avg b { flex:none; font:400 26px/1 var(--bebas); color:var(--st, var(--score-mine)); }
+.sl-move { margin-bottom:12px; }
+.sl-row { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:8px 12px 8px 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--raised); color:var(--text); text-align:start; }
+button.sl-row { cursor:pointer; transition:border-color .15s; }
+button.sl-row:hover { border-color:var(--border-olive); }
+button.sl-row:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
+.sl-row.is-cur { border-color:var(--olive-light); }
+.sl-row.is-out .sl-p { opacity:.5; }
+.sl-p { flex:none; width:36px; aspect-ratio:2/3; border-radius:5px; overflow:hidden; background:var(--bg-3); }
+.sl-p img { width:100%; height:100%; object-fit:cover; display:block; }
+.sl-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.sl-t b { font:700 14px/1.3 'Manrope',var(--sans); }
+.sl-t small { font:500 12px/1.35 'Manrope',var(--sans); color:var(--text-3); }
+.sl-s { flex:none; font:400 22px/1 var(--bebas); color:var(--st, var(--score-mine)); }
+.sl-s.is-none { font:600 12px/1.3 'Manrope',var(--sans); color:var(--text-3); }
+.sl-go { flex:none; display:grid; color:var(--text-3); }
+
+/* one season's form (season-form.js) */
+.sf-top { display:flex; align-items:center; gap:16px; }
+.sf-top .tv-ring { width:74px; }
+.sf-top-t { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.sf-top-t b { font:600 18px/1.25 var(--serif); color:var(--text-heading); }
+.sf-top-t span { font:500 13px/1.4 'Manrope',var(--sans); color:var(--text-3); }
+.sf-whole { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-top:16px; padding:12px 14px; border:1px solid var(--border-olive); border-radius:var(--radius-sm); font:500 13px/1.45 'Manrope',var(--sans); color:var(--text-2); }
+.sf-whole span { flex:1 1 200px; } .sf-whole b { color:var(--text); }
+.sf-dates { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:14px; margin-top:16px; }
+.sf-dates [hidden] { display:none; }
+.sf-note { min-height:130px; padding:12px 14px; line-height:1.55; resize:vertical; }

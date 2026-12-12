@@ -210,7 +210,7 @@ async function loadListsPage() {
   const foreignIds = [...new Set(_listsAll.flatMap(l => l.items || []))]
     .filter(id => !(typeof id === 'string' && id.startsWith('tmdb:')) && !_listsEntryMap[id]);
   if (foreignIds.length) {
-    const { data: foreignRows } = await sb.from('entries').select('*').in('id', foreignIds);
+    const { data: foreignRows } = await mssEntriesById(foreignIds);
     (foreignRows || []).forEach(e => { _listsEntryMap[e.id] = e; });
     await mssFillHiddenListItems(foreignIds, _listsEntryMap);   // a collaborator's hidden title (073)
   }
@@ -303,7 +303,7 @@ async function _loadLikedLists() {
     _listsLikedOther = lists.map(l => ({ ...l, _likedOther: true, _owner: P[l.user_id] || null }));
     const need = [...new Set(lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !_listsEntryMap[id]);
     if (need.length) {
-      ((await sb.from('entries').select('*').in('id', need)).data || []).forEach(e => { _listsEntryMap[e.id] = e; });
+      ((await mssEntriesById(need)).data || []).forEach(e => { _listsEntryMap[e.id] = e; });
       await mssFillHiddenListItems(need, _listsEntryMap);
     }
     await MSSList.hydrate(_listsLikedOther);
@@ -707,7 +707,7 @@ function _fetchFriendsLists() {
     // Their titles for the poster previews (Discover titles hydrate after)
     const foreign = [...new Set(lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !_listsEntryMap[id]);
     if (foreign.length) {
-      const { data: rows } = await sb.from('entries').select('*').in('id', foreign.slice(0, 1000));
+      const { data: rows } = await mssEntriesById(foreign.slice(0, 1000));
       (rows || []).forEach(e => { _listsEntryMap[e.id] = e; });
     }
     MSSList.hydrate(lists, 8).then(changed => { if (changed && _listsMode === 'friends') renderFriendsLists(); });
@@ -984,7 +984,7 @@ async function _llLoadTitle() {
     const byId = new Map(_socialListsRaw.map(l => [l.id, l])), add = (data || []).filter(l => !byId.has(l.id));
     const need = [...new Set(add.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !_socialEntryMap[id]);
     const [entryRes, reactRes] = await Promise.all([
-      need.length ? sb.from('entries').select('*').in('id', need) : { data: [] },
+      need.length ? mssEntriesById(need) : { data: [] },
       (_listsUser && add.length) ? sb.from('list_reactions').select('list_id, is_like').eq('user_id', _listsUser.id).in('list_id', add.map(l => l.id)) : { data: [] },
     ]);
     (entryRes.data || []).forEach(e => { _socialEntryMap[e.id] = e; });
@@ -1024,7 +1024,7 @@ function _fetchSocialLists(force) {
     // Other users' entries for the poster previews (Discover items are hydrated separately)
     const entryItemIds = [...new Set(lists.flatMap(l => l.items || []))].filter(id => !(typeof id === 'string' && id.startsWith('tmdb:')));
     const [entryRes, reactRes] = await Promise.all([
-      entryItemIds.length ? sb.from('entries').select('*').in('id', entryItemIds) : { data: [] },
+      entryItemIds.length ? mssEntriesById(entryItemIds) : { data: [] },
       (_listsUser && lists.length) ? sb.from('list_reactions').select('list_id, is_like').eq('user_id', _listsUser.id).in('list_id', lists.map(l => l.id)) : { data: [] },
     ]);
     _socialEntryMap = {};

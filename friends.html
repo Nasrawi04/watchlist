@@ -307,11 +307,13 @@ async function _frPeoplePage(who, kind, at) {
   const tp = Object.fromEntries(profs.map(x => [x.id, x.top_picks]));
   const extras = await _frStatExtras(profs), profOf = Object.fromEntries(profs.map(x => [x.id, x]));
   const stats = {};
+  // an anthology: the season they're on, not the show
+  const one = (e, f) => { if (!e) return null; const c = mssBySeason(e) && mssSeasonCards([e]).find(f); if (c) window._frEntryMap[c.id] = c; return c || e; };
   got.forEach(p => {
     const mine = ents.filter(e => e.user_id === p.id);
     mine.forEach(e => { window._frEntryMap[e.id] = e; });
-    stats[p.id] = { show: _frStatsOf(profOf[p.id], mine, extras[p.id]), watchingNow: mine.find(e => e.status === 'watching') || null,
-      latest: mine[0] || null, posters: _frCoverPosters({ top_picks: tp[p.id] }, mine), locked: p.is_private && p.i_follow !== 'accepted' && p.id !== _fUser.id };
+    stats[p.id] = { show: _frStatsOf(profOf[p.id], mine, extras[p.id]), watchingNow: one(mine.find(e => e.status === 'watching'), c => c.status === 'watching'),
+      latest: one(mine[0], c => c._season === (Number(mine[0].season) || 1)), posters: _frCoverPosters({ top_picks: tp[p.id] }, mine), locked: p.is_private && p.i_follow !== 'accepted' && p.id !== _fUser.id };
   });
   return { got, stats };
 }

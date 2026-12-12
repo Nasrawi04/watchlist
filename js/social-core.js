@@ -123,7 +123,7 @@ async function loadFriends() {
   // Top Favorites older than the recent entries loaded above — fetch those too
   const favIds = _frAccepted.flatMap(f => Array.isArray(f.friendProfile?.top_picks) ? f.friendProfile.top_picks.slice(0, 5) : []);
   const missing = [...new Set(favIds)].filter(id => !window._frEntryMap[id]);
-  const extraFavs = missing.length ? await sb.from('entries').select('*').in('id', missing).then(r => r.data || [], () => []) : [];
+  const extraFavs = missing.length ? await mssEntriesById(missing).then(r => r.data || [], () => []) : [];
   const favMap = Object.fromEntries(extraFavs.map(e => [e.id, e]));
   _frStats = {};
   const cards = typeof MSSProfileStats !== 'undefined';
@@ -132,7 +132,7 @@ async function loadFriends() {
     const mine = _frEntries.filter(e => e.user_id === f.friendId);
     const ex = { ...(extras[f.friendId] || {}), lists: _frLists.filter(l => l.user_id === f.friendId).length };
     _frStats[f.friendId] = { ...computeStats(mine), show: cards ? _frStatsOf(f.friendProfile, mine, ex) : null, recent: mine[0]?.updated_at || null,
-      watchingNow: mine.find(e => e.status === 'watching') || null,
+      watchingNow: mssSeasonCards([mine.find(e => e.status === 'watching')].filter(Boolean)).find(e => e.status === 'watching') || null,
       posters: _frCoverPosters(f.friendProfile || {}, mine, favMap),
       latest: null };
   });
@@ -215,8 +215,8 @@ function _frGuestHTML() {
 // haven't picked 5 — their most recent titles to fill the rest
 function _frCoverPosters(p, mine, extra = {}) {
   const withPoster = e => e && safeURL(e.poster_url);
-  const favs = (Array.isArray(p.top_picks) ? p.top_picks : []).map(id => mine.find(e => e.id === id) || extra[id]).filter(withPoster);
-  const recent = mine.filter(e => withPoster(e) && !favs.includes(e));   // mine is newest-first
+  const favs = (Array.isArray(p.top_picks) ? p.top_picks : []).map(id => mssSeasonById(mine, id) || extra[id]).filter(withPoster);
+  const recent = mssSeasonCards(mine.slice(0, 40)).filter(e => withPoster(e) && !favs.some(f => f.id === e.id));   // mine is newest-first
   return favs.concat(recent).slice(0, 5);
 }
 
@@ -244,9 +244,19 @@ function _frEpOf(e) {
 }
 function _frEvents() {
   const ev = [];
-  _frEntries.forEach(e => {
+  // an anthology rated season by season: each season is its own event ("watched True Detective S2"). One never split that way
+  // (several seasons, no dates of their own) stays one event.
+  const each = e => {
+    if (!mssBySeason(e)) return [e];
+    const rows = e.ratings._seasons || {}, all = mssSeasonCards([e]).filter(c => c._season), own = all.filter(c => rows[c._season] || c.status !== 'completed');
+    const out = Object.keys(rows).length ? own : all.length === 1 || e.status !== 'completed' ? all.filter(c => all.length === 1 || c.status !== 'completed') : [];
+    if (!out.length) return [e];
+    return out.map(c => { const now = c.status === e.status && c._season === (Number(e.season) || 1); window._frEntryMap[c.id] = c;
+      return { ...c, progress_at: now ? e.progress_at : c.updated_at, _imp: e.ratings._imported ? e.created_at : null }; });
+  };
+  _frEntries.flatMap(each).forEach(e => {
     // An import isn't news (105): only what they do with those titles afterwards shows here
-    const imported = e.ratings?._imported ? _frDate(e.created_at) : null;
+    const imported = e.ratings?._imported ? _frDate(e.created_at) : e._imp ? _frDate(e._imp) : null;
     const push = (type, at) => { const d = _frDate(at); if (imported && d - imported < 300000) return; if (d && !isNaN(d)) ev.push({ ...e, _ev: type, _at: d, id: e.id + ':' + type }); };
     // Watched recently → "watched"; added with a finish date a month+ before
     // they logged it → "logged" (catching up their history)

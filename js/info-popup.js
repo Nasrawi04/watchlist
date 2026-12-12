@@ -125,12 +125,13 @@ const MSSInfo = (() => {
   function renderAdd() {
     const { it, d } = addSt, movie = isMovieType(it.media_type), $ = id => document.getElementById(id);
     if (!addPanel) return;
-    const year = it.year || ((movie ? d?.release_date : d?.first_air_date) || '').slice(0, 4);
-    addPanel.setTitle(it.title || d?.title || d?.name || '', ['Add to Library', movie ? 'Movie' : 'TV Show', year].filter(Boolean).join(' · '));
-    addPanel.setPoster(d?.poster_path ? TMDB_IMG + d.poster_path : it.poster_url || it.entry?.poster_url || null);
+    const sz = it._season ? mssSeasonItem({ ...it, id: it.tmdb_id, poster_url: '', year: '' }) : null;   // one season of an anthology: its poster and year
+    const year = sz?.year || it.year || ((movie ? d?.release_date : d?.first_air_date) || '').slice(0, 4);
+    addPanel.setTitle((it.title || d?.title || d?.name || '') + (it._season ? ` S${it._season}` : ''), ['Add to Library', movie ? 'Movie' : 'TV Show', year].filter(Boolean).join(' · '));
+    addPanel.setPoster(sz?.poster_url ? sz.poster_url : d?.poster_path ? TMDB_IMG + d.poster_path : it.poster_url || it.entry?.poster_url || null);
     const vis = $('mssAddVis')?.value || 'anyone', prio = $('mssAddPrio') ? $('mssAddPrio').value : MSSPriority.DEFAULT;   // '' = cleared
     // where: the tiles of Add new entry (one per line, icon + hint); what it is: a segmented choice
-    const where = ADD_WHERE.filter(w => !w[4] || !movie).map(([v, ic, l, h]) => { const on = addSt.status === v;
+    const where = ADD_WHERE.filter(w => (!w[4] || !movie) && !(it._season && w[0] === 'ongoing')).map(([v, ic, l, h]) => { const on = addSt.status === v;
       return `<div class="lyr-choice${on ? ' is-on' : ''}"><button type="button" role="radio" class="lyr-choice-main" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-g="status" data-v="${v}">
         <span class="lyr-tile-ic" aria-hidden="true">${icon(ic, 17)}</span><span class="lyr-tile-txt"><b>${l}</b><small>${h}</small></span></button></div>`; }).join('');
     $('mssAddBody').innerHTML = `
@@ -162,19 +163,20 @@ const MSSInfo = (() => {
     if (x.completed_date && (c.status === 'completed' || c.status === 'ongoing')) payload.completed_date = x.completed_date;
     if (x.episode && ['watching', 'paused', 'ongoing'].includes(c.status)) Object.assign(payload, { season: x.season, episode: x.episode });
     // Added from a friend's entry → let them know (notify_friend_queued)
-    const src = c.it.entry;
+    const src = c.it.entry, sn = c.it._season;
     if (src?.user_id && src.user_id !== c.user.id) {
       try { sessionStorage.setItem('mssQueuedFrom', JSON.stringify({ owner: src.user_id, entry: src.id, title: payload.title, t: Date.now() })); } catch {}
     }
     try {
-      const entry = await quickCreate(payload, c.user.id);
+      const one = sn ? await addSeason(c.it, sn, { status: c.status, cat: c.cat, visibility: payload.visibility, completed_date: payload.completed_date || null, details: c.d }) : null;
+      const entry = one ? one.entry : await quickCreate(payload, c.user.id);
       if (typeof MSSHideFrom !== 'undefined' && !(await MSSHideFrom.commit('mssAddVis', entry.id))) showToast('Added — but who it’s hidden from didn’t save. Change it in Title Info.', 'err');
       const prio = c.status === 'queue' ? document.getElementById('mssAddPrio')?.value : null;
       addClose();
       if (prio) await MSSPriority.set(entry, prio).catch(err => { console.error('Watchlist priority:', err); showToast('Added — but its priority didn’t save. Set it from ⋯ Actions.', 'err'); });
       c.o.onAdded?.(entry);
-      showUndoToast(`Added “${payload.title}” to ${where}`, async () => {
-        await deleteEntry(entry.id, c.user.id);
+      showUndoToast(`Added “${payload.title}${sn ? ` S${sn}` : ''}” to ${where}`, async () => {
+        one ? await one.undo() : await deleteEntry(entry.id, c.user.id);
         c.o.onAdded?.(null);
       });
     } catch (err) {
@@ -200,6 +202,32 @@ const MSSInfo = (() => {
     let d = null;
     try { d = item.tmdb_id ? await fetchDetails(item) : null; } catch {}
     return quickCreate(payloadFor(item, d, o), user.id);
+  }
+
+  /* One season of an anthology (True Detective S3) into your library; the show is added first when it isn't there.
+     o: { status ('queue'), cat, visibility, completed_date, details } → { entry (the show), made, undo() } or null (a guest, too young, or
+     that season is yours already: DUPLICATE) */
+  async function addSeason(item, n, o = {}) {
+    const user = window._navUser || await getCurrentUser();
+    if (!user) { mssJoin('add titles to your Watchlist'); return null; }
+    if (!(await MSSAge.guard('tv', item.tmdb_id))) return null;
+    const status = o.status === 'ongoing' ? 'completed' : o.status || 'queue', patch = { status };
+    if (status === 'completed' && o.completed_date) patch.completed_date = o.completed_date;
+    let entry = await getOwnEntryByTmdb(user.id, Number(item.tmdb_id), 'tv', item.title), made = false;
+    if (entry && mssSeasonState(entry, n)) throw new Error('DUPLICATE: ' + mssSeasonTitle(entry, n));
+    if (!entry) {
+      let d = o.details || null;
+      if (!d) try { d = await fetchDetails({ media_type: 'tv', tmdb_id: item.tmdb_id }); } catch {}
+      entry = await quickCreate({ ...payloadFor({ ...item, media_type: 'tv', year: '' }, d, { status: ['queue', 'up_next'].includes(status) ? status : 'queue', cat: o.cat, visibility: o.visibility }), season: n, episode: 0 }, user.id);
+      made = true;
+    }
+    try { await mssSaveSeason(entry, n, patch); }
+    catch (err) { if (made) await deleteEntry(entry.id, user.id).catch(() => {}); throw err; }
+    return { entry, made, undo: async () => {
+      if (made) return deleteEntry(entry.id, user.id);
+      const { error } = await sb.rpc('remove_season', { p_entry: entry.id, p_season: n });
+      if (error) throw error;
+    } };
   }
 
   /* ── Discover: linked → title page; unlinked → search + "Which one is it?" ── */
@@ -241,5 +269,5 @@ const MSSInfo = (() => {
   const fromDiscover = x => MSSViews.openItem({ ...x, tmdb_id: x.tmdb_id || x.id });
   const fromEntry = e => MSSViews.open(e, {});
 
-  return { open: fromDiscover, fromDiscover, fromEntry, discover, quickAdd, addToLibrary, _closePicker: closePicker };
+  return { open: fromDiscover, fromDiscover, fromEntry, discover, quickAdd, addSeason, addToLibrary, _closePicker: closePicker };
 })();

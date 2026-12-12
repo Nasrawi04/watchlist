@@ -303,6 +303,8 @@ async function updateProgress(id, userId, updates) {
      'finish'     — a show's last episode: progress saved, the caller asks Watched or To Be Continued
                     (then mssFinishShow) */
 async function mssStepEpisode(entry, delta, userId, rechecked) {
+  // a season anthology: the season you're on is an entry of its own (mssStepSeason)
+  if (mssBySeason(entry) && !entry.ratings?._is_rewatching) return mssStepSeason(entry, Number(entry.season) || 1, delta, userId);
   const breakdown = Array.isArray(entry.ratings?._season_breakdown)
     ? entry.ratings._season_breakdown.filter(n => parseInt(n) > 0).map(Number) : [];
   let season = entry.season || 1, ep = entry.episode ?? 0, watched, finished = false;
@@ -351,6 +353,76 @@ async function mssFinishShow(entry, userId, status) {
   Object.assign(entry, done);
 }
 
+/* ── Season by season (config.js mssBySeason, sql/175) ──
+   mssSaveSeason(e, n, patch, move)   saves one season of a show — e is the show or one of its season cards. patch holds only
+       what changed: { status, episode, ratings, score, notes, started_date, completed_date }. move: the whole show's score
+       becomes this season's. The show's row comes back with every season on it and is updated in place.
+   mssRemoveSeason(v, o)   takes one season out of the library (asks first); its last one → the usual Delete
+   mssStepSeason(e, n, ±1, uid)   one episode forward or back in a season → 'progress' | 'finish' (it's at its last one)
+   mssFinishSeason(e, n, o)   Watched today, then its rating form
+   mssSeasonForm(e, n, o)     the season's own form: status, dates, ratings, note (js/season-form.js) */
+const _mssShowOf = e => e?._show || e;
+function _mssSeasonSaved(show, data) {
+  const { notes, ...row } = data || {};
+  Object.assign(show, row);                                     // a private note's text isn't on the row: keep the one here
+  if (row.note_visibility === 'anyone') show.notes = notes;
+  return show;
+}
+async function mssSaveSeason(e, n, patch = {}, move = false) {
+  const show = _mssShowOf(e), p = { ...patch }, pic = mssSeasonPoster(show, n);
+  if (!('poster_url' in p) && pic && !show.ratings?._seasons?.[n]?.poster) p.poster_url = pic;
+  const { data, error } = await sb.rpc('save_season', { p_entry: show.id, p_season: n, p_patch: p, p_move: move });
+  if (error) throw error;
+  _mssSeasonSaved(show, data);
+  if ('score' in p || 'status' in p || move) mssResortLists(show.user_id, show.id);
+  if ('status' in p || 'episode' in p) mssDiaryNoticed(show.id, p.status === 'completed');
+  if (p.status === 'completed') _mssWatched(show);
+  return show;
+}
+async function mssRemoveSeason(v, o = {}) {
+  const show = _mssShowOf(v), n = v._season;
+  if (!(await showConfirm({ title: `Remove "${mssSeasonTitle(show, n)}"?`, message: 'Its rating, note and progress go. Your other seasons and your Diary stay as they are.', confirmText: 'Remove', iconName: 'trash' }))) return false;
+  try {
+    const { data, error } = await sb.rpc('remove_season', { p_entry: show.id, p_season: n });
+    if (error) throw error;
+    _mssSeasonSaved(show, data);
+    mssResortLists(show.user_id, show.id);
+    o.onChange?.(show);
+    showToast(`Removed ${mssSeasonTitle(show, n)}.`);
+    return true;
+  } catch (err) {
+    if (!String(err?.message || '').includes('LAST_SEASON')) { console.error(err); showToast('Error removing the season.', 'err'); return false; }
+    const diary = await mssConfirmDelete(show);                 // the only one you have: the show goes with it
+    if (!diary) return false;
+    try { await MSSPendingDelete.run(show, { diary, onHide: x => o.onDelete?.(x) }); return true; }
+    catch (e2) { console.error(e2); showToast('Error deleting entry.', 'err'); return false; }
+  }
+}
+async function mssStepSeason(e, n, delta, userId, rechecked) {
+  const show = _mssShowOf(e), st = mssSeasonState(show, n) || { status: 'watching', episode: 0 }, size = _mssSizes(show)[n - 1] || 0, ep = st.episode;
+  if (delta > 0 && size && ep >= size) {
+    if (rechecked || typeof _refreshTmdbSeasonData !== 'function') return 'finish';
+    await _refreshTmdbSeasonData(show, userId);                 // a new episode may have aired since
+    return mssStepSeason(show, n, delta, userId, true);
+  }
+  const to = Math.max(0, ep + delta);
+  if (to === ep) return 'progress';
+  await mssSaveSeason(show, n, { status: st.status === 'paused' ? 'paused' : 'watching', episode: to });
+  if (delta > 0 && typeof MSSEp !== 'undefined') MSSEp.afterWatch(show, n, to);
+  return 'progress';
+}
+async function mssFinishSeason(e, n, o = {}) {
+  const show = _mssShowOf(e);
+  await mssSaveSeason(show, n, { status: 'completed', completed_date: mssToday() });
+  o.onChange?.(show);
+  if (show.ratings?._seasons?.[n]?.score == null) mssSeasonForm(show, n, { finished: true, onChange: o.onChange });
+  return show;
+}
+async function mssSeasonForm(e, n, o = {}) {
+  await mssLoadScript('js/season-form.js');
+  return MSSSeasonForm.open(_mssShowOf(e), n, o);
+}
+
 /* ── Anthology shows (config.js mssIsAnthology): finishing a season ──
    mssFinishShowChoice(e) asks, for any show, what finishing it means and resolves
      'completed' | 'ongoing'        — an ordinary show: Watched or To Be Continued
@@ -374,6 +446,13 @@ async function mssFinishShowChoice(e) {
 //   how 'season' → Watched today, with the season you're on added (to its end, when you stopped part-way)
 //   how 'next'   → the season you're on added, on to the start of the next one (still Watching)
 async function mssAnthologySave(e, userId, how) {
+  if (mssBySeason(e) && !e.ratings?._is_rewatching) {           // each season is its own entry: finish this one (and start the next)
+    const n = Number(e.season) || 1;
+    await mssSaveSeason(e, n, { status: 'completed', completed_date: mssToday() });
+    if (how === 'next') await mssSaveSeason(e, n + 1, { status: 'watching', episode: 0 });
+    if (e.ratings?._seasons?.[n]?.score == null) mssSeasonForm(e, n, { finished: true, onChange: x => document.dispatchEvent(new CustomEvent('mss:progress', { detail: { entry: x } })) });
+    return;
+  }
   const sizes = _mssSizes(e), s = Number(e.season) || 1;
   const list = [...new Set([...mssSeasonsWatched(e), s])].sort((a, b) => a - b);
   const at = (ss, ee) => sizes.slice(0, ss - 1).reduce((a, b) => a + b, 0) + ee;   // the episode position, as mssStepEpisode counts it
@@ -422,6 +501,11 @@ async function mssWatchAnotherSeason(e, userId) {
     confirmText: 'Start', iconName: 'play', danger: false }));
   if (!s) return false;
   const u = { status: 'watching', season: s, episode: 0, watched: sizes.slice(0, s - 1).reduce((a, b) => a + b, 0) };
+  if (mssBySeason(e)) {
+    try { await mssSaveSeason(e, s, { status: 'watching', episode: 0 }); } catch (err) { console.error(err); showToast('Error updating.', 'err'); return false; }
+    showToast(`Started ${mssSeasonTitle(e, s)}!`);
+    return true;
+  }
   try { await updateProgress(e.id, userId, u); } catch (err) { console.error(err); showToast('Error updating.', 'err'); return false; }
   Object.assign(e, u);
   showToast(`Started Season ${s}!`);
@@ -461,8 +545,20 @@ function mssToday() {
 const MSSProgress = (() => {
   const uid = async () => window._navUser?.id || (await getCurrentUser())?.id;
   const here = () => location.pathname.split('/').pop() || 'index.html';
+  // a season's card while you rewatch the show: the rewatch is the show's, so its buttons work on the show
+  const real = e => e?._season && e.ratings?._is_rewatching ? e._show : e;
   async function set(e, updates, msg, onChange) {
+    e = real(e);
     try {
+      if (e._season) {                                          // one season of an anthology: just that one changes
+        const { status, episode, completed_date } = updates, p = { status };
+        if (episode != null) p.episode = episode;
+        if (completed_date) p.completed_date = completed_date;
+        await mssSaveSeason(e, e._season, p);
+        onChange?.(e._show);
+        if (msg) showToast(msg);
+        return true;
+      }
       await updateProgress(e.id, await uid(), updates);
       Object.assign(e, updates);
       onChange?.(e);
@@ -470,7 +566,7 @@ const MSSProgress = (() => {
       return true;
     } catch (err) { console.error(err); showToast('Error updating. Please try again.', 'err'); return false; }
   }
-  const refresh = async (e, onChange) => { if (typeof _refreshTmdbSeasonData === 'function') _refreshTmdbSeasonData(e, await uid(), () => onChange?.(e)); };
+  const refresh = async (e, onChange) => { if (typeof _refreshTmdbSeasonData === 'function') _refreshTmdbSeasonData(_mssShowOf(e), await uid(), () => onChange?.(_mssShowOf(e))); };
   // Watchlist → Watching (a show starts from its first episode); Up Next → Watching where it was
   async function start(e, onChange) {
     if (e.status === 'up_next') return resume(e, onChange);
@@ -489,6 +585,15 @@ const MSSProgress = (() => {
   const toWatchlist = (e, onChange) => set(e, { status: 'queue' }, 'Back on your Watchlist.', onChange);
   const pause = (e, onChange) => set(e, { status: 'paused' }, 'Taking a break!', onChange);
   async function step(e, delta, onChange) {
+    e = real(e);
+    if (e._season) {
+      try {
+        const how = await mssStepSeason(e, e._season, delta, await uid());
+        if (how === 'finish') return finishOne(e, onChange);
+        onChange?.(e._show); showToast('Progress updated');
+      } catch (err) { console.error(err); showToast('Error updating progress.', 'err'); }
+      return;
+    }
     let r;
     try { r = await mssStepEpisode(e, delta, await uid()); }
     catch { showToast('Error updating progress.', 'err'); return; }
@@ -515,8 +620,15 @@ const MSSProgress = (() => {
   async function doneMovie(e, onChange) {
     if (await set(e, { status: 'completed', completed_date: mssToday() }, '', onChange)) rateNow(e);
   }
+  // Finished one season: Watched, and its rating form opens ("True Detective S1")
+  async function finishOne(e, onChange) {
+    try { await mssFinishSeason(e, e._season, { onChange }); showToast(`Added ${e.title} to Watched.`); }
+    catch (err) { console.error(err); showToast('Error updating.', 'err'); }
+  }
   // Finished a show: Watched or To Be Continued? — the shared confirm with two choices
   async function finishShow(e, onChange) {
+    e = real(e);
+    if (e._season) return finishOne(e, onChange);
     if (mssIsAnthology(e)) return finishSeason(e, onChange);
     const status = await mssFinishShowChoice(e);
     if (!status) return;
@@ -531,6 +643,7 @@ const MSSProgress = (() => {
     try { await mssAnthologySave(e, await uid(), how); } catch { showToast('Error updating.', 'err'); return; }
     onChange?.(e);
     if (how === 'next') { showToast(`On to Season ${e.season}!`); return; }
+    if (mssBySeason(e) && !e.ratings?._is_rewatching) { showToast('Added to Watched.'); return; }   // its season's form is open (mssAnthologySave)
     rateNow(e);
   }
   // "Seasons I watched" / "Watch another season" (an anthology's ⋯ and its title page)
@@ -564,6 +677,7 @@ const MSSProgress = (() => {
    buttons ('start', 'resume', 'done', 'pause', 'minus', 'pickup'), so nothing shows twice.
    newEp: a To Be Continued show with a new episode out (it's in Up next: Start / Rate episodes). */
 function mssEntryActions(e, o = {}) {
+  if (e._season) return mssSeasonActions(e, o);
   const items = [], skip = new Set(o.skip || []), ch = o.onChange, st = e.status, show = !mssIsMovieEntry(e);
   const add = (key, label, ic, fn, danger) => { if (!skip.has(key)) items.push({ label, icon: ic, onSelect: fn, danger }); };
   const eps = show && typeof MSSEp !== 'undefined';
@@ -618,6 +732,36 @@ function mssEntryActions(e, o = {}) {
   return items;
 }
 
+// …and one season's (True Detective S1): only that season changes
+function mssSeasonActions(v, o = {}) {
+  const items = [], skip = new Set(o.skip || []), ch = o.onChange, st = v.status, show = v._show, n = v._season, whole = mssWholeScore(show);
+  const add = (key, label, ic, fn, danger) => { if (!skip.has(key)) items.push({ label, icon: ic, onSelect: fn, danger }); };
+  const form = focus => mssSeasonForm(show, n, { focus, onChange: ch });
+  if (st !== 'queue' && st !== 'up_next') add('rateSeason', v.final_score != null ? 'Edit rating' : 'Rate this season', 'ratingStar', () => form('ratings'));
+  if (whole != null && st === 'completed') add('move', `Use the show’s ${mssR1(whole)} for this season`, 'ratingStar', () => mssMoveScore(show, n, ch));
+  if (['watching', 'up_next', 'queue'].includes(st)) add(st === 'watching' ? 'done' : 'start', st === 'watching' ? 'Mark watched' : 'Start watching', st === 'watching' ? 'check' : 'play', () => st === 'watching' ? MSSProgress.finishShow(v, ch) : MSSProgress.start(v, ch));
+  if (st === 'watching') { add('minus', '−1 episode', 'minus', () => MSSProgress.step(v, -1, ch)); add('pause', 'Taking a break', 'pause', () => MSSProgress.pause(v, ch)); }
+  if (st === 'paused') add('resume', 'Resume', 'play', () => MSSProgress.resume(v, ch));
+  if (st === 'queue') { add('upnext', 'Up next', 'skipForward', () => MSSProgress.upNext(v, ch)); add('doneQ', 'Mark watched', 'check', () => MSSProgress.finishShow(v, ch)); }
+  if (st === 'up_next') add('watchlist', 'Back to Watchlist', 'bookmark', () => MSSProgress.toWatchlist(v, ch));
+  if (st === 'dropped') add('pickup', 'Pick back up', 'play', () => MSSDrop.pickUp(v, { onChange: ch }));
+  add('details', 'Status, dates and note', 'edit', () => form());
+  if (['watching', 'paused'].includes(st) && typeof MSSEp !== 'undefined') add('rateEp', 'Rate episodes', 'episodes', () => MSSEp.rate(show, n, Math.max(1, v.episode || 1)));
+  if (typeof MSSList !== 'undefined') add('list', 'Add to list', 'layers', () => MSSList.addTo(mssSeasonCard(show, n)));
+  if (o.open) add('open', 'Open title', 'info', () => o.open(v));
+  if (['watching', 'up_next', 'paused'].includes(st)) add('drop', 'Drop', 'drop', () => MSSDrop.drop(v, { onChange: ch }));
+  items.push({ divider: true });
+  add('delete', 'Remove this season', 'trash', () => mssRemoveSeason(v, { onChange: ch, onDelete: o.onDelete }), true);
+  return items;
+}
+// The score a show had before its seasons were rated → one season's (one tap; the show then follows its seasons)
+async function mssMoveScore(show, n, onChange) {
+  try { await mssSaveSeason(show, n, {}, true); onChange?.(show); showToast(`Moved to ${mssSeasonTitle(show, n)}.`); return true; }
+  catch (err) { console.error(err); showToast('Couldn’t move the score. Try again.', 'err'); return false; }
+}
+// The one season a whole-show score can go to in one tap: you've watched just one (0: none, or several)
+const mssMoveSeason = e => { const seen = mssWholeScore(e) != null ? mssSeasonsSeen(e) : []; return seen.length === 1 ? seen[0] : 0; };
+
 /* ── Lists that keep an order stay in it ──
    A list set to an order (sort_mode: Ratings Highest / Lowest, a specific rating, Date
    Watched, Release Date, A–Z) used to sort itself only when a title was added — change a
@@ -630,12 +774,12 @@ const _MSS_ORDER_KEYS = ['ratings', 'final_score', 'completed_date', 'completed_
 async function mssResortLists(userId, entryId) {
   try {
     const { data: lists, error } = await sb.from('favorite_lists').select('id, items, sort_mode')
-      .eq('user_id', userId).contains('items', [entryId]);
+      .eq('user_id', userId).overlaps('items', [entryId, ...Array.from({ length: 40 }, (_, i) => `${entryId}~s${i + 1}`)]);   // (the title, or one of its seasons)
     if (error) throw error;
     const sorted = (lists || []).filter(l => l.sort_mode && l.sort_mode !== 'picked' && (l.items || []).length > 1);
     if (!sorted.length) return;
     const ids = [...new Set(sorted.flatMap(l => l.items).filter(id => !String(id).startsWith('tmdb:')))];
-    const { data: ents } = await sb.from('entries').select('*').eq('user_id', userId).in('id', ids);
+    const { data: ents } = await mssEntriesById(ids);
     const map = Object.fromEntries((ents || []).map(e => [e.id, e]));
     const discover = id => typeof MSSList !== 'undefined' && MSSList.isTmdbId(id) ? MSSList.tmdb(id) : null;
     for (const l of sorted) {
@@ -708,6 +852,7 @@ const MSSDrop = (() => {
           const { uid, prev } = await save(e, 'dropped', ratings, o);
           done(true);
           showUndoToast('Moved to Dropped', async () => {
+            if (e._season) { await mssSaveSeason(e, e._season, { status: prev.status }); return o.onChange?.(e._show); }
             await updateProgress(e.id, uid, prev);
             Object.assign(e, prev);
             o.onChange?.(e);
@@ -726,6 +871,7 @@ const MSSDrop = (() => {
   async function save(e, status, ratings, o) {
     const uid = window._navUser?.id || (await getCurrentUser()).id;
     const prev = { status: e.status, ratings: e.ratings };
+    if (e._season) { await mssSaveSeason(e, e._season, { status }); o.onChange?.(e._show); return { uid, prev }; }   // just this season
     await updateProgress(e.id, uid, { status, ratings });
     Object.assign(e, { status, ratings });
     o.onChange?.(e);
@@ -748,6 +894,21 @@ const MSSDrop = (() => {
   return { drop, pickUp };
 })();
 
+/* Titles by id, for lists and favourites: "<title id>~s1" gives that season's card (mssSeasonCard), anything else its entry.
+   → { data, error } like a query; what you can't see, or a season that was removed, is left out. */
+async function mssEntriesById(ids, cols = '*') {
+  const want = [...new Set((ids || []).filter(Boolean).map(String))].filter(id => !id.startsWith('tmdb:')), shows = [...new Set(want.map(mssShowId))], by = {};
+  for (let i = 0; i < shows.length; i += 300) {
+    const { data, error } = await sb.from('entries').select(cols).in('id', shows.slice(i, i + 300));
+    if (error) return { data: null, error };
+    (data || []).forEach(e => { by[e.id] = e; });
+  }
+  const sz = want.filter(id => mssSeasonOfId(id) && by[mssShowId(id)]);
+  if (sz.length) await mssLoadSeasonPosters([...new Set(sz.map(mssShowId))].map(id => by[id])).catch(() => {});
+  return { data: want.map(id => { const e = by[mssShowId(id)], n = mssSeasonOfId(id);
+    return !e || !n ? e : mssSeasonState(e, n) ? mssSeasonCard(e, n) : null; }).filter(Boolean), error: null };
+}
+
 /* ── Lists (073): a title you can't see still shows — name + poster only ──
    For the list item ids missing from map after the normal entries read, ask
    get_hidden_list_items (only ids in a list you can see) and add stand-ins:
@@ -755,12 +916,14 @@ const MSSDrop = (() => {
 async function mssFillHiddenListItems(ids, map) {
   const missing = [...new Set(ids || [])].filter(id => id && !String(id).startsWith('tmdb:') && !map[id]);
   if (!missing.length) return 0;
-  const { data } = await sb.rpc('get_hidden_list_items', { p_ids: missing }).then(r => r, () => ({ data: [] }));
+  const { data } = await sb.rpc('get_hidden_list_items', { p_ids: [...new Set(missing.map(mssShowId))] }).then(r => r, () => ({ data: [] }));
+  const hid = {};
   (data || []).forEach(r => {
-    map[r.id] = { id: r.id, user_id: r.user_id, title: r.title, year: r.year, cat: r.cat, poster_url: r.poster_url,
+    hid[r.id] = { id: r.id, user_id: r.user_id, title: r.title, year: r.year, cat: r.cat, poster_url: r.poster_url,
       tmdb_id: r.tmdb_id, tmdb_type: r.tmdb_type, ratings: r.media_type ? { _media_type: r.media_type } : {},
       final_score: null, notes: null, status: null, genres: [], _hidden: true };
   });
+  missing.forEach(id => { const e = hid[mssShowId(id)], n = mssSeasonOfId(id); if (e) map[id] = n ? { ...e, id, _show: e, _season: n, title: mssSeasonTitle(e, n), poster_url: mssSeasonPoster(e, n) || e.poster_url } : e; });
   return (data || []).length;
 }
 
