@@ -411,6 +411,7 @@ const MSSProfile = (() => {
     return `<button type="button" class="pf-fav is-r${r}" style="--span:${span}" data-fav="${esc(e.id)}" onclick="MSSProfile._open(${attrJSON(e.id)})" aria-label="#${r} ${esc(e.title)}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}">
       <span class="pf-fav-bg" data-bdkey="${esc(MSSBackdrop.key(e))}" aria-hidden="true"></span><span class="pf-fav-shade" aria-hidden="true"></span>
       ${rankBadge(r).replace('cg-rank-badge', 'cg-rank-badge pf-fav-rank')}
+      <span class="fav-poster" aria-hidden="true">${posterHTML(e, '', r === 1 ? '(max-width:700px) 60px, 200px' : '130px')}</span>
       <span class="pf-fav-tx"><span class="pf-fav-title" translate="no">${esc(e.title)}</span>
         ${mssPhotoTagsHTML(e, { genres: r <= 2 ? 2 : 0, cls: 'pf-fav-meta' })}${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fav-favs')}</span>
       ${sv != null ? `<span class="pf-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : ''}

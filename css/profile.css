@@ -216,6 +216,25 @@ button.pf-poster:focus-visible { clip-path:none; outline:2px solid var(--tv-gree
   .pf-favs.is-n4 .pf-fav.is-r2 .pf-fav-title { font-size:22px; }
 }
 .pf-fav.is-r1 { padding:30px 34px; }
+/* the poster at the bottom left, the rest beside it (style.css .fav-poster); phones: the backdrop only */
+@media (min-width:701px) {
+  .pf-favs .pf-fav:has(.fav-poster) { flex-direction:row; align-items:flex-end; justify-content:flex-start; gap:14px; padding:16px; }
+  .pf-favs .pf-fav.is-r1:has(.fav-poster) { gap:20px; padding:20px; }
+  .pf-fav .fav-poster { display:block; height:min(100% - 20px, 200px); }      /* clear of the rank in the corner */
+  .pf-fav.is-r1 .fav-poster { height:min(76%, 340px); }
+  .pf-fav:has(.fav-poster) .pf-fav-tx { flex:1; }
+  /* a narrow tile (laptops): a smaller poster, the score in the top corner, so the title and badges keep their room */
+  .pf-favs .pf-fav:has(.fav-poster) { container:favtile / inline-size; }
+  @container favtile (max-width:380px) {
+    .pf-favs .pf-fav:not(.is-r1) .fav-poster { height:auto; width:min(27cqw, 84px); }
+    .pf-favs .pf-fav:not(.is-r1):has(.fav-poster) .pf-fav-ring { bottom:auto; top:12px; inset-inline-end:12px; }
+    .pf-favs .pf-fav:not(.is-r1):has(.fav-poster) .pf-fav-ring .tv-ring.is-s { width:54px; } .pf-favs .pf-fav:not(.is-r1):has(.fav-poster) .pf-fav-ring .tv-ring.is-s b { font-size:19px; }
+    .pf-favs .pf-fav:not(.is-r1):has(.fav-poster) .pf-fav-tx { padding-inline-end:0; }
+    .pf-favs .pf-fav:not(.is-r1) .pf-fav-title .mss-logo { max-height:46px; }
+  }
+  @container favtile (min-width:381px) { .pf-favs .pf-fav.pf-fav:has(.fav-poster) .pf-fav-favs.lib-pod-favs { max-height:calc(2 * 1.3em + 3px); } }      /* less width beside the poster: two lines */
+  @container favtile (max-width:640px) { .pf-favs .pf-fav.is-r1 .fav-poster { height:auto; width:min(26cqw, 150px); } }
+}
 .pf-fav-bg { position:absolute; inset:0; z-index:-2; background-size:cover; background-position:50% 25%; opacity:0; transform-origin:50% 25%; transition:opacity .3s var(--ease), scale .4s var(--ease); }
 .pf-fav-bg.in { opacity:1; }
 .pf-fav-bg.is-poster { filter:blur(18px) saturate(1.1); scale:1.2; }

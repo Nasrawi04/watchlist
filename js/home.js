@@ -544,6 +544,7 @@ const MSSHome = (() => {
     const badge = `<span class="cg-rank-badge mh-fav-rank ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>`;
     return `<button type="button" class="mh-fav is-r${r}" style="--span:${span}" data-fav="${esc(e.id)}" onclick="MSSHome.act.open(${attrJSON(e.id)})" aria-label="${esc(`#${r} ${e.title}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}`)}">
       <span class="mh-fav-bg" aria-hidden="true"></span><span class="mh-fav-shade" aria-hidden="true"></span>${badge}
+      <span class="fav-poster" aria-hidden="true">${posterHTML(e, '', r === 1 ? '(max-width:700px) 60px, 200px' : '130px')}</span>
       <span class="mh-fav-tx"><span class="mh-fav-title" translate="no">${esc(e.title)}</span>${mssPhotoTagsHTML(e, { genres: r <= 2 ? 2 : 0, cls: 'mh-fav-meta' })}${r <= 2 ? mssFavChipsHTML(e, 'lp-favs lib-pod-favs mh-fav-favs') : ''}</span>
       ${sv != null ? `<span class="mh-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : ''}
     </button>`;

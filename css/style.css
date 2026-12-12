@@ -10251,6 +10251,10 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
 .mh-goal-row input { width:110px; height:var(--goal-h); padding:0 12px; border-radius:10px; border:1px solid var(--border-input); background:var(--bg-3); color:var(--text); font:700 15px var(--sans); }
 .mh-goal-row input:focus { outline:2px solid var(--mc-focus); outline-offset:1px; }
 
+/* Top Favorites, big enough tiles (profile on a computer, a wide Home widget): the title's poster at the bottom left, the rest
+   beside it, as the Watched podium (owner, 12 Dec 2026). Phones and narrow widgets: the backdrop only */
+.fav-poster { display:none; position:relative; flex:none; aspect-ratio:2/3; border-radius:8px; overflow:hidden; background:#232824; border:1px solid rgba(255,255,255,.18); box-sizing:border-box; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+.fav-poster img { width:100%; height:100%; object-fit:cover; display:block; }
 /* ── Top Favorites: the profile's tiles and layout (css/profile.css .pf-fav; owner, 27 Nov 2026) — the backdrop full bleed, a fade
    from the bottom, the rank in the corner, details, title and score ring along the bottom; #1 the hero. How many (1 · 3 · 5) is
    the widget's own choice; its width (container mhfav) picks the profile's layout:
@@ -10299,6 +10303,21 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
   .mh-fav:is(.is-r1, .is-r2) { height:var(--h1); }
   .mh-favs.is-n1 .mh-fav.is-r1 { height:min(100cqw * 9 / 16, 72vh, 720px); }   /* your #1 alone: the full backdrop */
   .mh-fav.is-r1 { padding:30px 34px; }
+  .mh-fav:has(.fav-poster) { flex-direction:row; align-items:flex-end; justify-content:flex-start; gap:14px; padding:16px; }
+  .mh-fav.is-r1:has(.fav-poster) { gap:20px; padding:20px; }
+  .mh-fav .fav-poster { display:block; height:min(100% - 20px, 200px); }      /* clear of the rank in the corner */
+  .mh-fav.is-r1 .fav-poster { height:min(76%, 340px); }
+  .mh-fav:has(.fav-poster) .mh-fav-tx { flex:1; }
+  /* a narrow tile: a smaller poster, the score in the top corner, so the title and badges keep their room */
+  .mh-favs .mh-fav:has(.fav-poster) { container:favtile / inline-size; }
+  @container favtile (max-width:380px) {
+    .mh-favs .mh-fav:not(.is-r1) .fav-poster { height:auto; width:min(27cqw, 84px); }
+    .mh-favs .mh-fav:not(.is-r1):has(.fav-poster) .mh-fav-ring { bottom:auto; top:12px; inset-inline-end:12px; }
+    .mh-favs .mh-fav:not(.is-r1):has(.fav-poster) .mh-fav-ring .tv-ring.is-s { width:54px; } .mh-favs .mh-fav:not(.is-r1):has(.fav-poster) .mh-fav-ring .tv-ring.is-s b { font-size:19px; }
+    .mh-favs .mh-fav:not(.is-r1):has(.fav-poster) .mh-fav-tx { padding-inline-end:0; }
+    .mh-favs .mh-fav:not(.is-r1) .mh-fav-title .mss-logo { max-height:46px; }
+  }
+  @container favtile (max-width:640px) { .mh-favs .mh-fav.is-r1 .fav-poster { height:auto; width:min(26cqw, 150px); } }
   .mh-fav:not(.is-r1) .mh-fav-meta { display:flex; font-size:11px; }   /* flex, so the chips keep their gap */
   .mh-fav.is-r2 .mh-fav-favs { display:flex; }   /* #2's favourite character / episode, as the profile */
   .mh-fav-title { font-size:22px; }
