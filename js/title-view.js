@@ -342,7 +342,7 @@ const MSSViews = (() => {
     const prio = t.own && !seasonE(t) && t.e?.status === 'queue' && !!MSSPriority.of(t.e);   // your Watchlist priority, as a tag beside "On your watchlist" (only you see it)
     const facts = [years(t), typeName(t), genres(t)[0], runtime(t)].filter(Boolean);
     const tmdb = tmdbScore(t);
-    const favFull = rd ? mssCharName(t.e.ratings?._favorites?.character) : '';
+    const favFull = rd ? mssCharName(shown(t).ratings?._favorites?.character) : '';
     const fav = favFull.length > 34 ? favFull.slice(0, 33).trimEnd() + '…' : favFull;      // about three names fit
     let top = '', crumb = '';
     const otd = t.o?.otd;
@@ -554,7 +554,7 @@ const MSSViews = (() => {
     const groups = mssRatedGroups(e.ratings, e.cat, isMovie(t));
     // an earlier watch with only its score (kept from the Diary, sql/167)
     if (!groups.length && t.rw != null && liveScore(e) != null) return `${pick}<p class="tv-muted tv-wscore">${esc(t.own ? 'Your' : pro(t).Their)} ${esc(mssWatchLabel(t.rw))} score was <b class="${mssTierCls(liveScore(e)).trim()}">${two(liveScore(e))}</b> — kept from the Diary, without its categories.${t.own ? ' Edit ratings to rate it category by category.' : ''}</p>`;
-    const alone = m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + (seasonE(t) ? '' : favsHTML(t)) : '';      // (a season: its own note, nothing of the show's)
+    const alone = m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + favsHTML(t) : '';      // (a season: its own note and favourites)
     if (!groups.length && seasonE(t) && liveScore(e) != null) return `<p class="tv-muted tv-wscore">${esc(t.own ? 'Your' : pro(t).Their)} Season ${t.season} score is <b class="${mssTierCls(liveScore(e)).trim()}">${two(liveScore(e))}</b>, without its categories.${t.own ? ' Edit it to rate it category by category.' : ''}</p>${alone}`;
     if (!groups.length) {
       return mssEmpty({ art: 'watched', compact: true, title: t.own ? 'Not rated yet' : 'Not rated yet',
@@ -945,7 +945,7 @@ const MSSViews = (() => {
     return null;
   }
   function favsHTML(t) {
-    const r = t.e?.ratings || {}, f = r._favorites || {}, low = r._lowlights || f._lowlights || {}, movie = isMovie(t);
+    const r = shown(t)?.ratings || {}, f = r._favorites || {}, low = r._lowlights || f._lowlights || {}, movie = isMovie(t);
     const kinds = movie ? ['character'] : ['character', 'episode', 'season'];
     const show = Number(t.it.tmdb_id) || null;
     const item = (k, raw, lo) => {

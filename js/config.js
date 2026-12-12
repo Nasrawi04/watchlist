@@ -3107,6 +3107,15 @@ function mssSeasonItem(it) {
   const n = it?._season, c = n && _mssSPosterMap()[it.id ?? it.tmdb_id]; if (!n) return it;
   return { ...it, title: `${it.title} S${n}`, poster_url: c?.p?.[n] ? 'https://image.tmdb.org/t/p/w500' + c.p[n] : it.poster_url, year: c?.y?.[n] || it.year, score: c?.v?.[n] || it.score };
 }
+// A season's favourite and least favourite character and episode (Edit page → Review; owner, 13 Dec 2026): its own once you've
+// picked them there (kept in its ratings), else what you picked for the whole show that's about this season — an episode of it,
+// and the character when the show's favourite season (or episode) is this one. own = false: only what comes from the show.
+function mssSeasonPicks(e, n, own = true) {
+  const R = e?.ratings || {}, r = (own && _mssSeasonRow(e, n)?.r) || {}, F = R._favorites || {}, L = R._lowlights || F._lowlights || {};
+  const of = v => Number((/^\s*S(?:eason\s*)?(\d+)/i.exec(v || '') || [])[1]) || 0;
+  const from = p => ({ character: (of(p.season) || of(p.episode)) === Number(n) ? mssCharName(p.character) : '', episode: of(p.episode) === Number(n) ? p.episode : '' });
+  return { _favorites: r._favorites || from(F), _lowlights: r._lowlights || from(L) };
+}
 const mssSeasonTitle = (e, n) => `${e?.title || ''} S${n}`;
 function mssSeasonCard(e, n) {
   const st = mssSeasonState(e, n) || { status: 'queue', episode: 0 }, row = _mssSeasonRow(e, n) || {}, size = _mssSizes(e)[n - 1] || 0, R = e.ratings || {};
@@ -3117,7 +3126,7 @@ function mssSeasonCard(e, n) {
   if (st.status !== 'completed' && !at) { delete keep._rewatch_count; delete keep._is_rewatching; }
   return { ...e, id: `${e.id}~s${n}`, _show: e, _season: n, title: mssSeasonTitle(e, n), status: st.status, season: n, episode: st.episode, watched: st.episode,
     total_seasons: null, total_eps: size || null, year: _mssSPosterMap()[e.tmdb_id]?.y?.[n] || e.year, poster_url: mssSeasonPoster(e, n) || e.poster_url,
-    ratings: { ...keep, ...(row.r || {}), _season_breakdown: Array.from({ length: n }, (_, i) => i === n - 1 ? size : 0) },
+    ratings: { ...keep, ...(row.r || {}), ...mssSeasonPicks(e, n), _season_breakdown: Array.from({ length: n }, (_, i) => i === n - 1 ? size : 0) },
     final_score: row.score ?? null, notes: row.note || null, created_at: row.added || e.created_at,
     updated_at: at ? e.updated_at : row.at || e.updated_at,
     // a date of its own; a show finished before its seasons were split: the show's, on the season it ended on

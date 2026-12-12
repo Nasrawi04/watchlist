@@ -115,7 +115,7 @@
             <div class="de-field" id="deTitleField">
               <label class="de-label" for="dTitle">Title</label>
               <input class="de-input" id="dTitle" type="text" placeholder="Untitled…" oninput="updatePosterLetter()" autocomplete="off">
-              <small class="de-shared" id="deShared" hidden>Title, type, years, genres, favourites and who can see it are the same for every season. Change them on any tab.</small>
+              <small class="de-shared" id="deShared" hidden>Title, type, years, genres and who can see it are the same for every season. Change them on any tab.</small>
             </div>
             <div class="de-field">
               <span class="de-label" id="dCatL">Type</span>
@@ -314,7 +314,7 @@
         </div>
         <div class="de-col">
           <div class="tv-box de-box">
-            <div class="de-box-h"><h2 class="de-eyebrow">Favourites</h2><small>Pick from the cast, episodes and seasons</small></div>
+            <div class="de-box-h"><h2 class="de-eyebrow">Favourites</h2><small id="dFavsSub">Pick from the cast, episodes and seasons</small></div>
             <div class="de-favs" id="deFavs"></div>
           </div>
           <div class="tv-box de-box">
@@ -424,18 +424,17 @@ let _originalStatus = null; // track status at load time to detect new completio
    The strip above the tabs (_deStrip) holds "Whole show" and every season. The page never reloads between them: _deOpenSeason
    keeps what you changed on the tab you leave (a season: _deSzD; the show: _deSh, _deShowKeep) and fills the fields for the
    other one. detail.html?season=1 opens on a season (goToSeason, config.js).
-   Shared by every tab (_DE_SHARED): title, type, years, genres, description, favourites, who can see it, times watched,
+   Shared by every tab (_DE_SHARED): title, type, years, genres, description, who can see it, times watched,
    Rate episodes, Seasons I watched. They belong to the show, stay on the page on every tab, and can be changed on any of them.
-   A season's own: status, dates, rating, note, progress, poster and backdrop. On a season the entry being edited is its card
+   A season's own: status, dates, rating, note, favourites and lowlights (mssSeasonPicks, config.js), progress, poster and backdrop. On a season the entry being edited is its card
    (mssSeasonCard) with the show's id, and its episodes are the only ones here, so the page's "season" fields are always 1
    (_deSN gives the real number; .de-show-only hides the show's own season list).
    Save (_deSaveAll) saves the show when it or anything shared changed, then every season you changed (mssSaveSeason, sql/175). */
 let _deSzD = {};      // the other seasons' unsaved changes: n → { e (the card as you left it), start, p (what to save), c (how many changes) }
 let _deSh = null;    // while you're on a season: the whole show as you left it (_deShowKeep)
 let _deK = null;     // …being put back (_detFill, _deNoteInit and _deWDLoad take it from here)
-const _DE_SHARED = new Set(['title', 'cat', 'media', 'year', 'end', 'desc', 'genres', 'noteVis', 'titleVis', 'rewatch', 'r:_ep_rate', 'r:_seasons_watched', 'r:_season_cards',
-  ...['fav', 'low'].flatMap(w => ['Character', 'Episode', 'Season'].map(f => w + f))]);
-const _DE_SH_IDS = ['dTitle', 'dCat', 'dMediaType', 'dYear', 'dCompletionYear', 'dDesc', 'dRewatchCount', ...['fav', 'low'].flatMap(w => ['Character', 'Episode', 'Season'].map(f => w + f))];
+const _DE_SHARED = new Set(['title', 'cat', 'media', 'year', 'end', 'desc', 'genres', 'noteVis', 'titleVis', 'rewatch', 'r:_ep_rate', 'r:_seasons_watched', 'r:_season_cards']);
+const _DE_SH_IDS = ['dTitle', 'dCat', 'dMediaType', 'dYear', 'dCompletionYear', 'dDesc', 'dRewatchCount'];
 const _deShowR = () => _deSz ? _deSh.r : draftRatings;         // the show's own settings (ratings._ep_rate …), on any tab
 // the name of what's showing: "True Detective", or "True Detective S1"
 const _deName = () => { const t = _deEl('dTitle').value.trim(); return _deSz ? mssSeasonTitle({ title: t }, _deSz.n) : t; };
@@ -451,11 +450,16 @@ function _deSharedSet(x) {
 let _deSz = null;    // { show, n, start (the status it opened with), isNew (not in your library yet), was (as saved) }
 const _deSN = s => _deSz ? _deSz.n : s;
 const _deSzCats = r => Object.fromEntries(Object.entries(r || {}).filter(([k, v]) => v !== undefined && v !== null && v !== '' && (!k.startsWith('_') || k === '_imported')));
-// …and its own backdrop and framing: only what isn't simply the show's (a season without one shows the show's)
+// the favourites and lowlights on the page, as they're saved
+const _dePicks = () => Object.fromEntries([['_favorites', 'fav'], ['_lowlights', 'low']].map(([k, w]) =>
+  [k, Object.fromEntries((_deSz ? ['Character', 'Episode'] : ['Character', 'Episode', 'Season']).map(f => [f.toLowerCase(), _deEl(w + f).value.trim()]))]));
+// …and its own backdrop, framing, favourites and lowlights: only what isn't simply the show's (a season without one shows the show's)
 function _deSzLook(r) {
   const S = _deSz.show.ratings || {}, o = {}, pos = x => x ? JSON.stringify(x) : '';
   if (r?._backdrop && r._backdrop !== S._backdrop) { o._backdrop = r._backdrop; if (r._backdrop_pos) o._backdrop_pos = r._backdrop_pos; }
   else if (r?._backdrop_pos && pos(r._backdrop_pos) !== pos(S._backdrop_pos)) o._backdrop_pos = r._backdrop_pos;
+  const mine = _dePicks(), from = mssSeasonPicks(_deSz.show, _deSz.n, false);
+  ['_favorites', '_lowlights'].forEach(k => { if (['character', 'episode'].some(f => mine[k][f] !== from[k][f])) o[k] = mine[k]; });
   return o;
 }
 const _deDateOf = p => { const { d, m, y } = mssDateParts(p), z = v => String(v || 1).padStart(2, '0'); return y ? `${y}-${z(m)}-${z(d)}` : ''; };
@@ -482,6 +486,7 @@ function _deLabels() {
   T('deBadgeT', `${_deSz?.isNew ? 'Adding' : 'Editing'} Season ${n}`, 'Editing entry');
   T('dCLabel', 'Finished on', 'Watched on');
   T('dNotesSub', `For Season ${n}`, 'Shown on the title page as your review');
+  T('dFavsSub', 'Pick from this season’s cast and episodes', 'Pick from the cast, episodes and seasons');
   T('dRewatchL', 'Times watched (whole show)', 'Times watched');
   T('dDeleteT', 'Remove this season', 'Delete entry');
   T('dDeleteS', 'Its rating, note and progress go. Your other seasons stay as they are.', 'Removes it from your library with its ratings, notes and progress. You can undo it for a few seconds.');
@@ -514,7 +519,7 @@ function _deFresh(show, n, card, focus) {
 // the whole show, as you leave it for a season
 function _deShowKeep() {
   _deNoteKeep();
-  return { e: _detEntry, r: { ...draftRatings }, saved: _deSaved, score: _deSavedScore, at: _deSavedAt, c: _deCount('own'), wr: _deWR, rw: _deRW, nw: _deNW, nd: _deND, nsel: _deNSel, nOk: _deNOk,
+  return { e: _detEntry, r: { ...draftRatings, ..._dePicks() }, saved: _deSaved, score: _deSavedScore, at: _deSavedAt, c: _deCount('own'), wr: _deWR, rw: _deRW, nw: _deNW, nd: _deND, nsel: _deNSel, nOk: _deNOk,
     wd: _deWD, rows: _deWDRead(), status: _deEl('dStatus').value, season: _deEl('dSeason').value, episode: _deEl('dEpisode').value, watched: _deEl('dWatched').value,
     date: _parseCompletedDate(), poster: _posterUrl, prio: _deEl('dPrio')?.value, bd: [..._seasonBreakdown] };
 }
@@ -595,7 +600,7 @@ function _deSzKeep() {
   _deNoteKeep();
   _deSzD[n] = { c, start: _deDateOf('dS_'), p: _deSzPatch(),
     e: { ..._detEntry, status: _deEl('dStatus').value, episode: _dePosOn() ? _dePos().e : _deSz.was.episode, completed_date: _deDateOf('dC') || null,
-      notes: _deEl('dNotes').value, poster_url: _posterUrl, ratings: { ...draftRatings } } };
+      notes: _deEl('dNotes').value, poster_url: _posterUrl, ratings: { ...draftRatings, ..._dePicks() } } };
 }
 window.mssOpenSeason = (n, tab) => _deOpenSeason(n, { notes: 'review' }[tab] || tab);      // goToSeason, from this page's own list of seasons
 
@@ -619,7 +624,7 @@ function _deSzPatch() {
   if (key(r) !== key(was.r)) {
     if (Object.keys(r).some(k => k !== '_imported') && calcFinal(r, show.cat) != null) delete r._imported;      // rated in detail now: that's the score
     p.ratings = { ...r, ...look }; p.score = _deLiveScore();
-  } else if (JSON.stringify(look) !== JSON.stringify(was.look)) p.ratings = { ...r, ...look };      // its backdrop only: the score isn't touched
+  } else if (JSON.stringify(look) !== JSON.stringify(was.look)) p.ratings = { ...r, ...look };      // its backdrop or favourites only: the score isn't touched
   if (note !== was.note) p.notes = note || null;
   if ((_posterUrl || '') !== was.poster && _posterUrl) p.poster_url = _posterUrl;
   return p;
@@ -1470,10 +1475,10 @@ function _paintPosterGrid() {
 async function _loadTmdbPosterOptions(tmdbId, tmdbType) {
   const at = _pp, grid = () => document.getElementById('ppGrid'), bd = _pp.kind === 'backdrop', name = _ppName();
   try {
-    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind, _deSz?.n);
+    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind, _deSz?.n || 0);
     if (_pp !== at) return;
     _pp.closed = closed;                                    // only the first language group starts open
-    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : _deSz ? 'No other posters found for this season.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
+    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : _deSz ? 'No other posters found for this show.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
     _pp.posters = posters;
     _pp.groups = groups;
     _pp.sel = posters.findIndex(_ppIsMine);
@@ -1527,6 +1532,8 @@ async function handlePosterUpload(event) {
 
 let _favData = null; // { seasons:[{number,name,poster_path,episode_count,air_date}], episodesBySeasonNum:{}, cast:[{name,character,photo,face}], castAlt: TMDB's cast when cast is AniList's }
 
+const _favCastOf = list => (list || []).map(c => ({ name: c.name, character: mssCharName(c.character || c.roles?.[0]?.character),
+  photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : '', face: c.profile_path ? `https://image.tmdb.org/t/p/w92${c.profile_path}` : '' })).filter(c => c.name);
 async function _favLoadData(tmdbId, tmdbType) {
   _favData = null;
   try {
@@ -1547,12 +1554,11 @@ async function _favLoadData(tmdbId, tmdbType) {
     const seasons = tmdbType === 'tv' ? (data.seasons || []).filter(s => s.season_number > 0)
       .map(s => ({ number: s.season_number, name: s.name, poster_path: s.poster_path, episode_count: s.episode_count, air_date: s.air_date })) : [];
     const castSource = tmdbType === 'movie' ? (data.credits?.cast || []) : (data.aggregate_credits?.cast || data.credits?.cast || []);
-    const tmdbCast = castSource.map(c => ({ name: c.name, character: mssCharName(c.character || c.roles?.[0]?.character),
-      photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : '', face: c.profile_path ? `https://image.tmdb.org/t/p/w92${c.profile_path}` : '' })).filter(c => c.name);
+    const tmdbCast = _favCastOf(castSource);
     // Anime: the characters (and their artwork) come from AniList; TMDB's cast only when AniList doesn't have the show
     const ani = _deEl('dCat').value === 'anime' ? await _favAniListCast(_deEl('dTitle').value.trim() || data.name || data.title, (data.first_air_date || data.release_date || _deEl('dYear').value || '').slice(0, 4)) : [];
     const cast = ani.length ? ani : tmdbCast;
-    _favData = { seasons, episodesBySeasonNum: {}, cast, castAlt: ani.length ? tmdbCast : [], tagline: data.tagline || '', epRuntime: data.episode_run_time?.[0] || data.last_episode_to_air?.runtime || null };
+    _favData = { seasons, episodesBySeasonNum: {}, castBySeason: {}, cast, castAlt: ani.length ? tmdbCast : [], tagline: data.tagline || '', epRuntime: data.episode_run_time?.[0] || data.last_episode_to_air?.runtime || null };
   } catch { _favData = null; }
   _deFavRender(); _deProgress(); _deHeroText();
 }
@@ -1569,6 +1575,23 @@ async function _favAniListCast(title, year) {
     photo: ed.node?.image?.large || '', face: ed.node?.image?.medium || ed.node?.image?.large || '' })).filter(c => c.character);
 }
 
+// On a season (a show rated season by season): that season's own cast and episodes
+const _favSeasons = () => (_favData?.seasons || []).filter(s => !_deSz || s.number === _deSz.n);
+function _favCast() {
+  const D = _favData, n = _deSz?.n; if (!D) return [];
+  const own = n && D.castBySeason[n]; if (!own?.length) return D.cast;
+  if (!D.castAlt.length) return own;
+  return [...D.cast, ...own.filter(c => c.character && !D.cast.some(x => x.character.toLowerCase() === c.character.toLowerCase()))];      // (an anime: AniList's characters, then this season's others)
+}
+async function _favLoadSeasonCast(n) {
+  const D = _favData; if (!D || !_pendingTmdbId || D.castBySeason[n]) return;
+  D.castBySeason[n] = [];
+  try {
+    const r = await tmdbFetch(`${TMDB_BASE}/tv/${_pendingTmdbId}/season/${n}/aggregate_credits?language=en-US`);
+    if (r.ok) D.castBySeason[n] = _favCastOf((await r.json()).cast);
+  } catch {}
+  if (_favData === D && _deSz?.n === n) _deFavRender();
+}
 // a favourite / lowlight changed (picked or cleared): redraw the cards
 function _favSetLabel() { _deFavRender(); _deChanged(); }
 function _favClearField(which, field) {
@@ -1583,14 +1606,14 @@ const _favSeasonOf = v => { const m = /^S(\d+)\b/.exec(v) || /^Season (\d+)/i.ex
 function _favCardHTML(which, f) {
   const v = document.getElementById(`${which}${f}`).value.trim(), what = _favWhat(which, f);
   if (!v) {
-    const faces = f === 'Character' ? (_favData?.cast || []).filter(c => c.face).slice(0, 4) : [];
+    const faces = f === 'Character' ? _favCast().filter(c => c.face).slice(0, 4) : [];
     return `<button type="button" class="de-fav-add${f === 'Season' ? ' is-wide' : ''}" data-de="fav" data-w="${which}" data-f="${f}">
       <span class="de-fav-faces" aria-hidden="true">${faces.length ? faces.map(c => `<img src="${escHTML(c.face)}" alt="">`).join('') : icon(f === 'Character' ? 'user' : f === 'Episode' ? 'episodes' : 'layers', 18)}</span>
       <span>+ ${what[0].toUpperCase() + what.slice(1)}</span></button>`;
   }
   let img = '', name = v, sub = '';
   if (f === 'Character') {
-    const lv = v.toLowerCase(), all = [...(_favData?.cast || []), ...(_favData?.castAlt || [])];
+    const lv = v.toLowerCase(), all = [..._favCast(), ...(_favData?.cast || []), ...(_favData?.castAlt || [])];
     const c = all.find(x => x.character && x.character.toLowerCase() === lv) || all.find(x => x.name && x.name.toLowerCase() === lv);
     if (c?.photo) img = escHTML(c.photo);
     sub = c ? c.name : '';
@@ -1614,7 +1637,8 @@ function _favCardHTML(which, f) {
     <button type="button" class="de-fav-x" data-de="favClear" data-w="${which}" data-f="${f}" aria-label="Remove ${what}">${icon('x', 14)}</button></div>`;
 }
 function _deFavRender() {
-  const fields = getMediaType() === 'movie' ? ['Character'] : ['Character', 'Episode', 'Season'];
+  const fields = getMediaType() === 'movie' ? ['Character'] : _deSz ? ['Character', 'Episode'] : ['Character', 'Episode', 'Season'];      // (a season's own: no favourite season there)
+  if (_deSz) _favLoadSeasonCast(_deSz.n);
   document.getElementById('deFavs').innerHTML = fields.map(f => _favCardHTML('fav', f)).join('');
   document.getElementById('deLows').innerHTML = fields.map(f => _favCardHTML('low', f)).join('');
 }
@@ -1715,7 +1739,7 @@ async function _favOpenEpisodePicker(which) {
     top: `<div class="fav-ep-seasons" id="favEpSeasons"></div>${_favSearchHTML('favEpisodeSearch', 'Search episodes…', '_favFilterEpisodes')}` });
   if (!h.isPage) document.getElementById('favEpisodeSearch').focus();
   const body = document.getElementById('favPanelBody');
-  if (!_favData?.seasons?.length) {
+  if (!_favSeasons().length) {
     document.getElementById('favEpSeasons').innerHTML = '';
     body.innerHTML = `<div class="sf-empty">No episode data available — link this title to TMDB first.</div>`;
     return;
@@ -1723,13 +1747,14 @@ async function _favOpenEpisodePicker(which) {
   await _favLoadMine();
   // Open on the season of the episode already picked, else Season 1
   const cur = document.getElementById(`${which}Episode`).value.match(/^S(\d+)E/);
-  const start = cur && _favData.seasons.some(s => s.number === +cur[1]) ? +cur[1] : _favData.seasons[0].number;
+  const start = cur && _favSeasons().some(s => s.number === +cur[1]) ? +cur[1] : _favSeasons()[0].number;
   _favShowSeason(start);
 }
 
 async function _favShowSeason(n) {
   _favEpSeason = n;
-  document.getElementById('favEpSeasons').innerHTML = _favData.seasons.map(s => _favSeasonBlock(s, `_favShowSeason(${s.number})`, s.number === n)).join('');
+  document.getElementById('favEpSeasons').style.display = _deSz ? 'none' : '';
+  document.getElementById('favEpSeasons').innerHTML = _deSz ? '' : _favData.seasons.map(s => _favSeasonBlock(s, `_favShowSeason(${s.number})`, s.number === n)).join('');
   document.querySelector('#favEpSeasons .picked')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   document.getElementById('favEpisodeSearch').value = '';
   const body = document.getElementById('favPanelBody');
@@ -1777,17 +1802,17 @@ async function _favFilterEpisodes(query) {
   const q = query.trim().toLowerCase();
   if (!q) { _favShowSeason(_favEpSeason); return; }
   const seq = ++_favSearchSeq;
-  const missing = _favData.seasons.filter(s => !_favData.episodesBySeasonNum[s.number]);
+  const missing = _favSeasons().filter(s => !_favData.episodesBySeasonNum[s.number]);
   if (missing.length) {
     document.getElementById('favPanelBody').innerHTML = `<div class="sf-empty">Searching every season…</div>`;
     await Promise.all(missing.map(s => _favLoadSeasonEpisodes(s.number)));
     if (seq !== _favSearchSeq) return;
   }
   const hits = [];
-  _favData.seasons.forEach(s => (_favData.episodesBySeasonNum[s.number] || []).forEach(ep => {
+  _favSeasons().forEach(s => (_favData.episodesBySeasonNum[s.number] || []).forEach(ep => {
     if (_favEpisodeLabel(s.number, ep).toLowerCase().includes(q) || (ep.overview || '').toLowerCase().includes(q)) hits.push({ seasonNumber: s.number, ep });
   }));
-  _favRenderEpisodes(hits, true);
+  _favRenderEpisodes(hits, !_deSz);
 }
 
 
@@ -1803,7 +1828,7 @@ let _favPersonTarget = null; // 'fav' or 'low' — shared target for all three p
 async function _favOpenPersonPicker(which) {
   _favPersonTarget = which;
   const h = await _favPanelOpen({ title: 'Choose a Character', top: _favSearchHTML('favPersonSearch', 'Search characters…', '_favFilterPersonGrid') });
-  _favCastFiltered = (_favData?.cast || []).filter(c => c.character);
+  _favCastFiltered = _favCast().filter(c => c.character);
   _favRenderPersonGrid(_favCastFiltered, '');
   if (!h.isPage) document.getElementById('favPersonSearch').focus();
 }
@@ -1828,7 +1853,7 @@ function _favRenderPersonGrid(cast, query) {
 
 function _favFilterPersonGrid(query) {
   const q = query.trim().toLowerCase();
-  const all = (_favData?.cast || []).filter(c => c.character);
+  const all = _favCast().filter(c => c.character);
   const matches = q ? all.filter(c => c.character.toLowerCase().includes(q) || (c.name || '').toLowerCase().includes(q)) : all;
   _favRenderPersonGrid(matches, query);
 }

@@ -7,6 +7,7 @@
      MSSBdTools.load(type, id, kind)    → { items, groups, closed } — kind 'poster' | 'backdrop'; best voted first,
                                           groups: "No language / Textless" first, then by language name;
                                           closed: every group but the first starts collapsed (owner, 17 Nov 2026)
+       with a season (0 = the whole show): a poster can be any of the show's, every season's included, that season's own first
      MSSBdTools.toTop(h)                a panel's Back to top button (MSSPanel handle): shows once its body is scrolled down
      MSSBdTools.langName(key)           'en' → 'English', 'none' → 'No language / Textless'
      MSSBdTools.gridHTML(st)            st = { kind, items, groups, lang, closed:Set, sel } → the groups (buttons data-pp="i", data-ppg="lang")
@@ -35,13 +36,27 @@ const MSSBdTools = (() => {
     if (key === 'stills') return 'Scenes from this season';
     try { namer = namer || new Intl.DisplayNames(['en'], { type: 'language' }); return namer.of(key) || key.toUpperCase(); } catch { return key.toUpperCase(); }
   }
-  async function load(type, id, kind = 'backdrop', season = 0) {     // season: that season's own posters; for a backdrop, the show's with that season's scenes first
+  // every poster a show has: its own and each season's (owner, 13 Dec 2026: any poster, whichever season you're on)
+  async function showPosters(id, season) {
+    const ask = path => tmdbFetch(`${TMDB_BASE}/tv/${id}${path}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [own, show] = await Promise.all([ask('/images'), ask('?language=en-US')]);
+    const nums = (show?.seasons || []).map(s => s.season_number).filter(n => n > 0 && n !== season);
+    const rest = await Promise.all([...(season ? [season] : []), ...nums.slice(-40)].map(n => ask(`/season/${n}/images`)));
+    if (!own && !rest.some(Boolean)) throw new Error('TMDB images fetch failed');
+    const best = l => l.flatMap(d => d?.posters || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)), seen = new Set();
+    return [...best(season ? rest.slice(0, 1) : []), ...best([own, ...rest.slice(season ? 1 : 0)])].filter(p => !seen.has(p.file_path) && seen.add(p.file_path));
+  }
+  async function load(type, id, kind = 'backdrop', season) {     // season: for a backdrop, the show's with that season's scenes first
+    if (kind === 'poster' && season != null && type !== 'movie') return grouped(await showPosters(Number(id), Number(season)));
     const stills = kind === 'backdrop' && season ? tmdbFetch(`${TMDB_BASE}/tv/${Number(id)}/season/${Number(season)}?language=en-US`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
-    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}${season && !stills ? `/season/${Number(season)}` : ''}/images`);
+    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}/images`);
     if (!res.ok) throw new Error('TMDB images fetch failed');
     const data = await res.json();
     const items = ((kind === 'backdrop' ? data.backdrops : data.posters) || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
     if (stills) items.unshift(...((await stills)?.episodes || []).filter(x => x.still_path).map(x => ({ file_path: x.still_path, iso_639_1: 'stills' })));
+    return grouped(items);
+  }
+  function grouped(items) {
     const g = new Map();
     items.forEach((p, i) => { const k = p.iso_639_1 || 'none'; if (!g.has(k)) g.set(k, []); g.get(k).push(i); });
     const groups = [...g.keys()].sort((a, b) => a === 'stills' ? -1 : b === 'stills' ? 1 : a === 'none' ? -1 : b === 'none' ? 1 : langName(a).localeCompare(langName(b))).map(key => ({ key, items: g.get(key) }));

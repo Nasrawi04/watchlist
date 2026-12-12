@@ -215,8 +215,10 @@ const MSSFavSuggest = (() => {
   const charOf = (name, e, actor, photo, art) => ({ name: cleanName(name), title: e.title, actor: actor || null, tmdb: Number(e.tmdb_id) || null, type: e.tmdb_id ? typeOf(e) : null,
     anim: animOf(e), photo: photo || null, art: !!art });
   // the favourite character you picked when rating each title (Favorites & Lowlights)
-  const favourites = entries => (entries || []).filter(e => cleanName(e.ratings?._favorites?.character))
-    .map(e => ({ e, sc: score(e) })).sort(byScore).map(({ e }) => charOf(e.ratings._favorites.character, e));
+  // (a show rated season by season: each season's too, once each)
+  const favourites = entries => (entries || []).flatMap(e => mssBySeason(e) ? [e, ...Object.keys(e.ratings._seasons || {}).map(n => ({ ...e, ratings: mssSeasonPicks(e, n) }))] : [e]).filter(e => cleanName(e.ratings?._favorites?.character))
+    .map(e => ({ e, sc: score(e) })).sort(byScore).map(({ e }) => charOf(e.ratings._favorites.character, e))
+    .filter((c, i, a) => a.findIndex(x => sameChar(x, c)) === i);
   const usable = c => c.character && !SELF.test(c.character) && !/^(various|additional voices|uncredited)/i.test(c.character);
   async function fromTop(entries) {
     const lists = await Promise.all(bestSeries(entries, 20).map(async ({ e }) => {
