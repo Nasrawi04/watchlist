@@ -250,10 +250,10 @@ const MSSSearch = (() => {
     try {
       if (typeof MSSInfo === 'undefined') await mssLoadScript('js/info-popup.js');
       const entry = await MSSInfo.quickAdd({ tmdb_id: r.id, media_type: r.media_type, title, year: (r.release_date || r.first_air_date || '').slice(0, 4),
-        poster_url: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null });
+        poster_url: r.poster_path ? 'https://image.tmdb.org/t/p/w500' + r.poster_path : null }, { onUndo: () => { added.delete(key); paintAdd(v, i, false); } });
       if (!entry) { added.delete(key); paintAdd(v, i, false); return; }
       document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } }));
-      showUndoToast(`Added “${title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); added.delete(key); paintAdd(v, i, false); });
+      if (!entry._asked) showUndoToast(`Added “${title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); added.delete(key); paintAdd(v, i, false); });
     } catch (err) {
       const dup = String(err?.message || '').startsWith('DUPLICATE:');
       if (!dup) { added.delete(key); paintAdd(v, i, false); }

@@ -95,6 +95,9 @@
       <button type="button" class="tv-btn is-main de-save de-desk" data-de="save"><span data-ic="check" data-s="16"></span><span class="de-save-l">Save</span></button>
     </div>
 
+    <!-- a show rated season by season: the whole show and each of its seasons, all on this page (_deStrip) -->
+    <div class="de-strip" id="deStrip" role="group" aria-label="The whole show and its seasons" hidden></div>
+
     <!-- ═══ TABS ═══ -->
     <div class="tv-tabs de-tabs" role="tablist" aria-label="Edit entry">
       <button type="button" role="tab" class="tv-tab" id="deTab-info" data-tab="info" aria-controls="dePanel-info">Info</button>
@@ -415,14 +418,24 @@ mssSkeleton.define('det-page', () => {
 let _detId     = sessionStorage.getItem('detailId') || null;
 let _originalStatus = null; // track status at load time to detect new completions
 
-/* ══ One season of an anthology ("True Detective S1") — detail.html?season=1 (owner, 12 Dec 2026) ══
-   The same page, for one season: goToSeason (config.js) opens it. The entry being edited is the season's card (mssSeasonCard) with the
+/* ══ A show rated season by season (True Detective): one Edit page, a tab for the show and one for each season (owner, 12 Dec 2026) ══
+   The strip above the tabs (_deStrip) holds "Whole show" and every season. detail.html?season=1 opens on a season (goToSeason,
+   config.js). From season to season the page stays: what you changed in each waits in _deSzD, and Save saves them all. To or from
+   the whole show the page is swapped (_deSwap: unsaved changes are saved or dropped first). On a season, the entry being edited is the season's card (mssSeasonCard) with the
    show's id; what belongs to the whole show (.de-show-only: title, type, genres, favourites, who can see it …) is hidden, and
    Save writes only this season (_deSaveSeason → mssSaveSeason, sql/175). Its episodes are the only ones here, so the page's
    "season" fields are always 1; _deSN gives the real number. */
+let _deSzD = {};      // the other seasons' unsaved changes: n → { e (the card as you left it), start, p (what to save), c (how many changes) }
 let _deSz = null;    // { show, n, start (the status it opened with), isNew (not in your library yet), was (as saved) }
 const _deSN = s => _deSz ? _deSz.n : s;
 const _deSzCats = r => Object.fromEntries(Object.entries(r || {}).filter(([k, v]) => v !== undefined && v !== null && v !== '' && (!k.startsWith('_') || k === '_imported')));
+// …and its own backdrop and framing: only what isn't simply the show's (a season without one shows the show's)
+function _deSzLook(r) {
+  const S = _deSz.show.ratings || {}, o = {}, pos = x => x ? JSON.stringify(x) : '';
+  if (r?._backdrop && r._backdrop !== S._backdrop) { o._backdrop = r._backdrop; if (r._backdrop_pos) o._backdrop_pos = r._backdrop_pos; }
+  else if (r?._backdrop_pos && pos(r._backdrop_pos) !== pos(S._backdrop_pos)) o._backdrop_pos = r._backdrop_pos;
+  return o;
+}
 const _deDateOf = p => { const { d, m, y } = mssDateParts(p), z = v => String(v || 1).padStart(2, '0'); return y ? `${y}-${z(m)}-${z(d)}` : ''; };
 async function _deSeasonCard(show, n) {
   const own = show.ratings?._seasons?.[n] || {}, c = mssSeasonCard(show, n), R = c.ratings;
@@ -433,24 +446,23 @@ async function _deSeasonCard(show, n) {
     note = data?.notes || '';
   }
   ['_rewatch_count', '_is_rewatching', '_notes_spoiler'].forEach(k => delete R[k]);
-  if (show.ratings?._backdrop_pos) R._backdrop_pos = show.ratings._backdrop_pos;
   if (R.animation != null && R.animation !== '') R._animEnabled = true;
   return { ...c, id: show.id, notes: note };
 }
 async function _deSeasonSetup(show, n, focus) {
-  const st = mssSeasonState(show, n);
-  await Promise.race([mssLoadSeasonPosters([show]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+  const st = mssSeasonState(show, n), first = !_deSz;
+  if (first) await Promise.race([mssLoadSeasonPosters([show]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
   const e = await _deSeasonCard(show, n);
   if (!st) e.status = focus === 'ratings' ? 'completed' : 'queue';      // not in your library yet: rating it means you've seen it
   _deSz = { show, n, isNew: !st, start: e.status };
   _deEl('detailLayout').classList.add('is-season');
-  _deEl('deBadgeT').textContent = `Editing Season ${n}`;
+  _deEl('deBadgeT').textContent = `${st ? 'Editing' : 'Adding'} Season ${n}`;
   _deEl('dCLabel').textContent = 'Finished on';
   _deEl('dNotesSub').textContent = `For Season ${n} · read by the same people as the show’s note`;
   _deEl('dDeleteT').textContent = 'Remove this season';
   _deEl('dDeleteS').textContent = 'Its rating, note and progress go. Your other seasons stay as they are.';
   _deEl('dDeleteB').textContent = 'Remove';
-  mssDateFields(_deEl('dStartedWrap'), 'dS_', { label: 'Started on', oldest: 1900, onChange: () => _deChanged() });
+  if (first) mssDateFields(_deEl('dStartedWrap'), 'dS_', { label: 'Started on', oldest: 1900, onChange: () => _deChanged() });
   return e;
 }
 // after the fields are filled: the season's own ones
@@ -458,13 +470,96 @@ function _deSeasonFill(e) {
   mssDateSet('dS_', _deSz.show.ratings?._seasons?.[_deSz.n]?.start || null, true);
   _deEl('deWholeRow').hidden = false;
   _deEl('dDeleteBox').hidden = _deSz.isNew;
-  _deSz.was = { status: _deSz.isNew ? '' : e.status, episode: Number(e.episode) || 0, start: _deDateOf('dS_'), end: _deDateOf('dC'), r: _deSzCats(e.ratings), note: (e.notes || '').trim(), poster: _posterUrl || '' };
+  _deSz.was = { status: _deSz.isNew ? '' : e.status, episode: Number(e.episode) || 0, start: _deDateOf('dS_'), end: _deDateOf('dC'), r: _deSzCats(e.ratings), look: _deSzLook(e.ratings), note: (e.notes || '').trim(), poster: _posterUrl || '' };
   // the score you gave the whole show: one tap makes it this season's
   const whole = mssWholeScore(_deSz.show), box = _deEl('deSzWhole');
   box.hidden = whole == null || _deSz.isNew || e.status !== 'completed';
   box.innerHTML = box.hidden ? '' : `<span>You rated the whole show <b>${mssR1(whole)}</b>. It stays until you rate a season.</span>
     <button type="button" class="lc-btn" data-de="szMove">Use ${mssR1(whole)} for Season ${_deSz.n}</button>`;
 }
+
+/* ── the strip: Whole show · Season 1 · Season 2 … ── */
+const _deStripShow = () => _deSz ? _deSz.show : _detEntry;
+function _deStrip() {
+  const box = _deEl('deStrip'), show = _deStripShow();
+  box.hidden = !(show?.id && mssBySeason(show));
+  if (box.hidden) return;
+  const on = _deSz?.n || 0, avg = mssSeasonsAvg(show.ratings) ?? mssWholeScore(show);
+  const tab = (n, label, sc, none, edited) => `<button type="button" class="de-sz${n === on ? ' is-on' : ''}" data-de="season" data-n="${n}"${n === on ? ' aria-current="page"' : ''}>
+    <span>${label}${edited ? '<i class="de-sz-dot" aria-hidden="true"></i><span class="sr-only"> (unsaved changes)</span>' : ''}</span>${sc != null ? `<b class="${mssTierCls(sc).trim()}">${Number(sc).toFixed(2)}</b>` : `<small>${none}</small>`}</button>`;
+  const html = tab(0, 'Whole show', avg, 'Not rated') + mssSeasonNums(show).map(n => {
+    const d = _deSzD[n], cur = n === on, sc = cur ? _deLiveScore() : d && 'score' in d.p ? d.p.score : show.ratings?._seasons?.[n]?.score;
+    return tab(n, `Season ${n}`, sc, mssSeasonState(show, n) ? 'Not rated' : 'Not added', cur ? _deHere > 0 : !!d);
+  }).join('');
+  if (box._html === html) return;                               // (redrawn only when something on it changed: the keyboard's place stays)
+  const was = box._on, at = document.activeElement?.closest?.('.de-sz')?.dataset.n;
+  box._html = html; box._on = on; box.innerHTML = html;
+  if (at != null) box.querySelector(`[data-n="${at}"]`)?.focus({ preventScroll: true });
+  if (was !== on) { const b = box.querySelector('.is-on'); box.scrollLeft = Math.max(0, b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2); }
+}
+let _deOpening = 0;
+async function _deOpenSeason(n, tab) {
+  if (n === (_deSz?.n || 0)) { if (tab) _deSetTab(tab, true); return; }
+  if (!n || !_deSz) return _deSwap(n, tab);
+  const go = ++_deOpening;
+  _deSzKeep();
+  const show = _deSz.show, to = tab || _deTab;
+  let e;
+  try { e = await _deSeasonCard(show, n); if (go !== _deOpening) return; e = await _deSeasonSetup(show, n, to); }
+  catch (err) { console.error(err); showToast('Couldn’t open that season. Try again.', 'err'); return; }
+  if (go !== _deOpening) return;
+  const d = _deSzD[n]; delete _deSzD[n];
+  _deEl('rateForm')._rfAdded?.clear();
+  _detEntry = e;
+  _detFill(e);
+  if (d) {                                                      // your unsaved changes there, over what's saved
+    const was = _deSz.was, saved = _deSaved, score = _deSavedScore;
+    _detFill(d.e);
+    mssDateSet('dS_', d.start || null, true);
+    _deSz.was = was; _deSaved = saved; _deSavedScore = score; _deSz.auto = true;
+  }
+  history.replaceState(history.state, '', `?season=${n}`);
+  document.title = `Edit ${e.title} — MyScreenFolio`;
+  _deSetTab(to); _deScore(); _deChanged();
+}
+// this season's changes, kept while you're on another one
+function _deSzKeep() {
+  const n = _deSz.n, c = _deCount();
+  if (!c) { delete _deSzD[n]; return; }
+  _deNoteKeep();
+  _deSzD[n] = { c, start: _deDateOf('dS_'), p: _deSzPatch(),
+    e: { ..._detEntry, status: _deEl('dStatus').value, episode: _dePosOn() ? _dePos().e : _deSz.was.episode, completed_date: _deDateOf('dC') || null,
+      notes: _deEl('dNotes').value, poster_url: _posterUrl, ratings: { ...draftRatings } } };
+}
+/* Between the whole show and a season: the page is swapped for the other (the same step in history), and Save, Cancel and Back
+   still go where you came from. */
+let _deNext = null, _deCanBack = sessionStorage.getItem('deSwap') === '1';
+sessionStorage.removeItem('deSwap');
+async function _deSwap(n, tab) {
+  const url = n ? `detail.html?season=${n}` : 'detail.html', show = _deStripShow();
+  const go = () => {
+    sessionStorage.setItem('detailId', show.id);
+    sessionStorage.setItem('detailFrom', _fromPage); sessionStorage.setItem('detailSeasonFrom', _fromPage);
+    sessionStorage.setItem('detailScrollTo', tab || _deTab);
+    sessionStorage.setItem('deSwap', _deBackTo(_fromPage) ? '1' : '0');
+    _deLeaving = true;
+    location.replace(url);
+  };
+  if (_deDirty) {
+    const a = await showConfirm({ title: 'Save your changes first?', message: `You have ${_deDirty} unsaved change${_deDirty === 1 ? '' : 's'} to “${show.title}”.`,
+      confirmText: 'Save', altText: 'Don’t save', cancelText: 'Keep editing', iconName: 'check', danger: false });
+    if (!a) return;
+    if (a !== 'alt') {
+      _deNext = go;
+      await doSave();
+      if (_deCount() || Object.keys(_deSzD).length) _deNext = null;      // it didn't save: stay here
+      return;
+    }
+  }
+  go();
+}
+window.mssOpenSeason = (n, tab) => _deOpenSeason(n, { notes: 'review' }[tab] || tab);      // goToSeason, from this page's own list of seasons
+
 async function _deSeasonMove(b) {
   if (_deDirty) return showToast('Save or reset your changes first.', 'err');
   b.disabled = true;
@@ -472,38 +567,51 @@ async function _deSeasonMove(b) {
   _detEntry = await _deSeasonCard(_deSz.show, _deSz.n);
   _detFill(_detEntry);
 }
-async function _deSaveSeason() {
-  const { show, n, was } = _deSz, status = _deEl('dStatus').value, name = mssSeasonTitle(show, n), p = {};
-  const start = _deDateOf('dS_'), end = status === 'completed' ? _deDateOf('dC') : '', real = s => !s || new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s;
-  const bad = msg => { _deSetTab('info'); showToast(msg, 'err'); };
-  if (!real(start) || !real(end)) return bad('One of the dates isn’t a real day.');
-  if (start && end && start > end) return bad('It can’t be finished before it was started.');
-  const note = _deEl('dNotes').value.trim(), egg = { id: _detId, title: name, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType };
-  if (!(await MSSEgg.beforeNoteSave(egg, note, was.note))) return;
-  const ep = _dePosOn() ? _dePos().e : was.episode, r = _deSzCats(draftRatings), key = o => JSON.stringify(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? v : Number(v)]).sort());
+// What changed in the season showing, as mssSaveSeason takes it
+function _deSzPatch() {
+  const { show, was } = _deSz, status = _deEl('dStatus').value, p = {};
+  const start = _deDateOf('dS_'), end = status === 'completed' ? _deDateOf('dC') : '', note = _deEl('dNotes').value.trim();
+  const ep = _dePosOn() ? _dePos().e : was.episode, r = _deSzCats(draftRatings), look = _deSzLook(draftRatings), key = o => JSON.stringify(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? v : Number(v)]).sort());
   if (status !== was.status) p.status = status;
   if (_dePosOn() && (ep !== was.episode || p.status)) p.episode = ep;
   if (start !== was.start) p.started_date = start || null;
   if (end !== was.end && (status === 'completed' || was.status === 'completed')) p.completed_date = end || null;
   if (key(r) !== key(was.r)) {
     if (Object.keys(r).some(k => k !== '_imported') && calcFinal(r, show.cat) != null) delete r._imported;      // rated in detail now: that's the score
-    p.ratings = r; p.score = _deLiveScore();
-  }
+    p.ratings = { ...r, ...look }; p.score = _deLiveScore();
+  } else if (JSON.stringify(look) !== JSON.stringify(was.look)) p.ratings = { ...r, ...look };      // its backdrop only: the score isn't touched
   if (note !== was.note) p.notes = note || null;
   if ((_posterUrl || '') !== was.poster && _posterUrl) p.poster_url = _posterUrl;
-  const finished = status === 'completed' && was.status !== 'completed' && !_deSz.isNew;
-  if (Object.keys(p).length) {
+  return p;
+}
+// Save: the season showing, and every other one you changed
+async function _deSaveSeason() {
+  const { show, n, was } = _deSz, name = mssSeasonTitle(show, n), mine = _deCount() > 0, others = Object.keys(_deSzD).map(Number).sort((a, b) => a - b);
+  // a season you only looked at isn't added to your library along with the ones you changed
+  const todo = others.map(s => ({ n: s, p: _deSzD[s].p, start: _deSzD[s].start, end: _deSzD[s].e.status === 'completed' ? _deSzD[s].e.completed_date : '' }));
+  if (mine || !others.length) todo.push({ n, p: _deSzPatch(), start: _deDateOf('dS_'), end: _deEl('dStatus').value === 'completed' ? _deDateOf('dC') : '' });
+  const real = s => { if (!s) return true; const d = new Date(s + 'T12:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; };
+  for (const x of todo) {
+    const bad = !real(x.start) || !real(x.end) ? 'One of the dates isn’t a real day.' : x.start && x.end && x.start > x.end ? 'It can’t be finished before it was started.' : '';
+    if (bad) { if (x.n !== n) await _deOpenSeason(x.n); _deSetTab('info'); showToast(bad, 'err'); return; }
+  }
+  for (const x of todo) if ('notes' in x.p && !(await MSSEgg.beforeNoteSave({ id: _detId, title: mssSeasonTitle(show, x.n), tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType }, x.p.notes || '', x.n === n ? was.note : ''))) return;
+  const finished = mine && _deEl('dStatus').value === 'completed' && was.status !== 'completed' && !_deSz.isNew, saving = todo.filter(x => Object.keys(x.p).length);
+  if (saving.length) {
     _deSaveState('Saving…');
     try {
-      await mssSaveSeason(show, n, p);
-      _detEntry = await _deSeasonCard(show, n);
-    } catch (err) { console.error('Save season:', err); showToast('Error saving. Please try again.', 'err'); _deSaveState(null); return; }
-    _deSz.isNew = false; _deSz.start = _detEntry.status;
-    _detFill(_detEntry);
+      for (const x of saving) { await mssSaveSeason(show, x.n, x.p); if (x.n !== n) delete _deSzD[x.n]; }
+      _deSzD = {};
+      if (mine || !others.length) _detEntry = await _deSeasonCard(show, n);
+    } catch (err) { console.error('Save season:', err); showToast('Error saving. Please try again.', 'err'); _deSaveState(null); _deChanged(); return; }
+    if (mine || !others.length) {
+      _deSz.isNew = false; _deSz.start = _detEntry.status;
+      _detFill(_detEntry);
+    }
     _deSaveState(null);
   }
-  const rate = finished && liveScore(_detEntry) == null;
-  mssEntrySaved(show, { kind: 'score' in p ? 'rating' : 'notes' in p ? 'note' : 'entry', msg: `Saved ${name}.`, carry: !rate });
+  const rate = finished && liveScore(_detEntry) == null, has = k => saving.some(x => k in x.p);
+  mssEntrySaved(show, { kind: has('score') ? 'rating' : has('notes') ? 'note' : 'entry', msg: saving.length > 1 ? `Saved ${saving.length} seasons of ${show.title}.` : `Saved ${saving.length ? mssSeasonTitle(show, saving[0].n) : name}.`, carry: !rate });
   if (rate) return mssWatchedPopup({ title: name, poster_url: _detEntry.poster_url, status }, { onRate: _detRateHere, onLater: () => _deGo(_fromPage) });
   setTimeout(() => _deGo(_fromPage), 700);
 }
@@ -726,7 +834,13 @@ function _deLiveScore() {
   if (_deSz) return calcFinal({ ...draftRatings, _seasons: null }, _deEl('dCat').value) ?? (draftRatings._imported?.score != null ? Number(draftRatings._imported.score) : null);
   return calcFinal({ ...draftRatings, _media_type: isMovie ? 'movie' : draftRatings._media_type }, document.getElementById('dCat').value);
 }
-function recalcFinal() { _deScore(); _deChanged(); }
+function recalcFinal() {
+  if (_deSz?.isNew && !_deSz.auto && _deEl('dStatus').value === 'queue' && _deRatedKeys().length) {      // rating a season you haven't added: you've seen it
+    _deSz.auto = true;
+    const st = _deEl('dStatus'); st.value = 'completed'; st._ddSync?.(); st.dispatchEvent(new Event('change'));
+  }
+  _deScore(); _deChanged();
+}
 
 /* ── Season Breakdown ── */
 let _seasonBreakdown = []; // array of episode counts per season
@@ -1219,7 +1333,7 @@ function _paintPosterSel() {
 function _usePoster(h) {
   const p = _pp.posters[_pp.sel]; if (!p) return;
   const name = _ppName();
-  if (_pp.kind === 'backdrop') draftRatings._backdrop = p.file_path;
+  if (_pp.kind === 'backdrop') { if (_deSz && draftRatings._backdrop !== p.file_path) delete draftRatings._backdrop_pos; draftRatings._backdrop = p.file_path; }      // (a season's: not the show's framing)
   else _posterUrl = `${TMDB_FULL}${p.file_path}`;
   _pp.used = true;
   h.closeNow();
@@ -1257,6 +1371,7 @@ function _ownBackdrop() {
 }
 function _resetBackdrop(h) {
   delete draftRatings._backdrop; delete draftRatings._backdrop_pos;
+  if (_deSz) ['_backdrop', '_backdrop_pos'].forEach(k => { const v = _deSz.show.ratings?.[k]; if (v) draftRatings[k] = v; });      // a season's default: the show's
   _pp.used = true;
   h.closeNow();
   _dePaintBackdrop(); _deChanged();
@@ -1786,6 +1901,7 @@ function _detFill(e) {
   updateTypeSelector(); // type group, the rating grids, favourites, then updateStatusUI
   updateProgBar();
   if (_deSz) _deSeasonFill(e);
+  _deStrip();
   _deSaved = _deSnapshot();
   _deSavedScore = e ? liveScore(e) : null;
   _deSavedAt = e?.updated_at || null;
@@ -1997,7 +2113,7 @@ async function doSave() {
 }
 
 // Take you to the ratings on this page (from the Watched popup): the Ratings tab
-function _detRateHere() { _deSetTab('ratings', true); if (_detEntry && _deWatches() > 1) _deRatePick(_deWatches(), true); }
+function _detRateHere() { _deNext = null; _deSetTab('ratings', true); if (_detEntry && _deWatches() > 1) _deRatePick(_deWatches(), true); }
 // …and to the note (Rewatch complete → Update Note): the Review tab, the note focused
 function _detNoteHere() {
   _deSetTab('review', true);
@@ -2007,7 +2123,7 @@ function _detNoteHere() {
 /* ── Delete ── */
 async function doDelete() {
   if (!_detId) return;
-  if (_deSz) { if (await mssRemoveSeason(_detEntry, { carry: true, onDelete: () => _deGo(_fromPage) }) && !_deLeaving) setTimeout(() => _deGo(_fromPage), 900); return; }
+  if (_deSz) { if (Object.keys(_deSzD).length) return showToast('Save or reset your changes to the other seasons first.', 'err'); if (await mssRemoveSeason(_detEntry, { carry: true, onDelete: () => _deGo(_fromPage) }) && !_deLeaving) setTimeout(() => _deGo(_fromPage), 900); return; }
   const title = document.getElementById('dTitle').value.trim() || 'this entry';
   const diary = await mssConfirmDelete({ id: _detId, title });   // and its Diary watches? (110)
   if (!diary) return;
@@ -2114,7 +2230,8 @@ function _deAct(b, ev) {
     case 'epRate': draftRatings._ep_rate = draftRatings._ep_rate === 'on' ? 'off' : 'on'; return _deSwitches();
     case 'seasons': return _deSeasons();
     case 'szMove': return _deSeasonMove(b);
-    case 'wholeShow': return _deWholeShow();
+    case 'wholeShow': return _deOpenSeason(0, 'info');
+    case 'season': return _deOpenSeason(Number(b.dataset.n));
     case 'anim':
       draftRatings._animEnabled = !draftRatings._animEnabled;
       if (!draftRatings._animEnabled) delete draftRatings.animation;
@@ -2128,19 +2245,7 @@ function _deAct(b, ev) {
   }
 }
 
-// From one season to the show's own Edit page (its seasons are listed there, under Ratings)
-function _deWholeShow() {
-  if (_fromPage.split('?')[0] !== 'detail.html') sessionStorage.setItem('detailFrom', _fromPage);
-  sessionStorage.setItem('detailId', _deSz.show.id);
-  return _deLeave('detail.html');
-}
-// Another season, from the show's Edit page (goToSeason asks first): unsaved changes here?
-window.mssBeforeLeave = async () => {
-  if (_deDirty && !(await _deDiscard())) return false;
-  _deLeaving = true;
-  return true;
-};
-addEventListener('pageshow', ev => { if (ev.persisted) _deLeaving = false; });      // back here from that season
+addEventListener('pageshow', ev => { if (ev.persisted) _deLeaving = false; });      // back here with the browser's Forward
 
 /* ── tabs ── */
 function _deSetTab(x, scroll) {
@@ -2207,16 +2312,23 @@ function _deAgo(iso) {
   const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
   return new Date(iso).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
-let _deQ = 0;
+let _deQ = 0, _deHere = 0;                                     // _deHere: the unsaved changes on what's showing
+function _deCount() {
+  if (!_deSaved) return 0;
+  const now = _deSnapshot(), keys = new Set([...Object.keys(now), ...Object.keys(_deSaved)]);
+  let n = 0; keys.forEach(k => { if ((now[k] ?? '') !== (_deSaved[k] ?? '')) n++; });
+  return n;
+}
 function _deChanged() {
   if (_deQ) return;
   _deQ = requestAnimationFrame(() => {
     _deQ = 0;
     if (!_deSaved) return;
     document.querySelectorAll('#detailLayout .genre-opt').forEach(o => o.setAttribute('aria-pressed', o.classList.contains('selected')));
-    const now = _deSnapshot(), keys = new Set([...Object.keys(now), ...Object.keys(_deSaved)]);
-    let n = 0; keys.forEach(k => { if ((now[k] ?? '') !== (_deSaved[k] ?? '')) n++; });
+    _deHere = _deCount();
+    const n = _deHere + Object.values(_deSzD).reduce((a, d) => a + d.c, 0);      // (and the other seasons')
     _deDirty = n;
+    _deStrip();
     const saved = _deSavedAt ? `last saved ${_deAgo(_deSavedAt)}` : 'not saved yet';
     _deEl('deDirty').innerHTML = `${n ? `<i aria-hidden="true"></i>${n} unsaved change${n === 1 ? '' : 's'}` : 'No unsaved changes'} · ${saved}`;
     _deEl('deReset').disabled = !n;
@@ -2227,15 +2339,17 @@ function _deChanged() {
 // came from — so the next Back goes where you were before it (Library → title → Edit → title → Library), never to Edit
 // again, and the title's trail doesn't list Edit (owner, 19 Nov 2026). Otherwise this page is replaced, not stacked.
 // The page you return to reloads itself when something changed (its pageshow → mssDataChangedSince).
-function _deGo(url) {
-  _deLeaving = true;
-  if (_deSz && url.split('?')[0] === 'detail.html') sessionStorage.setItem('detailScrollTo', 'ratings');   // back to the show's list of seasons
-  let back = false;
+function _deBackTo(url) {
+  if (_deCanBack && url === _fromPage) return true;              // (swapped here from the show's other tab: the page before is still that one)
   try {
     const r = new URL(document.referrer), u = new URL(url, location.href);
-    back = history.length > 1 && r.origin === location.origin && r.pathname === u.pathname && r.search === u.search;
-  } catch {}
-  if (back) history.back(); else { mssMarkReturn(url); location.replace(url); }
+    return history.length > 1 && r.origin === location.origin && r.pathname === u.pathname && r.search === u.search;
+  } catch { return false; }
+}
+function _deGo(url) {
+  if (_deNext && url === _fromPage) return _deNext();            // saved on the way to another tab of the strip
+  _deLeaving = true;
+  if (_deBackTo(url)) history.back(); else { mssMarkReturn(url); location.replace(url); }
 }
 const _deDiscard = () => showConfirm({ title: 'Discard your changes?', message: `${_deDirty} unsaved change${_deDirty === 1 ? '' : 's'} to “${_deEl('dTitle').value || 'this entry'}” will be lost.`,
   confirmText: 'Discard', cancelText: 'Keep editing', iconName: 'x' });
@@ -2246,6 +2360,7 @@ async function _deLeave(url) {
 async function _deReset() {
   if (!_deDirty) return;
   if (!(await showConfirm({ title: 'Reset your changes?', message: 'Everything goes back to how it was when you last saved.', confirmText: 'Reset', iconName: 'refresh', danger: false }))) return;
+  _deSzD = {};
   _detFill(_detEntry);
   showToast('Changes reset.');
 }
@@ -2268,7 +2383,6 @@ async function _deMore(btn) {
   if (e?.id) add(_deComments ? `Comments (${_deComments})` : 'Comments', 'comment', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}&tab=comments`));
   if (show && _pendingTmdbId) add('Episode chart', 'episodes', () => _deLeave(`episodes.html?show=${Number(_pendingTmdbId)}`));
   if (e?.id) add('Open title page', 'film', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}${_deSz ? `&s=${_deSz.n}` : ''}`));
-  if (_deSz) add('Edit the whole show', 'edit', _deWholeShow);
   if (_deRatedKeys().length) add(_deMulti() ? `Clear ${mssWatchLabel(_deRW)} rating` : 'Clear all ratings', 'trash', _deClearRatings);
   if (items.length) MSSPopover.open(btn, { title: _deEl('dTitle').value, label: 'More actions', items });
 }
@@ -2334,8 +2448,8 @@ async function _dePaintBackdrop(previewPath) {
     box.classList.toggle('has-bd', !!u); box.classList.toggle('no-bd', !u);
     if (u) box.querySelector('.tv-hero-bg').style.backgroundImage = `url('${u}')`;
   });
-  _deEl('deBdBtn').hidden = !!_deSz || !(_pendingTmdbId && _pendingTmdbType);     // (the backdrop is the whole show's)
-  _deEl('deBdAdjBtn').hidden = !!_deSz || !u;
+  _deEl('deBdBtn').hidden = !(_pendingTmdbId && _pendingTmdbType);
+  _deEl('deBdAdjBtn').hidden = !u;
   _deBdUrl = u;
   _deBdApply();
 }

@@ -10686,8 +10686,31 @@ button.sl-row:focus-visible { outline:2px solid var(--olive-light); outline-offs
 .sl-s.is-none { font:600 12px/1.3 'Manrope',var(--sans); color:var(--text-3); }
 .sl-go { flex:none; display:grid; color:var(--text-3); }
 
+/* Edit page: the whole show and its seasons, above the tabs */
+.de-strip { display:flex; gap:8px; margin-top:20px; padding:2px; overflow-x:auto; scrollbar-width:none; position:relative; }
+.de-strip::-webkit-scrollbar { display:none; }
+.de-strip[hidden] { display:none; }
+.de-sz { flex:1 0 auto; min-width:112px; min-height:56px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; padding:8px 14px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--raised); color:var(--text); text-align:start; cursor:pointer; transition:border-color .15s; }
+.de-sz:hover { border-color:var(--border-olive); }
+.de-sz:focus-visible { outline:2px solid var(--olive-light); outline-offset:1px; }
+.de-sz.is-on { border-color:var(--olive-light); background:var(--olive-faint); box-shadow:inset 0 0 0 1px var(--olive-light); }
+.de-sz > span { font:700 13px/1.3 'Manrope',var(--sans); white-space:nowrap; }
+.de-sz b { font:400 19px/1 var(--bebas); color:var(--st, var(--score-mine)); }
+.de-sz small { font:500 12px/19px 'Manrope',var(--sans); color:var(--text-3); white-space:nowrap; }
+.de-sz-dot { display:inline-block; width:7px; height:7px; margin-inline-start:6px; border-radius:50%; background:var(--olive-light); vertical-align:middle; }
+.tv-page.de-page:not(.is-phone) .de-strip:not([hidden]) + .de-tabs { margin-top:12px; }      /* (without the strip the tab bar overlaps the header) */
+.de-page.is-phone .de-strip { margin-top:14px; }
+.de-page.is-phone .de-sz { flex:0 0 auto; min-width:104px; }
+/* Add to Library: the whole show, or some seasons */
+.add-szs { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.add-sz { min-height:44px; padding:0 14px; border:1px solid var(--border-2); border-radius:10px; background:var(--raised); color:var(--text); font:600 13px 'Manrope',var(--sans); cursor:pointer; }
+.add-sz:hover { border-color:var(--border-olive); }
+.add-sz:focus-visible { outline:2px solid var(--olive-light); outline-offset:1px; }
+.add-sz[aria-pressed="true"] { border-color:var(--olive); background:var(--olive); color:var(--text-on-brand); }
+.add-sz-note { margin:8px 0 0; font:500 12.5px/1.45 'Manrope',var(--sans); color:var(--text-3); }
+
 /* one season on the Edit page (detail.html?season=1): what belongs to the whole show isn't there */
-.de-page.is-season .de-show-only, .de-field[hidden] { display:none !important; }
+.de-page.is-season .de-show-only, .de-field[hidden], .de-watches[hidden] { display:none !important; }
 .de-page.is-season #deWholeRow { padding-top:0; border-top:0; }
 .de-page.is-season #dePanel-review .de-cols { grid-template-columns:minmax(0, 1fr); }
 .de-sz-whole { margin:0 0 16px; } .de-sz-whole[hidden] { display:none; }

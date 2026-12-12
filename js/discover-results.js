@@ -186,10 +186,10 @@ const MSSResults = (() => {
     const put = on => { if (!box) return; if (on) added.add(key); else added.delete(key); box.innerHTML = slot ? youHTML(it) : actHTML(it); };
     put(true);
     try {
-      const entry = await MSSInfo.quickAdd({ tmdb_id: it.id, media_type: it.media_type, title: it.title, year: it.year, poster_url: it.poster_url });
+      const entry = await MSSInfo.quickAdd({ tmdb_id: it.id, media_type: it.media_type, title: it.title, year: it.year, poster_url: it.poster_url }, { onUndo: () => put(false) });
       if (!entry) { put(false); return; }
       document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } }));
-      showUndoToast(`Added “${it.title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); put(false); });
+      if (!entry._asked) showUndoToast(`Added “${it.title}” to your Watchlist`, async () => { await deleteEntry(entry.id, window._navUser.id); put(false); });
     } catch (err) {
       const dup = String(err?.message || '').startsWith('DUPLICATE:');
       if (!dup) put(false);

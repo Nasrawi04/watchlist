@@ -2493,6 +2493,15 @@ async function modalQuickCreate(edit) {
   try {
     // If a TMDB result was selected, merge its data into the quick create
     const prefill = window._tmdbPrefill || {};
+    // a new story every season (True Detective): the whole show, or just some seasons? (the Add to Library panel asks)
+    if (!edit && prefill.tmdb_type === 'tv' && prefill.tmdb_id) {
+      if (typeof MSSInfo === 'undefined') await mssLoadScript('js/info-popup.js');
+      const it = { tmdb_id: prefill.tmdb_id, media_type: 'tv', title: prefill.title || title, year: prefill.year, cat: catVal, poster_url: prefill.poster_url };
+      if ((await MSSInfo.seasonsOf(it).catch(() => [])).length) {
+        window._tmdbPrefill = null; busy(false); h.closeNow();
+        return MSSInfo.addToLibrary(it, { status: statusVal, onAdded: entry => { if (entry) document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry } })); } });
+      }
+    }
     // Everything that only lives inside the ratings JSON blob (not its
     // own column) — completion year for ended shows, the detailed
     // per-season episode breakdown, and the Movie/TV sub-type marker

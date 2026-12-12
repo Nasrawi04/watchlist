@@ -11,6 +11,8 @@
        the Add to Library panel: where it goes, what it is, its priority (Watchlist only), who can see it
      MSSInfo.quickAdd(item, { status }) → straight into your library: your Watchlist (Social → Recommendations),
                                    or Watched (Set up your folio's Top 5)
+     A show with a new story every season (True Detective) asks first: the whole show, or just the seasons you pick —
+                                   quickAdd opens the panel for it (the entry it returns then has _asked: the panel showed its own toast)
      MSSInfo.discover(entryOrItem, btn)
        a linked title opens its title page; an unlinked one searches TMDB and shows
        the "Which one is it?" picker
@@ -99,21 +101,34 @@ const MSSInfo = (() => {
     ['ongoing', 'clock', 'To Be Continued', 'Caught up — more to come', 'tv'],
   ];
   let addSt = null, addPanel = null;
+  // The seasons of a show that's rated season by season ([1, 2, 3, 4]); [] for anything else
+  async function seasonsOf(it, d) {
+    if (it.media_type !== 'tv' || !it.tmdb_id || it._season) return [];
+    const e = { title: it.title, tmdb_id: Number(it.tmdb_id), tmdb_type: 'tv', cat: 'tv', ratings: {} };
+    if (!(await mssCheckAnthology(e))) return [];
+    try { d = d || await fetchDetails({ media_type: 'tv', tmdb_id: it.tmdb_id }); } catch { return []; }
+    e.ratings = { _anthology: true, _season_breakdown: mssAired(d).breakdown };
+    const nums = mssAnthologyKind(e) === 'season' ? mssSeasonNums(e) : [];
+    return nums.length > 1 ? nums : [];
+  }
   async function addToLibrary(item, o = {}) {
     const user = window._navUser || await getCurrentUser();
     if (!user) { mssJoin('add titles to your library'); return; }
     const it = { ...item, media_type: item.media_type === 'movie' ? 'movie' : 'tv' };
     if (!(await MSSAge.guard(it.media_type, it.tmdb_id))) return;
     const d = o.details || it._details || null;
-    addSt = { it, d, o, user, status: o.status || INFO_POPUP_CONFIG.addStatus, cat: it.cat || guessCat(it, d) };
+    addSt = { it, d, o, user, status: o.status || INFO_POPUP_CONFIG.addStatus, cat: it.cat || guessCat(it, d), seasons: [], pick: 'all', sel: new Set() };
+    const st = addSt;
     await mssLoadScript('js/panel.js');
     const poster = d?.poster_path ? TMDB_IMG + d.poster_path : it.poster_url || it.entry?.poster_url || null;
     const h = MSSPanel.open({ size: 'S', kind: 'title', tallHero: true, poster, title: it.title || '', label: 'Add to Library',
       backdrop: it.tmdb_id ? { type: it.media_type, id: it.tmdb_id } : null, body: '<div id="mssAddBody"></div>',
       footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Add to Library', lead: icon('plus', 16), onClick: () => addGo() } },
-      onClose: () => { if (addPanel === h) addPanel = null; } });
+      onClose: () => { if (addPanel === h) addPanel = null; if (!st.done) o.onCancel?.(); } });
     addPanel = h;
     renderAdd();
+    // the whole show, or some of its seasons? (not from the Diary's "how far": that names the season)
+    if (!o.extra?.episode) st.ask = seasonsOf(it, d).catch(() => []).then(s => { st.seasons = s; st.sel = new Set(s.slice(0, 1)); if (s.length && addSt === st) { if (st.status === 'ongoing') st.status = 'completed'; renderAdd(); } });
     // TMDB details fill in the poster / years / Anime-or-Cartoon guess once they arrive
     if (!d && it.tmdb_id) fetchDetails(it).then(x => {
       if (addSt?.it !== it) return;
@@ -131,10 +146,15 @@ const MSSInfo = (() => {
     addPanel.setPoster(sz?.poster_url ? sz.poster_url : d?.poster_path ? TMDB_IMG + d.poster_path : it.poster_url || it.entry?.poster_url || null);
     const vis = $('mssAddVis')?.value || 'anyone', prio = $('mssAddPrio') ? $('mssAddPrio').value : MSSPriority.DEFAULT;   // '' = cleared
     // where: the tiles of Add new entry (one per line, icon + hint); what it is: a segmented choice
-    const where = ADD_WHERE.filter(w => (!w[4] || !movie) && !(it._season && w[0] === 'ongoing')).map(([v, ic, l, h]) => { const on = addSt.status === v;
+    const where = ADD_WHERE.filter(w => (!w[4] || !movie) && !((it._season || addSt.seasons.length) && w[0] === 'ongoing')).map(([v, ic, l, h]) => { const on = addSt.status === v;
       return `<div class="lyr-choice${on ? ' is-on' : ''}"><button type="button" role="radio" class="lyr-choice-main" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-g="status" data-v="${v}">
         <span class="lyr-tile-ic" aria-hidden="true">${icon(ic, 17)}</span><span class="lyr-tile-txt"><b>${l}</b><small>${h}</small></span></button></div>`; }).join('');
-    $('mssAddBody').innerHTML = `
+    const S = addSt.seasons, one = addSt.pick === 'all';
+    const which = !S.length ? '' : `<div class="lyr-sec"><h3 class="lyr-sec-h" id="mssAddSzL">What to add</h3>
+        ${mssSegHTML({ labelledby: 'mssAddSzL', strong: true, value: addSt.pick, data: { g: 'pick' }, options: [['all', 'Whole show'], ['some', 'Pick seasons']] })}
+        ${one ? '' : `<div class="add-szs" role="group" aria-label="Seasons to add">${S.map(n => `<button type="button" class="add-sz" data-g="sz" data-v="${n}" aria-pressed="${addSt.sel.has(n)}">Season ${n}</button>`).join('')}</div>`}
+        <p class="add-sz-note" id="mssAddSzNote"></p></div>`;
+    $('mssAddBody').innerHTML = `${which}
       <div class="lyr-sec"><h3 class="lyr-sec-h" id="mssAddWhereL">Where in your library</h3>
         <div class="lyr-choices is-tiles is-compact" role="radiogroup" aria-labelledby="mssAddWhereL">${where}</div></div>
       <div class="lyr-sec"><h3 class="lyr-sec-h" id="mssAddCatL">What it is</h3>
@@ -142,10 +162,25 @@ const MSSInfo = (() => {
       <div class="lyr-sec" id="mssAddPrioSec"${addSt.status === 'queue' ? '' : ' hidden'}>${MSSPriority.pickerHTML('mssAddPrio', prio)}</div>
       <div class="lyr-sec">${mssTitleVisHTML('mssAddVis', vis)}</div>`;
     $('mssAddBody').onclick = ev => { const b = ev.target.closest('[data-g][data-v]'); if (b) addPick(b.dataset.g, b.dataset.v); };
+    addNote();
+  }
+  // what those choices put in the library
+  function addNote() {
+    const el = document.getElementById('mssAddSzNote'); if (!el) return;
+    const n = addSt.pick === 'all' ? addSt.seasons.length : addSt.sel.size, first = addSt.pick === 'all' ? addSt.seasons[0] : Math.min(...addSt.sel);
+    el.textContent = !n ? 'Pick at least one season.' : n === 1 ? `Adds Season ${first}, with its own card in your Library.`
+      : `Adds ${addSt.pick === 'all' ? 'all ' : ''}${n} seasons, each with its own card in your Library.` + (addSt.status === 'watching' || addSt.status === 'up_next' ? ` Season ${first} starts here; the others wait on your Watchlist.` : '');
   }
   function addPick(group, v) {
     if (!addSt) return;
+    if (group === 'sz') {
+      const n = Number(v), on = !addSt.sel.delete(n); if (on) addSt.sel.add(n);
+      document.querySelector(`#mssAddBody [data-g="sz"][data-v="${n}"]`)?.setAttribute('aria-pressed', on);
+      return addNote();
+    }
     addSt[group] = v;
+    if (group === 'pick') { renderAdd(); document.querySelector(`#mssAddBody [data-g="pick"][data-v="${v}"]`)?.focus({ preventScroll: true }); return; }
+    addNote();
     document.querySelectorAll(`#mssAddBody [data-g="${group}"]`).forEach(b => {
       const on = b.dataset.v === v;
       b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; b.closest('.lyr-choice')?.classList.toggle('is-on', on);
@@ -155,7 +190,10 @@ const MSSInfo = (() => {
   function addClose() { addPanel?.closeNow(); }
   async function addGo() {
     const c = addSt;
-    if (!c) return;
+    if (!c || c.busy) return;
+    if (c.ask) { const had = c.seasons.length; c.busy = true; await c.ask; c.busy = false; if (c !== addSt || (!had && c.seasons.length)) return; }      // the question has only just appeared: answer it first
+    const list = c.seasons.length ? c.pick === 'all' ? c.seasons : [...c.sel].sort((a, b) => a - b) : [];
+    if (c.seasons.length && !list.length) { showToast('Pick at least one season.', 'err'); return; }
     const where = ADD_WHERE.find(w => w[0] === c.status)?.[2] || 'your library';
     const payload = payloadFor(c.it, c.d, { status: c.status, cat: c.cat, visibility: document.getElementById('mssAddVis')?.value });
     // From the Diary ("Add something for this day"): the day it was watched, and how far
@@ -167,21 +205,28 @@ const MSSInfo = (() => {
     if (src?.user_id && src.user_id !== c.user.id) {
       try { sessionStorage.setItem('mssQueuedFrom', JSON.stringify({ owner: src.user_id, entry: src.id, title: payload.title, t: Date.now() })); } catch {}
     }
+    const whole = list.length && c.pick === 'all' && c.status === 'completed';      // every season watched: the show itself, marked Watched
+    if (whole) payload.ratings = { ...(payload.ratings || {}), _anthology: true };
+    c.busy = true;
     try {
-      const one = sn ? await addSeason(c.it, sn, { status: c.status, cat: c.cat, visibility: payload.visibility, completed_date: payload.completed_date || null, details: c.d }) : null;
+      const one = list.length && !whole ? await addSeasons(c.it, list, { status: c.status, cat: c.cat, visibility: payload.visibility, completed_date: payload.completed_date || null, details: c.d })
+        : sn ? await addSeason(c.it, sn, { status: c.status, cat: c.cat, visibility: payload.visibility, completed_date: payload.completed_date || null, details: c.d }) : null;
       const entry = one ? one.entry : await quickCreate(payload, c.user.id);
       if (typeof MSSHideFrom !== 'undefined' && !(await MSSHideFrom.commit('mssAddVis', entry.id))) showToast('Added — but who it’s hidden from didn’t save. Change it in Title Info.', 'err');
       const prio = c.status === 'queue' ? document.getElementById('mssAddPrio')?.value : null;
+      c.done = true;
       addClose();
       if (prio) await MSSPriority.set(entry, prio).catch(err => { console.error('Watchlist priority:', err); showToast('Added — but its priority didn’t save. Set it from ⋯ Actions.', 'err'); });
       c.o.onAdded?.(entry);
-      showUndoToast(`Added “${payload.title}${sn ? ` S${sn}` : ''}” to ${where}`, async () => {
+      const name = list.length === 1 ? `“${payload.title} S${list[0]}”` : list.length ? `${list.length} seasons of “${payload.title}”` : `“${payload.title}${sn ? ` S${sn}` : ''}”`;
+      showUndoToast(`Added ${name} to ${where}`, async () => {
         one ? await one.undo() : await deleteEntry(entry.id, c.user.id);
-        c.o.onAdded?.(null);
+        c.o.onAdded?.(null); c.o.onUndo?.();
       });
     } catch (err) {
+      c.busy = false;
       try { sessionStorage.removeItem('mssQueuedFrom'); } catch {}
-      if (String(err.message).startsWith('DUPLICATE:')) {
+      if (String(err?.message).startsWith('DUPLICATE:')) {
         const own = await getOwnEntryByTmdb(c.user.id, payload.tmdb_id, payload.tmdb_type, payload.title).catch(() => null);
         addClose();
         showToast('Already in your library.');
@@ -201,6 +246,10 @@ const MSSInfo = (() => {
     if (!(await MSSAge.guard(item.media_type === 'movie' ? 'movie' : 'tv', item.tmdb_id))) return null;
     let d = null;
     try { d = item.tmdb_id ? await fetchDetails(item) : null; } catch {}
+    if (!o.status && (await seasonsOf(item, d).catch(() => [])).length) {      // the whole show, or some of its seasons?
+      if (await getOwnEntryByTmdb(user.id, Number(item.tmdb_id), 'tv', item.title)) throw new Error('DUPLICATE: ' + item.title);
+      return new Promise((ok, no) => addToLibrary(item, { details: d, onUndo: o.onUndo, onCancel: () => ok(null), onAdded: e => { if (e) ok({ ...e, _asked: true }); } }).catch(no));
+    }
     return quickCreate(payloadFor(item, d, o), user.id);
   }
 
@@ -228,6 +277,15 @@ const MSSInfo = (() => {
       const { error } = await sb.rpc('remove_season', { p_entry: entry.id, p_season: n });
       if (error) throw error;
     } };
+  }
+
+  // Several seasons at once. Watching / Up Next: the first one, the others on the Watchlist (saved first, so the show ends on that one)
+  async function addSeasons(item, nums, o = {}) {
+    const line = ['watching', 'up_next'].includes(o.status), order = o.status === 'completed' ? nums : [...nums].reverse(), done = [];
+    const undo = async () => { if (done[0]?.made) return done[0].undo(); for (const x of [...done].reverse()) await x.undo(); };
+    try { for (const n of order) done.push(await addSeason(item, n, { ...o, status: line && n !== nums[0] ? 'queue' : o.status })); }
+    catch (err) { await undo().catch(() => {}); throw err; }
+    return { entry: done[done.length - 1].entry, made: done[0].made, undo };
   }
 
   /* ── Discover: linked → title page; unlinked → search + "Which one is it?" ── */
@@ -269,5 +327,5 @@ const MSSInfo = (() => {
   const fromDiscover = x => MSSViews.openItem({ ...x, tmdb_id: x.tmdb_id || x.id });
   const fromEntry = e => MSSViews.open(e, {});
 
-  return { open: fromDiscover, fromDiscover, fromEntry, discover, quickAdd, addSeason, addToLibrary, _closePicker: closePicker };
+  return { open: fromDiscover, fromDiscover, fromEntry, discover, quickAdd, seasonsOf, addSeason, addToLibrary, _closePicker: closePicker };
 })();

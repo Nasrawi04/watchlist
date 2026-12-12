@@ -32,16 +32,19 @@ const MSSBdTools = (() => {
   let namer = null;
   function langName(key) {
     if (key === 'none') return 'No language / Textless';
+    if (key === 'stills') return 'Scenes from this season';
     try { namer = namer || new Intl.DisplayNames(['en'], { type: 'language' }); return namer.of(key) || key.toUpperCase(); } catch { return key.toUpperCase(); }
   }
-  async function load(type, id, kind = 'backdrop', season = 0) {     // season: that season's own posters
-    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}${season ? `/season/${Number(season)}` : ''}/images`);
+  async function load(type, id, kind = 'backdrop', season = 0) {     // season: that season's own posters; for a backdrop, the show's with that season's scenes first
+    const stills = kind === 'backdrop' && season ? tmdbFetch(`${TMDB_BASE}/tv/${Number(id)}/season/${Number(season)}?language=en-US`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
+    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}${season && !stills ? `/season/${Number(season)}` : ''}/images`);
     if (!res.ok) throw new Error('TMDB images fetch failed');
     const data = await res.json();
     const items = ((kind === 'backdrop' ? data.backdrops : data.posters) || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+    if (stills) items.unshift(...((await stills)?.episodes || []).filter(x => x.still_path).map(x => ({ file_path: x.still_path, iso_639_1: 'stills' })));
     const g = new Map();
     items.forEach((p, i) => { const k = p.iso_639_1 || 'none'; if (!g.has(k)) g.set(k, []); g.get(k).push(i); });
-    const groups = [...g.keys()].sort((a, b) => a === 'none' ? -1 : b === 'none' ? 1 : langName(a).localeCompare(langName(b))).map(key => ({ key, items: g.get(key) }));
+    const groups = [...g.keys()].sort((a, b) => a === 'stills' ? -1 : b === 'stills' ? 1 : a === 'none' ? -1 : b === 'none' ? 1 : langName(a).localeCompare(langName(b))).map(key => ({ key, items: g.get(key) }));
     return { items, groups, closed: new Set(groups.slice(1).map(g => g.key)) };
   }
   // Back to top inside a panel: the site's round olive button (.back-to-top), just above the panel's footer

@@ -1093,10 +1093,11 @@ const MSSViews = (() => {
   // the backdrop behind the header (and the phone's small header): shown once it has loaded
   async function paintBackdrop(root) {
     const t = T, els = [...root.querySelectorAll('.tv-hero-bg')]; if (!els.length) return;
-    const u = t.bd !== undefined ? t.bd : (t.bd = await MSSBackdrop.url(t.e || t.it, els.reduce((a, b) => b.clientWidth > a.clientWidth ? b : a)).catch(() => null));
+    const e = t.e && t.season && mssBySeason(t.e) ? mssSeasonCard(t.e, t.season) : t.e;      // opened from one season's card: its own backdrop
+    const u = t.bd !== undefined ? t.bd : (t.bd = await MSSBackdrop.url(e || t.it, els.reduce((a, b) => b.clientWidth > a.clientWidth ? b : a)).catch(() => null));
     if (t !== T) return;
     if (!u) { els.forEach(el => el.parentElement.classList.add('no-bd')); return; }
-    const framed = t.e ? MSSBackdrop.style(t.e, false, matchMedia('(max-width:700px)').matches ? 'phone' : 'desk') : '';   // how the owner framed it for this screen (Edit page → Adjust framing)
+    const framed = e ? MSSBackdrop.style(e, false, matchMedia('(max-width:700px)').matches ? 'phone' : 'desk') : '';   // how the owner framed it for this screen (Edit page → Adjust framing)
     const put = () => els.forEach(el => { if (!el.isConnected) return; if (el.dataset.bd !== u + framed) { el.style.cssText = ''; el.style.backgroundImage = `url('${u}')`; if (framed) el.style.cssText += framed; el.dataset.bd = u + framed; } el.parentElement.classList.add('has-bd'); });
     if (t.bdOk === u) return put();                      // loaded already: on at once, no fade again
     const im = new Image();

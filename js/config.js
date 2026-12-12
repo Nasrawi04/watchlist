@@ -2291,7 +2291,7 @@ function goToDetail(id, fromFile, tab) {
 
 // One season of an anthology on the Edit page ("True Detective S1"). tab as above; Save and Cancel come back here.
 async function goToSeason(show, n, tab) {
-  if (window.mssBeforeLeave && !(await window.mssBeforeLeave())) return;      // (the Edit page: unsaved changes)
+  if (window.mssOpenSeason) return window.mssOpenSeason(Number(n), tab);      // (already on the Edit page: its tab)
   sessionStorage.setItem('detailId', show.id);
   if (tab) sessionStorage.setItem('detailScrollTo', tab); else sessionStorage.removeItem('detailScrollTo');
   try { sessionStorage.setItem('mssScrollBack', JSON.stringify({ page: _mssHere(), t: Date.now(), ...mssScrollSnap(document.body) })); } catch {}
@@ -3111,7 +3111,9 @@ const mssSeasonTitle = (e, n) => `${e?.title || ''} S${n}`;
 function mssSeasonCard(e, n) {
   const st = mssSeasonState(e, n) || { status: 'queue', episode: 0 }, row = _mssSeasonRow(e, n) || {}, size = _mssSizes(e)[n - 1] || 0, R = e.ratings || {};
   const at = !['completed', 'ongoing'].includes(e.status) && (Number(e.season) || 1) === n, keep = {};
-  ['_media_type', '_backdrop', '_ep_runtime', '_rewatch_count', '_is_rewatching', '_director', '_cast_names', '_last_episode_date', '_notes_spoiler'].forEach(k => { if (k in R) keep[k] = R[k]; });
+  ['_media_type', '_ep_runtime', '_rewatch_count', '_is_rewatching', '_director', '_cast_names', '_last_episode_date', '_notes_spoiler'].forEach(k => { if (k in R) keep[k] = R[k]; });
+  // its own backdrop and framing (Edit page), else the show's
+  if (!row.r?._backdrop) ['_backdrop', '_backdrop_pos'].forEach(k => { if (R[k]) keep[k] = R[k]; });
   if (st.status !== 'completed' && !at) { delete keep._rewatch_count; delete keep._is_rewatching; }
   return { ...e, id: `${e.id}~s${n}`, _show: e, _season: n, title: mssSeasonTitle(e, n), status: st.status, season: n, episode: st.episode, watched: st.episode,
     total_seasons: null, total_eps: size || null, year: _mssSPosterMap()[e.tmdb_id]?.y?.[n] || e.year, poster_url: mssSeasonPoster(e, n) || e.poster_url,
