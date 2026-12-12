@@ -165,7 +165,7 @@ const MSSHome = (() => {
     rate: id => { const e = entry(id); if (e && typeof MSSEp !== 'undefined') MSSEp.rate(e._show || e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: changed }); },
     ep: id => act.rate(id),
     edit: id => {
-      if (entry(id)?._season) return open(id, 'rate');            // one season: its own form, on the show's page
+      const sz = entry(id); if (sz?._season) return mssSeasonForm(sz, sz._season);      // one season: its own Edit page
       try { sessionStorage.setItem('detailId', id); sessionStorage.setItem('detailFrom', 'index.html'); } catch {}
       location.href = 'detail.html';
     },

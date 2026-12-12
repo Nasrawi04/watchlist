@@ -359,8 +359,9 @@ async function mssFinishShow(entry, userId, status) {
        becomes this season's. The show's row comes back with every season on it and is updated in place.
    mssRemoveSeason(v, o)   takes one season out of the library (asks first); its last one → the usual Delete
    mssStepSeason(e, n, ±1, uid)   one episode forward or back in a season → 'progress' | 'finish' (it's at its last one)
-   mssFinishSeason(e, n, o)   Watched today, then its rating form
-   mssSeasonForm(e, n, o)     the season's own form: status, dates, ratings, note (js/season-form.js) */
+   mssFinishSeason(e, n, o)   Watched today, then "Rate it" when it has no score
+   mssSeasonForm(e, n, o)     the season on the Edit page (goToSeason, config.js). o.focus 'ratings' | 'note': the tab it opens on;
+                              o.finished: just marked Watched → "Rate it" or Later first, as for any title */
 const _mssShowOf = e => e?._show || e;
 function _mssSeasonSaved(show, data) {
   const { notes, ...row } = data || {};
@@ -394,7 +395,7 @@ async function mssRemoveSeason(v, o = {}) {
     if (!String(err?.message || '').includes('LAST_SEASON')) { console.error(err); showToast('Error removing the season.', 'err'); return false; }
     const diary = await mssConfirmDelete(show);                 // the only one you have: the show goes with it
     if (!diary) return false;
-    try { await MSSPendingDelete.run(show, { diary, onHide: x => o.onDelete?.(x) }); return true; }
+    try { await MSSPendingDelete.run(show, { diary, carry: o.carry, onHide: x => o.onDelete?.(x) }); return true; }
     catch (e2) { console.error(e2); showToast('Error deleting entry.', 'err'); return false; }
   }
 }
@@ -419,8 +420,9 @@ async function mssFinishSeason(e, n, o = {}) {
   return show;
 }
 async function mssSeasonForm(e, n, o = {}) {
-  await mssLoadScript('js/season-form.js');
-  return MSSSeasonForm.open(_mssShowOf(e), n, o);
+  const show = _mssShowOf(e), go = tab => goToSeason(show, n, tab);
+  if (o.finished) return mssWatchedPopup(mssSeasonCard(show, n), { onRate: () => go('ratings') });
+  return go(o.focus === 'note' ? 'notes' : o.focus);
 }
 
 /* ── Anthology shows (config.js mssIsAnthology): finishing a season ──
@@ -620,9 +622,9 @@ const MSSProgress = (() => {
   async function doneMovie(e, onChange) {
     if (await set(e, { status: 'completed', completed_date: mssToday() }, '', onChange)) rateNow(e);
   }
-  // Finished one season: Watched, and its rating form opens ("True Detective S1")
+  // Finished one season: Watched, then "Rate it" ("True Detective S1") — already rated: just a toast
   async function finishOne(e, onChange) {
-    try { await mssFinishSeason(e, e._season, { onChange }); showToast(`Added ${e.title} to Watched.`); }
+    try { const show = await mssFinishSeason(e, e._season, { onChange }); if (show.ratings?._seasons?.[e._season]?.score != null) showToast(`Added ${e.title} to Watched.`); }
     catch (err) { console.error(err); showToast('Error updating.', 'err'); }
   }
   // Finished a show: Watched or To Be Continued? — the shared confirm with two choices

@@ -254,17 +254,11 @@ const MSSListStudio = (() => {
       if (!S || seq !== discSeq) return;
       const map = (r, t) => ({ id: `tmdb:${t}:${r.id}`, title: t === 'movie' ? r.title : r.name, poster_url: r.poster_path ? TMDB_FULL + r.poster_path : null, thumb: r.poster_path ? TMDB_IMG + r.poster_path : null,
         year: ((t === 'movie' ? r.release_date : r.first_air_date) || '').split('-')[0], released: (t === 'movie' ? r.release_date : r.first_air_date) || '', tmdb_id: r.id, tmdb_type: t });
-      const a = (mv.results || []).slice(0, 8).map(r => map(r, 'movie')), b = (await mssSearchSeasons((tv.results || []).slice(0, 8).map(r => ({ ...r, media_type: 'tv' })))).map(r => {
-        if (!r._season) return map(r, 'tv');
-        const m = map(r, 'tv'), z = mssSeasonItem({ ...m, id: r.id, _season: r._season });   // one season of an anthology: "tmdb:tv:46648~s1"
-        return { ...m, id: `${m.id}~s${r._season}`, _season: r._season, title: z.title, poster_url: z.poster_url, thumb: z.poster_url, year: z.year, released: z.year ? z.year + '-01-01' : m.released };
-      });
-      if (!S || seq !== discSeq) return;
+      const a = (mv.results || []).slice(0, 8).map(r => map(r, 'movie')), b = (tv.results || []).slice(0, 8).map(r => map(r, 'tv'));
       S.disc = [];
-      const shows = [...new Set(b.map(m => m.tmdb_id))].map(id => b.filter(m => m.tmdb_id === id));   // a show's seasons stay together
-      for (let i = 0; i < Math.max(a.length, shows.length); i++) { if (a[i]) S.disc.push(a[i]); if (shows[i]) S.disc.push(...shows[i]); }
+      for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) S.disc.push(a[i]); if (b[i]) S.disc.push(b[i]); }
       // cache them so a pick shows everywhere (list page, preview) straight away — never over a fuller lookup
-      S.disc.forEach(m => { if (!MSSList.cache[m.id]) MSSList.cache[m.id] = { id: m.id, title: m.title, poster_url: m.poster_url, tmdb_id: m.tmdb_id, tmdb_type: m.tmdb_type, year: m.year, released: m.released, ...(m._season ? { _season: m._season } : {}), cat: m.tmdb_type === 'movie' ? 'movies' : 'tv' }; });
+      S.disc.forEach(m => { if (!MSSList.cache[m.id]) MSSList.cache[m.id] = { id: m.id, title: m.title, poster_url: m.poster_url, tmdb_id: m.tmdb_id, tmdb_type: m.tmdb_type, year: m.year, released: m.released, cat: m.tmdb_type === 'movie' ? 'movies' : 'tv' }; });
     } catch (e) { console.error('List Studio search:', e); if (S) S.disc = []; }
     if (S && S.src === 'discover') drawResults();
   }

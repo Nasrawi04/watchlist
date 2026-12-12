@@ -34,8 +34,8 @@ const MSSBdTools = (() => {
     if (key === 'none') return 'No language / Textless';
     try { namer = namer || new Intl.DisplayNames(['en'], { type: 'language' }); return namer.of(key) || key.toUpperCase(); } catch { return key.toUpperCase(); }
   }
-  async function load(type, id, kind = 'backdrop') {
-    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}/images`);
+  async function load(type, id, kind = 'backdrop', season = 0) {     // season: that season's own posters
+    const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}${season ? `/season/${Number(season)}` : ''}/images`);
     if (!res.ok) throw new Error('TMDB images fetch failed');
     const data = await res.json();
     const items = ((kind === 'backdrop' ? data.backdrops : data.posters) || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));

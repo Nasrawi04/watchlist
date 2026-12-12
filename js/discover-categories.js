@@ -242,7 +242,7 @@ const _discCardItem = it => ({ ...it, score: _discFloorScore(it.score) });
 function _discClickAttr(it, lock) {
   if (it.href) return `onclick="location.href=${escHTML(JSON.stringify(it.href))}"` + MSSAge.attr('tv', it.show_id, !lock);   // a season / episode → its page
   if (it.id != null && it.media_type) {
-    const key = `${it.media_type}:${it.id}${it._season ? `~s${it._season}` : ''}`;
+    const key = `${it.media_type}:${it.id}`;
     window._discItemMap[key] = it;
     return (typeof MSSInfo !== 'undefined'
       ? `onclick="MSSInfo.fromDiscover(window._discItemMap['${key}'])"`
@@ -1154,7 +1154,6 @@ const MSSRecs = (() => {
       const sd = pick.p.seeds?.get(pick.p.why);
       items.push({ ...pick.p.it, kind, why: pick.p.why, ...(sd ? { seed: sd } : {}) });
     }
-    await mssNewestSeasons(items);
     const data = { items, genres: T.genres, basis: { favs: T.favs, rated: T.rated.length, people: T.people.length }, newbie };
     st.result = { uid, sig, t: Date.now(), data };
     save();
@@ -1194,12 +1193,6 @@ const MSSRecs = (() => {
   return { build, category, last };
 })();
 
-// What's on now: a show with a new story every season is one card, for its newest season ("True Detective S4")
-DISCOVER_CATEGORIES.filter(c => ['trending_week', 'popular', 'airing_today'].includes(c.key)).forEach(c => {
-  const get = c.fetch;
-  c.fetch = async function (...a) { return mssNewestSeasons(await get.apply(this, a)); };
-});
-
 function getDiscoverCategory(key) {
   return DISCOVER_CATEGORIES.find(c => c.key === key) || (key === MSSRecs.category.key ? MSSRecs.category : DISCOVER_CATEGORIES[0]);
 }
@@ -1236,9 +1229,8 @@ const MSSHide = (() => {
       lib = new Map(rows.filter(e => e.tmdb_id && e.tmdb_type).map(e => [`${e.tmdb_type}:${e.tmdb_id}`, e]));
     })().finally(() => { loading = null; });
   }
-  function hides(type, id, value, season) {
-    let e = value && lib?.get(`${type}:${id}`);
-    if (e && season) e = mssSeasonState(e, season) ? mssSeasonCard(e, season) : null;   // one season of an anthology
+  function hides(type, id, value) {
+    const e = value && lib?.get(`${type}:${id}`);
     return !!e && String(value).split(',').some(k => TESTS[k]?.(e));
   }
   const choice = test => window._navUser ? [{ key: 'hide', label: 'Hide from Results', hint: '(pick any)', multi: true, options: OPTIONS, test }] : [];
@@ -1281,9 +1273,7 @@ function initInlineSearch(inputId, opts = {}) {
     if (r.media_type === 'person') return MSSCard.poster({ cls: 'is-person', href: `person.html?id=${encodeURIComponent(r.id)}`, title: r.name,
       poster: r.profile_path ? TMDB_FULL + r.profile_path : null, meta: r.known_for_department || 'Person' });
     const it = _discNormalize(r, r.media_type);
-    if (r._season) it._season = r._season;                 // one season of an anthology: its own card, with its own + Watchlist
-    const act = r._season && typeof MSSResults !== 'undefined' ? MSSResults.actHTML(it) : '';
-    return MSSCard.tmdb(_discCardItem(it), { attrs: _discClickAttr(it, true), ...(act ? { controls: `<span class="dx-act">${act}</span>` } : {}) });
+    return MSSCard.tmdb(_discCardItem(it), { attrs: _discClickAttr(it, true) });
   }
 
   // opts.filter: the results get the Filter popup's Hide from Results (sort-filter.js)
@@ -1299,7 +1289,7 @@ function initInlineSearch(inputId, opts = {}) {
     title: u.display_name || u.username, poster: safeURL(u.avatar_url) || null, meta: '@' + u.username });
   function drawResults() {
     const { q, results } = shown, users = shown.users || [], hide = hideValue();
-    const list = results.filter(r => r.media_type === 'person' || !MSSHide.hides(r.media_type, r.id, hide, r._season));
+    const list = results.filter(r => r.media_type === 'person' || !MSSHide.hides(r.media_type, r.id, hide));
     const hidden = results.length - list.length;
     box.innerHTML = `<div class="inline-search-head"><div class="section-eyebrow">Search</div>
         <div class="section-title" style="margin-bottom:0">Results for “${esc(q)}”</div>
@@ -1395,7 +1385,7 @@ function initInlineSearch(inputId, opts = {}) {
       <div class="page-loading" style="padding:2rem"><div class="spinner"></div></div>`;
     // titles first, members added when they answer — neither waits for the other (perf audit §2.3)
     const usersP = opts.users && typeof searchUsers === 'function' ? searchUsers(q, 12).catch(() => []) : Promise.resolve([]);
-    const [results] = await Promise.all([_tmdbSearch(q, 20, opts.includePersons !== false).then(r => mssSearchSeasons(r)), hideValue() ? MSSHide.load().catch(() => {}) : null]);
+    const [results] = await Promise.all([_tmdbSearch(q, 20, opts.includePersons !== false), hideValue() ? MSSHide.load().catch(() => {}) : null]);
     if (my !== seq) return;               // a newer search is already on the way
     shown = { q, results, users: [] };
     drawResults();

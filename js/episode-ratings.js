@@ -302,7 +302,7 @@ const MSSEp = (() => {
   async function open(e, s, n, opts = {}) {
     if (!e || !isShow(e) || !uid()) return;
     if (e._season) e = e._show;                             // one season's card (mssSeasonCard): the show's own row
-    // an anthology's season has the full rating form, not just a score
+    // an anthology's season has the full rating form (its Edit page), not just a score
     if (n === 0 && mssBySeason(e)) { if (st) close(); return mssSeasonForm(e, Math.max(1, s || 1), { focus: 'ratings', onChange: opts.onSaved }); }
     s = Math.max(1, s || 1); n = n === 0 ? 0 : Math.max(1, n || 1);   // n = 0 → rate the whole season
     // your earlier rating and the season's episodes at the same time (owner, 25 Nov 2026: the header came late);

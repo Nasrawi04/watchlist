@@ -65,7 +65,7 @@
         </button>
         <input type="file" id="posterFile" accept="image/*" hidden onchange="handlePosterUpload(event)">
         <div class="tv-hero-txt">
-          <span class="de-badge" id="deBadge"><i aria-hidden="true"></i>Editing entry</span>
+          <span class="de-badge" id="deBadge"><i aria-hidden="true"></i><span id="deBadgeT">Editing entry</span></span>
           <h1 class="tv-title" id="deTitle" translate="no"></h1>
           <p class="tv-tagline" id="deTagline" hidden></p>
           <div class="tv-chips" id="deChips"></div>
@@ -109,11 +109,11 @@
       <div class="de-cols">
         <div class="de-col">
           <div class="tv-box de-box">
-            <div class="de-field" id="deTitleField">
+            <div class="de-field de-show-only" id="deTitleField">
               <label class="de-label" for="dTitle">Title</label>
               <input class="de-input" id="dTitle" type="text" placeholder="Untitled…" oninput="updatePosterLetter()" autocomplete="off">
             </div>
-            <div class="de-field">
+            <div class="de-field de-show-only">
               <span class="de-label" id="dCatL">Type</span>
               <select id="dCat" onchange="updateTypeSelector()" hidden>
                 <option value="movies">Movie</option>
@@ -144,11 +144,11 @@
               <div id="dStatusDD"></div>
             </div>
             <!-- an anthology (True Detective, Black Mirror): which seasons you watched — only those count (msf-v291) -->
-            <div class="de-field" id="dSeasonsWrap" hidden>
+            <div class="de-field de-show-only" id="dSeasonsWrap" hidden>
               <span class="de-label" id="dSeasonsL">Seasons I watched</span>
               <button type="button" class="tv-btn" data-de="seasons" aria-labelledby="dSeasonsL dSeasonsV"><span data-ic="check" data-s="15"></span><span id="dSeasonsV">Choose seasons</span></button>
             </div>
-            <div class="de-years">
+            <div class="de-years de-show-only">
               <div class="de-year">
                 <label class="de-label" for="dYear">Release</label>
                 <input class="de-input de-num" id="dYear" type="text" inputmode="numeric" data-mask="int" maxlength="4" placeholder="Year">
@@ -159,6 +159,11 @@
               </div>
             </div>
             <div class="det-field-hint" id="yearHint" role="status" aria-live="polite"></div>
+            <!-- one season of an anthology (True Detective S1): the day you started it -->
+            <div class="de-field" id="dStartedGroup" hidden>
+              <span class="de-label" id="dStartedL">Started on</span>
+              <div class="mss-birth-row" id="dStartedWrap" role="group" aria-labelledby="dStartedL"></div>
+            </div>
             <div class="de-field" id="completedOnGroup" style="display:none">
               <span class="de-label" id="dCLabel">Watched on</span>
               <div class="mss-birth-row" id="completedDateWrap" role="group" aria-label="Watched on"></div>
@@ -170,7 +175,7 @@
               <div class="det-field-hint" id="dateHint" role="status" aria-live="polite"></div>
               <a class="det-diary-link" id="dDiaryLink" href="diary.html" data-de="leave" hidden><span data-ic="calendar" data-s="14"></span><span>Every time you watched it, in your Diary</span></a>
             </div>
-            <div class="de-field" id="dRewatchSection" style="display:none">
+            <div class="de-field de-show-only" id="dRewatchSection" style="display:none">
               <span class="de-label" id="dRewatchL">Times watched</span>
               <div class="de-stepper" role="group" aria-labelledby="dRewatchL">
                 <button type="button" class="ep-btn" data-de="rewatch" data-d="-1" aria-label="One fewer time">−</button>
@@ -180,7 +185,7 @@
             </div>
           </div>
 
-          <div class="tv-box de-box">
+          <div class="tv-box de-box de-show-only">
             <div class="de-field">
               <span class="de-label">Genres</span>
             <div class="genre-picker" id="dGenres">
@@ -243,9 +248,13 @@
 
         <div class="de-col">
           <div class="tv-box de-box">
-            <div id="dPrioWrap" hidden></div>
-            <div id="dTitleVisWrap"></div>
-            <div class="de-set" id="deEpRateRow" hidden>
+            <div class="de-set" id="deWholeRow" hidden>
+              <span class="de-set-t"><b>The whole show</b><small>Genres, favourites, who can see it and your other seasons</small></span>
+              <button type="button" class="tv-btn" data-de="wholeShow">Edit show</button>
+            </div>
+            <div id="dPrioWrap" class="de-show-only" hidden></div>
+            <div id="dTitleVisWrap" class="de-show-only"></div>
+            <div class="de-set de-show-only" id="deEpRateRow" hidden>
               <span class="de-set-t"><b id="deEpRateL">Rate episodes</b><small>Score each episode as you watch</small></span>
               <button type="button" class="de-switch" role="switch" id="deEpRate" data-de="epRate" aria-labelledby="deEpRateL" aria-checked="false"></button>
             </div>
@@ -253,15 +262,15 @@
               <span class="de-set-t"><b id="deAnimL">Animation quality</b><small>Extra core category for animated titles</small></span>
               <button type="button" class="de-switch" role="switch" id="deAnim" data-de="anim" aria-labelledby="deAnimL" aria-checked="false"></button>
             </div>
-            <div class="de-set" id="btnUpdateDetails" hidden>
+            <div class="de-set de-show-only" id="btnUpdateDetails" hidden>
               <span class="de-set-t"><b>Refresh from TMDB</b><small>Update poster, seasons and description</small></span>
               <button type="button" class="tv-btn is-main de-upd" onclick="_openUpdateDetailsPicker()"><span data-ic="refresh" data-s="15"></span><span>Update</span></button>
             </div>
           </div>
 
           <div class="tv-box de-danger" id="dDeleteBox" hidden>
-            <span class="de-set-t"><b>Delete entry</b><small>Removes it from your library with its ratings, notes and progress. You can undo it for a few seconds.</small></span>
-            <button type="button" class="tv-btn de-del" onclick="doDelete()"><span data-ic="trash" data-s="15"></span><span>Delete</span></button>
+            <span class="de-set-t"><b id="dDeleteT">Delete entry</b><small id="dDeleteS">Removes it from your library with its ratings, notes and progress. You can undo it for a few seconds.</small></span>
+            <button type="button" class="tv-btn de-del" onclick="doDelete()"><span data-ic="trash" data-s="15"></span><span id="dDeleteB">Delete</span></button>
           </div>
         </div>
       </div>
@@ -270,6 +279,7 @@
     <!-- ═══ RATINGS ═══ -->
     <section class="de-panel" id="dePanel-ratings" role="tabpanel" aria-labelledby="deTab-ratings" tabindex="-1" hidden>
       <div class="mss-wpick-row de-wpick" id="deWatchRate" hidden></div>
+      <div class="sf-whole de-sz-whole" id="deSzWhole" hidden></div>
       <p class="de-sum-row" id="deSumPhone" aria-hidden="true"></p>
       <div id="rateForm" class="de-rate"></div>
       <section class="de-calib" id="deCalib" aria-labelledby="deCalibT" hidden>
@@ -287,17 +297,17 @@
       <div class="de-cols">
         <div class="de-col">
           <div class="tv-box de-box" id="dNotesSection">
-            <div class="de-box-h"><h2 class="de-eyebrow">Personal notes</h2><small>Shown on the title page as your review</small></div>
+            <div class="de-box-h"><h2 class="de-eyebrow">Personal notes</h2><small id="dNotesSub">Shown on the title page as your review</small></div>
             <div class="mss-wpick-row de-wpick" id="deWatchNote" hidden></div>
             <div id="deNoteEditor">
               <div id="dNotesTools"></div>
               <textarea class="de-input de-textarea is-note" id="dNotes" placeholder="Your thoughts…" aria-label="Personal notes" oninput="_notesUpdateWordCount()"></textarea>
               <div class="list-desc-count" id="dNotesCount">0 / 500 words</div>
-              <div id="dNoteVisWrap"></div>
+              <div id="dNoteVisWrap" class="de-show-only"></div>
             </div>
           </div>
         </div>
-        <div class="de-col">
+        <div class="de-col de-show-only">
           <div class="tv-box de-box">
             <div class="de-box-h"><h2 class="de-eyebrow">Favourites</h2><small>Pick from the cast, episodes and seasons</small></div>
             <div class="de-favs" id="deFavs"></div>
@@ -316,13 +326,13 @@
     <section class="de-panel" id="dePanel-progress" role="tabpanel" aria-labelledby="deTab-progress" tabindex="-1" hidden>
       <!-- shows -->
       <div id="dProgressSection">
-        <div class="tv-box de-box">
+        <div class="tv-box de-box de-show-only">
           <div class="de-box-h"><h2 class="de-eyebrow">Seasons</h2><small id="deSeasonsHint">Tap a season to jump to it · long-press to mark it done</small></div>
           <div class="de-seasons" id="deSeasons"></div>
         </div>
         <div class="tv-box de-box de-next" id="deNext" hidden></div>
         <div class="tv-box de-box de-overall" id="deOverall"></div>
-        <details class="tv-box de-box de-eps" id="deEpsEdit">
+        <details class="tv-box de-box de-eps de-show-only" id="deEpsEdit">
           <summary><span class="de-eyebrow">Episodes per season</span><span data-ic="chevdown" data-s="16"></span></summary>
           <div id="dSeasonList" class="de-season-list"></div>
           <button type="button" class="tv-dash de-add-season" onclick="addSeason()"><span data-ic="plus" data-s="14"></span><span>Add season</span></button>
@@ -405,6 +415,99 @@ mssSkeleton.define('det-page', () => {
 let _detId     = sessionStorage.getItem('detailId') || null;
 let _originalStatus = null; // track status at load time to detect new completions
 
+/* ══ One season of an anthology ("True Detective S1") — detail.html?season=1 (owner, 12 Dec 2026) ══
+   The same page, for one season: goToSeason (config.js) opens it. The entry being edited is the season's card (mssSeasonCard) with the
+   show's id; what belongs to the whole show (.de-show-only: title, type, genres, favourites, who can see it …) is hidden, and
+   Save writes only this season (_deSaveSeason → mssSaveSeason, sql/175). Its episodes are the only ones here, so the page's
+   "season" fields are always 1; _deSN gives the real number. */
+let _deSz = null;    // { show, n, start (the status it opened with), isNew (not in your library yet), was (as saved) }
+const _deSN = s => _deSz ? _deSz.n : s;
+const _deSzCats = r => Object.fromEntries(Object.entries(r || {}).filter(([k, v]) => v !== undefined && v !== null && v !== '' && (!k.startsWith('_') || k === '_imported')));
+const _deDateOf = p => { const { d, m, y } = mssDateParts(p), z = v => String(v || 1).padStart(2, '0'); return y ? `${y}-${z(m)}-${z(d)}` : ''; };
+async function _deSeasonCard(show, n) {
+  const own = show.ratings?._seasons?.[n] || {}, c = mssSeasonCard(show, n), R = c.ratings;
+  let note = own.note || '';
+  if (own.has_note && !own.note) {                              // a note only you (or friends) can read: your own row has it
+    const { data, error } = await sb.from('season_entries').select('notes').eq('entry_id', show.id).eq('season', n).maybeSingle();
+    if (error) throw error;
+    note = data?.notes || '';
+  }
+  ['_rewatch_count', '_is_rewatching', '_notes_spoiler'].forEach(k => delete R[k]);
+  if (show.ratings?._backdrop_pos) R._backdrop_pos = show.ratings._backdrop_pos;
+  if (R.animation != null && R.animation !== '') R._animEnabled = true;
+  return { ...c, id: show.id, notes: note };
+}
+async function _deSeasonSetup(show, n, focus) {
+  const st = mssSeasonState(show, n);
+  await Promise.race([mssLoadSeasonPosters([show]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+  const e = await _deSeasonCard(show, n);
+  if (!st) e.status = focus === 'ratings' ? 'completed' : 'queue';      // not in your library yet: rating it means you've seen it
+  _deSz = { show, n, isNew: !st, start: e.status };
+  _deEl('detailLayout').classList.add('is-season');
+  _deEl('deBadgeT').textContent = `Editing Season ${n}`;
+  _deEl('dCLabel').textContent = 'Finished on';
+  _deEl('dNotesSub').textContent = `For Season ${n} · read by the same people as the show’s note`;
+  _deEl('dDeleteT').textContent = 'Remove this season';
+  _deEl('dDeleteS').textContent = 'Its rating, note and progress go. Your other seasons stay as they are.';
+  _deEl('dDeleteB').textContent = 'Remove';
+  mssDateFields(_deEl('dStartedWrap'), 'dS_', { label: 'Started on', oldest: 1900, onChange: () => _deChanged() });
+  return e;
+}
+// after the fields are filled: the season's own ones
+function _deSeasonFill(e) {
+  mssDateSet('dS_', _deSz.show.ratings?._seasons?.[_deSz.n]?.start || null, true);
+  _deEl('deWholeRow').hidden = false;
+  _deEl('dDeleteBox').hidden = _deSz.isNew;
+  _deSz.was = { status: _deSz.isNew ? '' : e.status, episode: Number(e.episode) || 0, start: _deDateOf('dS_'), end: _deDateOf('dC'), r: _deSzCats(e.ratings), note: (e.notes || '').trim(), poster: _posterUrl || '' };
+  // the score you gave the whole show: one tap makes it this season's
+  const whole = mssWholeScore(_deSz.show), box = _deEl('deSzWhole');
+  box.hidden = whole == null || _deSz.isNew || e.status !== 'completed';
+  box.innerHTML = box.hidden ? '' : `<span>You rated the whole show <b>${mssR1(whole)}</b>. It stays until you rate a season.</span>
+    <button type="button" class="lc-btn" data-de="szMove">Use ${mssR1(whole)} for Season ${_deSz.n}</button>`;
+}
+async function _deSeasonMove(b) {
+  if (_deDirty) return showToast('Save or reset your changes first.', 'err');
+  b.disabled = true;
+  if (!(await mssMoveScore(_deSz.show, _deSz.n))) { b.disabled = false; return; }
+  _detEntry = await _deSeasonCard(_deSz.show, _deSz.n);
+  _detFill(_detEntry);
+}
+async function _deSaveSeason() {
+  const { show, n, was } = _deSz, status = _deEl('dStatus').value, name = mssSeasonTitle(show, n), p = {};
+  const start = _deDateOf('dS_'), end = status === 'completed' ? _deDateOf('dC') : '', real = s => !s || new Date(s + 'T12:00:00Z').toISOString().slice(0, 10) === s;
+  const bad = msg => { _deSetTab('info'); showToast(msg, 'err'); };
+  if (!real(start) || !real(end)) return bad('One of the dates isn’t a real day.');
+  if (start && end && start > end) return bad('It can’t be finished before it was started.');
+  const note = _deEl('dNotes').value.trim(), egg = { id: _detId, title: name, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType };
+  if (!(await MSSEgg.beforeNoteSave(egg, note, was.note))) return;
+  const ep = _dePosOn() ? _dePos().e : was.episode, r = _deSzCats(draftRatings), key = o => JSON.stringify(Object.entries(o).map(([k, v]) => [k, typeof v === 'object' ? v : Number(v)]).sort());
+  if (status !== was.status) p.status = status;
+  if (_dePosOn() && (ep !== was.episode || p.status)) p.episode = ep;
+  if (start !== was.start) p.started_date = start || null;
+  if (end !== was.end && (status === 'completed' || was.status === 'completed')) p.completed_date = end || null;
+  if (key(r) !== key(was.r)) {
+    if (Object.keys(r).some(k => k !== '_imported') && calcFinal(r, show.cat) != null) delete r._imported;      // rated in detail now: that's the score
+    p.ratings = r; p.score = _deLiveScore();
+  }
+  if (note !== was.note) p.notes = note || null;
+  if ((_posterUrl || '') !== was.poster && _posterUrl) p.poster_url = _posterUrl;
+  const finished = status === 'completed' && was.status !== 'completed' && !_deSz.isNew;
+  if (Object.keys(p).length) {
+    _deSaveState('Saving…');
+    try {
+      await mssSaveSeason(show, n, p);
+      _detEntry = await _deSeasonCard(show, n);
+    } catch (err) { console.error('Save season:', err); showToast('Error saving. Please try again.', 'err'); _deSaveState(null); return; }
+    _deSz.isNew = false; _deSz.start = _detEntry.status;
+    _detFill(_detEntry);
+    _deSaveState(null);
+  }
+  const rate = finished && liveScore(_detEntry) == null;
+  mssEntrySaved(show, { kind: 'score' in p ? 'rating' : 'notes' in p ? 'note' : 'entry', msg: `Saved ${name}.`, carry: !rate });
+  if (rate) return mssWatchedPopup({ title: name, poster_url: _detEntry.poster_url, status }, { onRate: _detRateHere, onLater: () => _deGo(_fromPage) });
+  setTimeout(() => _deGo(_fromPage), 700);
+}
+
 function _parseCompletedDate() {
   const { d, m, y } = mssDateParts('dC');
   if (!y) return null;
@@ -439,6 +542,7 @@ const _deWDPad = n => String(n).padStart(2, '0');
 const _deWDHHMM = at => { const d = new Date(at); return `${_deWDPad(d.getHours())}:${_deWDPad(d.getMinutes())}`; };
 // how many watches are finished: all of them on a Watched / To Be Continued title, else the ones before this one
 function _deWDCount() {
+  if (_deSz) return 0;                                          // (a season has its own Started / Finished)
   const n = _clampInt(_deEl('dRewatchCount')?.value, 1, 999, 1), st = _deEl('dStatus').value;
   return st === 'completed' || st === 'ongoing' ? n : n - 1;
 }
@@ -463,7 +567,7 @@ async function _deWDFetch(id) {
 }
 async function _deWDLoad(e) {
   _deWD = { saved: {}, ids: {}, on: false, n: 0, count: e?.id ? mssRewatchCount(e) : 1 };
-  if (!e?.id) return _deWDRender();
+  if (!e?.id || _deSz) return _deWDRender();
   try {
     const rows = await _deWDFetch(e.id);
     if (_detEntry?.id !== e.id) return;
@@ -578,7 +682,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
 });
 
-let _fromPage  = sessionStorage.getItem('detailFrom') || 'index.html';
+const _deSeasonQ = Number(new URLSearchParams(location.search).get('season')) || 0;
+let _fromPage  = sessionStorage.getItem(_deSeasonQ ? 'detailSeasonFrom' : 'detailFrom') || 'index.html';
 let _detEntry  = null;
 let draftRatings = {};
 let _posterUrl = null;
@@ -618,6 +723,7 @@ function renderRatingGrids() {
 // The live score (the existing formula) → the ring, the slim bars, the change since the last save
 function _deLiveScore() {
   const isMovie = getMediaType() === 'movie';
+  if (_deSz) return calcFinal({ ...draftRatings, _seasons: null }, _deEl('dCat').value) ?? (draftRatings._imported?.score != null ? Number(draftRatings._imported.score) : null);
   return calcFinal({ ...draftRatings, _media_type: isMovie ? 'movie' : draftRatings._media_type }, document.getElementById('dCat').value);
 }
 function recalcFinal() { _deScore(); _deChanged(); }
@@ -674,7 +780,7 @@ let _detNotesSaved = '';
      shows _deNSel. Saved with mssSaveWatchNote (db.js) one watch at a time. */
 let _deWR = {}, _deRW = 1, _deNW = {}, _deND = {}, _deNSel = 1;
 const _deWatches = () => mssCurrentWatch(_detEntry || {});
-const _deMulti = () => !!_detEntry && (_deWatches() > 1 || Object.keys(_deWR).length > 1 || Object.keys(_deNW).length > 1);
+const _deMulti = () => !_deSz && !!_detEntry && (_deWatches() > 1 || Object.keys(_deWR).length > 1 || Object.keys(_deNW).length > 1);
 const _deCats = () => mssRatingCats(Object.fromEntries(Object.entries(draftRatings).filter(([k]) => !k.startsWith('_'))));
 // every watch's rating with the one showing as it is in the editor
 function _deWRAll() {
@@ -958,6 +1064,8 @@ function getMediaType() {
 }
 
 function onStatusChange() {
+  // a season you finished, watched again: from its start
+  if (_deSz && _deSz.was?.status === 'completed' && _dePosOn() && _dePos().e === _deSz.was.episode) _deEl('dEpisode').value = 0;
   updateStatusUI();
 }
 
@@ -978,6 +1086,7 @@ function updateStatusUI() {
   ['paused','ongoing'].forEach(val => {
     const opt = statusEl.querySelector(`option[value="${val}"]`);
     if (isMovie && opt) opt.remove();
+    if (_deSz && val === 'ongoing') { opt?.remove(); return; }      // a season is watched, or it isn't
     if (!isMovie && !statusEl.querySelector(`option[value="${val}"]`)) {
       const newOpt = document.createElement('option');
       newOpt.value = val;
@@ -1005,7 +1114,8 @@ function updateStatusUI() {
   const completedOnGroup = document.getElementById('completedOnGroup');
   if (completedOnGroup) completedOnGroup.style.display = (status === 'completed' || status === 'ongoing') ? '' : 'none';
   // Only auto-set date if there is no date already AND entry has no existing completed_date
-  if ((status === 'completed' || status === 'ongoing') && !mssDateParts('dC').y && !_detEntry?.completed_date) mssDateSet('dC', _mssTodayIso(), true);
+  if ((status === 'completed' || status === 'ongoing') && !mssDateParts('dC').y && !_detEntry?.completed_date && status !== _deSz?.start) mssDateSet('dC', _mssTodayIso(), true);
+  _deEl('dStartedGroup').hidden = !_deSz || status === 'queue' || status === 'up_next';
   if (_deFilled) _deWDRender();          // every watch's day and time (msf-v263)
   _deSeasonsUI();
   _deProgress();
@@ -1066,8 +1176,8 @@ async function _openPosterPicker(kind = 'poster') {
   const h = MSSPanel.open({ size: 'L', kind: 'title', title: `Choose a ${name}`, subtitle: document.getElementById('dTitle').value || '',
     backdrop: linked ? { type: _pendingTmdbType === 'movie' ? 'movie' : 'tv', id: _pendingTmdbId } : null,
     body: `<div class="pp-tools"><div class="pp-lang" id="ppLang"></div>
-        <button type="button" class="lyr-btn pp-upload" onclick="${bd ? '_ownBackdrop()' : `document.getElementById('posterFile').click()`}">${icon('image', 16)}<span>Upload<span class="pp-own"> your own</span></span></button></div>
-      <p class="pp-rule">${icon('info', 13)}<span>${bd ? 'JPG or PNG, wide (16:9). Best size: 1920 × 1080, at least 800 pixels wide. ' : ''}Only upload pictures you own or have the right to use.</span></p>
+        ${_deSz ? '' : `<button type="button" class="lyr-btn pp-upload" onclick="${bd ? '_ownBackdrop()' : `document.getElementById('posterFile').click()`}">${icon('image', 16)}<span>Upload<span class="pp-own"> your own</span></span></button>`}</div>
+      <p class="pp-rule"${_deSz ? ' style="display:none"' : ''}>${icon('info', 13)}<span>${bd ? 'JPG or PNG, wide (16:9). Best size: 1920 × 1080, at least 800 pixels wide. ' : ''}Only upload pictures you own or have the right to use.</span></p>
       <div class="pp-progress" id="ppProgress" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="ppProgressT">Uploading your ${name}…</span></div>
       <div class="pp-sel" id="ppSel" hidden></div>
       <div id="ppGrid">${linked ? `<div class="pp-grid${bd ? ' is-wide' : ''}" aria-label="Loading">${'<span class="pp-skel"></span>'.repeat(bd ? 3 : 6)}</div>` : `<p class="pp-empty">This entry isn't linked to TMDB, so there aren't other posters to choose from — upload your own instead.</p>`}</div>`,
@@ -1166,10 +1276,10 @@ function _paintPosterGrid() {
 async function _loadTmdbPosterOptions(tmdbId, tmdbType) {
   const at = _pp, grid = () => document.getElementById('ppGrid'), bd = _pp.kind === 'backdrop', name = _ppName();
   try {
-    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind);
+    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind, _deSz?.n);
     if (_pp !== at) return;
     _pp.closed = closed;                                    // only the first language group starts open
-    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
+    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : _deSz ? 'No other posters found for this season.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
     _pp.posters = posters;
     _pp.groups = groups;
     _pp.sel = posters.findIndex(_ppIsMine);
@@ -1554,6 +1664,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (error && error.code !== '22P02') { mssErrorPage(mssErrorKind(error), { error }); return; }
       if (!data || data.user_id !== user?.id) { mssErrorPage('entry'); return; }
       e = (await mssWithPrivateNotes([data]))[0];
+      // one season of it (?season=1): the season is what's edited
+      if (_deSeasonQ && mssBySeason(e) && mssSeasonNums(e).includes(_deSeasonQ)) {
+        try { e = await _deSeasonSetup(e, _deSeasonQ, sessionStorage.getItem('detailScrollTo')); }
+        catch (err) { mssErrorPage(mssErrorKind(err), { error: err }); return; }
+      }
     }
     _detEntry = e;
     if (e) mssSetPageSkin(e.tmdb_type || (e.cat === 'movies' ? 'movie' : 'tv'), e.tmdb_id);   // an event's title skin (Dunesday)
@@ -1602,7 +1717,7 @@ function _detFill(e) {
   // A note for every watch (msf-v262): the box shows the watch you're on (a fresh note on a later watch than your
   // note's); the selector over it switches between watches (_deNoteInit)
   _notesRichTools();   // the toolbar holds the spoiler toggle — it has to exist first
-  document.getElementById('dNotesSpoilerWrap').innerHTML = mssSpoilerToggleHTML('dNotesSpoiler', e);
+  document.getElementById('dNotesSpoilerWrap').innerHTML = _deSz ? '' : mssSpoilerToggleHTML('dNotesSpoiler', e);
   _deNoteInit(e);
   // …and a rating for every watch: the latest rated one showing, or the one Update Rating asked for
   const askW = parseInt(sessionStorage.getItem('detailWatch')); sessionStorage.removeItem('detailWatch');
@@ -1623,7 +1738,8 @@ function _detFill(e) {
   if (e?.id && e.title) { diaryLink.href = `diary.html?q=${encodeURIComponent(e.title)}`; diaryLink.hidden = false; }
 
   // Season breakdown (totals are worked out from it)
-  _seasonBreakdown = Array.isArray(e?.ratings?._season_breakdown) ? [...e.ratings._season_breakdown] : [];
+  _seasonBreakdown = _deSz ? [e.total_eps || ''] : Array.isArray(e?.ratings?._season_breakdown) ? [...e.ratings._season_breakdown] : [];
+  if (_deSz) document.getElementById('dSeason').value = 1;
   renderSeasonRows();
   if (_seasonBreakdown.length === 0) {
     document.getElementById('dTotalSeasons').value = e?.total_seasons || '';
@@ -1639,10 +1755,10 @@ function _detFill(e) {
   _pendingTmdbId = (e && e.tmdb_id) || null;
   _pendingTmdbType = (e && e.tmdb_type) || null;
   if (!_deFilled) {        // once: the TMDB extras (genres, cast / seasons / tagline)
-    _detSyncGenres(e);
+    if (!_deSz) _detSyncGenres(e);
     if (_pendingTmdbId && _pendingTmdbType) _favLoadData(_pendingTmdbId, _pendingTmdbType);
     // an anthology on TMDB? (nav.js) — then Seasons I watched shows under Status
-    if (e?.id && !mssIsAnthology(e) && typeof mssCheckAnthology === 'function')
+    if (e?.id && !_deSz && !mssIsAnthology(e) && typeof mssCheckAnthology === 'function')
       mssCheckAnthology(e, window._navUser?.id || e.user_id, () => { draftRatings._anthology = true; _deSeasonsUI(); });
   }
   _deFilled = true;
@@ -1669,6 +1785,7 @@ function _detFill(e) {
   document.getElementById('dDeleteBox').hidden = !_detId;
   updateTypeSelector(); // type group, the rating grids, favourites, then updateStatusUI
   updateProgBar();
+  if (_deSz) _deSeasonFill(e);
   _deSaved = _deSnapshot();
   _deSavedScore = e ? liveScore(e) : null;
   _deSavedAt = e?.updated_at || null;
@@ -1688,6 +1805,7 @@ function _clampInt(value, min, max, fallback = null) {
 
 /* ── Save ── */
 async function doSave() {
+  if (_deSz) return _deSaveSeason();
   const title = document.getElementById('dTitle').value.trim();
   if (!title) { showToast('Please enter a title.', 'err'); return; }
 
@@ -1889,6 +2007,7 @@ function _detNoteHere() {
 /* ── Delete ── */
 async function doDelete() {
   if (!_detId) return;
+  if (_deSz) { if (await mssRemoveSeason(_detEntry, { carry: true, onDelete: () => _deGo(_fromPage) }) && !_deLeaving) setTimeout(() => _deGo(_fromPage), 900); return; }
   const title = document.getElementById('dTitle').value.trim() || 'this entry';
   const diary = await mssConfirmDelete({ id: _detId, title });   // and its Diary watches? (110)
   if (!diary) return;
@@ -1915,7 +2034,7 @@ const _dePhone = () => _dePhoneMQ.matches;
 const _DE_SECTION = { queue: 'Watchlist', up_next: 'Up Next', watching: 'Watching', paused: 'Taking a Break', completed: 'Watched', ongoing: 'To Be Continued', dropped: 'Dropped' };
 const _DE_PAGES = { 'index.html': 'Home', 'library.html': 'Library', 'tv-shows.html': 'TV Shows', 'movies.html': 'Movies', 'anime.html': 'Anime', 'cartoons.html': 'Cartoons',
   'diary.html': 'Diary', 'lists.html': 'Lists', 'list-view.html': 'List', 'discover.html': 'Discover', 'notes.html': 'Notes', 'ratings.html': 'Ratings', 'profile.html': 'Profile',
-  'export.html': 'Export', 'title.html': 'Title', 'episodes.html': 'Episodes', 'activity.html': 'Activity', 'season.html': 'Season', 'episode.html': 'Episode' };
+  'export.html': 'Export', 'title.html': 'Title', 'episodes.html': 'Episodes', 'activity.html': 'Activity', 'season.html': 'Season', 'episode.html': 'Episode', 'detail.html': 'Edit' };
 
 function _deInit() {
   document.querySelectorAll('#detailLayout [data-ic]').forEach(el => { el.outerHTML = icon(el.dataset.ic, Number(el.dataset.s) || 16).replace('<svg ', '<svg aria-hidden="true" '); });
@@ -1994,6 +2113,8 @@ function _deAct(b, ev) {
     case 'rewatch': { const el = _deEl('dRewatchCount'); el.value = Math.min(999, Math.max(1, (parseInt(el.value) || 1) + Number(b.dataset.d))); _deWDRender(); return; }
     case 'epRate': draftRatings._ep_rate = draftRatings._ep_rate === 'on' ? 'off' : 'on'; return _deSwitches();
     case 'seasons': return _deSeasons();
+    case 'szMove': return _deSeasonMove(b);
+    case 'wholeShow': return _deWholeShow();
     case 'anim':
       draftRatings._animEnabled = !draftRatings._animEnabled;
       if (!draftRatings._animEnabled) delete draftRatings.animation;
@@ -2006,6 +2127,20 @@ function _deAct(b, ev) {
     case 'movieWatched': { const st = _deEl('dStatus'); st.value = 'completed'; st._ddSync?.(); st.dispatchEvent(new Event('change')); return; }
   }
 }
+
+// From one season to the show's own Edit page (its seasons are listed there, under Ratings)
+function _deWholeShow() {
+  if (_fromPage.split('?')[0] !== 'detail.html') sessionStorage.setItem('detailFrom', _fromPage);
+  sessionStorage.setItem('detailId', _deSz.show.id);
+  return _deLeave('detail.html');
+}
+// Another season, from the show's Edit page (goToSeason asks first): unsaved changes here?
+window.mssBeforeLeave = async () => {
+  if (_deDirty && !(await _deDiscard())) return false;
+  _deLeaving = true;
+  return true;
+};
+addEventListener('pageshow', ev => { if (ev.persisted) _deLeaving = false; });      // back here from that season
 
 /* ── tabs ── */
 function _deSetTab(x, scroll) {
@@ -2057,7 +2192,7 @@ function _deSnapshot() {
     genres: [...document.querySelectorAll('#detailLayout .genre-opt.selected')].map(x => x.dataset.genre).sort().join('|'),
     season: v('dSeason'), episode: v('dEpisode'), seasons: _deSizes().join(','), runtime: v('dRuntimeH') + ':' + v('dRuntimeM'), dropped: v('dDroppedH') + ':' + v('dDroppedM'),
     notesAll: _deNoteAll(), noteVis: v('dNoteVis'), titleVis: v('dTitleVis'), prio: v('dPrio'),
-    watchedOn: _parseCompletedDate() || '', wd: _deWDState(), rewatch: v('dRewatchCount'), poster: _posterUrl || '',
+    started: _deSz ? _deDateOf('dS_') : '', watchedOn: _parseCompletedDate() || '', wd: _deWDState(), rewatch: v('dRewatchCount'), poster: _posterUrl || '',
   };
   ['fav', 'low'].forEach(w => ['Character', 'Episode', 'Season'].forEach(f => { o[w + f] = v(w + f); }));
   Object.keys(draftRatings).forEach(k => { if (['_animEnabled', '_backdrop', '_ep_rate', '_seasons_watched'].includes(k)) o['r:' + k] = String(draftRatings[k] ?? ''); });
@@ -2094,6 +2229,7 @@ function _deChanged() {
 // The page you return to reloads itself when something changed (its pageshow → mssDataChangedSince).
 function _deGo(url) {
   _deLeaving = true;
+  if (_deSz && url.split('?')[0] === 'detail.html') sessionStorage.setItem('detailScrollTo', 'ratings');   // back to the show's list of seasons
   let back = false;
   try {
     const r = new URL(document.referrer), u = new URL(url, location.href);
@@ -2101,9 +2237,10 @@ function _deGo(url) {
   } catch {}
   if (back) history.back(); else { mssMarkReturn(url); location.replace(url); }
 }
+const _deDiscard = () => showConfirm({ title: 'Discard your changes?', message: `${_deDirty} unsaved change${_deDirty === 1 ? '' : 's'} to “${_deEl('dTitle').value || 'this entry'}” will be lost.`,
+  confirmText: 'Discard', cancelText: 'Keep editing', iconName: 'x' });
 async function _deLeave(url) {
-  if (_deDirty && !(await showConfirm({ title: 'Discard your changes?', message: `${_deDirty} unsaved change${_deDirty === 1 ? '' : 's'} to “${_deEl('dTitle').value || 'this entry'}” will be lost.`,
-    confirmText: 'Discard', cancelText: 'Keep editing', iconName: 'x' }))) return;
+  if (_deDirty && !(await _deDiscard())) return;
   _deGo(url);
 }
 async function _deReset() {
@@ -2130,7 +2267,8 @@ async function _deMore(btn) {
   if (e?.id && show && MSSEp.isShow(e)) add('Rate episodes', 'ratingStar', () => MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: _favLoadMine }));
   if (e?.id) add(_deComments ? `Comments (${_deComments})` : 'Comments', 'comment', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}&tab=comments`));
   if (show && _pendingTmdbId) add('Episode chart', 'episodes', () => _deLeave(`episodes.html?show=${Number(_pendingTmdbId)}`));
-  if (e?.id) add('Open title page', 'film', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}`));
+  if (e?.id) add('Open title page', 'film', () => _deLeave(`item.html?id=${encodeURIComponent(e.id)}${_deSz ? `&s=${_deSz.n}` : ''}`));
+  if (_deSz) add('Edit the whole show', 'edit', _deWholeShow);
   if (_deRatedKeys().length) add(_deMulti() ? `Clear ${mssWatchLabel(_deRW)} rating` : 'Clear all ratings', 'trash', _deClearRatings);
   if (items.length) MSSPopover.open(btn, { title: _deEl('dTitle').value, label: 'More actions', items });
 }
@@ -2173,18 +2311,18 @@ function _deHeroText() {
   _deEl('deCrumbTitle').hidden = _deEl('deCrumbTitle').nextElementSibling.hidden = fromItem;
   const tag = _favData?.tagline || '';
   _deEl('deTagline').hidden = !tag || _dePhone(); _deEl('deTagline').textContent = tag;
-  const p = _dePos(), sizes = _deSizes(), posTxt = !movie && _dePosOn() ? ` · S${p.s} E${p.e}` : '';
+  const p = _dePos(), sizes = _deSizes(), posTxt = !movie && _dePosOn() ? ` · S${_deSN(p.s)} E${p.e}` : '';
   const st = { queue: 'Watchlist', up_next: 'Up Next', watching: 'Watching' + posTxt, paused: 'Taking a break' + posTxt, completed: '✓ Watched', ongoing: 'To Be Continued', dropped: 'Dropped' + posTxt }[status] || '';
   const typeL = { movies: 'Movie', tv: 'TV Show', anime: movie ? 'Anime movie' : 'Anime', cartoons: movie ? 'Animated movie' : 'Cartoon' }[cat] || '';
   const y1 = _deEl('dYear').value, y2 = movie ? '' : _deEl('dCompletionYear').value;
   const eps = sizes.reduce((a, b) => a + b, 0) || Number(_deEl('dTotalEps').value) || 0;
   const len = movie ? (() => { const h = parseInt(_deEl('dRuntimeH').value) || 0, m = parseInt(_deEl('dRuntimeM').value) || 0; return h || m ? (h ? `${h}h ${m}m` : `${m}m`) : ''; })()
-    : sizes.length ? `${sizes.length} season${sizes.length === 1 ? '' : 's'} · ${eps} eps` : '';
+    : _deSz ? (eps ? `${eps} eps` : '') : sizes.length ? `${sizes.length} season${sizes.length === 1 ? '' : 's'} · ${eps} eps` : '';
   const genres = [...document.querySelectorAll('#dGenres .genre-opt.selected')].slice(0, 2).map(o => o.dataset.genre);
   const chips = [typeL, y1 && y2 && y2 !== y1 ? `${y1}–${y2}` : y1, len, ...(_dePhone() ? [] : genres)].filter(Boolean);
   _deEl('deChips').innerHTML = (st ? `<span class="tv-chip is-status"><i aria-hidden="true"></i>${escHTML(st)}</span>` : '') + chips.map(c => `<span class="tv-chip">${escHTML(c)}</span>`).join('');
   const pos = _deEl('deTabPos');
-  pos.hidden = movie || !_dePosOn(); pos.textContent = `S${p.s} E${p.e}`;
+  pos.hidden = movie || !_dePosOn(); pos.textContent = `S${_deSN(p.s)} E${p.e}`;
 }
 let _deBdSeq = 0;
 async function _dePaintBackdrop(previewPath) {
@@ -2196,8 +2334,8 @@ async function _dePaintBackdrop(previewPath) {
     box.classList.toggle('has-bd', !!u); box.classList.toggle('no-bd', !u);
     if (u) box.querySelector('.tv-hero-bg').style.backgroundImage = `url('${u}')`;
   });
-  _deEl('deBdBtn').hidden = !(_pendingTmdbId && _pendingTmdbType);
-  _deEl('deBdAdjBtn').hidden = !u;
+  _deEl('deBdBtn').hidden = !!_deSz || !(_pendingTmdbId && _pendingTmdbType);     // (the backdrop is the whole show's)
+  _deEl('deBdAdjBtn').hidden = !!_deSz || !u;
   _deBdUrl = u;
   _deBdApply();
 }
@@ -2417,7 +2555,7 @@ function _deSetPos(s, e) {
   e = Math.max(0, max != null ? Math.min(max, e) : e);
   _deEl('dSeason').value = s; _deEl('dEpisode').value = e;
   updateProgBar(); _deHeroText(); _deChanged();
-  _deEl('dePosLive').textContent = `Season ${s}, episode ${e}`;
+  _deEl('dePosLive').textContent = `Season ${_deSN(s)}, episode ${e}`;
 }
 function _deJumpSeason(n) { if (n !== _dePos().s) _deSetPos(n, 0); }
 function _deSeasonDone(n) { _deSetPos(n, _deSizes()[n - 1] || _dePos().e); }
@@ -2434,7 +2572,7 @@ function _deTypePos(btn) {
     const n = parseInt(inp.value, 10);
     if (commit && Number.isFinite(n)) {
       const bad = k === 's' ? (n < 1 || (sizes.length && n > sizes.length) ? `There ${sizes.length === 1 ? 'is 1 season' : `are ${sizes.length} seasons`}.` : '')
-        : (n < 0 || (sizes[p.s - 1] && n > sizes[p.s - 1]) ? `Season ${p.s} has ${sizes[p.s - 1]} episodes.` : '');
+        : (n < 0 || (sizes[p.s - 1] && n > sizes[p.s - 1]) ? `Season ${_deSN(p.s)} has ${sizes[p.s - 1]} episodes.` : '');
       if (bad) { showToast(bad, 'err'); _deEl('dePosLive').textContent = bad; }
       else if (k === 's') _deSetPos(n, Math.min(p.e, sizes[n - 1] ?? p.e)); else _deSetPos(p.s, n);
     }
@@ -2472,17 +2610,17 @@ function _deProgress() {
   const next = on ? _deNextEp() : null, box = _deEl('deNext');
   box.hidden = !on;
   if (on) {
-    const eps = next && _favData?.episodesBySeasonNum?.[next.s];
-    if (next && _favData && _pendingTmdbId && !eps) _favLoadSeasonEpisodes(next.s).then(_deProgress);
-    const ep = eps?.find(x => x.number === next.e), prev = _favData?.episodesBySeasonNum?.[p.s]?.find(x => x.number === p.e);
+    const eps = next && _favData?.episodesBySeasonNum?.[_deSN(next.s)];
+    if (next && _favData && _pendingTmdbId && !eps) _favLoadSeasonEpisodes(_deSN(next.s)).then(_deProgress);
+    const ep = eps?.find(x => x.number === next.e), prev = _favData?.episodesBySeasonNum?.[_deSN(p.s)]?.find(x => x.number === p.e);
     const finale = next && sizes[next.s - 1] === next.e;
-    const meta = [ep?.runtime ? `${ep.runtime} min` : '', prev?.name && p.e ? `after “${prev.name}” (S${p.s} E${p.e})` : ''].filter(Boolean).join(' · ');
+    const meta = [ep?.runtime ? `${ep.runtime} min` : '', prev?.name && p.e ? `after “${prev.name}” (S${_deSN(p.s)} E${p.e})` : ''].filter(Boolean).join(' · ');
     box.innerHTML = `${next ? `<div class="de-next-still">${ep?.still_path ? `<img src="${_favImg(ep.still_path, 'w500')}" alt="" loading="lazy">` : icon('episodes', 28)}</div>` : ''}
       <div class="de-next-b">
-        <span class="de-eyebrow">${next ? `Up next · S${next.s} E${next.e}${finale ? ' · Season finale' : ''}` : 'All caught up'}</span>
-        <h3 class="de-next-t" translate="no">${next ? escHTML(ep?.name || `Episode ${next.e}`) : 'You’ve watched every episode'}</h3>
+        <span class="de-eyebrow">${next ? `Up next · S${_deSN(next.s)} E${next.e}${finale ? ' · Season finale' : ''}` : 'All caught up'}</span>
+        <h3 class="de-next-t" translate="no">${next ? escHTML(ep?.name || `Episode ${next.e}`) : _deSz ? 'You’ve watched every episode. Set it to Watched to finish it.' : 'You’ve watched every episode'}</h3>
         ${meta ? `<p class="de-next-m" translate="no">${escHTML(meta)}</p>` : ''}
-        <div class="de-next-ctl">${_deStep('s', p.s, 'Season', sizes.length)}${_deStep('e', p.e, 'Episode', sizes[p.s - 1])}
+        <div class="de-next-ctl">${_deSz ? '' : _deStep('s', p.s, 'Season', sizes.length)}${_deStep('e', p.e, 'Episode', sizes[p.s - 1])}
           <button type="button" class="tv-btn" data-de="seasonDone">Mark season done</button></div>
       </div>
       ${next ? `<button type="button" class="tv-btn is-main de-next-go" data-de="watched">${icon('check', 16)}<span>Mark watched</span></button>` : ''}`;
@@ -2495,7 +2633,7 @@ function _deProgress() {
   _deEl('deOverall').innerHTML = `<div class="de-ov-h"><b>${total ? `${watched} of ${total} episodes` : 'No episodes yet'}</b>
       <span>${total ? `${pct}%` : ''}${left ? ` · ≈ ${left}h left` : ''}</span></div>
     <span class="de-ov-bar"><i style="width:${pct}%"></i></span>
-    <div class="de-ov-f"><span>${on ? '' : `${_DE_SECTION[status] || ''} — your place in the show is kept while it’s Watching, Taking a Break or Dropped.`}</span>
+    <div class="de-ov-f"><span>${on ? '' : `${_DE_SECTION[status] || ''} — your place in the ${_deSz ? 'season' : 'show'} is kept while it’s Watching, Taking a Break or Dropped.`}</span>
       ${_detEntry?.id && MSSEp.isShow(_detEntry) ? `<button type="button" class="tv-link" data-de="rateEps">Rate episodes <span aria-hidden="true">→</span></button>` : ''}</div>`;
 }
 function _deMovieState() {

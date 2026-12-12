@@ -2289,6 +2289,16 @@ function goToDetail(id, fromFile, tab) {
   window.location.href = 'detail.html';
 }
 
+// One season of an anthology on the Edit page ("True Detective S1"). tab as above; Save and Cancel come back here.
+async function goToSeason(show, n, tab) {
+  if (window.mssBeforeLeave && !(await window.mssBeforeLeave())) return;      // (the Edit page: unsaved changes)
+  sessionStorage.setItem('detailId', show.id);
+  if (tab) sessionStorage.setItem('detailScrollTo', tab); else sessionStorage.removeItem('detailScrollTo');
+  try { sessionStorage.setItem('mssScrollBack', JSON.stringify({ page: _mssHere(), t: Date.now(), ...mssScrollSnap(document.body) })); } catch {}
+  sessionStorage.setItem('detailSeasonFrom', (location.pathname.split('/').pop() || 'index.html') + location.search);
+  location.href = `detail.html?season=${Number(n)}`;
+}
+
 function goToTitle(type, id) {
   window.location.href = `title.html?type=${type}&id=${id}`;
 }
@@ -3090,33 +3100,12 @@ async function mssAskSeasons(list) {
   return got;
 }
 /* ── Season anthologies on Discover (a TMDB title, not an entry of yours) ──
-     mssSeasonShow(id)         a show with a new story every season? (the known list, or one TMDB told this device about; not one you rate as a whole)
-     mssSeasonItem(it)         a Discover item with ._season → its season's title, poster, year and TMDB score ("True Detective S4")
-     mssNewestSeasons(items)   Trending and the like: each such show becomes its newest season (._season) — one card per show
-     mssSearchSeasons(results) TMDB search results: each such show becomes all its seasons, one result each */
-function mssSeasonShow(id) {
-  id = Number(id); if (!id || MSS_WHOLE_ANTHOLOGY_IDS.has(id)) return false;
-  if (typeof MSSMine !== 'undefined' && MSSMine.get('tv', id)?.ratings?._anth_kind === 'episode') return false;
-  if (MSS_ANTHOLOGY_IDS.has(id)) return true;
-  try { return JSON.parse(localStorage.getItem('mss_anth_v1') || '{}')?.[id] === 1; } catch { return false; }
-}
-const mssSeasonsOut = id => _mssSPosterMap()[id]?.l || [];
+   Discover shows one card and one page for the whole show, its score everyone's together (owner, 12 Dec 2026): seasons are
+   rated in the Library. Only a season somebody put in a list ("tmdb:tv:46648~s1") is a TMDB season on its own.
+     mssSeasonItem(it)         an item with ._season → its season's title, poster, year and TMDB score ("True Detective S4") */
 function mssSeasonItem(it) {
   const n = it?._season, c = n && _mssSPosterMap()[it.id ?? it.tmdb_id]; if (!n) return it;
   return { ...it, title: `${it.title} S${n}`, poster_url: c?.p?.[n] ? 'https://image.tmdb.org/t/p/w500' + c.p[n] : it.poster_url, year: c?.y?.[n] || it.year, score: c?.v?.[n] || it.score };
-}
-async function mssNewestSeasons(items) {
-  const shows = (items || []).filter(it => it && !it.href && it.media_type === 'tv' && mssSeasonShow(it.id));
-  if (shows.length) await mssAskSeasons(shows.map(it => it.id)).catch(() => {});
-  shows.forEach(it => { const l = mssSeasonsOut(it.id); if (l.length > 1) it._season = l[l.length - 1]; });
-  return items;
-}
-async function mssSearchSeasons(results) {
-  const shows = (results || []).filter(r => r.media_type === 'tv' && mssSeasonShow(r.id));
-  if (!shows.length) return results;
-  await mssAskSeasons(shows.map(r => r.id)).catch(() => {});
-  const out = results.flatMap(r => { const l = shows.includes(r) ? mssSeasonsOut(r.id) : []; return l.length > 1 ? l.map(n => ({ ...r, _season: n })) : [r]; });
-  return Object.assign(out, results.didYouMean ? { didYouMean: results.didYouMean } : {});
 }
 const mssSeasonTitle = (e, n) => `${e?.title || ''} S${n}`;
 function mssSeasonCard(e, n) {
@@ -3148,7 +3137,7 @@ function mssSeasonById(list, id) {
 // The show's old score, while none of its seasons is rated yet (null otherwise)
 const mssWholeScore = e => e && mssBySeason(e) && !mssSeasonScores(e).length ? liveScore(e) : null;
 /* Every season of a show with its score, or "Not rated", and the average of them (title page, Edit page).
-   o: { own, cur (the season to mark), name ("Your" / "Their"), onChange }. Yours: a row opens that season's form (data-sz, below). */
+   o: { own, cur (the season to mark), name ("Your" / "Their"), onChange }. Yours: a row opens that season's Edit page (data-sz, below). */
 const _mssSeasonLists = {};                         // the shows whose list is on the page (yours): id → { e, onChange }
 document.addEventListener('click', ev => {
   const b = ev.target.closest?.('[data-sz], [data-sz-move]'), L = b && _mssSeasonLists[b.dataset.szId]; if (!L) return;
@@ -3177,7 +3166,7 @@ function mssMovieMinsWatched(e) {
   return ((Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0)) * Math.max(0, mssRewatchCount(e) - (done ? 0 : 1));
 }
 // Runtime for films; "4 Seasons · 86 Eps" (short "S4 · E86") for shows
-function mssMetaOf(e) {
+function mssMetaOf(e, all) {                        // all: the whole show, whichever seasons of an anthology you watched (Discover)
   if (mssIsMovieEntry(e)) {
     const h = Number(e.runtime_h) || 0, m = Number(e.runtime_m) || 0;
     const t = h || m ? (h ? `${h}h ${m}m` : `${m}m`) : '';
@@ -3186,7 +3175,7 @@ function mssMetaOf(e) {
   if (e._season) { const k = Number(e.total_eps) || 0, t = k ? `${k} ${k === 1 ? 'Ep' : 'Eps'}` : ''; return { long: t, short: t }; }   // one season of an anthology
   const bd = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.filter(n => parseInt(n) > 0).map(Number) : [];
   const s = bd.length || Number(e.total_seasons) || 0, n = bd.length ? bd.reduce((a, b) => a + b, 0) : Number(e.total_eps) || 0;
-  const anth = mssAnthologyDoneLabel(e);
+  const anth = all ? '' : mssAnthologyDoneLabel(e);
   if (anth) {   // a finished anthology: the seasons you watched — "Season 1 of 4 · 8 Eps" (short "S1 of 4")
     const list = mssSeasonsWatched(e), k = mssSeasonsEps(e, list);
     const L = [`${anth}${s ? ` of ${s}` : ''}`, k ? `${k} ${k === 1 ? 'Ep' : 'Eps'}` : ''].filter(Boolean).join(' · ');
@@ -3365,7 +3354,7 @@ const MSSCard = (() => {
       // outside your library the rating is always TMDB's, and no watching progress — the card looks like
       // any other Discover card (details + TMDB score); only the small status / rewatch badges show it's yours
       delete c.score; delete c.off;
-      if (c.progress) { delete c.progress; c.meta = it.meta || mssMetaOf(e); }
+      if (c.progress || (!sn && mssIsAnthology(e))) { delete c.progress; c.meta = it.meta || mssMetaOf(e, true); }
       if (it.meta) c.meta = it.meta;
       if (it.score != null) c.tmdb = it.score;
     } else c = { title: it.title, year: it.year, poster: it.poster_url, type: mssTypeOf(it.cat, type === 'movie'), tmdb: it.score != null ? it.score : undefined, meta: it.meta,
