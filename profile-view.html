@@ -372,6 +372,8 @@ function renderProfile() {
           : 'Follow @' + escHTML(un) + ' to see ' + _pvPro().their + ' titles, ratings, lists and notes. ' + _pvPro().They + '’ll get a request to let you in.') + '</div></div>');
     return;
   }
+  // Episodes: how many shows they've rated episodes of
+  MSSEpHome.count(_pvUserId, _pvEntries).then(function(x){ MSSProfile.tabCount(4, x); }, function(){});
   // Diary watches: only the number (127 get_profile_diary_count), when you can see them
   sb.rpc('get_profile_diary_count', { p_user: _pvUserId }).then(function(r){ if (r && !r.error && r.data != null) MSSProfile.refreshStats({ diary: r.data }); }, function(){});
   renderPvOverview();
@@ -391,7 +393,7 @@ function pvTab(n, byPerson) {
   var tabOpts = { userId: _pvUserId, entries: _pvEntries, owner: !!(_pvMe && _pvMe.id === _pvUserId), name: (_pvProfile && (_pvProfile.display_name || _pvProfile.username)) || '' };
   if (n === 2) MSSTabs.lists(document.getElementById('pvListsContent'), tabOpts);
   if (n === 3) MSSTabs.notes(document.getElementById('pvNotesContent'), tabOpts);
-  if (n === 4) MSSTabs.episodes(document.getElementById('pvEpisodesContent'), tabOpts);
+  if (n === 4) MSSTabs.episodes(document.getElementById('pvEpisodesContent'), Object.assign({}, tabOpts, { onCount: function(x){ MSSProfile.tabCount(4, x); } }));
   // Diary: their Day / Week / Month, view-only — only titles you may see (diary-views.js, 146 get_profile_diary)
   if (n === 6) mssLoadScript('js/diary-views.js').then(function(){ MSSDiaryPage.mount(document.getElementById('pvDiaryContent'), { userId: _pvUserId, own: tabOpts.owner, name: tabOpts.name }); });
   if (n === 5) MSSShowcase.mount(document.getElementById('pvShowcase'), _pvProfile && _pvProfile.id, { own: !!(_pvMe && _pvProfile && _pvMe.id === _pvProfile.id), name: (_pvProfile && (_pvProfile.display_name || _pvProfile.username)) || '' });

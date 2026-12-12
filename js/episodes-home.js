@@ -9,6 +9,7 @@
    MSSEpHome.mount(el, { userId, owner, name, page })   the summary, rated shows, best episodes,
        how you score, what's left to rate. page: the Episodes page itself (its own header + search).
    MSSEpHome.mountLeft(el, { userId })                   the See all list (20 + Read more)
+   MSSEpHome.count(userId, entries)                     how many rated shows the tab lists (its number on a profile)
    MSSEpHome.search(el, query)                           search results: shows you've watched / haven't
    Rows open the show's page (episodes.html?show=…, &user=… for someone else) — no popup.
    Requires config.js, db.js, nav.js, sort-filter.js, episode-ratings.js.
@@ -38,24 +39,39 @@ const MSSEpHome = (() => {
     const latest = rows.length ? Math.max(...rows.map(r => +new Date(r.updated_at))) : 0;
     return { eps, n, total, left: Math.max(0, total - n), avg, best, latest };
   }
+  // someone's episode ratings by title: { entry id: rows } — a thousand at a time (the database's limit per answer)
+  async function ratingsOf(userId, cols) {
+    const by = {};
+    for (let off = 0; ; off += 1000) {
+      const { data, error } = await sb.from('episode_ratings').select(cols).eq('user_id', userId).order('id').range(off, off + 999);
+      if (error) throw error;
+      (data || []).forEach(r => (by[r.entry_id] = by[r.entry_id] || []).push(r));
+      if ((data || []).length < 1000) return by;
+    }
+  }
+  // a title's rows that count here: rated season by season (True Detective), a season's score belongs to the Library (owner, 13 Dec 2026)
+  const rowsOf = (e, by) => { const rows = by[e.id] || []; return mssBySeason(e) ? rows.filter(r => r.episode_number > 0) : rows; };
+  const listed = e => e.tmdb_id && e.tmdb_type === 'tv' && MSSEp.isShow(e);
+  // how many rated shows the tab lists (the number on a profile's Episodes tab); entries: their titles, already loaded
+  async function count(userId, entries) {
+    const by = await ratingsOf(userId, 'entry_id,episode_number');
+    return (entries || []).filter(e => listed(e) && rowsOf(e, by).length).length;
+  }
   async function load(o) {
     const own = o.owner;
     if (!own) await MSSPeople.load([o.userId]);
-    const { data: rs, error } = await sb.from('episode_ratings').select('entry_id,season_number,episode_number,score,updated_at').eq('user_id', o.userId);
-    if (error) throw error;
-    const by = {};
-    (rs || []).forEach(r => (by[r.entry_id] = by[r.entry_id] || []).push(r));
+    const by = await ratingsOf(o.userId, 'entry_id,season_number,episode_number,score,updated_at');
     let es;
     if (own) ({ data: es } = await sb.from('entries').select('*').eq('user_id', o.userId).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null));
     else {
       const ids = Object.keys(by);
       ({ data: es } = ids.length ? await sb.from('entries').select('*').in('id', ids.slice(0, 1000)) : { data: [] });
     }
-    const shows = (es || []).filter(e => e.tmdb_id && MSSEp.isShow(e));
-    shows.forEach(e => { e._ep = stats(e, by[e.id] || []); });
-    H.rated = shows.filter(e => by[e.id]);
+    const shows = (es || []).filter(listed);
+    shows.forEach(e => { by[e.id] = rowsOf(e, by); e._ep = stats(e, by[e.id]); });
+    H.rated = shows.filter(e => by[e.id].length);
     // Shows to rate: the Episodes page and its See all only (not the profile tabs — owner)
-    H.left = own && (o.page || o.leftOnly) ? shows.filter(e => !by[e.id] && LEFT_STATUSES.includes(e.status)) : [];
+    H.left = own && (o.page || o.leftOnly) ? shows.filter(e => !by[e.id].length && LEFT_STATUSES.includes(e.status)) : [];
     H.byTmdb = Object.fromEntries(shows.map(e => [e.tmdb_id, e]));
     H.eps = H.rated.flatMap(e => e._ep.eps.map(r => ({ ...r, e })));
   }
@@ -256,6 +272,7 @@ const MSSEpHome = (() => {
   async function mount(el, o) {
     H.o = o; H.shown = { rated: PAGE, left: PAGE };
     await load(o);
+    o.onCount?.(H.rated.length);
     register();
     mssSkeleton.shape('eph', { rated: Math.min(H.rated.length, PAGE) });
     if (!H.rated.length) {
@@ -328,5 +345,5 @@ const MSSEpHome = (() => {
   }
   mssSkeleton.define('eph', skel);
 
-  return { mount, mountLeft, search, skel, _more: more, _all: openAll, _allMore: allMore };
+  return { mount, mountLeft, count, search, skel, _more: more, _all: openAll, _allMore: allMore };
 })();

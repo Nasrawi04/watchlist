@@ -216,11 +216,14 @@ function populateHeader() {
   // from Settings › My Profile: ?edit=stats opens Profile stats
   var edit = new URLSearchParams(location.search).get('edit');
   if (edit === 'stats') { history.replaceState(null, '', 'profile.html'); MSSProfile.editStats(); }
+  if (_profEps == null) MSSEpHome.count(_pUser.id, _pEntries).then(function(n){ if (_profEps == null) _profEpTab(n); }, function(){});
   // Diary watches (your own diary): one count, then the stats redraw with it
   if (_profDiary == null) sb.from('diary_watches').select('id', { count: 'exact', head: true }).eq('user_id', _pUser.id)
     .then(function(r){ if (r && r.count != null && !r.error) { _profDiary = r.count; MSSProfile.refreshStats({ diary: r.count }); } }, function(){});
 }
-// the numbers on the tabs: Library 339 · Lists 11 · Notes 31
+// the numbers on the tabs: Library 339 · Lists 11 · Notes 31 · Episodes 24 (the shows with episodes rated)
+var _profEps = null;
+function _profEpTab(n) { _profEps = n; MSSProfile.tabCount(5, n); }
 function _profTabCounts() {
   MSSProfile.tabCount(1, _pEntries.length);
   MSSProfile.tabCount(2, _profFavLists.filter(function(l){ return l.cat === 'custom'; }).length);
@@ -250,7 +253,7 @@ function switchTab(n, byPerson) {
   if (n===1) renderLibrary();
   if (_pfGuest && n > 1) { _profGuestTab(n); return; }
   if (n===2 || n===3) _renderPersonalTab(n);
-  if (n===5) MSSTabs.episodes(document.getElementById('episodesTabContent'), { userId: _pUser.id, owner: true });
+  if (n===5) MSSTabs.episodes(document.getElementById('episodesTabContent'), { userId: _pUser.id, owner: true, onCount: _profEpTab });
   if (n===6) MSSShowcase.mount(document.getElementById('profShowcase'), _pUser.id, { own: true });
   // Diary: the Diary page's Day / Week / Month, view-only (diary-views.js, loaded the first time)
   if (n===7) mssLoadScript('js/diary-views.js').then(function(){ MSSDiaryPage.mount(document.getElementById('diaryTabContent'), { userId: _pUser.id, own: true }); });

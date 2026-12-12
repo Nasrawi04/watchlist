@@ -205,7 +205,7 @@ const MSSTabs = (() => {
   /* ══ Episodes tab: the Episodes page's own design (episodes-home.js) — yours, or someone else's read-only ══ */
   async function episodes(el, o) {
     el.innerHTML = '<div class="page-loading" data-skel="eph"></div>';
-    try { await MSSEpHome.mount(el, { userId: o.userId, owner: !!o.owner, name: o.name || '' }); }
+    try { await MSSEpHome.mount(el, { userId: o.userId, owner: !!o.owner, name: o.name || '', onCount: o.onCount }); }
     catch (err) { console.error('Episodes tab:', err); mssErrorPage(mssErrorKind(err), { in: el, error: err }); }
   }
 
