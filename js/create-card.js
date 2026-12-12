@@ -585,6 +585,7 @@ function _ccTitleBlock(ctx, e, A, x, y, w, S, T, o, draw) {
 }
 // "2008 – 2013 · AMC · 5 seasons · 62 episodes" · "2019 · 2h 3m · R"
 function _ccMeta(e, d) {
+  if (e._season) return [`Season ${e._season}`, e.year, d?.network, e.total_eps ? `${e.total_eps} ${e.total_eps === 1 ? 'episode' : 'episodes'}` : ''].filter(Boolean).join(' · ');      // one season of an anthology
   const bits = [], y1 = (d?.releaseDate || '').slice(0, 4) || String(e.year || '');
   if (_ccIsMovie(e)) {
     if (y1) bits.push(y1);

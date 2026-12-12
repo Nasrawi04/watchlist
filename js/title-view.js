@@ -61,7 +61,12 @@ const MSSViews = (() => {
 
   /* ── which design ── */
   const rated = e => !!e && liveScore(e) != null;
-  const ratingDesign = t => !!t.e && (rated(t.e) || t.e.status === 'completed' || t.e.status === 'ongoing');
+  // opened on one season of an anthology (True Detective S1's card): that season alone — its score, categories, note, status,
+  // dates and poster, nothing from the other seasons (owner, 12 Dec 2026). seasonE: its card, or null; shown: that, or the title
+  const seasonE = t => { if (!t.season || !t.e || !mssBySeason(t.e) || !mssSeasonState(t.e, t.season)) return null;
+    const c = mssSeasonCard(t.e, t.season); return t.seasonNote?.n === t.season ? { ...c, notes: t.seasonNote.notes } : c; };
+  const shown = t => seasonE(t) || t.e;
+  const ratingDesign = t => { const e = shown(t); return !!e && (rated(e) || e.status === 'completed' || e.status === 'ongoing'); };
   const mineOf = t => t.own;
   const who = t => t.profile?.username ? '@' + t.profile.username + '’s' : t.profile?.display_name ? t.profile.display_name + '’s' : 'Their';
   const pro = t => MSSPeople.pro(t.e?.user_id);   // their / her / his (153)
@@ -107,8 +112,9 @@ const MSSViews = (() => {
     return x ? { notes: x.notes || '', spoiler: !!x.spoiler } : { notes: '', spoiler: false };
   }
   // ratings by watch (msf-v262): t.rw = the watch showing (null = the latest — the title's score)
-  const atW = t => mssAtWatch(t.e, t.rw);
+  const atW = t => seasonE(t) || mssAtWatch(t.e, t.rw);
   function ratePickHTML(t) {
+    if (seasonE(t)) return '';
     // every finished watch (msf-v264): one you didn't rate says Not rated, and the latest RATED watch's score shows
     const e = t.e, items = mssWatchPickItems(e), last = mssLatestRatedWatch(e);
     if (items.length < 2 || last == null) return '';
@@ -129,7 +135,7 @@ const MSSViews = (() => {
   }
   // a note opened as a note (Notes page, profile Notes tabs, a title page's notes — o.note / item.html?note=1):
   // Title Info · Review · Comments, opening on the Review (owner, 14 Nov 2026)
-  const tabsOf = t => !t.e || t.o?.otd ? [] : !ratingDesign(t) ? ['info', 'comments'] : t.noteView ? ['info', 'review', 'comments'] : TABS.filter(x => x !== 'review' || t.own || hasReview(t.e));
+  const tabsOf = t => !t.e || t.o?.otd ? [] : !ratingDesign(t) ? ['info', 'comments'] : t.noteView ? ['info', 'review', 'comments'] : TABS.filter(x => x !== 'review' || t.own || hasReview(shown(t)));
   const tabLabel = (t, x, short) => ({ info: short ? 'Info' : 'Title Info', ratings: short ? 'Ratings' : t.own ? 'My Ratings' : `${who(t)} Ratings`, review: 'Review', comments: 'Comments' })[x];
 
   // your profile (photo, username): the nav's, or the one load() fetched before the nav had it
@@ -141,7 +147,7 @@ const MSSViews = (() => {
     return { tmdb_id: e.tmdb_id || null, media_type: movie ? 'movie' : 'tv', title: e.title, year: e.year, poster_url: e.poster_url,
       overview: e.description, genres: e.genres, cat: e.cat };
   }
-  const posterURL = t => safeURL(t.e?.poster_url || t.it.poster_url || (t.d?.poster_path ? TMDB_FULL + t.d.poster_path : ''));
+  const posterURL = t => safeURL(shown(t)?.poster_url || t.it.poster_url || (t.d?.poster_path ? TMDB_FULL + t.d.poster_path : ''));
 
   /* ── TMDB details (+ credits, age rating), once per visit ── */
   const detailCache = {};
@@ -160,7 +166,8 @@ const MSSViews = (() => {
   }
   const runtimeTxt = m => m ? (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`) : '';
   function runtime(t) {
-    const e = t.e;
+    const e = t.e, one = seasonE(t);
+    if (one) return one.total_eps ? `${one.total_eps} ${one.total_eps === 1 ? 'episode' : 'episodes'}` : '';
     if (isMovie(t)) {
       const m = e && (Number(e.runtime_h) || Number(e.runtime_m)) ? (Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0) : t.d?.runtime || 0;
       return runtimeTxt(m);
@@ -172,25 +179,27 @@ const MSSViews = (() => {
   const genres = t => mssGenreList(t.e?.genres?.length ? t.e.genres : t.d ? tmdbGenreNames(t.d.genres) : t.it.genres || []);
   function years(t) {
     const e = t.e, movie = isMovie(t);
+    if (seasonE(t)) return seasonE(t).year || '';
     const start = e?.year || t.it.year || ((movie ? t.d?.release_date : t.d?.first_air_date) || '').slice(0, 4);
     if (!start || movie) return start || '';
     const end = e?.ratings?._completion_year || (t.d && (t.d.status === 'Ended' || t.d.status === 'Canceled') ? (t.d.last_air_date || '').slice(0, 4) : '');
     return end && String(end) !== String(start) ? `${start}–${end}` : start;
   }
-  const tmdbScore = t => t.d?.vote_average || t.it.score || null;
+  const tmdbScore = t => (seasonE(t) && mssSeasonItem({ id: t.e.tmdb_id, _season: t.season, title: '' }).score) || t.d?.vote_average || t.it.score || null;
 
   /* ── status label ── */
   const pos = e => e.season || e.episode ? ` · S${Number(e.season) || 1} E${Number(e.episode) || 0}` : '';
   function statusLabel(t) {
-    const e = t.e, show = !isMovie(t);
+    const e = shown(t), show = !isMovie(t), one = !!seasonE(t);
     if (!e) return t.mine ? 'In your library' : '';
     const your = t.own ? 'your' : pro(t).their;
+    const of = one ? ` · Season ${t.season}` : mssAnthologyDoneLabel(e) ? ' · ' + mssAnthologyDoneLabel(e) : '';
     switch (e.status) {
-      case 'queue': return `On ${your} watchlist`;
-      case 'up_next': return 'Up next';
+      case 'queue': return `On ${your} watchlist${one ? of : ''}`;
+      case 'up_next': return 'Up next' + (one ? of : '');
       case 'watching': return 'Watching' + (show ? pos(e) : '');
       case 'paused': return 'Taking a break' + (show ? pos(e) : '');
-      case 'completed': return '✓ Watched' + (mssAnthologyDoneLabel(e) ? ' · ' + mssAnthologyDoneLabel(e) : '') + (e.completed_date ? ' · ' + fmtDate(e.completed_date) : '');   // an anthology: "· Season 1"
+      case 'completed': return '✓ Watched' + of + (e.completed_date ? ' · ' + fmtDate(e.completed_date) : '');   // an anthology: "· Season 1"
       case 'ongoing': return 'To Be Continued' + (mssAnthologyDoneLabel(e) ? ' · ' + mssAnthologyDoneLabel(e) : show ? pos(e) : '');
       case 'dropped': return mssDroppedLabel(e);
     }
@@ -200,7 +209,7 @@ const MSSViews = (() => {
 
   /* ── the score ring (mssRingHTML, config.js — also the nav menus); MSSViews.ring is the same ── */
   const ringOf = mssRingHTML;
-  const ringHTML = (t, size) => liveScore(atW(t)) == null ? '' : ringOf(liveScore(atW(t)), size, t.e.status === 'dropped');   // the watch showing (msf-v262)
+  const ringHTML = (t, size) => liveScore(atW(t)) == null ? '' : ringOf(liveScore(atW(t)), size, shown(t).status === 'dropped');   // the watch showing (msf-v262)
 
   /* ── buttons ── */
   const B = (a, label, ic, cls = '') => `<button type="button" class="tv-btn${cls ? ' ' + cls : ''}" data-a="${a}"${ic ? ` data-ic="${ic}"` : ''}>${ic ? icon(ic, 16) : ''}<span>${esc(label)}</span></button>`;
@@ -210,7 +219,7 @@ const MSSViews = (() => {
 
   // INFO design: the main button for the status + a few small ones
   function infoButtons(t, icOnly) {
-    const e = t.e, user = window._navUser, S = icOnly ? IB : B;
+    const e = shown(t), user = window._navUser, S = icOnly ? IB : B;
     if (!e || !t.own) return offLibraryButtons(t, S);
     const list = (canList() ? S('list', 'Add to list', 'layers') : '') + (t.it.tmdb_id ? S('discover', 'Discover', 'compass') : '');   // Discover in the bar on every title (owner, 14 Nov 2026)
     const rec = '';                                                             // yours: Recommend is in ⋯
@@ -245,7 +254,7 @@ const MSSViews = (() => {
   // RATING design, still watching (rated mid-way): the one progress button, beside Edit ratings in the
   // footer — Taking a break and Rate episodes are in ⋯
   function progressButton(t, icOnly) {
-    const e = t.e;
+    const e = shown(t);
     if (!t.own || !e) return '';
     const b = (a, l, ic) => icOnly ? IB(a, l, ic) : B(a, l, ic);
     if (e.status === 'up_next') return b('start', 'Start watching', 'play');
@@ -271,6 +280,15 @@ const MSSViews = (() => {
   function moreItems(t) {
     const e = t.e, user = window._navUser, it = t.it, items = [];
     const add = (label, ic, fn, danger) => items.push({ label, icon: ic, onSelect: fn, danger });
+    if (t.own && seasonE(t)) {                                  // one season: the same ⋯ as its card's, then what's about the show
+      const gone = () => { if (page) back(); else closeView(); };
+      const list = mssSeasonActions(seasonE(t), { onChange: () => { if (!mssSeasonState(t.e, t.season)) { t.o.onChange?.(t.e); return gone(); } after(t)(); }, onDelete: x => { t.o.onDelete?.(x); gone(); } });
+      if (it.tmdb_id) add('Recommend', 'send', () => act('recommend'));
+      if (it.tmdb_id) add('Episode chart', 'episodes', () => { location.href = `episodes.html?show=${Number(it.tmdb_id)}`; });
+      const cut = list.findIndex(x => x.divider);
+      list.splice(cut, 0, ...items);
+      return list;
+    }
     if (e && t.own) {
       const rd = ratingDesign(t);
       // Watchlist priority: here as well as Title Info (owner, 26 Nov 2026); its chooser opens from the same ⋯
@@ -321,7 +339,7 @@ const MSSViews = (() => {
   /* ── the header ── */
   function heroHTML(t, m) {
     const rd = ratingDesign(t), label = statusLabel(t), poster = posterURL(t);
-    const prio = t.own && t.e?.status === 'queue' && !!MSSPriority.of(t.e);   // your Watchlist priority, as a tag beside "On your watchlist" (only you see it)
+    const prio = t.own && !seasonE(t) && t.e?.status === 'queue' && !!MSSPriority.of(t.e);   // your Watchlist priority, as a tag beside "On your watchlist" (only you see it)
     const facts = [years(t), typeName(t), genres(t)[0], runtime(t)].filter(Boolean);
     const tmdb = tmdbScore(t);
     const favFull = rd ? mssCharName(t.e.ratings?._favorites?.character) : '';
@@ -353,7 +371,7 @@ const MSSViews = (() => {
     } else {
       const from = crumbFrom();
       crumb = `<div class="tv-crumb" role="navigation" aria-label="Breadcrumb"><a href="${esc(from.url)}" data-a="back">${icon('back', 14)}<span>${esc(from.label)}</span></a>
-        ${t.e ? `<span aria-hidden="true">/</span><span>${esc(SECTION[t.e.status] || '')}</span>` : ''}<span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(t.it.title)}</span></div>`;
+        ${t.e ? `<span aria-hidden="true">/</span><span>${esc(SECTION[shown(t).status] || '')}</span>` : ''}<span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(t.it.title)}</span></div>`;
     }
     const chips = m === 'page' || m === 'panel'
       ? `<div class="tv-chips">${[years(t), ageRating(t), runtime(t), genres(t)[0]].filter(Boolean).map(x => `<span class="tv-chip">${esc(x)}</span>`).join('')}${tmdb ? `<span class="tv-chip">${mssR1(Number(tmdb))} TMDB</span>` : ''}</div>`
@@ -473,13 +491,13 @@ const MSSViews = (() => {
     return sec('Details', `<dl class="tv-dl">${rows.map(([l, v]) => `<div><dt>${l}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`);
   }
   function glanceHTML(t, m) {
-    const e = t.e, tiles = [];
+    const e = shown(t), tiles = [];
     const rt = runtime(t);
-    if (rt) tiles.push([isMovie(t) ? 'Runtime' : 'Seasons', rt]);
+    if (rt) tiles.push([isMovie(t) ? 'Runtime' : seasonE(t) ? `Season ${t.season}` : 'Seasons', rt]);
     if (e) {
       let st = SECTION[e.status] || '';
       if (!isMovie(t) && ['watching', 'paused', 'dropped'].includes(e.status) && e.total_eps) st += ` · ${e.watched || 0} / ${e.total_eps} eps`;
-      if (t.own && e.status === 'queue') st = MSSPriority.level(MSSPriority.of(e))?.label || st;   // your Watchlist priority, else "Watchlist" (owner)
+      if (t.own && !seasonE(t) && e.status === 'queue') st = MSSPriority.level(MSSPriority.of(e))?.label || st;   // your Watchlist priority, else "Watchlist" (owner)
       tiles.push(['Status', st]);
     } else if (tmdbScore(t)) tiles.push(['TMDB', mssR1(Number(tmdbScore(t)))]);
     const best = m === 'panel' && t.dir?.items[0];
@@ -520,12 +538,12 @@ const MSSViews = (() => {
   /* My Ratings: each group with its average and full-width bars; bonus groups two by two */
   // a season anthology (config.js mssBySeason): every season with its score, above the averaged categories
   const bySeason = t => !!t.e && mssBySeason(t.e);
-  const seasonsHTML = t => bySeason(t) ? sec(t.own ? 'Your seasons' : 'Season by season', mssSeasonListHTML(t.e, { own: t.own, cur: t.season, name: t.own ? 'Your' : pro(t).Their, onChange: after(t) }), 'tv-seasons') : '';
+  const seasonsHTML = t => bySeason(t) && !seasonE(t) ? sec(t.own ? 'Your seasons' : 'Season by season', mssSeasonListHTML(t.e, { own: t.own, cur: t.season, name: t.own ? 'Your' : pro(t).Their, onChange: after(t) }), 'tv-seasons') : '';
   const groupCard = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${avg(g.avg)}">
       <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${mssTierCls(g.avg).trim()}">${avg(g.avg)}</b></div>
       <ul>${g.items.map(x => `<li class="${mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
   function ratingsHTML(t, m) {
-    if (!bySeason(t)) return showRatingsHTML(t, m);
+    if (!bySeason(t) || seasonE(t)) return showRatingsHTML(t, m);
     const rated = mssSeasonScores(t.e).length;
     if (!rated && mssRatedGroups(t.e.ratings, t.e.cat, false).length) return seasonsHTML(t) + showRatingsHTML(t, m);   // still the whole show's rating
     const g = mssRatedGroups(mssSeasonsCats(t.e), t.e.cat, false);
@@ -536,6 +554,8 @@ const MSSViews = (() => {
     const groups = mssRatedGroups(e.ratings, e.cat, isMovie(t));
     // an earlier watch with only its score (kept from the Diary, sql/167)
     if (!groups.length && t.rw != null && liveScore(e) != null) return `${pick}<p class="tv-muted tv-wscore">${esc(t.own ? 'Your' : pro(t).Their)} ${esc(mssWatchLabel(t.rw))} score was <b class="${mssTierCls(liveScore(e)).trim()}">${two(liveScore(e))}</b> — kept from the Diary, without its categories.${t.own ? ' Edit ratings to rate it category by category.' : ''}</p>`;
+    const alone = m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + (seasonE(t) ? '' : favsHTML(t)) : '';      // (a season: its own note, nothing of the show's)
+    if (!groups.length && seasonE(t) && liveScore(e) != null) return `<p class="tv-muted tv-wscore">${esc(t.own ? 'Your' : pro(t).Their)} Season ${t.season} score is <b class="${mssTierCls(liveScore(e)).trim()}">${two(liveScore(e))}</b>, without its categories.${t.own ? ' Edit it to rate it category by category.' : ''}</p>${alone}`;
     if (!groups.length) {
       return mssEmpty({ art: 'watched', compact: true, title: t.own ? 'Not rated yet' : 'Not rated yet',
         text: t.own ? 'Rate it to see your scores here, category by category.' : `${pro(t).They} ${pro(t).v('haven’t', 'hasn’t')} rated it yet.`,
@@ -545,7 +565,7 @@ const MSSViews = (() => {
     return `${pick}<div class="tv-groups">${core.map(groupCard).join('')}</div>
       ${bonus.length ? `<h3 class="tv-bonus-h">Bonus</h3><div class="tv-groups is-bonus">${bonus.map(groupCard).join('')}</div>` : ''}
       ${statsHTML(t, groups)}
-      ${m === 'panel' || m === 'phone' ? reviewPreviewHTML(t) + favsHTML(t) : ''}`;
+      ${alone}`;
   }
   // how this title sits among yours of the same kind (Movies, TV Shows, Anime, Cartoons — not the whole library)
   function statsHTML(t, groups) {
@@ -571,13 +591,13 @@ const MSSViews = (() => {
     return { items, n: items.length, tens: items.filter(x => x === 10).length };
   }
   async function loadStats(t) {
-    const e = t.e;
+    const e = shown(t), id = t.e?.id;
     if (!e || mssCountedScore(e) == null) return;
     try {
       // yours: from your library's copy on this device (getEntries — no download); someone else's: just what's needed
       const data = e.user_id === window._navUser?.id ? await getEntries(e.user_id, { cat: e.cat })
         : (await sb.from('entries').select('id, cat, ratings, final_score, status').eq('user_id', e.user_id).eq('cat', e.cat)).data;
-      const mine = mssCountedScore(e), scores = (data || []).map(x => x.id === e.id ? mine : mssCountedScore(x)).filter(x => x != null);
+      const mine = mssCountedScore(e), scores = (data || []).map(x => x.id === id ? mine : mssCountedScore(x)).filter(x => x != null);
       if (!scores.length) return;
       t.stats = { rank: 1 + scores.filter(x => x > mine).length, count: scores.length, avg: scores.reduce((a, b) => a + b, 0) / scores.length };
       repaint(t);
@@ -586,7 +606,7 @@ const MSSViews = (() => {
 
   // the review's first lines at the bottom of My Ratings (panel, phone) → "Read full review" opens the Review tab
   function reviewPreviewHTML(t) {
-    const e = t.e;
+    const e = shown(t);
     if (!hasReview(e)) return t.own ? `<button type="button" class="tv-review-pre is-empty" data-a="editReview">${icon('edit', 16)}<span>Write a review</span></button>` : '';
     const words = MSSRich.plain(e.notes).trim().split(/\s+/);
     const snip = words.slice(0, 32).join(' ') + (words.length > 32 ? '…' : '');
@@ -596,11 +616,11 @@ const MSSViews = (() => {
   }
   // the full page: a short bit of the review beside My Ratings → "Read full review" opens the Review tab
   function reviewBoxHTML(t) {
-    const e = t.e;
+    const e = shown(t);
     if (!hasReview(e)) return t.own ? sec('My review', `<button type="button" class="tv-dash" data-a="editReview">${icon('edit', 14)}<span>Write a review</span></button>`) : '';
     const words = MSSRich.plain(e.notes).trim().split(/\s+/);
     const snip = `<p class="tv-review-snip" translate="no">${esc(words.slice(0, 60).join(' '))}${words.length > 60 ? '…' : ''}</p>`;
-    return sec(t.own ? 'My review' : `${who(t)} review`, `<div class="tv-chiprow">${reviewChips(t)}</div>
+    return sec(t.own ? 'My review' : `${who(t)} review`, `${seasonE(t) ? '' : `<div class="tv-chiprow">${reviewChips(t)}</div>`}
       ${!t.own && mssIsSpoiler(e) ? mssSpoilerHTML(snip, { compact: true, id: e.id, e }) : snip}
       <button type="button" class="tv-link" data-a="tab" data-tab="review">Read full review <span aria-hidden="true">→</span></button>`);
   }
@@ -629,9 +649,23 @@ const MSSViews = (() => {
       </div>
     </div>`;
   }
+  // one season's note (season_entries): read here, written on that season's Edit page
+  function seasonReviewHTML(t) {
+    const e = seasonE(t), p = t.own ? me(t) : (t.profile || {}), av = safeURL(p.avatar_url), w = MSSRich.plain(e.notes).trim().split(/\s+/).filter(Boolean).length;
+    const body = `<div class="tv-read"><div class="tv-article mss-rich" translate="no">${MSSRich.html(e.notes, { paras: true })}</div></div>`;
+    return `<article class="tv-review is-sheet"><div class="tv-sheet">
+        <header class="tv-review-by"><span class="tv-av">${av ? `<img src="${av}" alt="">` : esc((p.username || '?')[0].toUpperCase())}</span>
+          <span class="tv-by-txt"><b translate="no">${p.username ? '@' + esc(p.username) : 'You'}</b><small>Season ${t.season}${e.completed_date ? ' · ' + fmtDate(e.completed_date) : ''}</small></span></header>
+        ${!t.own && mssIsSpoiler(e) ? mssSpoilerHTML(body, { id: `${t.e.id}:s${t.season}`, e: t.e }) : body}
+        <footer class="tv-sheet-foot"><span class="tv-sheet-meta">${w} ${w === 1 ? 'word' : 'words'} · ${Math.max(1, Math.round(w / 220))} min read</span></footer>
+      </div>${t.own ? `<div class="tv-review-own">${B('editReview', 'Edit note', 'edit', 'is-main')}</div>` : ''}</article>`;
+  }
   function reviewHTML(t, m) {
     const e = t.e;
     if (t.editing) return `<article class="tv-review">${editorHTML(t)}</article>`;
+    if (seasonE(t) && hasReview(seasonE(t))) return seasonReviewHTML(t);
+    if (seasonE(t)) return mssEmpty({ art: 'notes', compact: true, title: `No note for Season ${t.season}`, text: t.own ? 'Write what you thought of this season.' : '',
+      actions: t.own ? [{ label: 'Write note', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'editReview\')' }] : [] });
     if (!hasReview(e)) return mssEmpty({ art: 'notes', compact: true, title: 'No review yet', text: 'Write what you thought: favourite moments, hot takes, anything.',
       actions: [{ label: 'Write review', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'editReview\')' }] });
     const p = t.own ? me(t) : (t.profile || {});
@@ -783,7 +817,7 @@ const MSSViews = (() => {
   function tabBarHTML(t, m) {
     const tabs = tabsOf(t); if (!tabs.length) return '';
     const short = m === 'phone';
-    const count = x => x === 'review' && hasReview(t.e) && short ? MSSRich.plain(t.e.notes).trim().split(/\s+/).length
+    const count = x => x === 'review' && hasReview(shown(t)) && short ? MSSRich.plain(shown(t).notes).trim().split(/\s+/).length
       : x === 'comments' && t.comments ? t.comments.length : null;
     const vis = m === 'page' && t.e ? `<span class="tv-tabs-vis">${icon({ friends: 'users', private: 'lock' }[t.e.visibility] || 'globe', 13)} ${t.own ? 'Visible to' : 'Shared with'} ${esc({ friends: 'friends', private: 'only me' }[t.e.visibility] || 'anyone')}</span>` : '';
     return `<div class="tv-tabs" role="tablist" aria-label="${esc(t.it.title)}">${tabs.map(x => {
@@ -810,14 +844,14 @@ const MSSViews = (() => {
     if (t.tab === 'comments' && m !== 'page') return composerHTML(t);
     // a note: Edit note + Discover (yours), likes + Discover (someone else's), ⋯ (owner, 14 Nov 2026)
     if (t.noteView) return row(`${t.own ? B('editReview', editLabel(t) || 'Edit note', 'edit', 'is-main' + (phone ? ' is-grow' : '')) : reactHTML(t)}${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}<span class="tv-foot-gap"></span>${more}`);
-    if (rd && t.tab === 'review' && phone) return hasReview(e) || t.own ? row(`${reactHTML(t)}${t.own ? B('editReview', hasReview(e) ? 'Edit review' : 'Write review', 'edit', 'is-main is-grow') : ''}`) : '';
+    if (rd && t.tab === 'review' && phone && !seasonE(t)) return hasReview(e) || t.own ? row(`${reactHTML(t)}${t.own ? B('editReview', hasReview(e) ? 'Edit review' : 'Write review', 'edit', 'is-main is-grow') : ''}`) : '';
     if (rd && t.own) {
-      const finished = e.status === 'completed' || e.status === 'ongoing';
+      const finished = ['completed', 'ongoing'].includes(shown(t).status);
       return row(`${bySeason(t) ? B('rateSeason', rateSeasonLabel(t), 'ratingStar', 'is-main' + (phone ? ' is-grow' : '')) : B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"')}${progressButton(t, phone)}
         ${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}
         ${finished && mssIsAnthology(e) && !bySeason(t) ? S('seasons', 'Seasons I watched', 'check') : ''}
         ${finished && typeof rewatchEntry === 'function' ? S('rewatch', 'Rewatch', 'refresh') : ''}
-        ${e.status === 'dropped' ? S('pickup', 'Pick back up', 'play') : ''}
+        ${shown(t).status === 'dropped' ? S('pickup', 'Pick back up', 'play') : ''}
         ${typeof createShareCard === 'function' && rated(e) ? S('card', 'Create card', 'image') : ''}
         ${!isMovie(t) && e.tmdb_id ? S('epExport', 'Export episodes', 'download') : ''}
         ${m === 'page' ? S('share', 'Share', 'share') : ''}<span class="tv-foot-gap"></span>${more}`);
@@ -838,7 +872,7 @@ const MSSViews = (() => {
         <div class="tv-main">${seasonsHTML(t)}${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 8)}${crewHTML(t)}</div>
         <aside class="tv-side">${detailsHTML(t)}${visHTML(t)}${listsBoxHTML(t)}</aside></div>${full(collectionHTML(t, true) + recsHTML(t) + moreDirHTML(t, true))}`;
     if (x === 'ratings') return `<div class="tv-cols"><div class="tv-main">${ratingsHTML(t, 'page')}</div><aside class="tv-side">${reviewBoxHTML(t)}${favsHTML(t)}${castRowHTML(t, 5)}</aside></div>`;
-    if (x === 'review') return `<div class="tv-cols"><div class="tv-main">${reviewHTML(t, 'page')}</div><aside class="tv-side">${myGlanceHTML(t)}${noteVisHTML(t)}${favsHTML(t)}</aside></div>`;
+    if (x === 'review') return `<div class="tv-cols"><div class="tv-main">${reviewHTML(t, 'page')}</div><aside class="tv-side">${myGlanceHTML(t)}${seasonE(t) ? '' : noteVisHTML(t)}${favsHTML(t)}</aside></div>`;
     // Title Info, like the title page's Overview: the overview with its key facts (a movie: its runtime), a row of cast with
     // Full cast & crew top right, If you like this, the collection, more from the director; Details and who can see it beside
     return `<div class="tv-cols is-fit"><div class="tv-main">${infoOverviewHTML(t)}${castOnlyHTML(t)}</div><aside class="tv-side">${detailsHTML(t)}${visHTML(t)}</aside></div>${full(recsHTML(t) + collectionHTML(t, true) + moreDirHTML(t, true))}`;
@@ -887,7 +921,7 @@ const MSSViews = (() => {
     return sec('Cast', `<div class="tp-cast">${list.map(c => person(c.actor || c.character, c.actor ? c.character : '', c.photo, c.personId ? `person.html?id=${encodeURIComponent(c.personId)}` : '', c.isCharacterImage)).join('')}</div>`, '', all);
   }
   function myGlanceHTML(t) {
-    const e = t.e, st = t.stats, tens = tensOf(t), kind = (CAT_META[e.cat]?.label || 'titles').toLowerCase();
+    const e = shown(t), st = t.stats, tens = tensOf(t), kind = (CAT_META[e.cat]?.label || 'titles').toLowerCase();
     const rows = [[t.own ? 'My score' : 'Score', liveScore(e) != null ? two(liveScore(e)) : ''], ['Rank', st ? `#${st.rank} of ${st.count} ${kind}` : ''],
       ['Perfect 10s', tens && tens.n ? `${tens.tens} of ${tens.n}` : ''], ['Watched', fmtDate(e.completed_date)],
       ['Rewatches', mssRewatchCount(e) > 1 ? String(mssRewatchCount(e) - 1) : '']].filter(r => r[1]);
@@ -1128,6 +1162,9 @@ const MSSViews = (() => {
     if (t.e) loadComments(t);
     if (t.e && !t.own) MSSPeople.load([t.e.user_id]).then(() => repaint(t));
     if (t.e && ratingDesign(t)) loadStats(t);
+    const row = seasonE(t) && t.e.ratings?._seasons?.[t.season];
+    if (row?.has_note && !row.note) sb.from('season_entries').select('notes').eq('entry_id', t.e.id).eq('season', t.season).maybeSingle()
+      .then(({ data }) => { if (data?.notes) { t.seasonNote = { n: t.season, notes: data.notes }; repaint(t); } }, () => {});
     if (t.e && hasReview(t.e)) {
       loadWatches(t);
       if (t.own && typeof MSSNote !== 'undefined') MSSNote.pinInfo(uid).then(p => { t.pinned = p.id === t.e.id; t.pinW = p.watch; repaint(t); });
@@ -1206,7 +1243,7 @@ const MSSViews = (() => {
   /* ── addresses ── */
   function pageURL(t, tab) {
     const sd = t.rec?.seed && /^(movie|tv):\d+$/.test(t.rec.seed.k) ? `&seed=${t.rec.seed.k}&st=${encodeURIComponent(String(t.rec.seed.title || '').slice(0, 120))}` : '';
-    const q = t.e ? `id=${encodeURIComponent(t.e.id)}` : `t=${t.it.media_type}:${Number(t.it.tmdb_id)}${t.rec ? '&rec=1' + sd : ''}`;
+    const q = t.e ? `id=${encodeURIComponent(t.e.id)}${t.season ? `&s=${t.season}` : ''}` : `t=${t.it.media_type}:${Number(t.it.tmdb_id)}${t.rec ? '&rec=1' + sd : ''}`;
     const x = tab || t.tab || '';
     if (t.noteView) return `item.html?${q}&note=1${x && x !== 'review' ? '&tab=' + x : ''}`;
     return `item.html?${q}${x && x !== (ratingDesign(t) ? 'ratings' : 'info') ? '&tab=' + x : ''}`;
@@ -1256,10 +1293,10 @@ const MSSViews = (() => {
     // On This Day for a title you've since removed: the title itself (TMDB), still with its own bar
     const e = o.otd && !entry.entry_id ? null : await full(entry);
     const own = !!e && (!!o.own || (!!window._navUser?.id && e.user_id === window._navUser.id));
-    const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && hasReview(e), season: Number(o.season) || 0 };
+    const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && !o.season && hasReview(e), season: Number(o.season) || 0 };
     start(t, o.start || (o.note ? 'note' : undefined));
-    if (o.edit && own && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
-    if (!sideFits() && !o.otd) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '') + (t.season ? `&s=${t.season}` : '')); return; }
+    if (o.edit && own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
+    if (!sideFits() && !o.otd) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
     show(t);
   }
   async function openItem(item) {
@@ -1291,7 +1328,7 @@ const MSSViews = (() => {
     load(t);
   }
   // the panel's address (?panel=title&pid=…): a note opened as a note keeps that on a reload — "<entry id>~note"
-  const routeId = t => t.e ? t.e.id + (t.noteView ? '~note' : '') : `${t.it.media_type}:${t.it.tmdb_id}`;
+  const routeId = t => t.e ? t.e.id + (t.noteView ? '~note' : t.season ? `~s${t.season}` : '') : `${t.it.media_type}:${t.it.tmdb_id}`;
 
   /* ── item.html ── */
   async function mountPage(root, q) {
@@ -1318,10 +1355,10 @@ const MSSViews = (() => {
       t = { e: null, it: { ...q.item, title: movie ? d.title : d.name, year: ((movie ? d.release_date : d.first_air_date) || '').slice(0, 4), poster_url: d.poster_path ? TMDB_FULL + d.poster_path : null, overview: d.overview, ...(Number(q.season) ? { _season: Number(q.season) } : {}) }, own: false, o: {}, mine: null, d, rec: q.rec ? { seed: q.seed || null } : null };
       if (t.rec) { await MSSNotInterested.load(); t.rec.hidden = MSSNotInterested.has(t.it.media_type, t.it.tmdb_id); }
     } else return false;
-    t.noteView = !!q.note && !!t.e && hasReview(t.e);
+    t.noteView = !!q.note && !Number(q.season) && !!t.e && hasReview(t.e);
     t.season = Number(q.season) || 0;                          // opened from one season's card
     start(t, q.tab === 'review' || (t.noteView && !q.tab) ? 'note' : q.tab);
-    if (q.edit && t.own && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }
+    if (q.edit && t.own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }
     T = t;
     bind(root);
     paint();
@@ -1443,7 +1480,11 @@ const MSSViews = (() => {
   let moreEl = null;   // the ⋯ last opened (the Priority chooser opens from it)
   async function act(key, el) {
     const t = T; if (!t) return;
-    const e = t.e, it = t.it;
+    const it = t.it, one = t.own && seasonE(t);
+    if (one && (key === 'edit' || key === 'editReview')) return mssSeasonForm(t.e, t.season, { focus: key === 'editReview' ? 'note' : el ? el.dataset.tab : 'ratings', onChange: after(t) });
+    if (one && key === 'rateEps') return MSSEp.rate(t.e, t.season, Math.max(1, one.episode || 1));
+    // status and progress: this season's (MSSProgress and MSSDrop take its card)
+    const e = one && ['start', 'upnext', 'watchlist', 'resume', 'pause', 'plus1', 'minus1', 'finish', 'drop', 'pickup'].includes(key) ? one : t.e;
     switch (key) {
       case 'tab': return setTab(el.dataset.tab, false);
       case 'otdPrev': return t.o.otd.step(-1);
@@ -1510,7 +1551,7 @@ const MSSViews = (() => {
       case 'rateEps': return MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1));
       case 'rewatch': return rewatchEntry(e.id);
       // the entry itself, not its id: Create Card can only look ids up on pages that hold the whole library
-      case 'card': return createShareCard(e);
+      case 'card': return createShareCard(one || e);
       case 'discoverCard': return createShareCard(e, 3, true);
       // a show's episode chart picture: the Episodes page opens with its Export panel (episodes.html ?export=1)
       case 'epExport': location.href = `episodes.html?show=${encodeURIComponent(e.tmdb_id)}&export=1`; return;
@@ -1768,7 +1809,7 @@ const MSSViews = (() => {
       const [{ data }, me] = await Promise.all([sb.from('entries').select('*').eq('id', eid).maybeSingle(), getCurrentUser()]);
       if (!data) return;
       const e = (await mssWithPrivateNotes([data]))[0];
-      open(e, as === 'note' ? { own: !!me && e.user_id === me.id, note: true, start: 'note' } : { own: !!me && e.user_id === me.id });
+      open(e, as === 'note' ? { own: !!me && e.user_id === me.id, note: true, start: 'note' } : { own: !!me && e.user_id === me.id, ...(/^s\d+$/.test(as || '') ? { season: Number(as.slice(1)), start: 'rate' } : {}) });
     });
   }
   if (typeof MSSPanel === 'undefined' && new URLSearchParams(location.search).get('panel') === 'title') mssLoadScript('js/panel.js').then(registerRoute);
