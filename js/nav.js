@@ -3338,7 +3338,29 @@ async function mssTmdbForget(type, id) {
   } catch {}
 })();
 
-async function tmdbFetch(url, opts = {}) {
+async function tmdbFetch(url, opts = {}) { return _tmdbOwnLogos(url, await _tmdbLocal(url, opts), opts); }
+/* A title TMDB hasn't translated (its name in your language is its original one: "La bola negra") shows the logo in its own
+   language (owner, 13 Dec 2026). Details are asked for with the logos in your language, English and no language, so for those
+   titles its own ones are fetched too and added. "Parasite", "Squid Game" have a name of their own here: nothing changes. */
+const _mssNameKey = n => String(n || '').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
+function tmdbOwnLang(d) {
+  const l = d?.original_language, name = _mssNameKey(d?.title || d?.name);
+  return l && l !== 'en' && l !== MSSLang.base && name && name === _mssNameKey(d.original_title || d.original_name) ? l : '';
+}
+async function _tmdbOwnLogos(url, res, opts) {
+  const m = /^\/(movie|tv)\/(\d+)\?.*append_to_response=[^&]*images/.exec(String(url).slice(TMDB_BASE.length));
+  if (!m || !res.ok) return res;
+  try {
+    const d = await res.clone().json(), l = tmdbOwnLang(d);
+    if (!l || !d.images) return res;
+    const all = await _tmdbStored(`${TMDB_BASE}/${m[1]}/${m[2]}/images`, opts);      // (every language: what the logo picker asks for)
+    const own = all.ok ? ((await all.json()).logos || []).filter(x => x.iso_639_1 === l) : [];
+    if (!own.length) return res;
+    d.images.logos = [...(d.images.logos || []).filter(x => x.iso_639_1 !== l), ...own];
+    return new Response(JSON.stringify(d), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  } catch { return res; }
+}
+async function _tmdbLocal(url, opts) {
   const local = MSSLang.localize(url);
   const res = await _tmdbStored(local, opts);
   if (local === url || !res.ok) return res;
@@ -3387,18 +3409,28 @@ async function mssSyncEntryGenres(entry, detail, userId = window._navUser?.id) {
 /* Title logos — TMDB's name artwork (images.logos), shown instead of the written
    title where a title has one. Fetch details with append_to_response=…,images and
    include_image_language=en,null (MSSLang.localize puts the content language first).
-   Pick: content language → English → no-text logo; best voted first.
+   Pick: (a title TMDB hasn't translated: its own language →) content language → English → no-text logo; best voted first.
    The written name stays in the heading for screen readers and shows until the image has loaded (so there's never a
-   blank gap), and stays if the image fails or has nothing to draw; no logo at all → the written name. */
-function tmdbLogo(d) {
-  const base = (MSSLang.code || 'en-US').split('-')[0];
-  const rank = l => l.iso_639_1 === base ? 0 : l.iso_639_1 === 'en' ? 1 : l.iso_639_1 == null ? 2 : 3;
-  const best = (d?.images?.logos || []).filter(l => l.file_path && rank(l) < 3)
-    .sort((a, b) => rank(a) - rank(b) || (b.vote_average || 0) - (a.vote_average || 0))[0];
-  if (!best) return null;
+   blank gap), and stays if the image fails or has nothing to draw; no logo at all → the written name.
+   A logo picked on the Edit page (owner, 13 Dec 2026) comes before all that: ratings._logo = { p: TMDB path, r: width / height },
+   kept with the entry like its backdrop, so everyone who sees that entry sees it. e: the entry the title is shown for. */
+const mssLogoImg = (path, ratio) => ({ path, ratio,
   // SVG logos often have no width/height of their own, so an <img> (or a canvas) draws them at 0×0 — e.g. The End of
   // Oak Street. TMDB serves every SVG as a sized PNG too, so always ask for that.
-  return { src: `https://image.tmdb.org/t/p/w500${best.file_path.replace(/\.svg$/i, '.png')}`, ratio: best.aspect_ratio || (best.width && best.height ? best.width / best.height : 3) };
+  src: `https://image.tmdb.org/t/p/w500${path.replace(/\.svg$/i, '.png')}` });
+function mssChosenLogo(e) {
+  const l = e?.ratings?._logo;
+  return l && typeof l === 'object' && /^\/[\w-]{1,80}\.(png|svg|jpg|webp)$/i.test(l.p) ? mssLogoImg(l.p, Number(l.r) > 0 ? Number(l.r) : 3) : null;
+}
+const mssLogoRatio = l => l.aspect_ratio || (l.width && l.height ? l.width / l.height : 3);
+function tmdbLogo(d, e) {
+  const own = mssChosenLogo(e); if (own) return own;
+  const base = (MSSLang.code || 'en-US').split('-')[0];
+  const home = tmdbOwnLang(d);
+  const rank = l => home && l.iso_639_1 === home ? -1 : l.iso_639_1 === base ? 0 : l.iso_639_1 === 'en' ? 1 : l.iso_639_1 == null ? 2 : 3;
+  const best = (d?.images?.logos || []).filter(l => l.file_path && rank(l) < 3)
+    .sort((a, b) => rank(a) - rank(b) || (b.vote_average || 0) - (a.vote_average || 0))[0];
+  return best ? mssLogoImg(best.file_path, mssLogoRatio(best)) : null;
 }
 // Logos that have loaded in this tab (kept across pages in sessionStorage): the browser has them, so they're drawn at
 // once — no flash of the written name on every page or redraw. Only new logos show the name while they load.
@@ -3411,31 +3443,31 @@ function _mssLogoKeep(src) {
 function mssLogoLoaded(im) {
   if (!im.naturalWidth) return;   // nothing to draw → the written name stays
   _mssLogoKeep(im.src);
-  im.parentNode.classList.add('mss-logo-ready');
+  im.parentNode?.classList.add('mss-logo-ready');      // (gone: redrawn with another while this one loaded)
 }
-function tmdbTitleHTML(d, name, cls, tag = 'div') {
-  const logo = tmdbLogo(d);
+function tmdbTitleHTML(d, name, cls, tag = 'div', e = null) {
+  const logo = tmdbLogo(d, e);
   if (!logo) return `<${tag} class="${cls}" translate="no">${escHTML(name)}</${tag}>`;
   const shape = logo.ratio < 1.8 ? ' mss-logo-tall' : logo.ratio > 5 ? ' mss-logo-wide' : '';
   const ready = _mssLogoOK.has(logo.src) ? ' mss-logo-ready' : '';
   return `<${tag} class="${cls} mss-logo-title${shape}${ready}" translate="no"><img class="mss-logo" src="${logo.src}" alt="" onload="mssLogoLoaded(this)"><span class="mss-logo-name">${escHTML(name)}</span></${tag}>`;
 }
 
-/* A library entry's name artwork, fetched on its own (TMDB /images, kept for the visit) → Promise<{ src, ratio } | null>.
+/* A library entry's name artwork, fetched on its own (TMDB's details, for its name and language too; kept for the visit) → Promise<{ src, ratio } | null>.
    mssPaintLogo(el, entry): swaps a written title (el) for that artwork once it has loaded — the big backdrop cards
    (profile Top Favorites, Home's Top Favorites, the Watched podium). The name stays for screen readers; no artwork → the text stays. */
 const _mssLogoAsk = {};
 function mssTitleLogo(e) {
+  const own = mssChosenLogo(e); if (own) return Promise.resolve(own);      // the one picked on its Edit page
   const id = Number(e?.tmdb_id);
   if (!id || typeof tmdbFetch !== 'function' || typeof TMDB_BASE === 'undefined') return Promise.resolve(null);
   const type = e.tmdb_type || e.media_type || (e.cat === 'movies' || e.ratings?._media_type === 'movie' ? 'movie' : 'tv');
-  const k = `msf_logo_${type}:${id}`;
+  const k = `msf_logo2_${type}:${id}`;
   if (_mssLogoAsk[k]) return _mssLogoAsk[k];
   try { const c = sessionStorage.getItem(k); if (c != null) return (_mssLogoAsk[k] = Promise.resolve(JSON.parse(c))); } catch {}
-  const base = (typeof MSSLang !== 'undefined' && MSSLang.code || 'en-US').split('-')[0];
-  return (_mssLogoAsk[k] = tmdbFetch(`${TMDB_BASE}/${type}/${id}/images?include_image_language=${base},en,null`)
+  return (_mssLogoAsk[k] = tmdbFetch(`${TMDB_BASE}/${type}/${id}?language=en-US&append_to_response=images&include_image_language=en,null`)
     .then(r => r.ok ? r.json() : null)
-    .then(d => { const l = d ? tmdbLogo({ images: d }) : null; try { sessionStorage.setItem(k, JSON.stringify(l)); } catch {} return l; })
+    .then(d => { const l = d ? tmdbLogo(d) : null; try { sessionStorage.setItem(k, JSON.stringify(l)); } catch {} return l; })
     .catch(() => null));
 }
 function mssPaintLogo(el, e) {

@@ -3123,6 +3123,7 @@ function mssSeasonCard(e, n) {
   ['_media_type', '_ep_runtime', '_rewatch_count', '_is_rewatching', '_director', '_cast_names', '_last_episode_date', '_notes_spoiler'].forEach(k => { if (k in R) keep[k] = R[k]; });
   // its own backdrop and framing (Edit page), else the show's
   if (!row.r?._backdrop) ['_backdrop', '_backdrop_pos'].forEach(k => { if (R[k]) keep[k] = R[k]; });
+  if (R._logo) keep._logo = R._logo;                            // …and its logo
   if (st.status !== 'completed' && !at) { delete keep._rewatch_count; delete keep._is_rewatching; }
   return { ...e, id: `${e.id}~s${n}`, _show: e, _season: n, title: mssSeasonTitle(e, n), status: st.status, season: n, episode: st.episode, watched: st.episode,
     total_seasons: null, total_eps: size || null, year: _mssSPosterMap()[e.tmdb_id]?.y?.[n] || e.year, poster_url: mssSeasonPoster(e, n) || e.poster_url,

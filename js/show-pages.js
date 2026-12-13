@@ -178,7 +178,7 @@ const MSSShowPage = (() => {
       <div class="tv-hero-main">
         ${o.poster !== undefined ? `<div class="tv-poster">${o.poster ? `<img src="${IMG('w500')}${o.poster}" alt="">` : `<span>${esc((o.title || '?')[0])}</span>`}</div>` : ''}
         <div class="tv-hero-txt">
-          <a class="sp-show" href="${showHref()}" aria-label="${esc(P.show.name)} — title page">${tmdbTitleHTML(P.show, P.show.name, 'sp-show-t', 'span')}</a>
+          <a class="sp-show" href="${showHref()}" aria-label="${esc(P.show.name)} — title page">${tmdbTitleHTML(P.show, P.show.name, 'sp-show-t', 'span', P.entry)}</a>
           ${o.kicker ? `<span class="sp-kicker" translate="no">${o.kicker}</span>` : ''}
           <h1 class="tv-title" translate="no">${esc(o.title)}</h1>
           ${o.chips?.length ? `<div class="tv-chips tp-chips">${o.chips.map(x => `<span class="tv-chip">${x}</span>`).join('')}</div>` : ''}

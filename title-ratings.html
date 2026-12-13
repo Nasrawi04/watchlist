@@ -86,7 +86,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
       <div class="tv-hero-main">
         <a class="tv-poster" href="${back}" onclick="return mssGoBackTo(this)" tabindex="-1" aria-hidden="true">${poster ? `<img src="${escHTML(poster)}" alt="" onerror="mssImgError(this)" data-letter="${escHTML(name[0])}">` : `<span>${escHTML(name[0].toUpperCase())}</span>`}</a>
         <div class="tv-hero-txt">
-          ${tmdbTitleHTML(d || {}, name, 'tv-title', 'h1')}
+          ${tmdbTitleHTML(d || {}, name, 'tv-title', 'h1', own)}
           <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${escHTML(x)}</span>`).join('')}</div>
           <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
         </div>

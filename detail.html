@@ -66,7 +66,8 @@
         <input type="file" id="posterFile" accept="image/*" hidden onchange="handlePosterUpload(event)">
         <div class="tv-hero-txt">
           <span class="de-badge" id="deBadge"><i aria-hidden="true"></i><span id="deBadgeT">Editing entry</span></span>
-          <h1 class="tv-title" id="deTitle" translate="no"></h1>
+          <div class="de-logo"><h1 class="tv-title" id="deTitle" translate="no"></h1>
+            <button type="button" class="de-logo-btn" id="deLogoBtn" data-de="logo" aria-haspopup="dialog" hidden><span class="de-logo-hint"><span data-ic="image" data-s="16"></span><span id="deLogoT">Change logo</span></span></button></div>
           <p class="tv-tagline" id="deTagline" hidden></p>
           <div class="tv-chips" id="deChips"></div>
           <div class="tv-acts de-acts">
@@ -426,7 +427,7 @@ let _originalStatus = null; // track status at load time to detect new completio
    other one. detail.html?season=1 opens on a season (goToSeason, config.js).
    Shared by every tab (_DE_SHARED): title, type, years, genres, description, who can see it, times watched,
    Rate episodes, Seasons I watched. They belong to the show, stay on the page on every tab, and can be changed on any of them.
-   A season's own: status, dates, rating, note, favourites and lowlights (mssSeasonPicks, config.js), progress, poster and backdrop. On a season the entry being edited is its card
+   A season's own: status, dates, rating, note, favourites and lowlights (mssSeasonPicks, config.js), progress, poster, backdrop and logo. On a season the entry being edited is its card
    (mssSeasonCard) with the show's id, and its episodes are the only ones here, so the page's "season" fields are always 1
    (_deSN gives the real number; .de-show-only hides the show's own season list).
    Save (_deSaveAll) saves the show when it or anything shared changed, then every season you changed (mssSaveSeason, sql/175). */
@@ -458,6 +459,7 @@ function _deSzLook(r) {
   const S = _deSz.show.ratings || {}, o = {}, pos = x => x ? JSON.stringify(x) : '';
   if (r?._backdrop && r._backdrop !== S._backdrop) { o._backdrop = r._backdrop; if (r._backdrop_pos) o._backdrop_pos = r._backdrop_pos; }
   else if (r?._backdrop_pos && pos(r._backdrop_pos) !== pos(S._backdrop_pos)) o._backdrop_pos = r._backdrop_pos;
+  if (r?._logo && r._logo.p !== S._logo?.p) o._logo = r._logo;
   const mine = _dePicks(), from = mssSeasonPicks(_deSz.show, _deSz.n, false);
   ['_favorites', '_lowlights'].forEach(k => { if (['character', 'episode'].some(f => mine[k][f] !== from[k][f])) o[k] = mine[k]; });
   return o;
@@ -1353,34 +1355,37 @@ function updatePosterLetter() {
 
 function toggleGenre(el) { el.classList.toggle('selected'); }
 
-/* ── Poster and backdrop: choose one (or upload your own poster) ── */
-// One picker for both — every poster / backdrop TMDB has for this title (each language's release, textless
+/* ── Poster, backdrop and logo: choose one (or upload your own poster or backdrop) ── */
+// One picker for all three — every poster / backdrop TMDB has for this title (each language's release, textless
 // art…). A side panel L / full page (js/panel.js): tap one to try it on the hero behind (as many as you like),
 // "Use this poster / backdrop" keeps it (Save changes still saves the entry); closing puts the one you had
 // back. Languages are collapsible groups; the language box narrows them to one (empty = all).
 // The poster is poster_url (what every page reads); the backdrop is ratings._backdrop, read everywhere
 // through MSSBackdrop (config.js). Both can also be your own upload (a backdrop: _ownBackdrop).
-let _pp = null;   // { kind: 'poster' | 'backdrop', h, posters, groups, lang, closed:Set, sel, used }
-const _ppName = () => _pp?.kind === 'backdrop' ? 'backdrop' : 'poster';
-const _ppIsMine = p => _pp.kind === 'backdrop' ? draftRatings._backdrop === p.file_path : !!(_posterUrl && _posterUrl.includes(p.file_path));
+// The logo (the title's name artwork; owner, 13 Dec 2026) is ratings._logo, read everywhere through tmdbLogo (nav.js): TMDB's only.
+let _pp = null;   // { kind: 'poster' | 'backdrop' | 'logo', h, posters, groups, lang, closed:Set, sel, used }
+const _ppName = () => _pp?.kind || 'poster';
+const _ppIsMine = p => _pp.kind === 'logo' ? _deLogoNow()?.path === p.file_path : _pp.kind === 'backdrop' ? draftRatings._backdrop === p.file_path : !!(_posterUrl && _posterUrl.includes(p.file_path));
 async function _openPosterPicker(kind = 'poster') {
   await mssLoadScript('js/panel.js');
   // Uses the pending tmdb_id/type (kept current by Update Details the moment a match is picked)
   // rather than _detEntry's, so a new match shows its own pictures before the entry is saved
-  const linked = !!(_pendingTmdbId && _pendingTmdbType), bd = kind === 'backdrop';
-  if (bd && !linked) return;
+  const linked = !!(_pendingTmdbId && _pendingTmdbType), bd = kind === 'backdrop', lg = kind === 'logo';
+  if ((bd || lg) && !linked) return;
+  // what "Reset to default" takes off: a season's own logo, not the show's
+  const reset = bd ? draftRatings._backdrop && _resetBackdrop : lg ? draftRatings._logo && draftRatings._logo.p !== _deSz?.show.ratings?._logo?.p && _resetLogo : null;
   _pp = { kind, posters: [], groups: [], lang: '', closed: new Set(), sel: null };
   const name = _ppName();
   const h = MSSPanel.open({ size: 'L', kind: 'title', title: `Choose a ${name}`, subtitle: _deName(),
     backdrop: linked ? { type: _pendingTmdbType === 'movie' ? 'movie' : 'tv', id: _pendingTmdbId } : null,
     body: `<div class="pp-tools"><div class="pp-lang" id="ppLang"></div>
-        ${_deSz ? '' : `<button type="button" class="lyr-btn pp-upload" onclick="${bd ? '_ownBackdrop()' : `document.getElementById('posterFile').click()`}">${icon('image', 16)}<span>Upload<span class="pp-own"> your own</span></span></button>`}</div>
-      <p class="pp-rule"${_deSz ? ' style="display:none"' : ''}>${icon('info', 13)}<span>${bd ? 'JPG or PNG, wide (16:9). Best size: 1920 × 1080, at least 800 pixels wide. ' : ''}Only upload pictures you own or have the right to use.</span></p>
+        ${_deSz || lg ? '' : `<button type="button" class="lyr-btn pp-upload" onclick="${bd ? '_ownBackdrop()' : `document.getElementById('posterFile').click()`}">${icon('image', 16)}<span>Upload<span class="pp-own"> your own</span></span></button>`}</div>
+      <p class="pp-rule"${_deSz || lg ? ' style="display:none"' : ''}>${icon('info', 13)}<span>${bd ? 'JPG or PNG, wide (16:9). Best size: 1920 × 1080, at least 800 pixels wide. ' : ''}Only upload pictures you own or have the right to use.</span></p>
       <div class="pp-progress" id="ppProgress" role="status" hidden><span class="spinner" aria-hidden="true"></span><span id="ppProgressT">Uploading your ${name}…</span></div>
       <div class="pp-sel" id="ppSel" hidden></div>
-      <div id="ppGrid">${linked ? `<div class="pp-grid${bd ? ' is-wide' : ''}" aria-label="Loading">${'<span class="pp-skel"></span>'.repeat(bd ? 3 : 6)}</div>` : `<p class="pp-empty">This entry isn't linked to TMDB, so there aren't other posters to choose from — upload your own instead.</p>`}</div>`,
-    footer: { secondary: [{ label: 'Cancel', onClick: x => x.close() }, ...(bd && draftRatings._backdrop ? [{ label: 'Reset to default', onClick: _resetBackdrop }] : [])],
-      stack: !!(bd && draftRatings._backdrop),   // three buttons: on phones the main one goes full width on top
+      <div id="ppGrid">${linked ? `<div class="pp-grid${bd ? ' is-wide' : lg ? ' is-logo' : ''}" aria-label="Loading">${'<span class="pp-skel"></span>'.repeat(bd ? 3 : 6)}</div>` : `<p class="pp-empty">This entry isn't linked to TMDB, so there aren't other posters to choose from — upload your own instead.</p>`}</div>`,
+    footer: { secondary: [{ label: 'Cancel', onClick: x => x.close() }, ...(reset ? [{ label: 'Reset to default', onClick: reset }] : [])],
+      stack: !!reset,   // three buttons: on phones the main one goes full width on top
       primary: { label: `Use this ${name}`, disabled: true, onClick: _usePoster } },
     onClose: () => { if (_pp?.h === h) { if (!_pp.used) _ppPreview(null); _pp = null; } } });
   _pp.h = h;
@@ -1394,6 +1399,7 @@ async function _openPosterPicker(kind = 'poster') {
 // Try one on the hero behind the panel (null → back to the one kept)
 function _ppPreview(filePath) {
   if (_pp?.kind === 'backdrop') return _dePaintBackdrop(filePath);
+  if (_pp?.kind === 'logo') { const l = filePath && _pp.posters.find(p => p.file_path === filePath); _deLogoTry = l ? mssLogoImg(l.file_path, mssLogoRatio(l)) : null; return _deHeroText(); }
   const img = document.getElementById('dPosterImg'), letter = document.getElementById('dPosterLetter');
   const show = filePath ? `${TMDB_FULL}${filePath}` : _posterUrl;
   if (show) { img.src = show; img.style.display = 'block'; letter.style.display = 'none'; }
@@ -1418,6 +1424,7 @@ function _usePoster(h) {
   const p = _pp.posters[_pp.sel]; if (!p) return;
   const name = _ppName();
   if (_pp.kind === 'backdrop') { if (_deSz && draftRatings._backdrop !== p.file_path) delete draftRatings._backdrop_pos; draftRatings._backdrop = p.file_path; }      // (a season's: not the show's framing)
+  else if (_pp.kind === 'logo') { draftRatings._logo = { p: p.file_path, r: Math.round(mssLogoRatio(p) * 1000) / 1000 }; _deLogoTry = null; _deHeroText(); }
   else _posterUrl = `${TMDB_FULL}${p.file_path}`;
   _pp.used = true;
   h.closeNow();
@@ -1461,6 +1468,14 @@ function _resetBackdrop(h) {
   _dePaintBackdrop(); _deChanged();
   showToast('Backdrop back to the default — Save changes to keep it.');
 }
+function _resetLogo(h) {
+  delete draftRatings._logo;
+  const v = _deSz?.show.ratings?._logo; if (v) draftRatings._logo = v;      // a season's default: the show's
+  _pp.used = true; _deLogoTry = null;
+  h.closeNow();
+  _deHeroText(); _deChanged();
+  showToast('Logo back to the default — Save changes to keep it.');
+}
 function _togglePosterGroup(key) {
   if (!_pp.closed.delete(key)) _pp.closed.add(key);
   _paintPosterGrid();
@@ -1475,10 +1490,10 @@ function _paintPosterGrid() {
 async function _loadTmdbPosterOptions(tmdbId, tmdbType) {
   const at = _pp, grid = () => document.getElementById('ppGrid'), bd = _pp.kind === 'backdrop', name = _ppName();
   try {
-    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind, _deSz?.n || 0);
+    const { items: posters, groups, closed } = await MSSBdTools.load(tmdbType, tmdbId, _pp.kind, _deSz?.n || 0, { lang: _deLogoLang });
     if (_pp !== at) return;
     _pp.closed = closed;                                    // only the first language group starts open
-    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : _deSz ? 'No other posters found for this show.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
+    if (!posters.length) { grid().innerHTML = `<p class="pp-empty">${bd ? 'TMDB has no other backdrops for this title.' : name === 'logo' ? 'TMDB has no logos for this title.' : _deSz ? 'No other posters found for this show.' : 'No other posters found for this title — upload your own instead.'}</p>`; return; }
     _pp.posters = posters;
     _pp.groups = groups;
     _pp.sel = posters.findIndex(_ppIsMine);
@@ -1550,7 +1565,11 @@ async function _favLoadData(tmdbId, tmdbType) {
     // the title's own name artwork (TMDB logo), drawn like the title page's (nav.js tmdbLogo)
     _deLogo = typeof tmdbLogo === 'function' ? tmdbLogo(data) : null;
     if (_deLogo) _deLogo.names = [data.title, data.name, data.original_title, data.original_name].filter(Boolean);
+    _deLogoLang = data.original_language || '';
+    _deLogoAny = !!_deLogo;
     _deHeroText();
+    // none in your language or English: is there one to choose in another?
+    if (!_deLogo) MSSBdTools.load(tmdbType, tmdbId, 'logo').then(r => { if (_pendingTmdbId === tmdbId) { _deLogoAny = !!r.items.length; _deHeroText(); } }).catch(() => {});
     const seasons = tmdbType === 'tv' ? (data.seasons || []).filter(s => s.season_number > 0)
       .map(s => ({ number: s.season_number, name: s.name, poster_path: s.poster_path, episode_count: s.episode_count, air_date: s.air_date })) : [];
     const castSource = tmdbType === 'movie' ? (data.credits?.cast || []) : (data.aggregate_credits?.cast || data.credits?.cast || []);
@@ -2339,6 +2358,7 @@ function _deAct(b, ev) {
     case 'more': return _deMore(b);
     case 'poster': return _openPosterPicker('poster');
     case 'backdrop': return _openPosterPicker('backdrop');
+    case 'logo': return _openPosterPicker('logo');
     case 'bdAdjust': return _deFrameOpen();
     case 'tab': return _deSetTab(b.dataset.tab, true);
     case 'fav': return _favOpen(b.dataset.w, b.dataset.f);
@@ -2422,6 +2442,7 @@ function _deSnapshot() {
   ['_ep_rate', '_seasons_watched', '_season_cards'].forEach(k => { if (k in _deShowR()) o['r:' + k] = String(_deShowR()[k] ?? ''); });
   const wr = _deWRAll(); o.wr = JSON.stringify(Object.keys(wr).sort().map(w => [w, Object.keys(wr[w]).sort().map(k => k + '=' + wr[w][k]).join(',')]));   // every watch's rating (msf-v262)
   if (draftRatings._backdrop_pos) o['r:_backdrop_pos'] = JSON.stringify(draftRatings._backdrop_pos);
+  if (draftRatings._logo) o['r:_logo'] = String(draftRatings._logo.p);
   return o;
 }
 function _deAgo(iso) {
@@ -2526,14 +2547,20 @@ async function _deClearRatings() {
 }
 
 /* ── the hero: title, chips, crumb, backdrop, poster in the slim bar ── */
-let _deLogo = null;   // { src, ratio } — the title's TMDB logo, once its details load
+let _deLogo = null;   // { path, src, ratio, names } — the title's TMDB logo, once its details load
+let _deLogoTry = null, _deLogoLang = '', _deLogoAny = false;   // the one being tried in the picker · the title's own language · TMDB has some
+const _deSameName = _mssNameKey;
+// the logo that shows: the one you picked, else TMDB's — that one only while the name is still TMDB's (a title you renamed keeps your words)
+const _deLogoNow = () => mssChosenLogo({ ratings: draftRatings })
+  || (_deLogo?.names?.some(n => _deSameName(n) === _deSameName(_deEl('dTitle').value.trim())) ? _deLogo : null);
 function _deHeroText() {
   const show = _deEl('dTitle').value.trim(), title = (show && _deName()) || 'Untitled', status = _deEl('dStatus').value, movie = getMediaType() === 'movie', cat = _deEl('dCat').value;
   ['deMiniTitle', 'deCrumbTitle'].forEach(id => { _deEl(id).textContent = title; });
-  // the big title: the logo artwork when TMDB has one (the written name stays for screen readers / if it fails), as on the title page
-  // …only while the name is still TMDB's (a title you renamed keeps your words); it shows once the picture has loaded
-  const same = n => String(n || '').normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
-  const h = _deEl('deTitle'), L = _deLogo && _deLogo.names?.some(n => same(n) === same(show)) ? _deLogo : null;
+  // the big title: the logo artwork when there's one (the written name stays for screen readers / if it fails), as on the title page
+  // …it shows once the picture has loaded
+  const h = _deEl('deTitle'), L = _deLogoTry || _deLogoNow();
+  _deEl('deLogoBtn').hidden = !(_pendingTmdbId && _pendingTmdbType && (L || _deLogoAny));
+  _deEl('deLogoT').textContent = L ? 'Change logo' : 'Choose a logo';
   const ready = L && typeof _mssLogoOK !== 'undefined' && _mssLogoOK.has(L.src) ? ' mss-logo-ready' : '';
   h.className = 'tv-title' + (L ? ' mss-logo-title' + (L.ratio < 1.8 ? ' mss-logo-tall' : L.ratio > 5 ? ' mss-logo-wide' : '') + ready : '');
   if (L) h.innerHTML = `<img class="mss-logo" src="${escHTML(L.src)}" alt="" onload="mssLogoLoaded(this)" onerror="this.parentNode.classList.add('mss-logo-failed')"><span class="mss-logo-name">${escHTML(title)}</span>`;
@@ -2977,6 +3004,7 @@ function _applyTMDBPrefill(p) {
   // below, before this data ever arrived, leaving a new anime/cartoon
   // entry stuck defaulting to "show" even when it was really a movie.
   _deSaveState(null);
+  if (draftRatings._logo && _pendingTmdbId && p.tmdb_id !== _pendingTmdbId) { delete draftRatings._logo; _deHeroText(); }      // another title now: not the old one's logo
   _pendingTmdbId = p.tmdb_id || null;
   _pendingTmdbType = p.tmdb_type || null;
   showToast && showToast('Details filled from TMDB ✓');

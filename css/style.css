@@ -3350,6 +3350,17 @@ html:has(.lyr.is-sheet.open), html:has(.lyr.is-sheet.open) body { overscroll-beh
 .pp-grid.is-wide { grid-template-columns:minmax(0, 1fr); }
 .pp-grid.is-wide .pp-opt, .pp-grid.is-wide .pp-skel { aspect-ratio:16/9; }
 .pp-sel img.is-wide { width:72px; aspect-ratio:16/9; }
+/* logos: whole, on a tile they can be read on (MSSBdTools.tone) — the same three in both themes, as a logo doesn't follow the theme */
+.pp-grid.is-logo { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.pp-grid.is-logo .pp-opt, .pp-grid.is-logo .pp-skel { aspect-ratio:16/9; }
+.pp-grid.is-logo .pp-opt, .pp-sel img.is-logo { background:#15251B; }
+.pp-grid.is-logo .pp-opt[data-tone="light"], .pp-sel[data-tone="light"] img.is-logo { background:#F3EEDC; }
+.pp-grid.is-logo .pp-opt[data-tone="mid"], .pp-sel[data-tone="mid"] img.is-logo { background:#7F8A82; }
+.pp-grid.is-logo .pp-opt:not(.selected, :hover) { border-color:var(--border); }
+.pp-grid.is-logo .pp-opt img { inset:14px 16px; width:calc(100% - 32px); height:calc(100% - 28px); object-fit:contain; }
+.pp-sel img.is-logo { width:96px; aspect-ratio:16/9; padding:7px 9px; object-fit:contain; }
+.pp-sel .pp-dark { display:none; margin-top:2px; }
+.pp-sel[data-tone="light"] .pp-dark { display:block; }
 /* The list page's Edit backdrop (list-view.html): step 1, the list's titles as posters; step 2 uses the pp-* picker above */
 .bp-titles { margin-top:4px; }
 .bp-titles .pp-opt .cg-rank-badge { position:absolute; top:0; inset-inline-start:0; z-index:2; }
@@ -9020,6 +9031,16 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .tv-poster.de-poster:hover .de-edit-hint, .tv-poster.de-poster:focus-visible .de-edit-hint { opacity:1; }
 .de-poster:focus-visible { outline:2px solid var(--tv-green); outline-offset:3px; }
 @media (hover:none) { .tv-poster.de-poster .de-edit-hint { opacity:1; inset:auto 6px 6px auto; width:30px; min-height:30px; padding:0; gap:0; line-height:0; border-radius:var(--radius-sm); font-size:0; } }   /* touch: a small picture badge — no gap, so the icon sits centred */
+/* the logo is a button too: the whole title opens its picker, "Change logo" in its corner (as the poster's hint) */
+.de-logo { position:relative; align-self:flex-start; width:fit-content; max-width:100%; }
+.de-logo-btn { position:absolute; inset:-8px -10px; padding:0; border:0; border-radius:var(--radius-sm); background:none; color:#fff; cursor:pointer; }
+.de-logo-btn[hidden] { display:none; }
+.de-logo-btn:focus-visible { outline:2px solid var(--tv-green); outline-offset:0; }
+.de-logo-btn .de-logo-hint { position:absolute; inset-inline-end:0; bottom:0; display:flex; align-items:center; gap:6px; min-height:30px; padding:0 10px; border-radius:var(--radius-sm); white-space:nowrap;
+  background:rgba(0,0,0,.72); font:700 12px 'Manrope',var(--sans); opacity:0; transition:opacity .15s; }
+@media (hover:hover) { .de-logo-btn:hover { background:rgba(255,255,255,.08); } }
+.de-logo-btn:hover .de-logo-hint, .de-logo-btn:focus-visible .de-logo-hint { opacity:1; }
+@media (hover:none) { .de-logo-btn .de-logo-hint { opacity:1; inset:6px -24px auto auto; width:30px; padding:0; justify-content:center; gap:0; font-size:0; line-height:0; } [dir="rtl"] .de-logo-btn .de-logo-hint { inset:6px auto auto -24px; } }   /* touch: the poster's small picture badge, just beside the logo so it covers none of it */
 /* "Editing entry": green, with a pulsing dot */
 .de-badge { display:inline-flex; align-items:center; gap:7px; min-height:24px; padding:0 10px; border-radius:6px; background:var(--tv-green, var(--olive-light)); color:#10230c;
   font:800 10.5px/1 'Manrope',var(--sans); letter-spacing:.14em; text-transform:uppercase; white-space:nowrap; }

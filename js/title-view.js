@@ -149,6 +149,8 @@ const MSSViews = (() => {
   }
   const posterURL = t => safeURL(shown(t)?.poster_url || t.it.poster_url || (t.d?.poster_path ? TMDB_FULL + t.d.poster_path : ''));
 
+  const logoOf = t => shown(t) || t.mine;      // whose picked logo shows: the entry's owner's; a TMDB title: yours (as its backdrop)
+
   /* ── TMDB details (+ credits, age rating), once per visit ── */
   const detailCache = {};
   function details(it) {
@@ -386,7 +388,7 @@ const MSSViews = (() => {
         <div class="tv-poster">${poster ? `<img src="${poster}" alt="" onerror="mssImgError(this)" data-letter="${esc((t.it.title || '?')[0])}">` : `<span>${esc((t.it.title || '?')[0].toUpperCase())}</span>`}</div>
         <div class="tv-hero-txt">
           ${otd ? `<span class="tv-status is-otd">On This Day · ${otd.years === 1 ? '1 year ago' : `${otd.years} years ago`}</span>` : label && prio ? `<span class="tv-status-row"><span class="tv-status">${esc(label)}</span>${MSSPriority.pillHTML(t.e)}</span>` : label ? `<span class="tv-status">${esc(label)}</span>` : ''}
-          ${m === 'panel' ? titleLinkHTML(t, H) : tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H)}
+          ${m === 'panel' ? titleLinkHTML(t, H) : tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H, logoOf(t))}
           ${tagline}${chips}${otd ? otdLineHTML(otd) : favChip}
           ${m === 'page' && !t.editing ? heroActsHTML(t) : ''}
         </div>
@@ -398,7 +400,7 @@ const MSSViews = (() => {
   function titleLinkHTML(t, H) {
     const id = Number(t.it.tmdb_id), type = t.it.tmdb_type || t.it.media_type || (isMovie(t) ? 'movie' : 'tv');
     const href = id && (type === 'movie' || type === 'tv') ? `title.html?type=${type}&id=${id}` : 'discover.html';
-    return `<a class="tv-title-link" href="${esc(href)}" data-a="discoverTitle" aria-label="${esc((t.it.title || 'This title') + ' on Discover')}">${tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H)}</a>`;
+    return `<a class="tv-title-link" href="${esc(href)}" data-a="discoverTitle" aria-label="${esc((t.it.title || 'This title') + ' on Discover')}">${tmdbTitleHTML(t.d, t.it.title || '', 'tv-title', H, logoOf(t))}</a>`;
   }
   // On This Day: when you watched it (owner, 14 Nov 2026: no score here — the ring has yours)
   const otdLineHTML = o => `<p class="tv-otd"><span>${icon('calendar', 13)}Watched ${esc(fmtDate(o.date, { day: 'numeric', month: 'long', year: 'numeric' }))}${o.rewatchNo > 1 ? ` · Rewatch #${o.rewatchNo}` : ''}</span></p>`;

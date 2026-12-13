@@ -569,7 +569,7 @@ function _egShowHTML() {
         <div class="tv-poster">${poster ? `<img src="${poster}" alt="">` : `<span>${esc((sh.name || '?')[0])}</span>`}</div>
         <div class="tv-hero-txt">
           <span class="tv-status egs-status"><i aria-hidden="true"></i>${S.readOnly ? esc(S.whoName) + '’s episode ratings' : 'Episode ratings'}</span>
-          ${tmdbTitleHTML(sh, sh.name || '', 'tv-title', 'h1').replace('<h1 ', '<h1 id="egsTitle" ')}
+          ${tmdbTitleHTML(sh, sh.name || '', 'tv-title', 'h1', S.entry).replace('<h1 ', '<h1 id="egsTitle" ')}
           <div class="tv-chips egs-chips">${[years, `${S.seasons.length} season${S.seasons.length === 1 ? '' : 's'}`, `${all.length} episode${all.length === 1 ? '' : 's'}`, S.entry?.status ? esc(MSSEp.statusLabel(S.entry.status)) : ''].filter(Boolean).map(x => `<span class="tv-chip">${x}</span>`).join('')}</div>
           <div class="egs-acts">
             ${next ? `<button type="button" class="egs-btn is-next" onclick="egRate(${next.s},${next.ep.n})">${icon('star', 15)}<span>Rate next: ${_egSE(next.s, next.ep.n)}${next.ep.name ? ` · <span translate="no">${esc(next.ep.name)}</span>` : ''}</span></button>` : ''}

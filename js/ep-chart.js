@@ -66,7 +66,8 @@ const MSSEpChart = (() => {
   // (MSSBackdrop) are the ones they picked; TMDB's otherwise
   async function images(show, userId, entry) {
     const posterUrl = entry?.poster_url, bdUrl = await MSSBackdrop.url(entry?.tmdb_id ? entry : { type: 'tv', id: show.id }).catch(() => null);
-    const id = `${show.id}:${userId || ''}:${posterUrl || ''}:${bdUrl || ''}`;
+    const tl = typeof tmdbLogo === 'function' ? tmdbLogo(show, entry) : null;   // the show's name artwork (the one they picked, else TMDB's — nav.js), as on its title page / Create Card
+    const id = `${show.id}:${userId || ''}:${posterUrl || ''}:${bdUrl || ''}:${tl?.src || ''}`;
     if (imgCache[id]) return imgCache[id];
     // A poster already on the page is cached without CORS headers, so ask with a
     // cache-busting query first (same approach as the share cards).
@@ -89,7 +90,6 @@ const MSSEpChart = (() => {
             : tryLoad('https://wsrv.nl/?url=' + encodeURIComponent(src.replace(/^https?:\/\//, '')), true));
     };
     const { data: who } = userId ? await sb.from('profiles').select('username,avatar_url').eq('id', userId).maybeSingle() : { data: null };
-    const tl = typeof tmdbLogo === 'function' ? tmdbLogo(show) : null;   // the show's name artwork (nav.js), as on its title page / Create Card
     const [backdrop, poster, logo, avatar, tlogo] = await Promise.all([
       load(bdUrl),
       load(safeURL(posterUrl) || (show.poster_path ? `https://image.tmdb.org/t/p/w342${show.poster_path}` : null)),

@@ -324,7 +324,7 @@ function _tpHeroHTML(d, e) {
     <div class="tv-hero-main">
       <div class="tv-poster">${poster ? `<img src="${esc(poster)}" alt="" onerror="mssImgError(this)" data-letter="${esc((title || '?')[0])}">` : `<span>${esc((title || '?')[0].toUpperCase())}</span>`}</div>
       <div class="tv-hero-txt">
-        ${tmdbTitleHTML(d, title, 'tv-title', 'h1')}
+        ${tmdbTitleHTML(d, title, 'tv-title', 'h1', e)}
         ${d.tagline ? `<p class="tv-tagline" translate="no">${esc(d.tagline)}</p>` : ''}
         <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${esc(x)}</span>`).join('')}</div>
         <div class="tv-acts tp-acts">${_tpActsHTML(d, e)}</div>

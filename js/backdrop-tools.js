@@ -4,10 +4,12 @@
    profile banner uses exactly the same picker and framing tool. Styles: style.css .pp-* and .fr-*.
 
    Picker (the grid of a title's pictures, grouped by language, the language box, the chosen one's details)
-     MSSBdTools.load(type, id, kind)    → { items, groups, closed } — kind 'poster' | 'backdrop'; best voted first,
+     MSSBdTools.load(type, id, kind)    → { items, groups, closed } — kind 'poster' | 'backdrop' | 'logo'; best voted first,
                                           groups: "No language / Textless" first, then by language name;
                                           closed: every group but the first starts collapsed (owner, 17 Nov 2026)
        with a season (0 = the whole show): a poster can be any of the show's, every season's included, that season's own first
+       logos (the title's name artwork; see-through, so each sits on a light or a dark tile, whichever it reads on — tone()):
+                                          your language first, then the title's own (o.lang), both open; then no language, then by name
      MSSBdTools.toTop(h)                a panel's Back to top button (MSSPanel handle): shows once its body is scrolled down
      MSSBdTools.langName(key)           'en' → 'English', 'none' → 'No language / Textless'
      MSSBdTools.gridHTML(st)            st = { kind, items, groups, lang, closed:Set, sel } → the groups (buttons data-pp="i", data-ppg="lang")
@@ -46,22 +48,42 @@ const MSSBdTools = (() => {
     const best = l => l.flatMap(d => d?.posters || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0)), seen = new Set();
     return [...best(season ? rest.slice(0, 1) : []), ...best([own, ...rest.slice(season ? 1 : 0)])].filter(p => !seen.has(p.file_path) && seen.add(p.file_path));
   }
-  async function load(type, id, kind = 'backdrop', season) {     // season: for a backdrop, the show's with that season's scenes first
+  async function load(type, id, kind = 'backdrop', season, o = {}) {     // season: for a backdrop, the show's with that season's scenes first
     if (kind === 'poster' && season != null && type !== 'movie') return grouped(await showPosters(Number(id), Number(season)));
     const stills = kind === 'backdrop' && season ? tmdbFetch(`${TMDB_BASE}/tv/${Number(id)}/season/${Number(season)}?language=en-US`).then(r => r.ok ? r.json() : null).catch(() => null) : null;
     const res = await tmdbFetch(`${TMDB_BASE}/${type === 'movie' ? 'movie' : 'tv'}/${Number(id)}/images`);
     if (!res.ok) throw new Error('TMDB images fetch failed');
     const data = await res.json();
-    const items = ((kind === 'backdrop' ? data.backdrops : data.posters) || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+    const items = ((kind === 'backdrop' ? data.backdrops : kind === 'logo' ? data.logos : data.posters) || []).sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
     if (stills) items.unshift(...((await stills)?.episodes || []).filter(x => x.still_path).map(x => ({ file_path: x.still_path, iso_639_1: 'stills' })));
-    return grouped(items);
+    return grouped(items, kind === 'logo' ? [...new Set([MSSLang.base, o.lang].filter(Boolean))] : []);
   }
-  function grouped(items) {
+  // first: the languages that come before the others, and start open
+  function grouped(items, first = []) {
     const g = new Map();
     items.forEach((p, i) => { const k = p.iso_639_1 || 'none'; if (!g.has(k)) g.set(k, []); g.get(k).push(i); });
-    const groups = [...g.keys()].sort((a, b) => a === 'stills' ? -1 : b === 'stills' ? 1 : a === 'none' ? -1 : b === 'none' ? 1 : langName(a).localeCompare(langName(b))).map(key => ({ key, items: g.get(key) }));
-    return { items, groups, closed: new Set(groups.slice(1).map(g => g.key)) };
+    const at = k => { const i = first.indexOf(k); return i < 0 ? 9 : i; };
+    const groups = [...g.keys()].sort((a, b) => at(a) - at(b) || (a === 'stills' ? -1 : b === 'stills' ? 1 : a === 'none' ? -1 : b === 'none' ? 1 : langName(a).localeCompare(langName(b)))).map(key => ({ key, items: g.get(key) }));
+    return { items, groups, closed: new Set(groups.slice(1).map(g => g.key).filter(k => !first.includes(k))) };
   }
+  /* A logo is see-through and can be white, black or anything between: once it's loaded, its visible pixels say which tile it
+     reads on — data-tone 'light' (a dark logo on cream), 'mid' (black and white together) or 'dark' (the default). */
+  const logoSrc = p => `${IMG}w300${p.file_path.replace(/\.svg$/i, '.png')}`;
+  function tone(im) {
+    const box = im.closest('.pp-opt, .pp-sel'); if (!box || !im.naturalWidth) return;
+    try {
+      const k = Math.min(1, 80 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      let sum = 0, n = 0, lo = 0, hi = 0;
+      for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] / 255; if (a < .2) continue;
+        const l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255; sum += l * a; n += a; if (l < .2) lo += a; else if (l > .75) hi += a; }
+      if (n) box.dataset.tone = lo / n > .15 && hi / n > .15 ? 'mid' : sum / n < .4 ? 'light' : 'dark';
+    } catch { box.dataset.tone = 'mid'; }                       // its pixels can't be read: grey, where black and white both show
+  }
+  const NAME = { backdrop: 'Backdrop', poster: 'Poster', logo: 'Logo' };
+  const langOf = (st, key) => key === 'none' && st.kind === 'logo' ? 'No language' : langName(key);
   // Back to top inside a panel: the site's round olive button (.back-to-top), just above the panel's footer
   function toTop(h) {
     const body = h.body.closest('.lyr-body'), card = body?.closest('.lyr-card');
@@ -86,28 +108,29 @@ const MSSBdTools = (() => {
     }, { passive: true });
   }
   function gridHTML(st) {
-    const bd = st.kind === 'backdrop', Name = bd ? 'Backdrop' : 'Poster';
+    const bd = st.kind === 'backdrop', lg = st.kind === 'logo', Name = NAME[st.kind] || 'Poster';
     return st.groups.filter(g => !st.lang || g.key === st.lang).map(g => {
       const open = !st.closed.has(g.key);
       return `<section class="pp-group">
         <h3 class="pp-group-h"><button type="button" class="pp-group-btn" data-ppg="${esc(g.key)}" aria-expanded="${open}" aria-controls="ppG-${esc(g.key)}">
-          <span>${esc(langName(g.key))}</span><span class="pp-count">${g.items.length}</span>${icon('chevdown', 16)}</button></h3>
-        <div class="pp-grid${bd ? ' is-wide' : ''}" id="ppG-${esc(g.key)}"${open ? '' : ' hidden'}>${g.items.map(i => {
+          <span>${esc(langOf(st, g.key))}</span><span class="pp-count">${g.items.length}</span>${icon('chevdown', 16)}</button></h3>
+        <div class="pp-grid${bd ? ' is-wide' : lg ? ' is-logo' : ''}" id="ppG-${esc(g.key)}"${open ? '' : ' hidden'}>${g.items.map(i => {
           const p = st.items[i], on = i === st.sel;
-          return `<button type="button" class="pp-opt${on ? ' selected' : ''}" data-pp="${i}" aria-pressed="${on}" aria-label="${Name} ${g.items.indexOf(i) + 1} of ${g.items.length}, ${esc(langName(g.key))}"><img src="${IMG}${bd ? 'w780' : 'w342'}${p.file_path}" alt="" loading="lazy"></button>`;
+          return `<button type="button" class="pp-opt${on ? ' selected' : ''}" data-pp="${i}" aria-pressed="${on}" aria-label="${Name} ${g.items.indexOf(i) + 1} of ${g.items.length}, ${esc(langOf(st, g.key))}">${lg ? `<img src="${logoSrc(p)}" alt="" loading="lazy" crossorigin="anonymous" onload="MSSBdTools.tone(this)">` : `<img src="${IMG}${bd ? 'w780' : 'w342'}${p.file_path}" alt="" loading="lazy">`}</button>`;
         }).join('')}</div></section>`;
     }).join('');
   }
   function selHTML(st) {
     const p = st.items[st.sel]; if (!p) return '';
-    const bd = st.kind === 'backdrop';
-    const bits = [langName(p.iso_639_1 || 'none'), p.width && p.height ? `${p.width} × ${p.height}` : '', p.vote_count ? `★ ${mssR1(Number(p.vote_average))} · ${p.vote_count} ${p.vote_count === 1 ? 'vote' : 'votes'} on TMDB` : ''].filter(Boolean);
-    return `<img src="${IMG}${bd ? 'w300' : 'w92'}${p.file_path}" alt=""${bd ? ' class="is-wide"' : ''}><div><h3 class="lyr-sec-h">Selected ${bd ? 'backdrop' : 'poster'}</h3><p>${bits.map(esc).join(' · ')}</p></div>`;
+    const bd = st.kind === 'backdrop', lg = st.kind === 'logo';
+    const bits = [langOf(st, p.iso_639_1 || 'none'), p.width && p.height ? `${p.width} × ${p.height}` : '', p.vote_count ? `★ ${mssR1(Number(p.vote_average))} · ${p.vote_count} ${p.vote_count === 1 ? 'vote' : 'votes'} on TMDB` : ''].filter(Boolean);
+    const pic = lg ? `<img class="is-logo" src="${logoSrc(p)}" alt="" crossorigin="anonymous" onload="MSSBdTools.tone(this)">` : `<img src="${IMG}${bd ? 'w300' : 'w92'}${p.file_path}" alt=""${bd ? ' class="is-wide"' : ''}>`;
+    return `${pic}<div><h3 class="lyr-sec-h">Selected ${(NAME[st.kind] || 'Poster').toLowerCase()}</h3><p>${bits.map(esc).join(' · ')}</p>${lg ? '<p class="pp-dark">A dark logo: it can be hard to see over a dark backdrop.</p>' : ''}</div>`;
   }
   function mountLang(el, st, onChange) {
     if (!el || typeof MSSPicker === 'undefined') return;
     MSSPicker.mount(el, { id: 'ppLangPick', label: 'Language', value: '', placeholder: 'All languages', search: 'Search languages…',
-      groups: [{ items: [{ value: '', label: 'All languages' }, ...st.groups.map(g => ({ value: g.key, label: `${langName(g.key)} · ${g.items.length}`, keys: [g.key] }))] }],
+      groups: [{ items: [{ value: '', label: 'All languages' }, ...st.groups.map(g => ({ value: g.key, label: `${langOf(st, g.key)} · ${g.items.length}`, keys: [g.key] }))] }],
       onChange: v => { st.lang = v || ''; st.closed.delete(st.lang); onChange && onChange(v || ''); } });
   }
 
@@ -336,5 +359,5 @@ const MSSBdTools = (() => {
   const isDef = p => !p || (p.z === 1 && Math.abs(p.x - 50) < 0.5 && Math.abs(p.y - 25) < 0.5);
   const round = p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 100) / 100 });
 
-  return { load, toTop, langName, gridHTML, selHTML, mountLang, frame, paint, isDef, round, DEF, ZMAX };
+  return { load, tone, toTop, langName, gridHTML, selHTML, mountLang, frame, paint, isDef, round, DEF, ZMAX };
 })();

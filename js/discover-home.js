@@ -58,7 +58,7 @@ const MSSDiscoverHome = (() => {
     // rated: your score ring on the title's row (owner, 16 Nov 2026); otherwise TMDB's (in the chips) and where it is in your library
     const ring = s?.score != null ? MSSViews.ring(Number(s.score), '', s.e?.status === 'dropped') : '';
     const you = s && s.score == null ? `<div class="df-you is-status"><span>${esc(s.label)}</span></div>` : '';
-    const title = d ? tmdbTitleHTML(d, it.title, 'df-title', 'h2') : `<h2 class="df-title" translate="no">${esc(it.title)}</h2>`;
+    const title = d ? tmdbTitleHTML(d, it.title, 'df-title', 'h2', s?.e) : `<h2 class="df-title" translate="no">${esc(it.title)}</h2>`;
     const rec = window._navUser ? `onclick="MSSDiscoverHome.recommend('${key}')"` : `onclick="mssJoin('recommend titles to friends')"`;
     return `<div class="df-eyebrow">#${i + 1} Trending this week</div>
       ${ring ? `<div class="df-head">${title}${ring}</div>` : title}
