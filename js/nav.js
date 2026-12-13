@@ -2395,6 +2395,7 @@ function _addBuild() {
         <input class="lyr-field" id="mTitle" placeholder="Search or type a title…" autocomplete="off" enterkeyhint="search"></div></div>
     <div class="lyr-sec"><h3 class="lyr-sec-h" id="mCatH">Category</h3><div id="mCatWrap"></div></div>
     <div class="lyr-sec"><h3 class="lyr-sec-h" id="mStatusH">Status</h3><div id="mStatusWrap"></div></div>
+    <div id="mDayWrap"></div>
     <div class="lyr-sec" id="mPrioSec" hidden></div>
     <div class="lyr-sec"><label class="lyr-sec-h" for="mYear">Year</label>
       <input class="lyr-field" id="mYear" type="number" inputmode="numeric" min="1900" max="2030" placeholder="e.g. 2024" aria-describedby="mYearHint">
@@ -2405,6 +2406,7 @@ function _addBuild() {
       _add.status = st.dataset.status;
       _addBody.querySelectorAll('[data-status]').forEach(x => { const on = x === st; x.setAttribute('aria-checked', on); x.tabIndex = on ? 0 : -1; x.parentElement.classList.toggle('is-on', on); });
       _addBody.querySelector('#mPrioSec').hidden = _add.status !== 'queue';   // Watchlist priority (sql/144), Watchlist only
+      _addDay();
     }
     const b = ev.target.closest('#mCatWrap .lyr-seg-opt');
     if (b) { _add.cat = mssSegPick(b); _addPaintStatus(); }
@@ -2412,10 +2414,12 @@ function _addBuild() {
   });
   _addBody.querySelector('#mTitle').addEventListener('input', () => { _add.picked = false; window._tmdbPrefill = null; _addBody.querySelector('#mYearHint').hidden = true; _addValidate(); });
 }
+const _addDay = () => MSSWatchDay.show('mDay', _add.status === 'completed' || _add.status === 'ongoing');   // "When did you watch it?" (panel.js)
 function _addPaintStatus() {
   const focused = document.activeElement?.closest('#mStatusWrap');
   _addBody.querySelector('#mStatusWrap').innerHTML = _addStatusHTML();
   if (focused) _addBody.querySelector('#mStatusWrap [tabindex="0"]')?.focus();
+  _addDay();
 }
 // Add and Add & edit stay disabled until a title, a category and a status are set
 function _addValidate() {
@@ -2439,6 +2443,7 @@ async function openAddModal(cat, tmdb) {
   _addBody.querySelector('#mYearHint').hidden = true;
   _addBody.querySelector('#mCatWrap').innerHTML = mssSegHTML({ labelledby: 'mCatH', options: ADD_CATS, value: _add.cat });
   _addBody.querySelector('#mStatusWrap').innerHTML = _addStatusHTML();
+  _addBody.querySelector('#mDayWrap').innerHTML = MSSWatchDay.html('mDay');
   const prio = _addBody.querySelector('#mPrioSec');
   prio.innerHTML = MSSPriority.pickerHTML('mPrio', MSSPriority.DEFAULT); prio.hidden = true;
   const h = MSSPanel.open({ size: 'S', kind: 'generic', create: true, title: 'Add new entry', subtitle: 'Search, then choose where it goes', body: _addBody,
@@ -2518,6 +2523,7 @@ async function modalQuickCreate(edit) {
       title:         prefill.title         || title,
       cat:           catVal,
       status:        statusVal,
+      completed_date: MSSWatchDay.day('mDay'),
       year:          prefill.year          || document.getElementById('mYear')?.value || null,
       description:   prefill.description   || null,
       genres:        mssGenreList(prefill.genres),

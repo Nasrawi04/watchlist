@@ -180,7 +180,7 @@ const MSS_GUIDE = [
   { id: 'add-title', s: 'library', t: 'Adding a title',
     what: 'Put any movie, show, anime or cartoon into your Library.',
     why: 'Start tracking it.',
-    how: ['Tap + Add (or search and open the title).', 'Choose its category and where it goes — Watchlist, Watching, Watched and so on.', 'On the Watchlist, give it a priority (Must Watch, Want to Watch, Eventually) above Who can see this title.'],
+    how: ['Tap + Add (or search and open the title).', 'Choose its category and where it goes — Watchlist, Watching, Watched and so on.', 'Adding it as Watched? Say when you watched it: Today, Another day or Not sure. Challenges only count watches with a day.', 'On the Watchlist, give it a priority (Must Watch, Want to Watch, Eventually) above Who can see this title.'],
     where: [['+ Add (top bar)', '']], k: 'add title new entry library plus add to library', rel: ['library-statuses', 'categories'] },
   { id: 'title-pictures', s: 'library', t: 'Your own poster, backdrop and logo for a title',
     what: 'Change the poster and the backdrop (the wide picture behind a title) that you see for a title in your library — one of TMDB’s, or a picture you upload. Choose its logo (the title’s name as artwork) from TMDB’s too.',

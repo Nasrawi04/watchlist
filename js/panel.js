@@ -684,6 +684,26 @@ function mssSegPick(btn) {
   btn.parentElement.querySelectorAll('[role="radio"]').forEach(x => { const on = x === btn; x.setAttribute('aria-checked', on); x.tabIndex = on ? 0 : -1; });
   return btn.dataset.v;
 }
+/* "When did you watch it?" in both add panels (Add to Library, Add new entry), for a title added as Watched / To Be
+   Continued: Today · Another day · Not sure. Without a day a watch sits in the Diary's No date and no challenge counts it
+   (owner, 13 Dec 2026). Nothing is chosen for you: an old favourite mustn't turn into something you watched today.
+   html(id, day) → the section; show(id, on); day(id) → 'YYYY-MM-DD' or null; raw(id) → what's chosen, for html() again */
+const MSSWatchDay = (() => {
+  const el = id => document.getElementById(id);
+  const text = d => /^\d{4}-/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString(typeof MSSI18n !== 'undefined' ? MSSI18n.locale : undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Another day';
+  const html = (id, day = '') => `<div class="lyr-sec" id="${id}" data-wday="${escHTML(day)}" hidden><h3 class="lyr-sec-h" id="${id}H">When did you watch it?</h3>
+    ${mssSegHTML({ labelledby: id + 'H', strong: true, value: /^\d{4}-/.test(day) ? 'day' : day, options: [['today', 'Today'], ['day', text(day)], ['none', 'Not sure']] })}
+    <p class="lyr-hint">Goes in your Diary on that day. Challenges only count watches with a day.</p></div>`;
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest?.('[data-wday] .lyr-seg-opt'); if (!b) return;
+    const sec = b.closest('[data-wday]'), other = sec.querySelector('[data-v="day"]');
+    if (b !== other) { sec.dataset.wday = mssSegPick(b); other.textContent = text(''); return; }
+    mssLoadScript('js/date-range.js').then(() => MSSDateRange.pickDate({ value: /^\d{4}-/.test(sec.dataset.wday) ? sec.dataset.wday : null, max: _mssTodayIso(), label: 'When did you watch it?', anchor: b,
+      onPick: v => { sec.dataset.wday = v; mssSegPick(b); b.textContent = text(v); b.focus(); } }));
+  });
+  return { html, show: (id, on) => { const s = el(id); if (s) s.hidden = !on; }, raw: id => el(id)?.dataset.wday || '',
+    day: id => { const s = el(id), v = s && !s.hidden ? s.dataset.wday : ''; return v === 'today' ? _mssTodayIso() : /^\d{4}-/.test(v) ? v : null; } };
+})();
 // arrow keys inside a segmented choice (or a list of choice rows): move to the next option and choose it
 document.addEventListener('keydown', ev => {
   const b = ev.target.closest?.('.lyr-seg [role="radio"], .lyr-choices > .lyr-choice > [role="radio"]'); if (!b) return;

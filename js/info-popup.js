@@ -154,16 +154,21 @@ const MSSInfo = (() => {
         ${mssSegHTML({ labelledby: 'mssAddSzL', strong: true, value: addSt.pick, data: { g: 'pick' }, options: [['all', 'Whole show'], ['some', 'Pick seasons']] })}
         ${one ? '' : `<div class="add-szs" role="group" aria-label="Seasons to add">${S.map(n => `<button type="button" class="add-sz" data-g="sz" data-v="${n}" aria-pressed="${addSt.sel.has(n)}">Season ${n}</button>`).join('')}</div>`}
         <p class="add-sz-note" id="mssAddSzNote"></p></div>`;
+    const day = typeof MSSWatchDay !== 'undefined' ? MSSWatchDay.raw('mssAddDay') : '';
     $('mssAddBody').innerHTML = `${which}
       <div class="lyr-sec"><h3 class="lyr-sec-h" id="mssAddWhereL">Where in your library</h3>
         <div class="lyr-choices is-tiles is-compact" role="radiogroup" aria-labelledby="mssAddWhereL">${where}</div></div>
+      ${MSSWatchDay.html('mssAddDay', day)}
       <div class="lyr-sec"><h3 class="lyr-sec-h" id="mssAddCatL">What it is</h3>
         ${mssSegHTML({ labelledby: 'mssAddCatL', strong: true, value: addSt.cat, data: { g: 'cat' }, options: [[movie ? 'movies' : 'tv', movie ? 'Movie' : 'TV Show'], ['anime', 'Anime'], ['cartoons', 'Cartoon']] })}</div>
       <div class="lyr-sec" id="mssAddPrioSec"${addSt.status === 'queue' ? '' : ' hidden'}>${MSSPriority.pickerHTML('mssAddPrio', prio)}</div>
       <div class="lyr-sec">${mssTitleVisHTML('mssAddVis', vis)}</div>`;
     $('mssAddBody').onclick = ev => { const b = ev.target.closest('[data-g][data-v]'); if (b) addPick(b.dataset.g, b.dataset.v); };
     addNote();
+    addDay();
   }
+  // "When did you watch it?": finished titles only (not from the Diary, which knows the day; not several seasons at once)
+  function addDay() { MSSWatchDay.show('mssAddDay', ['completed', 'ongoing'].includes(addSt.status) && !addSt.o.extra?.completed_date && !addSt.seasons.length); }
   // what those choices put in the library
   function addNote() {
     const el = document.getElementById('mssAddSzNote'); if (!el) return;
@@ -185,6 +190,7 @@ const MSSInfo = (() => {
       const on = b.dataset.v === v;
       b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; b.closest('.lyr-choice')?.classList.toggle('is-on', on);
     });
+    if (group === 'status') addDay();
     if (group === 'status') { const p = document.getElementById('mssAddPrioSec'); if (p) p.hidden = v !== 'queue'; }   // a priority only on the Watchlist
   }
   function addClose() { addPanel?.closeNow(); }
@@ -199,6 +205,7 @@ const MSSInfo = (() => {
     // From the Diary ("Add something for this day"): the day it was watched, and how far
     const x = c.o.extra || {};
     if (x.completed_date && (c.status === 'completed' || c.status === 'ongoing')) payload.completed_date = x.completed_date;
+    else if (MSSWatchDay.day('mssAddDay')) payload.completed_date = MSSWatchDay.day('mssAddDay');
     if (x.episode && ['watching', 'paused', 'ongoing'].includes(c.status)) Object.assign(payload, { season: x.season, episode: x.episode });
     // Added from a friend's entry → let them know (notify_friend_queued)
     const src = c.it.entry, sn = c.it._season;
