@@ -1613,10 +1613,11 @@ function _favCardHTML(which, f) {
   }
   let img = '', name = v, sub = '';
   if (f === 'Character') {
-    const lv = v.toLowerCase(), all = [..._favCast(), ...(_favData?.cast || []), ...(_favData?.castAlt || [])];
-    const c = all.find(x => x.character && x.character.toLowerCase() === lv) || all.find(x => x.name && x.name.toLowerCase() === lv);
+    const lv = v.toLowerCase(), lists = [_favCast(), _favData?.cast, _favData?.castAlt];
+    let c = null; for (const l of lists) c ||= mssCastExact(l, v);      // each list on its own: an old "Self" is only someone when one person is (nav.js)
+    if (!mssIsSelf(v)) c ||= lists.flat().find(x => x?.name && x.name.toLowerCase() === lv);
     if (c?.photo) img = escHTML(c.photo);
-    sub = c ? c.name : '';
+    if (c) ({ name, sub } = mssCastLabel(c, v));
   } else if (f === 'Episode') {
     const m = /^S(\d+)E(\d+)(?: - (.*))?$/.exec(v);
     if (m) {
@@ -1840,13 +1841,16 @@ function _favRenderPersonGrid(cast, query) {
   const q = (query || '').trim();
   // Searched for a name that isn't in the cast list (a nickname, someone
   // uncredited…)? Offer to use exactly what was typed.
-  const exact = q && cast.some(c => c.character.toLowerCase() === q.toLowerCase());
+  // someone playing themselves goes by their own name, "Self" underneath; what's saved tells two with the same name apart (nav.js mssCastPick)
+  const everyone = _favCast().filter(c => c.character);
+  const label = c => mssIsSelf(c.character) && c.name ? { name: c.name, sub: c.character } : { name: c.character, sub: c.name };
+  const exact = q && cast.some(c => label(c).name.toLowerCase() === q.toLowerCase());
   const useTyped = q && !exact ? `<button type="button" class="fav-use-typed" onclick="_favPickPerson(${attrJSON(q.slice(0, 80))})">Use “${escHTML(q.slice(0, 80))}”</button>` : '';
   grid.innerHTML = useTyped + (cast.length ? `<div class="fav-person-grid">${cast.map(c => `
-    <button type="button" class="fav-person-card" onclick="_favPickPerson(${attrJSON(String(c.character || ''))})">
-      <div class="fav-person-photo">${c.photo ? `<img src="${escHTML(c.photo)}" alt="" loading="lazy">` : escHTML(c.character[0] || c.name[0] || '?')}</div>
-      <div class="fav-person-name" translate="no">${escHTML(c.character)}</div>
-      <div class="fav-person-actor" translate="no">${escHTML(c.name)}</div>
+    <button type="button" class="fav-person-card" onclick="_favPickPerson(${attrJSON(mssCastPick(c, everyone))})">
+      <div class="fav-person-photo">${c.photo ? `<img src="${escHTML(c.photo)}" alt="" loading="lazy">` : escHTML(label(c).name[0] || '?')}</div>
+      <div class="fav-person-name" translate="no">${escHTML(label(c).name)}</div>
+      <div class="fav-person-actor" translate="no">${escHTML(label(c).sub)}</div>
     </button>`).join('')}</div>`
     : `<div class="sf-empty">No matching characters.</div>`);
 }

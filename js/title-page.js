@@ -791,9 +791,14 @@ function _fanCharacters(d) {
   });
   const df = {};
   chars.forEach(c => new Set(c.toks).forEach(t => { df[t] = (df[t] || 0) + 1; }));
-  return { chars, df };
+  const cast = _tpCast(d).map(p => ({ character: mssCharName(p.character || p.roles?.[0]?.character), actor: p.name, actorId: p.id, photo: p.profile_path }));
+  return { chars, df, cast };
 }
 function _fanMatchCharacter(pick, C) {
+  // someone playing themselves, or one of two characters with the same name (nav.js mssCastPick)
+  const x = mssCastExact(C.cast, pick);
+  if (x && (mssIsSelf(x.character) || !_mssSameText(x.character, pick)))
+    return { key: 'c' + x.actorId + ':' + (mssIsSelf(x.character) ? 'self' : _fanTokens(x.character).join(' ')), name: mssCastLabel(x, pick).name, actor: x.actor, actorId: x.actorId, photo: x.photo };
   const P = new Set(_fanTokens(pick));
   let best = null, bestScore = 0, tie = false;
   C.chars.forEach(c => {

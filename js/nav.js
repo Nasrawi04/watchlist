@@ -4855,6 +4855,35 @@ function _mssCharFind(list, name) {
    (archive footage), mixes like (voice, uncredited) and an empty () left by the old Edit-page picker. Other brackets stay
    ("Loki (Variant)"). Used wherever a character's name shows — TMDB's cast and the favourites people saved. */
 const mssCharName = s => String(s || '').replace(/\s*\([^()]*\b(?:voice|uncredited|archive footage)\b[^()]*\)|\s*\(\s*\)/gi, '').replace(/\s{2,}/g, ' ').trim();
+/* People who play themselves (owner, 12 Dec 2026): TMDB calls them all "Self", so a favourite saved as "Self" always found the
+   first one. The picker shows and saves the person's name instead. Two in one cast with the same name are told apart:
+   "Billy Evans (Self)" next to the character Billy Evans, "A24 Executive (Gary Wilmes)". cast: [{ character, actor | name }].
+     mssIsSelf(character)     "Self", "Himself", "Self - Host" — not "Self / Elizabeth Holmes" (also a character)
+     mssCastPick(c, cast)     what picking c saves
+     mssCastExact(cast, v)    whom a saved name is, or null — also for an old "Self" when more than one person is
+     mssCastLabel(c, v)       { name, sub } to show for it */
+const mssIsSelf = s => /^(?:self|himself|herself|themself|themselves)(?:\s+[-–—]\s.*|\s*[(,:].*)?$/i.test(String(s || '').trim());
+const _mssCastWho = c => String(c?.actor || c?.name || '').trim();
+const _mssSameText = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+const _mssNameNote = v => /^(.+) \(([^()]+)\)$/.exec(String(v || '').trim());      // "A24 Executive (Gary Wilmes)"
+function mssCastPick(c, cast) {
+  const who = _mssCastWho(c);
+  if (mssIsSelf(c.character) && who) return cast.some(x => x !== c && !mssIsSelf(x.character) && String(x.character || '').split(/\s*\/\s*/).some(n => _mssSameText(n, who))) ? `${who} (Self)` : who;
+  return who && cast.some(x => x !== c && _mssSameText(x.character, c.character) && !_mssSameText(_mssCastWho(x), who)) ? `${c.character} (${who})` : c.character;
+}
+function mssCastExact(cast, v) {
+  const list = cast || [], m = _mssNameNote(v);
+  const noted = m && list.find(c => _mssSameText(m[2], 'Self') ? mssIsSelf(c.character) && _mssSameText(_mssCastWho(c), m[1]) : _mssSameText(c.character, m[1]) && _mssSameText(_mssCastWho(c), m[2]));
+  if (noted) return noted;
+  if (mssIsSelf(v)) { const all = list.filter(c => mssIsSelf(c.character)); return all.length === 1 ? all[0] : null; }
+  return list.find(c => _mssSameText(c.character, v)) || list.find(c => mssIsSelf(c.character) && _mssSameText(_mssCastWho(c), v)) || null;
+}
+function mssCastLabel(c, v) {
+  const who = _mssCastWho(c), m = _mssNameNote(v);
+  if (c && who && mssIsSelf(c.character)) return { name: who, sub: c.character };
+  const name = m && who && _mssSameText(m[2], who) ? m[1] : v;
+  return { name, sub: _mssSameText(who, name) ? '' : who };
+}
 /* An anime's character pictures from AniList (owner, 7 Dec 2026: anime always show the character, the voice actor's photo
    only as the fallback). mssAniCharArt(title, year) → Promise of (name) => AniList picture | null, or null when AniList
    couldn't be asked or doesn't have the show. AniList keeps each season as its own anime ("Attack on Titan Season 2",
@@ -4899,7 +4928,20 @@ function mssCharacterPhoto(it, name) {
   if (!it?.tmdb_id || !it?.tmdb_type || !String(name || '').trim()) return Promise.resolve(null);
   const k = `${it.tmdb_type}:${it.tmdb_id}|${_mssCharKey(name)}`;
   if (!_mssCharPhotos.has(k)) _mssCharPhotos.set(k, (async () => {
-    const top = _mssCharFind(await mssFetchCast(it).catch(() => []) || [], name);
+    const full = async () => {
+      const r = await tmdbFetch(`${TMDB_BASE}/${it.tmdb_type}/${it.tmdb_id}/${it.tmdb_type === 'movie' ? 'credits' : 'aggregate_credits'}?language=en-US`);
+      return r.ok ? ((await r.json()).cast || []).map(c => ({ character: mssCharName(c.character || c.roles?.[0]?.character), actor: c.name || '', personId: c.id || null,
+        photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : null, isCharacterImage: false })) : [];
+    };
+    // "Self", "Billy Evans (Self)", "A24 Executive (Gary Wilmes)": only the whole cast tells who that is
+    const self = mssIsSelf(name);
+    if (self || (_mssNameNote(name) && !it.animated)) {
+      const hit = mssCastExact(await full().catch(() => []), name);
+      if (hit || self) return hit;
+    }
+    const cast5 = await mssFetchCast(it).catch(() => []) || [];
+    // the exact name anywhere in the cast wins over a name like it in the top 5
+    const top = mssCastExact(cast5, name) || (it.animated ? null : mssCastExact(await full().catch(() => []), name)) || _mssCharFind(cast5, name);
     if (top?.photo && (top.isCharacterImage || !it.animated)) return top;
     if (it.animated && it.title) {
       const m = await _mssAniListFind(it.title, it.year, `characters(sort: [ROLE, RELEVANCE, ID], perPage: 25) { edges { node { name { full alternative } image { large } } } }`);
@@ -4909,10 +4951,8 @@ function mssCharacterPhoto(it, name) {
     }
     if (top?.photo) return top;
     try {
-      const r = await tmdbFetch(`${TMDB_BASE}/${it.tmdb_type}/${it.tmdb_id}/${it.tmdb_type === 'movie' ? 'credits' : 'aggregate_credits'}?language=en-US`);
-      const all = r.ok ? ((await r.json()).cast || []).map(c => ({ character: mssCharName(c.character || c.roles?.[0]?.character), actor: c.name || '', personId: c.id || null,
-        photo: c.profile_path ? `https://image.tmdb.org/t/p/w185${c.profile_path}` : null, isCharacterImage: false })) : [];
-      return _mssCharFind(all, name) || top || null;
+      const all = await full();
+      return mssCastExact(all, name) || _mssCharFind(all, name) || top || null;
     } catch { return top || null; }
   })().catch(() => null).then(x => { if (!x?.photo) _mssCharPhotos.delete(k); return x; }));   // nothing found: asked again next time
   return _mssCharPhotos.get(k);

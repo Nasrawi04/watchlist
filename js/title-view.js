@@ -953,7 +953,9 @@ const MSSViews = (() => {
       let img = '', href = '', name = v, cls = '';
       if (k === 'character') {
         const key = v.toLowerCase().split(/[\s,(]+/)[0];
-        let c = (t.cast || []).find(x => (x.character || '').toLowerCase() === v.toLowerCase()) || (key.length > 2 ? (t.cast || []).find(x => (x.character || '').toLowerCase().split(/[\s,(]+/).includes(key)) : null);
+        // "Self" or "Name (Actor)": the whole cast tells who that is, not the top 5 (nav.js mssCastExact)
+        const exactOnly = mssIsSelf(v) || /\([^()]+\)$/.test(v);
+        let c = (mssIsSelf(v) ? null : mssCastExact(t.cast, v)) || (key.length > 2 && !exactOnly && !t.castIt ? (t.cast || []).find(x => (x.character || '').toLowerCase().split(/[\s,(]+/).includes(key)) : null);
         // not in the top 5 (or an anime without its own picture there): looked up once — always a picture (owner, 27 Nov 2026)
         if (t.castIt && t.cast && (!c?.photo || (t.castIt.animated && !c.isCharacterImage))) {
           const fp = t.favPhotos ||= {};
@@ -961,9 +963,9 @@ const MSSViews = (() => {
           if (fp[v]) c = fp[v];
         }
         img = c?.photo ? `<img src="${esc(safeURL(c.photo))}" alt="" loading="lazy">` : icon('user', 18); cls = ' is-face';
-        if (c?.actor && c.actor !== v) name = v;
         if (c?.personId) href = `person.html?id=${encodeURIComponent(c.personId)}`;
-        return one(k, lo, img, cls, href, name, c?.actor && c.actor !== v ? c.actor : '');
+        const l = mssCastLabel(c, v);
+        return one(k, lo, img, cls, href, l.name, l.sub);
       }
       if (k === 'season') {
         const n = Number((/(\d+)/.exec(v) || [])[1]) || null, x = n != null ? (t.d?.seasons || []).find(y => y.season_number === n) : null;
