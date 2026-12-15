@@ -232,7 +232,7 @@ button.pf-poster:focus-visible { clip-path:none; outline:2px solid var(--tv-gree
     .pf-favs .pf-fav:not(.is-r1):has(.fav-poster) .pf-fav-tx { padding-inline-end:0; }
     .pf-favs .pf-fav:not(.is-r1) .pf-fav-title .mss-logo { max-height:46px; }
   }
-  @container favtile (min-width:381px) { .pf-favs .pf-fav.pf-fav:has(.fav-poster) .pf-fav-favs.lib-pod-favs { max-height:calc(2 * 1.3em + 3px); } }      /* less width beside the poster: two lines */
+  @container favtile (min-width:381px) { .pf-favs .pf-fav.pf-fav:has(.fav-poster) .pf-fav-favs.lib-pod-favs { max-height:calc(3 * 1.3em + 6px); } }      /* less width beside the poster: three lines */
   @container favtile (max-width:640px) { .pf-favs .pf-fav.is-r1 .fav-poster { height:auto; width:min(26cqw, 150px); } }
 }
 .pf-fav-bg { position:absolute; inset:0; z-index:-2; background-size:cover; background-position:50% 25%; opacity:0; transform-origin:50% 25%; transition:opacity .3s var(--ease), scale .4s var(--ease); }
@@ -495,7 +495,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-fav:not(.is-r1) :is(.pf-fav-meta, .pf-fav-favs) { display:none; }
   .pf-fav:not(.is-r1) .pf-fav-title { font-size:17px; }
   .pf-favs.is-n2 .pf-fav.is-r2 .pf-fav-title { font-size:22px; }
-  .pf-favs.is-n2 .pf-fav.is-r2 .pf-fav-meta { display:flex; }
+  .pf-favs.is-n2 .pf-fav.is-r2 .pf-fav-favs { display:flex; }
   .pf-fav:hover { translate:none; }
   /* Top 5: a tab for each category, swipe between them */
   .pn-toggle.pf-t5-tabs { display:flex; width:100%; margin:0 0 12px; }
@@ -524,7 +524,6 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-ov .pf-favs { --fav-l:clamp(150px, 22.5svh, 220px); --fav-s:clamp(116px, 17.5svh, 170px); gap:8px; }
   .pf-ov .pf-fav { height:var(--fav-s); padding:10px 12px; }
   .pf-ov .pf-fav.is-r1, .pf-ov .pf-favs.is-n2 .pf-fav.is-r2 { height:var(--fav-l); padding:14px; }
-  .pf-ov .pf-fav-meta.mss-tags { max-height:22px; overflow:hidden; margin-top:4px; }   /* one line of whole chips, so the title stays clear of the rank */
   .pf-ov .pf-fav-favs.lib-pod-favs { margin-top:4px; }
   .pf-ov .pf-fav .pf-fav-title .mss-logo { max-width:min(100%, 110px); max-height:38px; }
   .pf-ov .pf-fav.is-r1 .pf-fav-title .mss-logo { max-width:min(100%, 190px); max-height:44px; }
@@ -547,6 +546,6 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
   .pf-fav:hover .pf-fav-bg { scale:1; }
 }
 
-/* Top Favorites: the favourite character / episode / season (mssFavChipsHTML, the Watched podium's chips) — one line on the small tiles */
+/* Top Favorites: the favourite character / episode / season (mssFavChipsHTML, the Watched podium's chips) — up to three lines on the small tiles */
 .pf-fav-favs.lib-pod-favs { margin-top:8px; }
-.pf-fav:not(.is-r1):not(.is-r2) .pf-fav-favs.lib-pod-favs { max-height:1.3em; gap:2px 10px; }
+.pf-fav:not(.is-r1):not(.is-r2) .pf-fav-favs.lib-pod-favs { max-height:calc(3 * 1.3em + 4px); gap:2px 10px; }
