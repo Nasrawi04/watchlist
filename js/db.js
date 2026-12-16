@@ -534,6 +534,33 @@ function mssRewatchFinished(e, o = {}) {
   mssRewatchDonePopup(e, { onRating: () => go('ratings'), onNote: () => go('notes'), onClose: o.onClose });
   return true;
 }
+// A title you already have, added again (Add new entry, 17 Dec 2026): log it as watch n+1.
+// to 'watching' → a rewatch starts, as Rewatch does (js/rewatch.js). 'completed' / 'ongoing' → a rewatch you've finished,
+// on `day` ('YYYY-MM-DD' or null for no date): through Taking a Break first, so the Diary logs watch n+1 on that day
+// and friends get "finished rewatching" (sql/112, 164) without a "started rewatching" ping. Returns the updated entry.
+async function mssLogRewatch(e, { to = 'completed', day = null } = {}) {
+  const ratings = { ...(e.ratings || {}) };
+  if (liveScore(e) != null && !(parseInt(ratings._rating_watch) > 0)) ratings._rating_watch = mssRatingWatchOf(e);   // the score so far keeps its watch
+  ratings._rewatch_count = mssRewatchCount(e) + 1;
+  ratings._is_rewatching = true;
+  const movie = e.cat === 'movies' || e.tmdb_type === 'movie' || e.ratings?._media_type === 'movie';
+  const save = async u => { const { error } = await sb.from('entries').update(u).eq('id', e.id); if (error) throw error; Object.assign(e, u); };
+  if (to === 'watching') {
+    await save(movie ? { status: 'watching', ratings } : { status: 'watching', ratings, season: e.season || 1, episode: 0, watched: 0 });
+    return e;
+  }
+  const was = { status: e.status, ratings: e.ratings };
+  await save({ status: 'paused', ratings });
+  try {
+    await save({ status: to, completed_date: day, ratings: { ...ratings, _is_rewatching: false } });
+  } catch (err) {   // put it back as it was
+    await sb.from('entries').update(was).eq('id', e.id);
+    Object.assign(e, was);
+    throw err;
+  }
+  e.ratings = { ...e.ratings, _is_rewatching: true };   // so mssRewatchFinished shows "Rewatch complete" (already saved)
+  return e;
+}
 function mssToday() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

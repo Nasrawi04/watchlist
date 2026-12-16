@@ -390,7 +390,7 @@ body { background:var(--bg); min-height:100dvh; }
           <div class="au-done">
             <div class="au-done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div>
             <h2 class="au-title">Check your email</h2>
-            <p>We’ve sent a reset link. Open it on this device and you’ll come straight back here to set a new password.</p>
+            <p>If that email has an account, we’ve sent it a reset link. Open it on this device and you’ll come straight back here to set a new password.</p>
           </div>
           <button class="au-btn" type="button" onclick="goBackToSignIn()" style="width:100%;margin-top:18px">Back to sign in</button>
         </div>
@@ -555,12 +555,14 @@ async function doSignIn(e) {
 
   // Every sign-in is checked by the database first (143 SQL), with a username or an email: the limits
   // that stop password guessing, then the password. The email comes back only if the password is right —
-  // a wrong password and an unknown account get the same empty answer.
+  // a wrong password and an unknown account get the same empty answer — and the same words: nothing says
+  // which part was wrong, or that an account exists (owner, 17 Dec 2026).
+  const WRONG = 'Incorrect details. Check them and try again, or use Forgot password.';
   let email;
   try {
     const { data, error } = await sb.rpc('msf_sign_in', { p_login: byEmail ? identifier.toLowerCase() : identifier.replace(/^@/, '').toLowerCase(), p_password: pass });
     if (error) { showErr('siError', isRateLimitError(error) ? _auLimitText(error) : 'Could not sign in — please try again.'); again(); return; }
-    if (!data) { showErr('siError', byEmail ? 'That email and password don’t match.' : 'That username and password don’t match.'); again(); return; }
+    if (!data) { showErr('siError', WRONG); again(); return; }
     email = data;
   } catch {
     showErr('siError', 'Couldn’t reach MyScreenFolio — check your connection and try again.'); again(); return;
@@ -569,7 +571,8 @@ async function doSignIn(e) {
   MSSRemember.set($('siRemember').checked);          // Keep me signed in unticked → signed out when the browser closes
   const { error } = await sb.auth.signInWithPassword({ email, password: pass });
   if (error) {
-    showErr('siError', /invalid login credentials/i.test(error.message || '') ? 'That email and password don’t match.' : (error.message || 'Couldn’t sign in.'));
+    // past the database's check the password was right, so other errors (e.g. email not confirmed) can be shown
+    showErr('siError', /invalid login credentials/i.test(error.message || '') ? WRONG : (error.message || 'Couldn’t sign in.'));
     again();
   } else {
     await _auSetupMessages(pass);
@@ -579,8 +582,9 @@ async function doSignIn(e) {
 // Which sign-in limit was hit (143 SQL) → what to tell the person
 function _auLimitText(error) {
   const t = [error.message, error.details, error.hint].filter(Boolean).join(' ');
-  if (/sign_in_hour/.test(t)) return 'Too many wrong passwords for this account from here. For your security, wait an hour, or use Forgot password.';
-  if (/sign_in_paused/.test(t)) return 'Sign-in to this account is paused for a few minutes after a lot of wrong passwords. Try again soon, or use Forgot password.';
+  // never "this account": that would tell someone guessing that the account exists
+  if (/sign_in_hour/.test(t)) return 'Too many sign-in attempts. For your security, wait an hour and try again, or use Forgot password.';
+  if (/sign_in_paused/.test(t)) return 'Too many sign-in attempts. Wait a few minutes and try again, or use Forgot password.';
   if (/sign_in_connection/.test(t)) return 'Too many sign-in attempts from this connection — please wait a minute and try again.';
   return 'Too many attempts — please wait a minute and try again.';
 }
@@ -721,7 +725,7 @@ async function doForgotPassword(e) {
   _auBtn('btnForgot', 'Sending…', true);
   try {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: 'https://nasrawi04.github.io/watchlist/login.html' });
-    if (error) { showErr('fpError', error.message || 'Couldn’t send the reset email.'); _auBtn('btnForgot', 'Send reset link', false); }
+    if (error) { console.error('Reset link:', error); showErr('fpError', isRateLimitError(error) ? 'Too many requests — please wait a minute and try again.' : 'Couldn’t send the reset email — try again.'); _auBtn('btnForgot', 'Send reset link', false); }
     else { $('resetStep1').hidden = true; $('resetStep2').hidden = false; _auBtn('btnForgot', 'Send reset link', false); }
   } catch {
     showErr('fpError', 'Couldn’t reach MyScreenFolio — check your connection and try again.'); _auBtn('btnForgot', 'Send reset link', false);

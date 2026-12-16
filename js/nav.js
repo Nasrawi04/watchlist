@@ -2554,17 +2554,49 @@ async function modalQuickCreate(edit) {
   } catch(e) {
     busy(false);
     if (e.message && e.message.startsWith('DUPLICATE:')) {
-      const dupe = JSON.parse(e.message.slice(10));
-      const catLabel = (CAT_META[dupe.cat] && CAT_META[dupe.cat].label) || dupe.cat;
-      showConfirm({
-        title: 'This Entry Already Exists',
-        message: `"${title}" is already in your library as a ${catLabel}. Close this to update your existing entry instead.`,
-        confirmText: 'Got it', cancelText: null, danger: false,
-      });
+      _addAlreadyHave(JSON.parse(e.message.slice(10)), statusVal, MSSWatchDay.day('mDay'));
     } else {
       showToast('Error creating entry.', 'err');
       console.error(e);
     }
+  }
+}
+
+/* Added a title you already have (17 Dec 2026, owner: "did you mean a rewatch?"). Watched it before and added it as
+   Watched / To Be Continued → log watch n+1 on the day you picked; as Currently Watching → start a rewatch.
+   Anything else (or a title rated season by season) → where it is now, and Open it to change it. */
+async function _addAlreadyHave(dupe, status, day) {
+  const { data: e } = await sb.from('entries').select('*').eq('id', dupe.id).maybeSingle();
+  const name = (e || dupe).title, kind = (ADD_CATS.find(c => c[0] === (e || dupe).cat) || [, 'title'])[1];
+  const where = e && (ADD_STATUSES.find(s => s[0] === e.status) || [])[1];
+  const page = CAT_META[(e || dupe).cat]?.page || 'index.html';
+  const open = () => { _add?.h.closeNow(); goToDetail(dupe.id, page); };
+  const seen = e && (e.status === 'completed' || e.status === 'ongoing') && !mssBySeason(e);
+  const again = seen && ['completed', 'ongoing', 'watching'].includes(status);
+  if (!again) {
+    if (await showConfirm({ title: 'Already in your library', iconName: 'info', danger: false,
+      message: `“${name}” is already in your library as a ${kind}${where ? `, in ${where}` : ''}. Open it to change its status or details.`,
+      confirmText: 'Open it', cancelText: 'Close' })) open();
+    return;
+  }
+  const n = mssRewatchCount(e) + 1, starting = status === 'watching';
+  const when = day ? new Date(day + 'T12:00:00').toLocaleDateString(typeof MSSI18n !== 'undefined' ? MSSI18n.locale : undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const pick = await showConfirm({ title: 'Watched it again?', iconName: 'refresh', danger: false,
+    message: `“${name}” is already in your ${where}. ${starting ? `Start a rewatch? This will be your ${mssWatchLabel(n).toLowerCase()}.`
+      : `Log this as your ${mssWatchLabel(n).toLowerCase()}${when ? ` on ${when}` : ''}? Your first watch and rating stay as they are.`}`,
+    confirmText: starting ? 'Start rewatch' : `Log rewatch #${n}`, cancelText: 'Cancel', altText: `Open “${name}”` });
+  if (pick === 'alt') return open();
+  if (pick !== true) return;
+  try {
+    await mssLogRewatch(e, { to: starting ? 'watching' : e.status === 'ongoing' ? 'ongoing' : 'completed', day });
+    _add?.h.closeNow();
+    window._tmdbPrefill = null;
+    document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry: e } }));
+    if (starting) showActionToast(`Started rewatching “${name}” · ${mssWatchLabel(n)}`, 'Open', () => goToDetail(e.id, page), 6000);
+    else mssRewatchFinished(e, { saved: true });   // "Rewatch complete": update the rating or the note for this watch
+  } catch (err) {
+    console.error('Log rewatch:', err);
+    showToast('Couldn’t log the rewatch — try again.', 'err');
   }
 }
 

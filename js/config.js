@@ -982,6 +982,7 @@ function _mssToastShow(msg, { type = 'ok', label = '', onClick = null, ms = 4000
   delete t.dataset.skin;                                            // an event's title skin is only for its own save (mssEntrySaved)
   delete t.dataset.saveOf;                                          // whose save it confirms, when it's one (diary.js "Logged") — mssTxSend
   t.style.setProperty('--toast-ms', ms + 'ms');
+  document.documentElement.style.setProperty('--toast-h', t.offsetHeight + 'px');   // phones: Create rises just above it (css/style.css)
   _mssToastRun(t, ms);
   const btn = t.querySelector('.toast-undo');
   if (btn) { btn.textContent = label; btn.onclick = () => { clearTimeout(_mssToast.t); _mssToast.t = null; onClick(btn, t); }; }
