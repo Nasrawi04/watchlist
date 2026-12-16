@@ -224,6 +224,29 @@ button.adm-row:hover { border-color:var(--border-olive); }
 .adm-ev-log li:first-child { border-top:0; }
 .adm-ev-log time { flex-shrink:0; color:var(--text-3); font-size:12px; }
 .adm-ev-form { display:flex; flex-direction:column; gap:14px; }
+/* the Event Theme Manager: every event in its order, events ready to add, and each event's looks */
+.adm-evm-h { margin:2px 0 4px; font:600 28px/1.1 'Oswald',var(--sans); color:var(--text-heading); }
+.adm-evm-note { padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--warning-border); background:var(--warning-bg); color:var(--warning-fg); font-size:13px; display:flex; gap:8px; align-items:flex-start; }
+.adm-evm-row { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--card-2); }
+.adm-evm-n { font:400 28px/1 'Bebas Neue',var(--sans); color:var(--text-3); min-width:22px; text-align:center; }
+.adm-evm-main { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.adm-evm-name { font:600 18px/1.2 'Oswald',var(--sans); color:var(--text-heading); text-decoration:underline; text-underline-offset:3px; }
+.adm-evm-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; font-size:12.5px; color:var(--text-2); }
+.adm-evm-acts { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.adm-evm-acts .adm-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:40px; min-width:40px; }
+:is(.adm-evm-acts, .adm-ev-la) .adm-btn:disabled { opacity:.45; cursor:default; }
+.adm-ev-looks { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; }
+.adm-ev-look { display:flex; flex-direction:column; border-radius:12px; border:1px solid var(--border); background:var(--card-2); overflow:hidden; min-width:0; }
+.adm-ev-look.is-default { border-color:var(--border-selected); outline:2px solid var(--border-selected); outline-offset:-1px; }
+.adm-ev-look.is-off .adm-ev-lsw { opacity:.4; }
+.adm-ev-look .adm-ev-lsw { position:relative; display:block; height:64px; overflow:hidden; border-bottom:1px solid var(--border); }
+.adm-ev-lb { display:flex; flex-direction:column; gap:10px; padding:10px 12px 12px; }
+.adm-ev-lt { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.adm-ev-lt b { display:block; font:600 16px/1.2 'Oswald',var(--sans); color:var(--text-heading); }
+.adm-ev-lt small { display:block; font-size:12px; color:var(--text-2); }
+.adm-ev-la { display:flex; flex-wrap:wrap; gap:8px; }
+.adm-ev-la .adm-btn { display:inline-flex; align-items:center; gap:6px; min-height:40px; }
+@media (max-width:600px) { .adm-evm-row { grid-template-columns:auto minmax(0, 1fr); } .adm-evm-acts { grid-column:1 / -1; justify-content:flex-start; } }
 @media (max-width:600px) { .adm-ev-dates { grid-template-columns:1fr; } }
 .adm-kind { font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--bg-3); color:var(--text-2); white-space:nowrap; }
 .adm-quote { font-size:13.5px; color:var(--text); line-height:1.5; white-space:pre-line; word-break:break-word; }
@@ -496,9 +519,12 @@ function admTab(key, refresh) {
   _admLoadedAt = Date.now(); _admStamp();
   ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth })[_admTab](refresh);
 }
-/* ── Site › Events (sql/151): when an event is on, what it does, which titles it dresses up ──
-   Events themselves come with their own folder (events/<slug>/), so they're added by a migration; here
-   admins set the windows, switches and titles. Every change is logged by the database (event_log). */
+/* ── Site › Events — the Event Theme Manager (sql/151, sql/181; docs/event-themes.md) ──
+   Every event in its order (priority: with several live, the first one's default look is what members get until
+   they pick), events ready to add (in events/registry.json, with their own events/<slug>/ folder, not yet in the
+   database), then each event: its switch, preview, looks (on / off, default, preview one), windows, feature
+   switches, titles and history. Turning an event or a look off never deletes anything. Every change is logged
+   by the database (event_log). Before sql/181 runs, order, default look and looks on / off are kept off. */
 const ADM_EV_FEATURES = [
   ['site_theme', 'Site theme', 'The event themes in Settings › Appearance'],
   ['choice_popup', 'Choice pop-up', 'Once per member, on Home, at the start of each window'],
@@ -507,9 +533,8 @@ const ADM_EV_FEATURES = [
   ['medals', 'Medals challenge', 'Counts the new film only if watched inside a window'],
   ['countdown', 'Countdown', 'On the title pages before a window starts'],
 ];
-const ADM_EV_SKINS = { dunesday: [['dune', 'Dune (Arrakis)'], ['doom', 'Doom']] };
 const ADM_EV_STATE = { off: 'Off', scheduled: 'Scheduled', live: 'Live', ended: 'Ended' };
-let _admEv = [], _admEvLog = [];
+let _admEv = [], _admEvLog = [], _admEvReg = {}, _admEv181 = false;
 const _admEvDay = s => new Date(s + 'T12:00:00');
 const _admEvIso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const _admEvAdd = (s, n) => { const d = _admEvDay(s); d.setDate(d.getDate() + n); return _admEvIso(d); };
@@ -520,39 +545,103 @@ async function admEvents() {
   const panel = document.getElementById('admPanel');
   panel.innerHTML = _admSpin();
   await mssLoadScript('js/date-range.js');
-  const [ev, log] = await Promise.all([
-    sb.from('events').select('id,slug,name,master,features,event_windows(id,starts_on,ends_on,label),event_titles(tmdb_id,type,skin,title)').order('slug'),
+  const base = 'id,slug,name,master,features,event_windows(id,starts_on,ends_on,label),event_titles(tmdb_id,type,skin,title)';
+  const [ev0, log, reg] = await Promise.all([
+    sb.from('events').select(base + ',priority,default_theme,themes').order('slug'),
     sb.from('event_log').select('event_id,at,actor_name,what').order('at', { ascending: false }).limit(50),
+    MSSEvents.registry(),
   ]);
+  let ev = ev0;
+  _admEv181 = !ev0.error;
+  if (ev0.error && (ev0.error.code === '42703' || /column/i.test(ev0.error.message || ''))) ev = await sb.from('events').select(base).order('slug');   // sql/181 not run yet
   if (_admTab !== 'events') return;
   if (ev.error) { console.error(ev.error); panel.innerHTML = '<div class="adm-empty">Couldn’t load events. Check that migration 151 has been run, then refresh.</div>'; return; }
-  _admEv = (ev.data || []).map(e => ({ ...e, windows: (e.event_windows || []).sort((a, b) => a.starts_on.localeCompare(b.starts_on)), titles: e.event_titles || [] }));
+  _admEvReg = reg || {};
+  _admEv = (ev.data || []).map(e => ({ ...e, priority: e.priority ?? 100, themes: e.themes || {}, windows: (e.event_windows || []).sort((a, b) => a.starts_on.localeCompare(b.starts_on)), titles: e.event_titles || [] }))
+    .sort((a, b) => a.priority - b.priority || a.slug.localeCompare(b.slug));
   _admEvLog = log.data || [];
+  // each event's own stylesheet, for the pictures of its looks (its own id: js/events.js removes the live one when an event ends)
+  [['admEvShared', 'css/event-themes.css'], ...Object.keys(_admEvReg).map(slug => ['admEvCss-' + slug, `events/${slug}/${slug}.css`])]
+    .forEach(([id, href]) => { if (!document.getElementById(id)) document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" id="${id}" href="${href}">`); });
   _admEvDraw();
+}
+// an event's looks as set here: [{ key, name, sub, normal, on }], and the default one (as js/events.js works it out)
+const _admEvLooks = e => (_admEvReg[e.slug]?.themes || []).map(t => ({ ...t, normal: !!t.normal, on: e.themes?.[t.key] !== false }));
+function _admEvDefault(e) {
+  const ok = _admEvLooks(e).filter(t => t.on);
+  return ok.find(t => t.key === e.default_theme) || ok.find(t => t.key === _admEvReg[e.slug]?.default) || ok.find(t => !t.normal) || ok[0] || null;
+}
+const _admEvPv = () => { try { return localStorage.getItem('msf_event_preview') || ''; } catch { return ''; } };
+// the top: every event in its order, and the ones ready to add
+function _admEvManager() {
+  const n = _admEv.length, missing = Object.entries(_admEvReg).filter(([slug]) => !_admEv.some(e => e.slug === slug));
+  return `<div class="adm-card adm-ev">
+      <h2 class="adm-evm-h">Event Theme Manager</h2>
+      <p class="adm-card-s">Each event gives MSF its own look while it’s on. Turn events and their looks on or off, set their dates and pick the default look. Several can be live at once: members choose one look, and the first event in this list gives the look to everyone who hasn’t chosen. Turning something off never deletes it — it’s all here for next time.</p>
+      ${_admEv181 ? '' : `<p class="adm-evm-note">${icon('info', 16)}<span>Run <b>sql/181_event_themes.sql</b> to turn looks on and off, pick default looks and change the order. Everything else works now.</span></p>`}
+      <div class="adm-list">${_admEv.map((e, i) => {
+        const st = MSSEvents.stateOf(e), ls = _admEvLooks(e), on = ls.filter(t => t.on && !t.normal).length, all = ls.filter(t => !t.normal).length, def = _admEvDefault(e);
+        const chip = st.state === 'live' ? `Live · until ${_admEvShort(st.run[1])}` : st.state === 'scheduled' ? `Starts ${_admEvShort(st.next[0])}` : ADM_EV_STATE[st.state];
+        return `<div class="adm-evm-row">
+          <span class="adm-evm-n" aria-hidden="true">${i + 1}</span>
+          <span class="adm-evm-main"><a class="adm-evm-name" href="#admEv-${e.slug}" translate="no">${esc(e.name)}</a>
+            <span class="adm-evm-meta"><span class="adm-ev-chip is-${st.state}">${icon(st.state === 'live' ? 'zap' : st.state === 'scheduled' ? 'clock' : 'pause', 13)}${esc(chip)}</span>
+              <span>${all ? `${on} of ${all} looks on · default ${esc(def?.name || '—')}` : 'No looks in events/registry.json'}</span>${e.features?.site_theme === false ? '<span>Site theme off</span>' : ''}</span></span>
+          <span class="adm-evm-acts">
+            <button type="button" class="adm-btn" onclick="admEvMove('${e.id}', -1)" aria-label="Move ${esc(e.name)} up"${!_admEv181 || i === 0 ? ' disabled' : ''}>${icon('chevup', 16)}</button>
+            <button type="button" class="adm-btn" onclick="admEvMove('${e.id}', 1)" aria-label="Move ${esc(e.name)} down"${!_admEv181 || i === n - 1 ? ' disabled' : ''}>${icon('chevdown', 16)}</button>
+            <span class="adm-ev-sw"><span id="admEvO-${e.id}L" class="adm-ev-swl">${e.master ? 'On' : 'Off'}</span><button type="button" class="push-switch" id="admEvO-${e.id}" role="switch" aria-checked="${e.master}" aria-label="${esc(e.name)}: ${e.master ? 'on' : 'off'}" onclick="admEvMaster('${e.id}')"><span aria-hidden="true"></span></button></span>
+          </span></div>`; }).join('') || '<div class="adm-empty">No events yet.</div>'}</div>
+      ${missing.length ? `<div class="adm-card-h"><span class="adm-card-t">Ready to add</span></div>
+        <div class="adm-list">${missing.map(([slug, r]) => `<div class="adm-row">
+          <span class="adm-main"><span class="adm-name" translate="no">${esc(r.name || slug)}</span><span class="adm-meta"><span>${esc(r.about || '')}</span><span>${(r.themes || []).filter(t => !t.normal).length} looks</span></span></span>
+          <span class="adm-actions"><button type="button" class="adm-btn" onclick="admEvAdd('${esc(slug)}')">${icon('plus', 14)} Add event</button></span></div>`).join('')}</div>
+        <p class="adm-card-s">An event is added switched off, with no dates. Add a window and turn it on when it’s ready.</p>` : ''}
+    </div>`;
+}
+// an event's looks: a picture of each, on / off, the default, preview it on this device
+function _admEvLooksCard(e) {
+  const ls = _admEvLooks(e), def = _admEvDefault(e), pv = _admEvPv(), reg = _admEvReg[e.slug];
+  if (!ls.length) return `<div class="adm-card"><div class="adm-card-h"><span class="adm-card-t">Looks</span></div><div class="adm-empty">This event has no looks in events/registry.json.</div></div>`;
+  return `<div class="adm-card">
+      <div class="adm-card-h"><span class="adm-card-t">Looks</span></div>
+      <p class="adm-card-s">The looks members can pick while ${esc(e.name)} is live. The default is what everyone gets until they choose.${e.features?.site_theme === false ? ' <b>Site theme is off</b>, so nobody sees these until it’s on again.' : ''} A look that’s turned off isn’t lost: whoever picked it gets the default, and their pick comes back when it’s on again.</p>
+      <div class="adm-ev-looks">${ls.map(t => {
+        const isDef = def?.key === t.key, pvOn = pv === `${e.slug}|${t.key}`, id = `admEvL-${e.id}-${t.key}`;
+        return `<div class="adm-ev-look${isDef ? ' is-default' : ''}${t.on ? '' : ' is-off'}">
+          <span class="adm-ev-lsw ${t.normal ? 'mss-evt-sw' : esc(reg?.swatch || '')}" data-o="${esc(t.normal ? 'normal' : t.key)}" aria-hidden="true"></span>
+          <div class="adm-ev-lb">
+            <div class="adm-ev-lt"><span><b id="${id}L">${esc(t.name)}</b><small>${esc(t.sub || '')}</small></span>
+              <button type="button" class="push-switch" id="${id}" role="switch" aria-checked="${t.on}" aria-labelledby="${id}L" onclick="admEvLook('${e.id}', '${t.key}')"${_admEv181 ? '' : ' disabled'}><span aria-hidden="true"></span></button></div>
+            <div class="adm-ev-la">
+              ${isDef ? `<span class="adm-ev-chip is-live">${icon('check', 13)}Default</span>` : `<button type="button" class="adm-btn" onclick="admEvDefault('${e.id}', '${t.key}')"${_admEv181 && t.on ? '' : ' disabled'}>Make default</button>`}
+              ${t.normal ? '' : `<button type="button" class="adm-btn${pvOn ? ' on' : ''}" aria-pressed="${pvOn}" onclick="admEvPreviewLook('${e.slug}', '${t.key}')">${icon('eye', 14)} ${pvOn ? 'Stop preview' : 'Preview'}</button>`}
+            </div></div></div>`; }).join('')}</div>
+    </div>`;
 }
 function _admEvDraw() {
   const panel = document.getElementById('admPanel'); if (!panel) return;
-  if (!_admEv.length) { panel.innerHTML = '<div class="adm-empty">No events yet.</div>'; return; }
   const today = MSSEvents.today();
-  panel.innerHTML = _admEv.map(e => {
-    const st = MSSEvents.stateOf(e), preview = st.preview;
+  panel.innerHTML = _admEvManager() + _admEv.map(e => {
+    const st = MSSEvents.stateOf(e), preview = st.preview && _admEvPv() === e.slug;
     const chip = st.state === 'live' ? `Live · until ${_admEvShort(st.run[1])}` : st.state === 'scheduled' ? `Scheduled · starts ${_admEvShort(st.next[0])}` : ADM_EV_STATE[st.state];
     const winState = w => w.ends_on < today ? 'ended' : w.starts_on > today ? 'scheduled' : 'live';
     const sw = (id, on, label, desc, click) => `<button type="button" class="push-switch" id="${id}" role="switch" aria-checked="${on}" aria-labelledby="${id}L"${desc ? ` aria-describedby="${id}D"` : ''} onclick="${click}"><span aria-hidden="true"></span></button>`;
-    const skins = ADM_EV_SKINS[e.slug] || [];
-    return `<section class="adm-ev" aria-labelledby="admEvT-${e.id}">
+    const skins = _admEvReg[e.slug]?.skins || [];
+    return `<section class="adm-ev" id="admEv-${e.slug}" aria-labelledby="admEvT-${e.id}">
       <div class="adm-card adm-ev-head">
         <div class="adm-ev-top">
           <div><span class="adm-eyebrow">Event</span><h2 class="adm-ev-name" id="admEvT-${e.id}">${esc(e.name)}</h2></div>
           <span class="adm-ev-chip is-${st.state}">${icon(st.state === 'live' ? 'zap' : st.state === 'scheduled' ? 'clock' : 'pause', 13)}${esc(chip)}</span>
         </div>
-        <p class="adm-card-s">Nothing shows outside a live window — the event’s titles look like any other title. Turn it on again any time (a re-release) by adding a window.</p>
+        <p class="adm-card-s">Nothing shows outside a live window — the event’s titles look like any other title. Turning it off keeps its windows, looks and titles; turn it on again any time (a re-release) by adding a window.</p>
         <div class="adm-ev-ctl">
           <div class="adm-ev-sw"><span id="admEvM-${e.id}L" class="adm-ev-swl">Event: ${e.master ? 'On' : 'Off'}</span>${sw(`admEvM-${e.id}`, e.master, '', '', `admEvMaster('${e.id}')`)}</div>
           <button type="button" class="adm-btn${preview ? ' on' : ''}" aria-pressed="${preview}" aria-describedby="admEvPv-${e.id}" onclick="admEvPreview('${e.slug}')">${icon('eye', 14)} ${preview ? 'Stop preview' : 'Preview as me'}</button>
         </div>
-        <p class="adm-card-s" id="admEvPv-${e.id}">Preview shows everything to you only, on this device, right now — without a live window.</p>
+        <p class="adm-card-s" id="admEvPv-${e.id}">Preview shows everything to you only, on this device, right now — without a live window, even while it’s off.</p>
       </div>
+      ${_admEvLooksCard(e)}
       <div class="adm-card">
         <div class="adm-card-h"><span class="adm-card-t">Windows</span><button type="button" class="adm-btn" onclick="admEvWindow('${e.id}')">${icon('plus', 14)} Add window</button></div>
         ${e.windows.length ? `<div class="adm-list">${e.windows.map(w => { const ws = winState(w); return `<div class="adm-ev-win is-${ws}">
@@ -607,10 +696,50 @@ function admEvFeature(id, k) {
   _admEvSave(sb.from('events').update({ features }).eq('id', id));
 }
 async function admEvPreview(slug) {
-  const on = MSSEvents.state(slug).preview;
+  const on = _admEvPv() === slug;
   await MSSEvents.preview(on ? null : slug);
   showToast(on ? 'Preview stopped' : 'Previewing — only you see it, on this device');
   _admEvDraw();
+}
+// preview one look: the event and that look, on this device only (even a look that's off)
+async function admEvPreviewLook(slug, key) {
+  const on = _admEvPv() === `${slug}|${key}`;
+  await MSSEvents.preview(on ? null : slug, key);
+  showToast(on ? 'Preview stopped' : 'Previewing this look — only you see it, on this device');
+  _admEvDraw();
+}
+// a look on / off: the default can't go (make another the default first), and one look besides Normal always stays
+function admEvLook(id, key) {
+  const e = _admEvOf(id); if (!e || !_admEv181) return;
+  const t = _admEvLooks(e).find(x => x.key === key); if (!t) return;
+  if (t.on && _admEvDefault(e)?.key === key) { showToast('That’s the default look — make another one the default first.', 'err'); return; }
+  if (t.on && !t.normal && _admEvLooks(e).filter(x => x.on && !x.normal).length === 1) { showToast('One look stays on. To hide them all, turn off Site theme.', 'err'); return; }
+  const themes = { ...e.themes }; if (t.on) themes[key] = false; else delete themes[key];
+  _admEvSave(sb.from('events').update({ themes }).eq('id', id), `${t.name} is ${t.on ? 'off' : 'on'}`);
+}
+function admEvDefault(id, key) {
+  const e = _admEvOf(id), t = e && _admEvLooks(e).find(x => x.key === key); if (!t || !t.on || !_admEv181) return;
+  _admEvSave(sb.from('events').update({ default_theme: key }).eq('id', id), `${t.name} is ${e.name}’s default look`);
+}
+// the order: swap with the one above / below, then number them all 10, 20, 30 …
+async function admEvMove(id, dir) {
+  if (!_admEv181) return;
+  const list = [..._admEv], i = list.findIndex(e => e.id === id), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  const changed = list.map((e, k) => [e, (k + 1) * 10]).filter(([e, p]) => e.priority !== p);
+  const res = await Promise.all(changed.map(([e, p]) => sb.from('events').update({ priority: p }).eq('id', e.id)));
+  const err = res.find(r => r.error)?.error;
+  if (err) { console.error(err); showToast('Couldn’t save — try again.', 'err'); }
+  else showToast(`${list[j].name} moved ${dir < 0 ? 'up' : 'down'}`);
+  await admEvents();
+  MSSEvents.refresh().catch(() => {});
+}
+// + Add event: one from events/registry.json that isn't in the database yet — off, no dates
+async function admEvAdd(slug) {
+  const r = _admEvReg[slug]; if (!r) return;
+  const row = { slug, name: (r.name || slug).slice(0, 60), master: false, ...(_admEv181 ? { priority: (_admEv.reduce((m, e) => Math.max(m, e.priority || 0), 0) || 0) + 10 } : {}) };
+  _admEvSave(sb.from('events').insert(row), `${row.name} added — switched off`);
 }
 function admEvDate(id, wid, field, btn) {
   const w = _admEvOf(id)?.windows.find(x => x.id === wid); if (!w) return;
@@ -661,7 +790,7 @@ async function admEvWindow(id) {
 }
 // + Add title: search TMDB, then which skin it wears
 function admEvTitle(id) {
-  const e = _admEvOf(id), skins = ADM_EV_SKINS[e?.slug] || []; if (!skins.length) return;
+  const e = _admEvOf(id), skins = _admEvReg[e?.slug]?.skins || []; if (!skins.length) return;
   _admOpenPicker({ kind: 'multi', label: 'titles', title: `${e.name} · add a title`, onTitle: async h => {
     const skin = await showConfirm({ title: h.title, message: 'Which skin does it wear?', confirmText: 'Add title', danger: false, iconName: 'sparkles', choices: skins });
     if (!skin) return;

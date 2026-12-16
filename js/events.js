@@ -1,30 +1,41 @@
 /* ══════════════════════════════════════════════════════════════════════
-   events.js — MSSEvents: site events (sql/151). Loaded on every page by config.js; a few KB.
+   events.js — MSSEvents: site events and their themes (sql/151, sql/181). Loaded on every page by config.js; a few KB.
+   How to add an event: docs/event-themes.md.
 
    An event is LIVE when its master switch is on AND today — the viewer's own local date, midnight to
    midnight — is inside one of its windows (overlapping or touching windows merge into one run).
-   An admin can PREVIEW an event on their own device (Admin › Events): it's live for them only.
+   An admin can PREVIEW an event (or one of its looks) on their own device (Admin › Events): it's live for them only.
    Each of its features (site_theme, choice_popup, title_skins, character_replies, medals, countdown)
    also has its own switch.
 
-   Only a live event's own folder is loaded: events/<slug>/<slug>.css and .js. Outside a window
+   Its LOOKS (theme variations) are listed in events/registry.json: each paints <html data-event-theme="<skin>">
+   for light and dark (force keeps the page on one mode); "normal" is the usual MSF. Admin › Events turns each
+   look on / off (events.themes), picks the default look (default_theme) and the order (priority) — a look that's
+   turned off is never deleted: whoever picked it gets the default, and their pick comes back when it's on again.
+
+   Several events can be live at once. Only one paints the site: your latest pick (event_choices.theme_at), else
+   the first live event (priority) whose default isn't Normal. Picking Normal sets every live event to Normal.
+   Each event's stylesheet keys on its own skins, so one never changes another's look.
+
+   Only a live event's own folder is loaded: events/<slug>/<slug>.css and .js, plus css/event-themes.css (the shared
+   parts: the footer's Event theme button, the picker when several events are live). Outside a window
    nothing from events/ is downloaded. The module registers itself:
      MSSEvents.register(slug, {
-       paint(choice) → { force: 'light'|'dark'|null, light: skin|null, dark: skin|null } | null   the site theme
        start()   it's live (again) — draw what it adds        stop()   it isn't any more
        mode(theme, from)   the page's light / dark just changed (the Light / Dark switch)
+       ask(mode)           its own picker ('change': from the footer, when it's the only event live)
        skinModes           { skin: 'light' | 'dark' } — the mode a dressed-up title's page keeps
        savedLine(skin, kind)  the save toast's words for one of its titles (or null)
        answers(skin, kind)    true when it will reply to this save (Dunesday's character replies are for good now:
                               js/character-replies.js, loaded by config.js — the one bit of events/ fetched outside a window is its lines.json)
-       settings(el)        Settings › Appearance: its block (only while live)
+       settings(el)        Settings › Appearance: its block (only while live, and the only event live)
      })
 
    The config (events + windows + titles) is read in one GET, kept on this device ('msf_events') and
    answered at once by the service worker while it refreshes (sw.js), so no page waits on it. The site
    theme in use is noted on the device too ('msf_event_paint'), and config.js applies it before the
-   page paints (mssEventPaint). Your choices — the event theme, the window the choice pop-up was shown
-   for, Character replies — are on your account (event_choices); a guest's stay on this device
+   page paints (mssEventPaint). Your choices — the look, when you picked it, the window the choice pop-up was
+   shown for, Character replies — are on your account (event_choices); a guest's stay on this device
    ('msf_event_mine'), and go to the account they sign in to if it has none yet.
 
      MSSEvents.ready                → resolves once the first check is done
@@ -32,17 +43,24 @@
      MSSEvents.state(slug)          → { state: 'off'|'scheduled'|'live'|'ended', run: [from, to] | null, next, preview }
      MSSEvents.stateOf(ev)          → the same for any event's config ({ slug, master, windows })
      MSSEvents.event(slug)          → its config            MSSEvents.titles(slug) → [{ tmdb_id, type, skin, title }]
-     MSSEvents.choice(slug)         → { theme, popup_seen_on, replies }
+     MSSEvents.registry()           → (promise) events/registry.json's events: { slug: { name, themes, skins, … } }
+     MSSEvents.looks(slug)          → its looks [{ key, name, sub, normal, on }]   (on: not turned off in Admin)
+     MSSEvents.themeOf(slug)        → the look key in use for it (your pick if it's on, else its default)
+     MSSEvents.current()            → { slug, look } — the event painting the site, or null (Normal)
+     MSSEvents.choice(slug)         → { theme, theme_at, popup_seen_on, replies }
      MSSEvents.choose(slug, patch)  → saves your choice (account or device) and repaints
-     MSSEvents.preview(slug|null)   → admins: preview on this device / stop
+     MSSEvents.ask()                → the picker: the event's own when it's the only one live, else the shared one
+     MSSEvents.preview(slug|null, look?)  → admins: preview on this device / stop
      MSSEvents.refresh()            → asks again (Admin › Events after a change)
      MSSEvents.settings(el)         → Settings › Appearance: the live event's block (hidden when none)
+     MSSEvents.hasManager()         → sql/181 has been run (priority, default look, looks on / off)
    A title's skin: mssSkin(type, tmdbId) / mssSkinAttr(type, tmdbId) in config.js (MSS_TITLE_SKINS for good, plus 'msf_event_skins').
-   Fires mss:events on document whenever what's live changes.
+   Fires mss:events on document whenever what's live changes, and mss:event-choice when a pick changes.
 ══════════════════════════════════════════════════════════════════════ */
 const MSSEvents = (() => {
   const CFG = 'msf_events', MINE = 'msf_event_mine', PAINT = 'msf_event_paint', PREVIEW = 'msf_event_preview', SKINS = 'msf_event_skins';
-  const SELECT = 'id,slug,name,master,features,updated_at,event_windows(id,starts_on,ends_on,label),event_titles(tmdb_id,type,skin,title)';
+  const BASE = 'id,slug,name,master,features,updated_at,event_windows(id,starts_on,ends_on,label),event_titles(tmdb_id,type,skin,title)';
+  const SELECT = BASE + ',priority,default_theme,themes';          // sql/181
   const pad = n => String(n).padStart(2, '0');
   const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = () => iso(new Date());
@@ -51,10 +69,12 @@ const MSSEvents = (() => {
   const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   let cfg = Array.isArray(read(CFG)) ? read(CFG) : [];
+  let has181 = cfg.some(e => 'priority' in e);
   let mine = read(MINE) || { uid: null, ev: {} };
   let uid = null;
   const mods = {}, started = new Set();
   const loading = {};
+  let reg = {};                                                     // events/registry.json › events
 
   /* ── When is it on ── */
   // the event's windows as merged runs [from, to], oldest first
@@ -68,66 +88,108 @@ const MSSEvents = (() => {
     return out;
   }
   const find = slug => cfg.find(e => e.slug === slug) || null;
-  const previewing = () => { try { return localStorage.getItem(PREVIEW); } catch { return null; } };
+  // the preview flag: "slug" (the whole event) or "slug|look" (one of its looks)
+  const previewing = () => { try { const [slug, look] = (localStorage.getItem(PREVIEW) || '').split('|'); return slug ? { slug, look: look || null } : null; } catch { return null; } };
   // any event's config (also Admin › Events, from what it just read)
   function stateOf(ev) {
     const d = today();
     if (!ev) return { state: 'off', run: null, next: null, preview: false };
     const r = runs(ev), run = r.find(([a, b]) => a <= d && d <= b) || null, next = r.find(([a]) => a > d) || null;
     const s = !ev.master ? 'off' : run ? 'live' : next ? 'scheduled' : r.length ? 'ended' : 'off';
-    return { state: s, run, next, preview: previewing() === ev.slug };
+    return { state: s, run, next, preview: previewing()?.slug === ev.slug };
   }
   const state = slug => stateOf(find(slug));
   const live = slug => { const s = state(slug); return s.state === 'live' || s.preview; };
   const on = (slug, feature) => live(slug) && find(slug)?.features?.[feature] !== false;
+  const byPriority = (a, b) => (a.priority ?? 100) - (b.priority ?? 100) || cfg.indexOf(a) - cfg.indexOf(b);
+
+  /* ── Its looks (events/registry.json), as Admin › Events set them ── */
+  let regLoad = null;
+  const registry = () => regLoad || (regLoad = fetch('events/registry.json').then(r => r.ok ? r.json() : {}).then(j => (reg = j?.events || {}), () => (regLoad = null, reg)));
+  function looks(slug) {
+    const ev = find(slug), off = ev?.themes || {};
+    return (reg[slug]?.themes || []).map(t => ({ ...t, normal: !!t.normal, on: off[t.key] !== false }));
+  }
+  function defaultLook(slug) {
+    const all = looks(slug), ok = all.filter(t => t.on), ev = find(slug);
+    return ok.find(t => t.key === ev?.default_theme) || ok.find(t => t.key === reg[slug]?.default) || ok.find(t => !t.normal) || ok[0] || null;
+  }
+  const lookOf = slug => {
+    const pv = previewing(), all = looks(slug);
+    if (pv?.slug === slug && pv.look) { const t = all.find(x => x.key === pv.look); if (t) return t; }   // a previewed look, even one that's off
+    const c = choice(slug).theme;
+    return all.find(t => t.on && t.key === c) || defaultLook(slug);
+  };
+  const themeOf = slug => lookOf(slug)?.key || null;
+  // the live events with a site theme to choose, in their order (priority)
+  const themed = () => cfg.filter(ev => started.has(ev.slug) && on(ev.slug, 'site_theme') && looks(ev.slug).some(t => t.on && !t.normal)).sort(byPriority);
+  // the event painting the site: a preview, then your latest pick, then the first one whose default isn't Normal
+  function current() {
+    const pv = previewing();
+    const picked = ev => { const c = choice(ev.slug); return !!c.theme && looks(ev.slug).some(t => t.on && t.key === c.theme); };
+    const at = ev => picked(ev) ? Date.parse(choice(ev.slug).theme_at || '') || 0 : 0;   // only a real pick's time counts
+    const list = themed().map(ev => ({ ev, look: lookOf(ev.slug) })).filter(x => x.look && !x.look.normal);
+    list.sort((a, b) => (b.ev.slug === pv?.slug) - (a.ev.slug === pv?.slug) || picked(b.ev) - picked(a.ev) || at(b.ev) - at(a.ev) || byPriority(a.ev, b.ev));
+    return list[0] ? { slug: list[0].ev.slug, look: list[0].look } : null;
+  }
 
   /* ── Your choices ── */
-  const choice = slug => ({ theme: null, popup_seen_on: null, replies: true, ...(mine.ev?.[slug] || {}) });
+  const choice = slug => ({ theme: null, theme_at: null, popup_seen_on: null, replies: true, ...(mine.ev?.[slug] || {}) });
+  async function save(slug) {
+    const ev = find(slug), c = mine.ev[slug];
+    if (!uid || !ev) return;
+    const row = { user_id: uid, event_id: ev.id, theme: c.theme, popup_seen_on: c.popup_seen_on, replies: c.replies, ...(has181 ? { theme_at: c.theme_at } : {}) };
+    const { error } = await sb.from('event_choices').upsert(row);
+    if (error) console.warn('Event choice:', error.message);
+  }
   async function choose(slug, patch) {
-    const ev = find(slug); if (!ev) return;
+    if (!find(slug)) return;
     mine.ev = mine.ev || {};
-    mine.ev[slug] = { ...choice(slug), ...patch };
+    const now = new Date().toISOString();
+    const set = (s, p) => { mine.ev[s] = { ...choice(s), ...p, ...('theme' in p ? { theme_at: now } : {}) }; };
+    set(slug, patch);
+    const look = looks(slug).find(t => t.key === patch.theme);
+    // Normal is Normal everywhere: every other live event goes to its own Normal look too
+    const also = look?.normal ? themed().filter(ev => ev.slug !== slug).map(ev => [ev.slug, looks(ev.slug).find(t => t.normal && t.on)]).filter(([, t]) => t) : [];
+    also.forEach(([s, t]) => set(s, { theme: t.key }));
     write(MINE, mine);
     paint();
     document.dispatchEvent(new CustomEvent('mss:event-choice', { detail: { slug } }));
-    if (uid) {
-      const c = mine.ev[slug];
-      const { error } = await sb.from('event_choices').upsert({ user_id: uid, event_id: ev.id, theme: c.theme, popup_seen_on: c.popup_seen_on, replies: c.replies });
-      if (error) console.warn('Event choice:', error.message);
-    }
+    await Promise.all([slug, ...also.map(([s]) => s)].map(save));
   }
   // signed in: your account's choices; a guest choice on this device goes to an account that has none yet
   async function syncMine() {
     try { const { data: { session } } = await sb.auth.getSession(); uid = session?.user?.id || null; } catch { uid = null; }
     if (!uid) { if (mine.uid) { mine = { uid: null, ev: {} }; write(MINE, mine); } return; }
     if (!cfg.length) return;
-    const { data, error } = await sb.from('event_choices').select('event_id,theme,popup_seen_on,replies');
+    const cols = 'event_id,theme,popup_seen_on,replies';
+    let { data, error } = await sb.from('event_choices').select(cols + (has181 ? ',theme_at' : ''));
+    if (has181 && noColumn(error)) { has181 = false; ({ data, error } = await sb.from('event_choices').select(cols)); }   // this device's copy was ahead of the database
     if (error) return;
     const bySlug = {};
-    (data || []).forEach(r => { const ev = cfg.find(e => e.id === r.event_id); if (ev) bySlug[ev.slug] = { theme: r.theme, popup_seen_on: r.popup_seen_on, replies: r.replies }; });
+    (data || []).forEach(r => { const ev = cfg.find(e => e.id === r.event_id); if (ev) bySlug[ev.slug] = { theme: r.theme, theme_at: r.theme_at || null, popup_seen_on: r.popup_seen_on, replies: r.replies }; });
     const guest = mine.uid ? {} : (mine.ev || {});
     mine = { uid, ev: bySlug };
     write(MINE, mine);
-    for (const slug of Object.keys(guest)) if (!bySlug[slug] && find(slug)) await choose(slug, guest[slug]);
+    for (const slug of Object.keys(guest)) if (!bySlug[slug] && find(slug)) { mine.ev[slug] = { ...choice(slug), ...guest[slug] }; write(MINE, mine); await save(slug); }
   }
 
   /* ── The site theme: what config.js paints before the page shows ── */
   function paint() {
     const d = today();
     let p = null;
-    for (const ev of cfg) {
-      if (!on(ev.slug, 'site_theme') || !mods[ev.slug]?.paint) continue;
-      const r = mods[ev.slug].paint(choice(ev.slug));
-      if (!r) break;
-      const s = state(ev.slug), run = s.state === 'live' ? s.run : [d, d];
-      p = { slug: ev.slug, css: `events/${ev.slug}/${ev.slug}.css`, from: run[0], until: run[1], force: r.force || null, light: r.light || null, dark: r.dark || null };
-      break;
-    }
+    const cur = current();
+    if (cur) {
+      const s = state(cur.slug), run = s.state === 'live' ? s.run : [d, d], t = cur.look;
+      p = { slug: cur.slug, look: t.key, css: `events/${cur.slug}/${cur.slug}.css`, from: run[0], until: run[1], force: t.force || null, light: t.light || null, dark: t.dark || null };
+    } else if (window.mssEventPaint && started.has(window.mssEventPaint.slug) && !reg[window.mssEventPaint.slug]) p = window.mssEventPaint;   // the registry didn't load (offline): keep the look you had
+
+    if (p) mssSkinCss();                 // the looks' shared layer (palettes, art behind the page): css/title-skins.css
     write(PAINT, p);
     window.mssEventPaint = p;
     // the titles an event dresses up (title_skins) — whatever site theme you picked
     let k = null;
-    for (const ev of cfg) {
+    for (const ev of [...cfg].sort(byPriority)) {
       if (!on(ev.slug, 'title_skins') || !(ev.titles || []).length) continue;
       const s = state(ev.slug), run = s.state === 'live' ? s.run : [d, d];
       k = { slug: ev.slug, css: `events/${ev.slug}/${ev.slug}.css`, from: run[0], until: run[1], map: Object.fromEntries(ev.titles.map(t => [`${t.type}:${t.tmdb_id}`, t.skin])),
@@ -142,34 +204,46 @@ const MSSEvents = (() => {
     mssThemeBar();
     mssSyncThemeSwitches();
     if (typeof syncThemeButtons === 'function') syncThemeButtons();
+    foot();
+    // the shared Settings block follows a pick made anywhere else (the footer, a pop-up)
+    const id = nowId();
+    document.querySelectorAll('.mss-evt-set .mss-evt-opt').forEach(b => { const sel = b.dataset.v === id; b.setAttribute('aria-checked', sel); b.tabIndex = sel ? 0 : -1; });
   }
   // the page's light / dark changed (the switch, or System following the device)
   function modeChanged(theme, from) { for (const slug of started) mods[slug]?.mode?.(theme, from); }
 
   /* ── Loading a live event's folder; letting go of one that ended ── */
+  function sharedCss() {
+    if (document.getElementById('mssEventShared')) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.id = 'mssEventShared'; l.href = 'css/event-themes.css';
+    document.head.appendChild(l);
+  }
   function load(slug) {
     if (!loading[slug]) loading[slug] = new Promise(res => {
+      sharedCss();
       const id = 'mssEventCss-' + slug;
       if (!document.getElementById(id)) {
         const l = document.createElement('link');
         l.rel = 'stylesheet'; l.id = id; l.href = `events/${slug}/${slug}.css`;
         document.head.appendChild(l);
       }
-      mssLoadScript(`events/${slug}/${slug}.js`).then(res);
+      Promise.all([registry(), mssLoadScript(`events/${slug}/${slug}.js`)]).then(res, res);
     });
     return loading[slug];
   }
   let firstApply = true, lastSig = '';
   async function apply() {
     for (const slug of [...started]) if (!live(slug)) { mods[slug]?.stop?.(); started.delete(slug); }
-    for (const ev of cfg) {
+    for (const ev of [...cfg].sort(byPriority)) {
       if (!live(ev.slug)) { if (!started.has(ev.slug)) { document.getElementById('mssEventCss-' + ev.slug)?.remove(); delete loading[ev.slug]; } continue; }
       await load(ev.slug);
       if (!started.has(ev.slug) && mods[ev.slug]) { started.add(ev.slug); mods[ev.slug].start?.(); }
     }
+    if (!started.size) document.getElementById('mssEventShared')?.remove();
     paint();
-    // tell the page when what's on changed — an event starting / ending, or a switch, window or title changing
-    const sig = [...started].join() + JSON.stringify(cfg);
+    // tell the page when what's on changed — an event starting / ending, or a switch, window, look or title changing
+    const sig = [...started].join() + JSON.stringify(cfg) + (localStorage.getItem(PREVIEW) || '');
     if (firstApply || sig !== lastSig) document.dispatchEvent(new CustomEvent('mss:events'));
     firstApply = false; lastSig = sig;
   }
@@ -180,19 +254,126 @@ const MSSEvents = (() => {
   // for good since msf-v270, live event or not (config.js mssCharReplyFor, js/character-replies.js)
   const answers = (skin, kind) => typeof mssCharReplyFor === 'function' ? mssCharReplyFor(skin, kind)
     : [...started].some(slug => mods[slug]?.answers?.(skin, kind));
-  // Settings › Appearance: the live event's own block (its theme options), or nothing
+
+  /* ── Choosing a look: the event's own picker when it's the only one live, else the shared one (every look of
+     every live event, then Normal). Settings › Appearance and the footer's Event theme button use the same rule. ── */
+  const esc = v => escHTML(v == null ? '' : String(v));
+  const shortDay = s => new Date(s + 'T12:00:00').toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric' });
+  // every look you can pick now: [{ slug, look }] — one Normal at the end (when any live event offers it)
+  function options() {
+    const out = [], evs = themed();
+    evs.forEach(ev => looks(ev.slug).filter(t => t.on && !t.normal).forEach(look => out.push({ slug: ev.slug, look })));
+    const n = evs.map(ev => ({ slug: ev.slug, look: looks(ev.slug).find(t => t.on && t.normal) })).find(x => x.look);
+    if (n) out.push({ ...n, look: { ...n.look, name: 'Normal', sub: 'The usual MyScreenFolio' } });
+    return out;
+  }
+  const optId = o => o.look.normal ? 'normal' : `${o.slug}:${o.look.key}`;
+  const nowId = () => { const c = current(); return c ? `${c.slug}:${c.look.key}` : 'normal'; };
+  const nowName = () => { const c = current(); return c ? (themed().length > 1 ? `${find(c.slug).name} · ${c.look.name}` : c.look.name) : 'Normal'; };
+  function sharedHTML(cur, labelledBy) {
+    const opts = options(), groups = [];
+    opts.forEach(o => { const g = o.look.normal ? '' : o.slug; let x = groups.find(y => y.g === g); if (!x) groups.push(x = { g, opts: [] }); x.opts.push(o); });
+    return `<div class="mss-evt-opts" role="radiogroup" aria-labelledby="${labelledBy}">${groups.map(({ g, opts }) => {
+      const ev = g && find(g), end = g && state(g).run?.[1];
+      return `${g ? `<span class="mss-evt-g" translate="no">${esc(ev.name)}${end ? ` <span>· until ${shortDay(end)}</span>` : ''}</span>` : ''}
+        <div class="mss-evt-row">${opts.map(o => { const id = optId(o), sel = id === cur;
+          return `<button type="button" class="mss-evt-opt" role="radio" data-v="${esc(id)}" aria-checked="${sel}" tabindex="${sel ? 0 : -1}">
+            <span class="mss-evt-sw ${o.look.normal ? '' : esc(reg[o.slug]?.swatch || '')}" data-o="${esc(o.look.normal ? 'normal' : o.look.key)}" aria-hidden="true"></span>
+            <span class="mss-evt-txt"><b>${esc(o.look.name)}</b><small>${esc(o.look.sub || '')}</small></span><span class="mss-evt-tick" aria-hidden="true">${icon('check', 12)}</span></button>`; }).join('')}</div>`;
+    }).join('')}</div>`;
+  }
+  // click / arrow keys move the choice; onPick(id) says what it does
+  function wire(box, onPick) {
+    const pick = (b, focus) => {
+      box.querySelectorAll('.mss-evt-opt').forEach(x => { const sel = x === b; x.setAttribute('aria-checked', sel); x.tabIndex = sel ? 0 : -1; });
+      if (focus) b.focus();
+      onPick(b.dataset.v);
+    };
+    box.addEventListener('click', ev => { const b = ev.target.closest('.mss-evt-opt'); if (b) pick(b); });
+    box.addEventListener('keydown', ev => {
+      const b = ev.target.closest('.mss-evt-opt');
+      if (!b || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) return;
+      ev.preventDefault();
+      const all = [...box.querySelectorAll('.mss-evt-opt')], step = ['ArrowRight', 'ArrowDown'].includes(ev.key) !== (document.dir === 'rtl') ? 1 : -1;
+      pick(all[(all.indexOf(b) + step + all.length) % all.length], true);
+    });
+  }
+  function pickId(id) {
+    const o = options().find(x => optId(x) === id); if (!o) return;
+    choose(o.slug, { theme: o.look.key });
+  }
+  const optName = id => options().find(o => optId(o) === id)?.look.name || 'Normal';
+  function ask() {
+    const evs = themed();
+    if (!evs.length) return;
+    if (evs.length === 1 && mods[evs[0].slug]?.ask) return mods[evs[0].slug].ask('change');
+    if (document.getElementById('mssEvtPick')) return;
+    let picked = nowId();
+    const ov = document.createElement('div');
+    ov.className = 'mss-evt-ov'; ov.id = 'mssEvtPick';
+    ov.innerHTML = `<div class="mss-evt-pick" role="dialog" aria-labelledby="mssEvtPickT" aria-describedby="mssEvtPickM">
+        <span class="mss-evt-grab" aria-hidden="true"></span>
+        <div class="mss-evt-head"><div><span class="mss-evt-k">Event theme</span>
+          <h2 class="mss-evt-t" id="mssEvtPickT">${evs.length} events are on. Pick your look.</h2></div>
+          <button type="button" class="dp-close" aria-label="Close">${icon('x', 18)}</button></div>
+        <p class="mss-evt-m" id="mssEvtPickM">One look at a time, for the whole site. Change it any time ${signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
+        ${sharedHTML(picked, 'mssEvtPickT')}
+        <button type="button" class="mss-evt-go">Use ${esc(optName(picked))}</button>
+      </div>`;
+    const go = ov.querySelector('.mss-evt-go');
+    wire(ov.querySelector('.mss-evt-opts'), v => { picked = v; go.textContent = 'Use ' + optName(v); });
+    const close = () => { MSSDialog.close(ov); ov.remove(); };
+    go.onclick = () => { close(); if (picked !== nowId()) pickId(picked); };
+    ov.querySelector('.dp-close').onclick = close;
+    ov._mssClose = close;
+    ov.addEventListener('click', ev => { if (ev.target === ov) close(); });
+    if (typeof mssSheetDrag === 'function') mssSheetDrag(ov.firstElementChild, close);
+    document.body.appendChild(ov);
+    MSSDialog.open(ov, { focus: '.mss-evt-opt[aria-checked="true"]' });
+  }
+  // Settings › Appearance: the live event's own block, the shared one when several are live, or nothing
   function settings(el) {
-    const slug = [...started].find(s => mods[s]?.settings && on(s, 'site_theme'));
-    el.hidden = !slug;
-    if (slug) mods[slug].settings(el); else el.innerHTML = '';
+    const evs = themed();
+    el.hidden = !evs.length;
+    if (!evs.length) { el.innerHTML = ''; return; }
+    if (evs.length === 1 && mods[evs[0].slug]?.settings) return mods[evs[0].slug].settings(el);
+    el.innerHTML = `<div class="mss-evt-set"><h2 class="set-sub" id="mssEvtSetT">Event theme</h2>
+        <p class="mss-evt-m">${evs.length} events are on. Pick one look for the whole site; when an event ends, its look goes by itself.${signedIn() ? '' : ' Saved on this device.'}</p>
+        ${sharedHTML(nowId(), 'mssEvtSetT')}</div>`;
+    wire(el.querySelector('.mss-evt-opts'), pickId);
+  }
+  /* The footer's Appearance column, every page (phones too — guests have no Settings): "Event theme: Dune" */
+  let waiting = null;
+  function foot() {
+    const ft = document.querySelector('.site-footer .ft-theme');
+    const has = themed().length > 0;
+    if (!has) { document.querySelectorAll('.mss-evt-foot').forEach(x => x.remove()); return; }
+    if (!ft) {                         // the footer is drawn once the page knows who you are
+      if (!waiting && document.documentElement) {
+        waiting = new MutationObserver(() => { if (document.querySelector('.site-footer .ft-theme')) { waiting.disconnect(); waiting = null; foot(); } });
+        waiting.observe(document.documentElement, { childList: true, subtree: true });
+      }
+      return;
+    }
+    const spots = [ft, document.querySelector('.site-footer .ft-quick-row .mss-theme-sw')].filter(Boolean);   // computers · phones
+    spots.forEach(spot => {
+      let fb = spot.nextElementSibling?.classList.contains('mss-evt-foot') ? spot.nextElementSibling : null;
+      if (!fb) { fb = document.createElement('button'); fb.type = 'button'; fb.className = 'mss-evt-foot'; fb.onclick = ask; spot.after(fb); }
+      fb.innerHTML = `${icon('sparkles', 14)}<span>Event theme: <b>${esc(nowName())}</b></span>`;
+    });
   }
 
   /* ── The config ── */
   const norm = rows => (rows || []).map(e => ({ id: e.id, slug: e.slug, name: e.name, master: !!e.master, features: e.features || {}, updated_at: e.updated_at,
+    ...('priority' in e ? { priority: e.priority ?? 100, default_theme: e.default_theme || null, themes: e.themes || {} } : {}),
     windows: (e.event_windows || []).map(w => ({ id: w.id, starts_on: w.starts_on, ends_on: w.ends_on, label: w.label })),
     titles: (e.event_titles || []).map(t => ({ tmdb_id: t.tmdb_id, type: t.type, skin: t.skin, title: t.title })) }));
+  // a column that isn't there yet (sql/181 not run): ask for the 151 ones
+  const noColumn = error => error?.code === '42703' || /column .* does not exist|could not find the .* column/i.test(error?.message || '');
   async function refresh() {
-    const { data, error } = await sb.from('events').select(SELECT);
+    let { data, error } = await sb.from('events').select(SELECT);
+    has181 = !error;
+    if (noColumn(error)) ({ data, error } = await sb.from('events').select(BASE));
     if (error) {                        // 151 not run yet: nothing is on
       if (/events/.test(error.message || '') || error.code === '42P01' || error.code === 'PGRST205') { cfg = []; write(CFG, null); }
       return apply();
@@ -213,14 +394,13 @@ const MSSEvents = (() => {
     } catch {}
     if (!ok) { try { localStorage.removeItem(PREVIEW); } catch {} await apply(); }
   }
-  async function preview(slug) {
-    try { slug ? localStorage.setItem(PREVIEW, slug) : localStorage.removeItem(PREVIEW); } catch {}
+  async function preview(slug, look) {
+    try { slug ? localStorage.setItem(PREVIEW, look ? `${slug}|${look}` : slug) : localStorage.removeItem(PREVIEW); } catch {}
     await apply();
   }
 
   /* ── The countdown on an event's titles before a window starts (its "countdown" switch) — here, since the event's
      own folder only loads while it's live: "Dunesday in 15D : 04H : 12M", to your own midnight; the last 30 days ── */
-  const pad2 = n => String(n).padStart(2, '0');
   function countdown(root, type, id) {
     if (!root?.isConnected) return;
     root.querySelector('.mss-ev-count')?.remove();
@@ -236,7 +416,7 @@ const MSSEvents = (() => {
       el.className = 'mss-ev-count';
       const draw = () => {
         const ms = Math.max(0, start - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
-        el.innerHTML = `<b>${escHTML(ev.name)} in</b><time datetime="${s.next[0]}" aria-label="${d} days, ${h} hours and ${m} minutes">${d}D : ${pad2(h)}H : ${pad2(m)}M</time>`;
+        el.innerHTML = `<b>${escHTML(ev.name)} in</b><time datetime="${s.next[0]}" aria-label="${d} days, ${h} hours and ${m} minutes">${d}D : ${pad(h)}H : ${pad(m)}M</time>`;
       };
       draw(); scores ? host.prepend(el) : host.append(el);
       const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); if (Date.now() >= start) { clearInterval(iv); el.remove(); apply(); } else draw(); }, 30000);
@@ -252,6 +432,7 @@ const MSSEvents = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh().catch(() => {}); });
 
+  const signedIn = () => !!uid;
   const ready = (async () => {
     try { await apply(); } catch (err) { console.warn('Events (device copy):', err); }
     try { await syncMine(); await refresh(); await checkPreview(); } catch (err) { console.warn('Events:', err); }
@@ -262,5 +443,6 @@ const MSSEvents = (() => {
   })();
 
   return { ready, live, on, state, event: find, titles: slug => find(slug)?.titles || [], runs: slug => runs(find(slug) || {}),
-    choice, choose, preview, refresh, register, modeChanged, settings, stateOf, today, savedLine, answers, signedIn: () => !!uid };
+    registry, looks, themeOf, current, defaultLook, ask,
+    choice, choose, preview, refresh, register, modeChanged, settings, stateOf, today, savedLine, answers, signedIn, hasManager: () => has181 };
 })();

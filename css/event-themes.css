@@ -1,0 +1,69 @@
+/* ════════════════════════════════════════════════════════════════
+   css/event-themes.css — the parts every event theme shares (js/events.js; how to add an event: docs/event-themes.md).
+   Loaded by js/events.js while any event is live (or an admin previews one); gone again when none is.
+
+   An event's LOOK is not here: each look swaps the VALUES of the site's own tokens (css/theme.css) under
+   :root[data-event-theme="<skin>"], so the nav, side menu, buttons, cards, pop-ups, toasts, profiles, Library
+   and the phone bars follow it with no extra rules (Dunesday's two: css/title-skins.css). What's here:
+     • the footer's "Event theme" button (every page, phones too — guests have no Settings)
+     • the shared picker and Settings block, used when SEVERAL events are live: each event's looks, then Normal
+       (one event alone keeps its own branded picker, e.g. Dunesday's dark stage)
+   Only theme tokens, so it reads in Light, Dark and inside any event look. Borders, not shadows.
+   ════════════════════════════════════════════════════════════════ */
+
+/* the footer's Appearance column: "Event theme: Dunesday" (on the footer's own dark band in every look) */
+.mss-evt-foot { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0 0 10px; box-sizing: border-box; padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--ft-line); background: color-mix(in srgb, var(--p-charcoal-pine) 30%, transparent); color: var(--ft-text-2); font: 600 13px/1.2 'Manrope', var(--sans); }
+.mss-evt-foot b { color: var(--ft-text); font-weight: 800; }
+.mss-evt-foot:hover { color: var(--ft-text); }
+.mss-evt-foot:focus-visible { outline: 2px solid var(--ft-text); outline-offset: 2px; }
+.ft-quick-row .mss-evt-foot { margin: 0; }
+
+/* ── The shared picker (several events live): a pop-up on computers, a sheet from the bottom on phones ── */
+.mss-evt-ov { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); }
+.mss-evt-ov.open { display: flex; animation: fadeIn .2s var(--ease); }
+.mss-evt-pick { position: relative; width: 100%; max-width: 600px; max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px;
+  background: var(--surface-modal); border: 1px solid var(--border-default); color: var(--text-body); }
+.mss-evt-grab { display: none; align-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--border-strong); }
+.mss-evt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.mss-evt-k { display: block; margin: 0 0 4px; font: 800 11px/1.3 'Manrope', var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
+.mss-evt-t { margin: 0; font: 600 24px/1.15 'Oswald', var(--sans); color: var(--text-heading); }
+.mss-evt-m { margin: 0; font: 500 13.5px/1.5 'Manrope', var(--sans); color: var(--text-supporting); }
+.mss-evt-opts { display: flex; flex-direction: column; gap: 8px; }
+.mss-evt-g { margin: 6px 2px 0; font: 600 13px/1.3 'Oswald', var(--sans); letter-spacing: 1.6px; text-transform: uppercase; color: var(--text-heading-2); }
+.mss-evt-g span { font-family: 'Manrope', var(--sans); font-weight: 600; letter-spacing: .04em; text-transform: none; color: var(--text-muted); }
+.mss-evt-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+/* a look: its picture (the event's own swatch class, e.g. .dd-sw), its name, a tick */
+.mss-evt-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; padding: 0; box-sizing: border-box; overflow: hidden; text-align: start; cursor: pointer;
+  border-radius: 14px; border: 1px solid var(--border-default); background: var(--surface-card); color: var(--text-body); font: inherit; }
+.mss-evt-opt:hover { border-color: var(--border-strong); }
+.mss-evt-opt[aria-checked="true"] { border-color: var(--border-selected); outline: 2px solid var(--border-selected); outline-offset: -1px; background: var(--selected-bg); }
+.mss-evt-opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.mss-evt-opt .mss-evt-sw { position: relative; display: block; height: 64px; overflow: hidden; border-bottom: 1px solid var(--border-default); }
+.mss-evt-sw[data-o="normal"] { background: linear-gradient(135deg, var(--p-ivory-brand) 0 50%, var(--p-forest-brand) 50%); }
+.mss-evt-sw[data-o="normal"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: var(--p-brass-400); transform: rotate(45deg); }
+.mss-evt-txt { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; min-width: 0; }
+.mss-evt-txt b { font: 600 16px/1.2 'Oswald', var(--sans); letter-spacing: .3px; color: var(--text-heading); }
+.mss-evt-txt small { font: 500 12px/1.4 'Manrope', var(--sans); color: var(--text-muted); }
+.mss-evt-tick { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid var(--p-ivory-50); background: color-mix(in srgb, var(--p-charcoal-pine) 55%, transparent); color: transparent; }
+.mss-evt-opt[aria-checked="true"] .mss-evt-tick { border-color: var(--brand); background: var(--brand); color: var(--text-on-brand); }
+/* the one primary button */
+.mss-evt-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 4px; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid var(--action-primary-bg); background: var(--action-primary-bg); color: var(--text-on-primary); font: 700 15px/1.2 'Manrope', var(--sans); }
+.mss-evt-go:hover { background: var(--action-primary-hover); }
+.mss-evt-go:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+/* Settings › Appearance › Event theme, when several are live */
+.mss-evt-set { display: flex; flex-direction: column; gap: 10px; }
+.mss-evt-set .mss-evt-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1099px) { .mss-evt-set .mss-evt-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .mss-evt-ov { align-items: flex-end; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); }
+  .mss-evt-pick { max-height: calc(100dvh - 24px); padding: 10px 16px 18px; border-radius: 22px; animation: mssEvtUp 320ms cubic-bezier(.2,.8,.2,1) both; }
+  .mss-evt-grab { display: block; }
+  .mss-evt-t { font-size: 21px; }
+  .mss-evt-row, .mss-evt-set .mss-evt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@keyframes mssEvtUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mss-evt-pick { animation: none; } }

@@ -21,13 +21,6 @@
 .dd-chip-d { font: 800 10.5px/1 'Manrope', var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--p-ivory-200); }
 .dd-chip:hover { border-color: color-mix(in srgb, var(--p-ivory-100) 55%, transparent); }
 .dd-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* the footer's Appearance column: "Event theme: Dunesday" */
-.dd-foot { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0 0 10px; box-sizing: border-box; padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer;
-  border: 1px solid var(--ft-line); background: rgba(0,0,0,.18); color: var(--ft-text-2); font: 600 13px/1.2 'Manrope', var(--sans); }
-.dd-foot b { color: #fff; font-weight: 800; }
-.dd-foot:hover { color: #fff; }
-.dd-foot:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.ft-quick-row .dd-foot { margin: 0; }
 :root:not([data-event-theme]) .dd-chip { display: none; }
 @media (max-width: 1399px) { .dd-chip { display: none; } }
 

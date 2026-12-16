@@ -51,7 +51,7 @@ const MSSSpotlights = [
   { key: 'clayface-2026', name: 'Clayface', eyebrow: 'Now in cinemas', done: 'Take a bow. The mask is yours.',
     accent: '#D98A52', glow: 'rgba(200,60,50,.34)', light: { accent: '#9A4E22', glow: 'rgba(170,70,40,.20)' } },
   { key: 'christmas-2026', name: 'Christmas 2026', eyebrow: 'Christmas', done: 'Merry Christmas. Your cabinet just got a little more festive.', confetti: ['#FFFFFF', '#F2CB72', '#C8303C', '#3F8A4E', '#FFF1C8'],
-    accent: '#F2CB72', glow: 'rgba(242,203,114,.34)', light: { accent: '#A61F2C', glow: 'rgba(190,40,50,.20)' } },
+    accent: '#F2CB72', glow: 'rgba(242,203,114,.34)', light: { accent: '#1E4D36', glow: 'rgba(176,138,58,.24)' } },   // the Christmas looks' gold and pine
 ];
 
 const MSSSpotlight = (() => {

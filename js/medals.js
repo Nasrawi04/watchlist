@@ -325,7 +325,8 @@ const MSSMedal = (() => {
     'doomsday-clock': { bg: '#12260F', bg2: '#050905', accent: '#B8E07A', btn: '#9BD45A', on: '#0A140C', art: 'assets/dunesday/doom-tablet.webp', pos: '80% 0%' },
     halloween:        { bg: '#3A2163', bg2: '#0E0719', accent: '#F9B063', btn: '#F59A3A', on: '#241003' },
     'melting-mask':   { bg: '#56181D', bg2: '#170507', accent: '#EDB083', btn: '#E09A68', on: '#2A0C06' },
-    'christmas-2026': { bg: '#123B33', bg2: '#04110D', accent: '#F2CB72', btn: '#C8303C', on: '#FFF7EC', art: 'assets/christmas/winter-card.svg', pos: 'center 0', scene: true },
+    // its night is the Christmas event's (events/christmas/): evergreen into midnight navy, the glowing-gold button of Christmas Night
+    'christmas-2026': { bg: '#0E2B2C', bg2: '#060C18', accent: '#F2CB72', btn: '#E9C46A', on: '#0A1424', art: 'assets/christmas/winter-card.svg', pos: 'center 0', scene: true },
   };
   function stage(key) {
     const Y = yearOf(key), S = Y ? { bg: Y.mid, bg2: Y.lo, accent: Y.accent, btn: '#C5A15B', on: '#2A1C03' } : STAGE[key] || { bg: '#153C24', bg2: '#04130A', accent: '#D0BF9A', btn: '#C5A15B', on: '#2A1C03' };

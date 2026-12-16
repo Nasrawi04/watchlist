@@ -1,0 +1,230 @@
+/* ════════════════════════════════════════════════════════════════
+   events/christmas/christmas.css — the Christmas event (sql/182; 24–26 December 2026). How events work: docs/event-themes.md
+   Loaded only while the event is live (or an admin previews it): js/events.js, config.js mssEventPaint.
+
+   Two looks, each its own world (events/registry.json):
+     xmas-morning  Christmas Morning (light) — warm cream and ivory, pine green and champagne gold, a snowy valley in soft
+                   morning light (assets/christmas/morning-card.svg), a pine garland under the top bar, a few slow flakes
+     xmas-night    Christmas Night (dark) — midnight navy and deep evergreen, glowing gold, the moonlit valley with stars
+                   (assets/christmas/winter-card.svg, the Christmas 2026 medal's own scene), warm lights along the top bar, snowfall
+   They swap the VALUES of the site's own tokens (css/theme.css), so every page follows; the art layer is the shared one
+   (css/title-skins.css: --dd-page under --dd-veil). Every text / background pair is measured: reading text 6:1 or more,
+   controls 3:1+ (docs/palette/christmas-contrast.md). Status colours stay MSF's.
+   Exception (as Dunesday's, owner 2 Dec 2026): these palettes and the art. Borders, not shadows (the lights' glow is art).
+   Then the event's own parts: the countdown chip, the choice pop-up and Settings block, the Home banner, the change.
+   Reduced motion: no snow, no twinkle; the change is a 120ms fade.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Christmas Morning (light) ── */
+:root[data-event-theme="xmas-morning"] {
+  --bg-app: #F6EFDF; --bg-content: #F8F2E4; --bg-alt: #F2E9D4; --bg-nav: #FFFBF2;
+  --surface-section: #F8F2E4; --surface-card: #FFFCF4; --surface-panel: #FAF5E9; --surface-dropdown: #FFFDF8;
+  --surface-modal: #FFFCF4; --surface-chat: #F8F2E4; --surface-elevated: #FFFDF8; --fill-subtle: #EFE5CC;
+  --brand: #1E4D36; --brand-hover: #245C41;
+  --action-primary-bg: #8E6A22; --action-primary-hover: #7A5B1C; --action-primary-pressed: #664C17;
+  --action-secondary-bg: #FFFCF4; --action-secondary-border: #8E6A22; --action-secondary-hover: #F4EBD6;
+  --action-tertiary-fg: #1E4D36; --action-tertiary-hover-bg: #F1E8D3;
+  --selected-bg: #E4EBDD; --selected-fg: #173F2C;
+  --nav-active-bg: #1E4D36; --nav-active-fg: #FFF8E8; --nav-indicator: #B08A3A;
+  --state-hover: rgba(30,77,54,.06); --state-pressed: rgba(30,77,54,.11);
+  --toggle-track-off: #8A7A5A; --toggle-track-on: #1E4D36; --toggle-thumb: #FFFDF6;
+  --segment-track: #EFE5CC; --segment-selected-bg: #1E4D36; --segment-selected-fg: #FFF8E8;
+  --text-heading: #16301F; --text-heading-2: #1E4D36; --text-body: #1F2A22; --text-supporting: #4A4232;
+  --text-muted: #5C5240; --text-link: #1E5A3F; --text-on-primary: #FFFBF0; --text-on-brand: #FFF8E8;
+  --logo-m: #1E4D36; --logo-s: #A47C2C; --logo-f: #173F2C;
+  --border-default: #E0CFA6; --border-subtle: #EBDFC2; --border-strong: #8E6A22; --border-input: #8E6A22;
+  --border-brand: #1E4D36; --border-selected: #1E4D36; --focus-ring: #1E4D36;
+  --dd-veil: rgba(248,242,228,.72);
+  --dd-art: url(../../assets/christmas/morning-card.svg);
+  --dd-h: max(38.75vw, 620px);   /* the drawing's height: 620 / 1600 of its width */
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .72)), var(--dd-art) center top / max(100%, 1600px) auto no-repeat;
+  --xm-snow: rgba(150,175,190,.55); --xm-loop: 600px; --xm-fall: 60s;
+}
+/* ── Christmas Night (dark) ── */
+:root[data-event-theme="xmas-night"] {
+  --bg-app: #070E1C; --bg-content: #0A1324; --bg-alt: #0C1628; --bg-nav: #0B1526;
+  --surface-section: #0C1729; --surface-card: #0F1C31; --surface-panel: #0D192D; --surface-dropdown: #15243C;
+  --surface-modal: #122139; --surface-chat: #0C1628; --surface-elevated: #15243C; --fill-subtle: #16263F;
+  --brand: #1D4A3A; --brand-hover: #245A47;
+  --action-primary-bg: #E9C46A; --action-primary-hover: #F2D58C; --action-primary-pressed: #D4AE52;
+  --action-secondary-bg: #13223A; --action-secondary-border: #6E7F99; --action-secondary-hover: #1A2C48;
+  --action-tertiary-fg: #F0CF7E; --action-tertiary-hover-bg: #15243C;
+  --selected-bg: #183A30; --selected-fg: #F5DE9E;
+  --nav-active-bg: #1D4A3A; --nav-active-fg: #FFF6E0; --nav-indicator: #E9C46A;
+  --state-hover: rgba(233,196,106,.06); --state-pressed: rgba(233,196,106,.11);
+  --toggle-track-off: #6E7F99; --toggle-track-on: #E9C46A; --toggle-thumb: #FFF8E8;
+  --segment-track: #16263F; --segment-selected-bg: #1D4A3A; --segment-selected-fg: #FFF6E0;
+  --text-heading: #FFF6E2; --text-heading-2: #F5DE9E; --text-body: #EEF0F4; --text-supporting: #C9D1DE;
+  --text-muted: #A8B3C6; --text-link: #F0CF7E; --text-on-primary: #0A1424; --text-on-brand: #FFF6E0;
+  --logo-m: #E6E9EF; --logo-s: #E9C46A; --logo-f: #8FCBA8;
+  --border-default: #263A57; --border-subtle: #1A2A42; --border-strong: #6E7F99; --border-input: #6E7F99;
+  --border-brand: #E9C46A; --border-selected: #E9C46A; --focus-ring: #F2D58C;
+  --dd-veil: rgba(7,14,28,.74);
+  --dd-art: url(../../assets/christmas/winter-card.svg);
+  --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .74)), var(--dd-art) center top / max(100%, 1600px) auto no-repeat;
+  --xm-snow: rgba(255,255,255,.7); --xm-loop: 480px; --xm-fall: 34s;
+}
+/* the unrated part of a ten-segment rating bar: soft, never read as a score */
+:root[data-event-theme="xmas-morning"] :is(.rf-segs, .ep-bar-segs) { --border-2: #E3D6B6; }
+
+/* ── The art behind every page (the shared layer in css/title-skins.css, repeated here so this file stands alone) ── */
+:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app);
+}
+/* snow: two layers of flakes falling slowly (transforms only); the shared drift is replaced */
+html:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) body::after {
+  content: ""; position: fixed; left: 0; right: 0; top: calc(-1 * var(--xm-loop)); bottom: 0; width: auto; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(var(--xm-snow) 1.1px, transparent 1.8px) 0 0 / 150px 160px,
+    radial-gradient(var(--xm-snow) .8px, transparent 1.3px) 60px 40px / 96px 120px;
+  animation: xmSnow var(--xm-fall) linear infinite;
+}
+html:root[data-event-theme="xmas-morning"] body::after {
+  background: radial-gradient(var(--xm-snow) 1px, transparent 1.6px) 0 0 / 200px 150px, radial-gradient(var(--xm-snow) .7px, transparent 1.2px) 90px 60px / 130px 120px;
+}
+@keyframes xmSnow { to { transform: translateY(var(--xm-loop)); } }
+
+/* ── The top bar: Morning — ivory with a pine garland and gold beads along its edge; Night — deep navy with a string of
+   warm lights that slowly twinkle ── */
+:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) nav#mainNav { isolation: isolate; }
+:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) nav#mainNav::before,
+:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) nav#mainNav::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+:root[data-event-theme="xmas-morning"] nav#mainNav { background: linear-gradient(180deg, #FFFDF7, #FFF8EA); border-bottom: 1px solid #D9C28C; }
+:root[data-event-theme="xmas-morning"] nav#mainNav::before { inset: 0; background: radial-gradient(rgba(176,138,58,.14) 1px, transparent 1.4px) 0 0 / 14px 12px; }
+:root[data-event-theme="xmas-morning"] nav#mainNav::after {
+  left: 0; right: 0; bottom: -6px; height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 12'%3E%3Cpath d='M0 3 Q24 11 48 3 T96 3' fill='none' stroke='%232F6B4C' stroke-width='3'/%3E%3Cpath d='M6 5l-3 3M14 7l-2 4M30 7l2 4M38 5l3 3M54 5l-3 3M62 7l-2 4M78 7l2 4M86 5l3 3' stroke='%231E4D36' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='7.2' r='2.3' fill='%23C9A24E'/%3E%3Ccircle cx='72' cy='7.2' r='2.3' fill='%23C9A24E'/%3E%3C/svg%3E") 0 0 / 96px 12px repeat-x;
+}
+:root[data-event-theme="xmas-night"] nav#mainNav { background: linear-gradient(180deg, #0F1D33, #0A1426 60%, #081120); border-bottom: 1px solid #1E2F4A; }
+:root[data-event-theme="xmas-night"] nav#mainNav::before {
+  left: 0; right: 0; bottom: -5px; height: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 2 Q30 8 60 2 T120 2' fill='none' stroke='%23324766' stroke-width='1'/%3E%3Cellipse cx='15' cy='7.5' rx='2.4' ry='3.4' fill='%23F4CF6E'/%3E%3Cellipse cx='45' cy='7.5' rx='2.4' ry='3.4' fill='%23E36A5E'/%3E%3Cellipse cx='75' cy='7.5' rx='2.4' ry='3.4' fill='%238FD3A8'/%3E%3Cellipse cx='105' cy='7.5' rx='2.4' ry='3.4' fill='%23FFE2A0'/%3E%3C/svg%3E") 0 0 / 120px 12px repeat-x;
+}
+:root[data-event-theme="xmas-night"] nav#mainNav::after {
+  left: 0; right: 0; bottom: -14px; height: 22px; opacity: .55;
+  background: radial-gradient(10px 8px at 15px 9px, rgba(244,207,110,.55), transparent), radial-gradient(10px 8px at 45px 9px, rgba(227,106,94,.45), transparent),
+    radial-gradient(10px 8px at 75px 9px, rgba(143,211,168,.45), transparent), radial-gradient(10px 8px at 105px 9px, rgba(255,226,160,.5), transparent);
+  background-size: 120px 22px; animation: xmTwinkle 3.2s ease-in-out infinite;
+}
+@keyframes xmTwinkle { 0%, 100% { opacity: .35; } 50% { opacity: .8; } }
+:root[data-event-theme="xmas-night"] .dnav-tab.active { border-color: #E9C46A; }
+:root[data-event-theme="xmas-morning"] .dnav-tab.active { border-color: #B08A3A; }
+
+/* ── The footer: a solid deep band (white text 9:1+) ── */
+:root[data-event-theme="xmas-morning"] .site-footer { --ft-bg: #1E4D36; --ft-line: rgba(233,196,106,.3); }
+:root[data-event-theme="xmas-night"] .site-footer { --ft-bg: #081226; --ft-line: rgba(233,196,106,.24); }
+
+/* ── Phone bottom bar ── */
+:root[data-event-theme="xmas-morning"] { --bnav-surface: #FFFBF2; }
+:root[data-event-theme="xmas-morning"] .bnav-ring { border: 1px solid #D9C28C; }
+:root[data-event-theme="xmas-morning"] .bnav-orb { background: #1E4D36; border: 1px solid #C9A24E; }
+:root[data-event-theme="xmas-night"] { --bnav-surface: linear-gradient(180deg, #122139, #0A1426); }
+:root[data-event-theme="xmas-night"] .bnav-ring { border: 1px solid #1E2F4A; border-top-color: #E9C46A; }
+:root[data-event-theme="xmas-night"] .bnav-orb { background: #1D4A3A; border: 1px solid #E9C46A; }
+
+/* ── The change between Morning and Night (Christmas follows Light / Dark): the old art fades out over the new ── */
+.xm-fade { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app);
+  animation: xmFade 600ms ease both; }
+.xm-fade[data-skin="xmas-morning"] { --bg-app: #F6EFDF; --dd-veil: rgba(248,242,228,.72); --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .72)), url(../../assets/christmas/morning-card.svg) center top / max(100%, 1600px) auto no-repeat; }
+.xm-fade[data-skin="xmas-night"] { --bg-app: #070E1C; --dd-veil: rgba(7,14,28,.74); --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .74)), url(../../assets/christmas/winter-card.svg) center top / max(100%, 1600px) auto no-repeat; }
+@keyframes xmFade { to { opacity: 0; } }
+
+/* ── The countdown chip beside search (computers), while Christmas is the look: a sliver of the medal's night ── */
+.xm-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 12px; box-sizing: border-box; cursor: pointer; white-space: nowrap;
+  border-radius: var(--radius-sm); border: 1px solid rgba(233,196,106,.45); background: linear-gradient(100deg, #0E2B2C, #0A1426 60%, #0E1F36); }
+.xm-chip-n { font: 400 21px/1 'Bebas Neue', var(--sans); letter-spacing: 1.2px; padding-top: 2px; color: #F2CB72;
+  background: linear-gradient(96deg, #FFF2C4 4%, #F2CB72 40%, #D8A63C 70%, #FFE7A0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.xm-chip-d { font: 800 10.5px/1 'Manrope', var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #EEF0F4; }
+.xm-chip:hover { border-color: rgba(242,213,140,.8); }
+.xm-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 1399px) { .xm-chip { display: none; } }
+
+/* ── The choice pop-up (Home, once per window) and Settings › Appearance › Event theme — the medal's own night stage
+   (docs/official-challenges-design.md), the same in light and dark. Ivory text on the near-black navy: 12:1 or more. ── */
+.xm-pick-ov { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); }
+.xm-pick-ov.open { display: flex; animation: fadeIn .2s var(--ease); }
+.xm-pick, .xm-stage { --xm-line: rgba(242,203,114,.3); --xm-acc: #F2CB72;
+  color: #EEF0F4; background: linear-gradient(170deg, #0E2B2C, #0A1426 42%, #070E1C); border: 1px solid var(--xm-line); color-scheme: dark; }
+.xm-pick { position: relative; width: 100%; max-width: 560px; max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 18px; border-radius: 24px; }
+.xm-pick-grab { display: none; align-self: center; width: 40px; height: 4px; border-radius: 4px; background: rgba(238,240,244,.4); }
+.xm-hero { position: relative; flex-shrink: 0; height: 216px; border-radius: 16px; display: flex; justify-content: center; padding-top: 16px; box-sizing: border-box; }
+.xm-hero::after { background: linear-gradient(180deg, transparent 46%, color-mix(in srgb, var(--cx-bg2) 88%, transparent) 78%, var(--cx-bg2)); }
+.xm-hero.cx-stage.is-scene::before { background-size: 1120px auto; background-position: center 0; }
+.xm-hero > span svg { width: 124px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+.xm-name { position: absolute; inset: auto 0 8px; text-align: center; font: 400 60px/.84 'Bebas Neue', var(--sans); letter-spacing: 2px; color: #F2CB72;
+  background: linear-gradient(96deg, #FFF2C4 4%, #F2CB72 38%, #D8A63C 62%, #FFE7A0 82%, #F3CE63); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.xm-pick-k { margin: 2px 6px 0; font: 600 12px/1.3 'Oswald', var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--xm-acc); }
+.xm-pick-t { margin: 0 6px; font: 700 24px/1.15 'Oswald', var(--sans); color: #FFF6E2; }
+.xm-pick-m { margin: 0 6px 4px; font: 500 13.5px/1.5 'Manrope', var(--sans); color: #C9D1DE; }
+.xm-pick-x { position: absolute; top: 22px; inset-inline-end: 22px; z-index: 2; color: #FFF6E2; background: rgba(7,14,28,.62); border-color: var(--xm-line); }
+.xm-pick-x:hover { background: #070E1C; color: #FFF6E2; }
+.xm-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 2px; }
+.xm-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 6px 2px 0; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
+  border: 1px solid #E9C46A; background: #E9C46A; color: #0A1424; font: 700 15px/1.2 'Manrope', var(--sans); }
+.xm-go:hover { background: #F2D58C; }
+.xm-go:focus-visible { outline: 2px solid #FFF6E2; outline-offset: 3px; }
+/* a look: its picture, its name, a tick (gold when it's the one) */
+.xm-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; padding: 0; box-sizing: border-box; text-align: start; cursor: pointer; overflow: hidden;
+  border-radius: 14px; border: 1px solid var(--xm-line); background: rgba(238,240,244,.05); color: #EEF0F4; font: inherit; }
+.xm-opt:hover { border-color: rgba(242,213,140,.7); }
+.xm-opt[aria-checked="true"] { border-color: var(--xm-acc); outline: 2px solid var(--xm-acc); outline-offset: -1px; background: rgba(242,203,114,.12); }
+.xm-opt:focus-visible { outline: 2px solid #FFF6E2; outline-offset: 2px; }
+.xm-opt-txt { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; min-width: 0; }
+.xm-opt-txt b { font: 600 16px/1.2 'Oswald', var(--sans); letter-spacing: .3px; color: #FFF6E2; }
+.xm-opt-txt small { font: 500 12px/1.4 'Manrope', var(--sans); color: #C9D1DE; }
+.xm-radio { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid #FFF6E2; background: rgba(7,14,28,.55); color: transparent; }
+.xm-opt[aria-checked="true"] .xm-radio { border-color: var(--xm-acc); background: var(--xm-acc); color: #0A1424; }
+/* each look's picture (also the shared picker's and Admin › Events': registry swatch "xm-sw") */
+.xm-sw { position: relative; display: block; height: 74px; overflow: hidden; border-bottom: 1px solid var(--xm-line, rgba(242,203,114,.3)); background-color: #070E1C; }
+.xm-sw[data-o="morning"] { background: url(../../assets/christmas/morning-card.svg) center -10px / 520px auto no-repeat, #F6EFDF; }
+.xm-sw[data-o="night"] { background: url(../../assets/christmas/winter-card.svg) center -10px / 520px auto no-repeat, #070E1C; }
+.xm-sw[data-o="christmas"] { background: url(../../assets/christmas/winter-card.svg) center -10px / 520px auto no-repeat, #070E1C; }
+.xm-sw[data-o="christmas"]::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
+  background: url(../../assets/christmas/morning-card.svg) center -10px / 520px auto no-repeat, #F6EFDF; }
+.xm-sw[data-o="christmas"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: #F2CB72; transform: rotate(12deg); }
+.xm-sw[data-o="normal"] { background: linear-gradient(135deg, var(--p-ivory-brand) 0 50%, var(--p-forest-brand) 50%); }
+.xm-sw[data-o="normal"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: var(--p-brass-400); transform: rotate(45deg); }
+/* Settings › Appearance › Event theme: the same stage, the tiles in a row of four on computers */
+.xm-set { display: flex; flex-direction: column; gap: 10px; }
+.xm-stage { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 14px; border-radius: 20px; }
+.xm-stage .xm-hero { height: 168px; } .xm-stage .xm-hero > span svg { width: 96px; } .xm-stage .xm-name { font-size: 50px; }
+.xm-until { margin: 0 4px -2px; font: 600 12px/1.3 'Oswald', var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--xm-acc); }
+.xm-stage .xm-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.xm-note { margin: 0 4px; font: 500 12.5px/1.5 'Manrope', var(--sans); color: #C9D1DE; }
+@media (max-width: 1099px) { .xm-stage .xm-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .xm-pick-ov { align-items: flex-end; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); }
+  .xm-pick { max-height: calc(100dvh - 24px); padding-top: 10px; border-radius: 22px; animation: xmSheetUp 320ms cubic-bezier(.2,.8,.2,1) both; }
+  .xm-pick-grab { display: block; }
+  .xm-hero { height: 176px; } .xm-hero > span svg { width: 98px; } .xm-name { font-size: 50px; }
+  .xm-pick-x { top: 32px; } .xm-pick-t { font-size: 21px; }
+  .xm-stage .xm-hero { height: 150px; } .xm-stage .xm-hero > span svg { width: 84px; } .xm-stage .xm-name { font-size: 44px; }
+}
+@keyframes xmSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Home: "Christmas · 2 days left — Watch one Christmas classic for the medal · 0/1" (on every look, Normal too:
+   the challenge doesn't depend on the theme) ── */
+.xm-banner { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; padding: 12px 20px 12px 14px; border-radius: 18px; text-decoration: none;
+  color: #EEF0F4; border: 1px solid rgba(242,203,114,.4); background: linear-gradient(100deg, #0E2B2C, #0A1426 52%, #0E1F36); }
+.xm-banner:hover { border-color: rgba(242,213,140,.8); }
+.xm-banner:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.xm-banner-m { display: flex; flex: none; } .xm-banner-m svg { width: 52px; height: auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.xm-banner-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.xm-banner-k { font: 600 11.5px/1.3 'Oswald', var(--sans); letter-spacing: 2px; text-transform: uppercase; color: #F2CB72; }
+.xm-banner-h { font: 600 18px/1.2 'Oswald', var(--sans); color: #FFF6E2; }
+.xm-banner-n { font: 400 38px/1 'Bebas Neue', var(--sans); color: #FFF6E2; }
+@media (max-width: 767px) { .xm-banner { gap: 12px; padding: 10px 14px 10px 10px; } .xm-banner-m svg { width: 40px; } .xm-banner-h { font-size: 16px; } }
+
+/* ── Reduced motion: no snow, no twinkle; the change is a 120ms fade ── */
+@media (prefers-reduced-motion: reduce) {
+  html:root:is([data-event-theme="xmas-morning"], [data-event-theme="xmas-night"]) body::after { animation: none; display: none; }
+  :root[data-event-theme="xmas-night"] nav#mainNav::after { animation: none; }
+  .xm-fade { animation-duration: 120ms; }
+  .xm-pick { animation: none; }
+}

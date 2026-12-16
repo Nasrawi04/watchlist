@@ -1,12 +1,15 @@
 /* ══════════════════════════════════════════════════════════════════════
-   events/dunesday/dunesday.js — the Dunesday event (sql/151): the site theme, the choice pop-up, the wipe,
-   the countdown chip in the top bar, and its block in Settings › Appearance. Loaded only while it's live
-   (js/events.js). Looks: dunesday.css. Title skins, character replies and medals plug in here later.
+   events/dunesday/dunesday.js — the Dunesday event (sql/151): the choice pop-up, the wipe, the countdown chip in
+   the top bar, and its block in Settings › Appearance. Loaded only while it's live (js/events.js). Looks: dunesday.css.
 
-   Site theme — your choice, until the window ends (then everyone is back on Normal):
+   Site theme — your choice, until the window ends (then everyone is back on Normal). Its looks, and how each one
+   paints the page, are in events/registry.json; js/events.js paints them and Admin › Events turns each one on / off
+   and picks the default (sql/181). Only the looks that are on show here:
      Dunesday  Arrakis in light mode, Doom in dark (follows the Light / Dark switch, with the wipe) — the default
      Doomsday  always the Doom look (the page stays dark)      Dune  always Arrakis (the page stays light)
      Normal    the usual MSF
+   The footer's "Event theme" button is js/events.js's (it opens this picker while Dunesday is the only event on);
+   the countdown chip shows while Dunesday is the event painting the site.
    Choice pop-up — on Home, after the launch screen and the welcome / setup, once per window (a new window,
    e.g. a re-release, asks again: "It's back", with your last choice already picked). Closing it keeps the
    default. Off when its switch is off.
@@ -20,15 +23,12 @@
                         official challenges (sql/152) — earned medals stay forever
 ══════════════════════════════════════════════════════════════════════ */
 (() => {
-  const SLUG = 'dunesday', DEFAULT = 'dunesday';
-  const OPTS = [
-    ['dunesday', 'Dunesday', 'Arrakis in light mode, Doom in dark'],
-    ['doom', 'Doomsday', 'Always the dark Doom look'],
-    ['dune', 'Dune', 'Always the light Arrakis look'],
-    ['normal', 'Normal', 'The usual MyScreenFolio'],
-  ];
-  const nameOf = v => (OPTS.find(o => o[0] === v) || OPTS[0])[1];
-  const themeOf = () => MSSEvents.choice(SLUG).theme || DEFAULT;
+  const SLUG = 'dunesday';
+  const opts = () => MSSEvents.looks(SLUG).filter(t => t.on);                     // the looks Admin › Events left on
+  const fallback = () => MSSEvents.defaultLook(SLUG)?.key || 'normal';             // the default look
+  const nameOf = v => (MSSEvents.looks(SLUG).find(t => t.key === v) || {}).name || 'Normal';
+  const themeOf = () => MSSEvents.themeOf(SLUG) || 'normal';
+  const shown = () => MSSEvents.current()?.slug === SLUG;                          // Dunesday is the look on the site now
   const day = s => new Date(s + 'T12:00:00');
   const short = s => day(s).toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric' });
   const daysLeft = end => Math.round((day(end) - day(new Date().toLocaleDateString('en-CA'))) / 864e5) + 1;
@@ -37,7 +37,7 @@
 
   /* ── The four options: a radiogroup (the pop-up and Settings) — each a tile with a picture of its world ── */
   function optsHTML(cur, labelledBy) {
-    return `<div class="dd-opts" role="radiogroup" aria-labelledby="${labelledBy}">${OPTS.map(([v, name, sub]) =>
+    return `<div class="dd-opts" role="radiogroup" aria-labelledby="${labelledBy}">${opts().map(({ key: v, name, sub }) =>
       `<button type="button" class="dd-opt" role="radio" data-v="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}">
         <span class="dd-sw" data-o="${v}" aria-hidden="true"></span>
         <span class="dd-opt-txt"><b>${name}</b><small>${sub}</small></span><span class="dd-radio" aria-hidden="true">${icon('check', 12)}</span></button>`).join('')}</div>`;
@@ -67,7 +67,7 @@
   /* ── The choice pop-up ── */
   const busy = () => document.querySelector('.lyr.open, .confirm-overlay.open, .mss-done-overlay.open, .ob, #mssDone');
   async function maybeAsk() {
-    if (!MSSEvents.on(SLUG, 'choice_popup') || !MSSEvents.on(SLUG, 'site_theme')) return;
+    if (!MSSEvents.on(SLUG, 'choice_popup') || !MSSEvents.on(SLUG, 'site_theme') || !opts().some(t => !t.normal)) return;
     if (!/\/(index\.html)?$/.test(location.pathname)) return;
     const c = MSSEvents.choice(SLUG);
     if (c.popup_seen_on === runStart()) return;
@@ -80,7 +80,7 @@
   async function ask(mode) {
     await mssLoadScript('js/medals.js');
     if (document.getElementById('ddPick')) return;
-    let picked = mode === 'first' ? DEFAULT : themeOf();
+    let picked = mode === 'first' ? fallback() : themeOf();
     const end = run()?.[1];
     const ov = document.createElement('div');
     ov.className = 'dd-pick-ov'; ov.id = 'ddPick';
@@ -109,28 +109,20 @@
     MSSDialog.open(ov, { focus: '.dd-opt[aria-checked="true"]' });
   }
 
-  /* ── The countdown chip in the top bar (computers), and "Event theme" in the footer's Appearance column
-     (every page, phones too — guests have no Settings): both open the four options ── */
+  /* ── The countdown chip in the top bar (computers), while Dunesday is the look on the site: opens the looks
+     (the footer's "Event theme" button is js/events.js's) ── */
   function chip() {
-    const right = document.querySelector('#dnav .nav-right'), ft = document.querySelector('.site-footer .ft-theme');
-    if (!right || !ft) navWait();
-    const spots = ft ? [ft, document.querySelector('.site-footer .ft-quick-row .mss-theme-sw')].filter(Boolean) : [];   // computers · phones
-    const on = MSSEvents.on(SLUG, 'site_theme');
+    const right = document.querySelector('#dnav .nav-right');
+    if (!right) navWait();
     let el = document.getElementById('ddChip');
-    if (!on || themeOf() === 'normal') el?.remove();
+    if (!MSSEvents.on(SLUG, 'site_theme') || !shown()) el?.remove();
     else if (right) {
-      if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'ddChip'; el.className = 'dd-chip'; el.onclick = () => ask('change'); right.prepend(el); }
+      if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'ddChip'; el.className = 'dd-chip'; el.onclick = () => MSSEvents.ask(); right.prepend(el); }
       const end = run()?.[1], n = end ? daysLeft(end) : null;
       const when = n == null ? 'preview' : n <= 1 ? 'last day' : `${n} days left`;
       el.innerHTML = `<span class="dd-chip-n" translate="no">Dunesday</span><span class="dd-chip-d">${when}</span>`;
       el.setAttribute('aria-label', `Dunesday, ${when}. Change the event theme`);
     }
-    if (!on) { document.querySelectorAll('.dd-foot').forEach(x => x.remove()); return; }
-    spots.forEach(spot => {
-      let fb = spot.nextElementSibling?.classList.contains('dd-foot') ? spot.nextElementSibling : null;
-      if (!fb) { fb = document.createElement('button'); fb.type = 'button'; fb.className = 'dd-foot'; fb.onclick = () => ask('change'); spot.after(fb); }
-      fb.innerHTML = `${icon('sparkles', 14)}<span>Event theme: <b>${nameOf(themeOf())}</b></span>`;
-    });
   }
 
   // the top bar is drawn once the page knows who you are: the chip goes in as soon as it's there
@@ -138,14 +130,14 @@
   function navWait() {
     if (waiting) return;
     waiting = new MutationObserver(() => {
-      if (document.querySelector('#dnav .nav-right') && document.querySelector('.site-footer .ft-theme')) { waiting.disconnect(); waiting = null; chip(); }
+      if (document.querySelector('#dnav .nav-right')) { waiting.disconnect(); waiting = null; chip(); }
     });
     waiting.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   /* ── The wipe: Dunesday's light ⇄ dark repaints the art layer only ── */
   function wipe(theme, from) {
-    if (themeOf() !== 'dunesday' || !from || from === theme) return;
+    if (!shown() || themeOf() !== 'dunesday' || !from || from === theme) return;
     document.querySelectorAll('.dd-wipe, .dd-edge').forEach(x => x.remove());
     const dir = theme === 'dark' ? 'to-dark' : 'to-light';
     const old = document.createElement('div'), edge = document.createElement('div');
@@ -275,13 +267,6 @@
   }
 
   MSSEvents.register(SLUG, {
-    paint(c) {
-      const t = c.theme || DEFAULT;
-      if (t === 'doom') return { force: 'dark', light: 'doom', dark: 'doom' };
-      if (t === 'dune') return { force: 'light', light: 'dune', dark: 'dune' };
-      if (t === 'dunesday') return { force: null, light: 'dune', dark: 'doom' };
-      return null;                                      // Normal
-    },
     start() {
       chip();
       document.addEventListener('mss:events', chip);
@@ -300,7 +285,6 @@
     },
     stop() {
       document.getElementById('ddChip')?.remove();
-      document.querySelectorAll('.dd-foot').forEach(x => x.remove());
       waiting?.disconnect(); waiting = null;
       document.removeEventListener('mss:events', chip);
       document.removeEventListener('mss:event-choice', chip);
@@ -310,6 +294,7 @@
       if (ov) { MSSDialog.close(ov); ov.remove(); }
     },
     mode: wipe,
+    ask,
     settings,
     savedLine,
   });
