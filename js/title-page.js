@@ -498,8 +498,10 @@ function _tpPeopleHTML(d) {
 }
 function _tpPeopleMore(k, less) {
   _tpPeopleRows[k] = less ? _TP_ROWS[k][0] : _tpPeopleRows[k] + _TP_ROWS[k][1];
+  const y = scrollY;
   _tpEl('tpPanel-cast').innerHTML = _tpPeopleHTML(_tdDetail);
   if (less) _tpEl('tpPeople-' + k)?.scrollIntoView({ block: 'nearest' });
+  else mssJumpTo(y);   // View more: the page stays where you are (Safari slid it)
 }
 
 /* ── Community tab: Ratings, Fan favourites, Notes and Lists ── */

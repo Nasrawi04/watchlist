@@ -296,7 +296,9 @@ const MSSRaters = (() => {
     else if (k === 'focus') box?.focus();
     else if (k === 'clear') { box.value = ''; typed(box); box.focus(); }
     else if (k === 'page' || k === 'less') {
+      const y = scrollY;
       st.n = k === 'page' ? st.n + PAGE : PAGE; redraw();
+      if (k === 'page') mssJumpTo(y);   // View more: the page stays where you are
       if (k === 'less') st.el.querySelector('.tp-rt-all')?.scrollIntoView({ block: 'start' });
     } else if (k === 'open') {
       const e = st.d.rows.find(x => x.id === b.dataset.id); if (!e || typeof MSSViews === 'undefined') return;

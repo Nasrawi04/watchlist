@@ -349,8 +349,9 @@ function _libFavChips(e, cls){ return mssFavChipsHTML(e, cls); }
 
 /* ── Buttons on the cards (your own Library pages). The S·E label opens the episode panel (MSSEp.rate);
    ⋯ opens Actions (mssEntryActions, db.js) with everything else. ── */
-function _libBtn(cls, label, aria, fn, ic){
-  return '<button type="button" class="lc-btn'+(cls?' '+cls:'')+'" onclick="event.stopPropagation();'+fn+'" aria-label="'+_libEsc(aria)+'" title="'+_libEsc(aria)+'">'+(ic?icon(ic,15):'')+(label?'<span>'+_libEsc(label)+'</span>':'')+'</button>';
+// more: words that drop off on a narrow card (.lc-fit, ≤ 160px — phones' grid): "Start watching" → "Start"
+function _libBtn(cls, label, aria, fn, ic, more){
+  return '<button type="button" class="lc-btn'+(cls?' '+cls:'')+'" onclick="event.stopPropagation();'+fn+'" aria-label="'+_libEsc(aria)+'" title="'+_libEsc(aria)+'">'+(ic?icon(ic,15):'')+(label?'<span>'+_libEsc(label)+(more?'<span class="lc-fit"> '+_libEsc(more)+'</span>':'')+'</span>':'')+'</button>';
 }
 function _libSE(e){ return 'S' + (e.season || 1) + ' · E' + (e.episode || 0); }
 function _libCtrls(e, where){
@@ -369,7 +370,7 @@ function _libCtrls(e, where){
   if (st === 'up_next' || ne) { skip = ['start']; return '<div class="lc-row">' + _libBtn('is-primary', 'Start', 'Start watching ' + t, "_libStart('" + id + "')", 'play') + more() + '</div>'; }
   if (st === 'paused') { skip = ['resume']; return '<div class="lc-row">' + _libBtn('is-primary', 'Resume', 'Resume ' + t, "_libResumeE('" + id + "')", 'play') + more() + '</div>'; }
   if (!LIB_FULL) return '';
-  if (st === 'queue') { skip = ['start']; return '<div class="lc-row">' + _libBtn('is-primary', 'Start watching', 'Start watching ' + t, "_libStart('" + id + "')", 'play') + more() + '</div>'; }
+  if (st === 'queue') { skip = ['start']; return '<div class="lc-row">' + _libBtn('is-primary', 'Start', 'Start watching ' + t, "_libStart('" + id + "')", 'play', 'watching') + more() + '</div>'; }
   if (st === 'dropped') { skip = ['pickup']; return '<div class="lc-row">' + _libBtn('is-primary', 'Pick back up', 'Pick ' + t + ' back up', "_libPickUp('" + id + "')", 'play') + more() + '</div>'; }
   return '';
 }
@@ -749,13 +750,15 @@ function _libMoreHTML(key,shown,total){
 function _libMoreGo(key){
   var view=_libView(key)==='grid'?'grid':'list';
   _libRows[key]=(_libRows[key]||LIB_ROWS[view][0])+LIB_ROWS[view][1];
+  var y=scrollY;   // the page stays where you are (owner, 17 Dec 2026: on phones it slid up and down)
   var from=mssShowMore(function(){ return document.getElementById('libPanel'); }, renderLibrary, '.lib-item');   // the cards on show stay as they are
   var body=document.getElementById('libPanel');
   var items=body?body.querySelectorAll('.lib-item'):[];
   var total=SF.list(LIB_SCOPE,key).length, now=items.length;
   var first=items[from];
   var target=first&&(first.querySelector('[role="button"], button.lp-title, .lp-title button')||first);
-  if(target){ if(!target.hasAttribute('tabindex')&&!target.matches('a,button')) target.setAttribute('tabindex','-1'); target.focus({preventScroll:false}); }
+  if(target){ if(!target.hasAttribute('tabindex')&&!target.matches('a,button')) target.setAttribute('tabindex','-1'); target.focus({preventScroll:true}); }
+  mssJumpTo(y);   // focus would scroll there, smoothly (html's scroll-behavior) — Safari slid the page
   var live=document.getElementById('libLive'); if(live) live.textContent='Showing '+now+' of '+total;
 }
 // a wider or narrower window changes how many fit in a row: draw whole rows again
