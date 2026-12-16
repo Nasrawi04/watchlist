@@ -50,6 +50,17 @@ const MSSNote = (() => {
     rows.forEach(n => { const w = by[n.entry_id]; if (w) { n.completed_at = w.completed_at; n.completed_date = w.completed_date; } });
     return old;
   }
+  // the notes' status (the community functions don't return it): a dropped title's note is tagged Dropped.
+  // All public notes, so their entries can be read. Changes the notes in place; a failed read leaves them untagged.
+  async function withStatus(notes) {
+    const ids = (notes || []).filter(n => n.entry_id && n.status === undefined).map(n => n.entry_id);
+    for (let i = 0; i < ids.length; i += 300) {
+      const { data } = await sb.from('entries').select('id, status').in('id', ids.slice(i, i + 300)).then(r => r, () => ({}));
+      const by = {}; (data || []).forEach(x => { by[x.id] = x.status; });
+      notes.forEach(n => { if (by[n.entry_id]) n.status = by[n.entry_id]; });
+    }
+    return notes;
+  }
   const has = e => !!(e && e.notes && String(e.notes).trim());
   function date(d, withDay) {
     if (!d) return '';
@@ -154,7 +165,9 @@ const MSSNote = (() => {
     // one watch's note (cardsHTML): its watch on the card, its own score (the latest one on the current note's card)
     const tagged = watchTag != null, spId = tagged && !watchCurrent ? `${id}:${watchTag}` : id;
     const sc = tagged ? (mssScoreAtWatch(n, watchTag) ?? (watchCurrent && mssRewatchCount(n) < 2 ? liveScore(n) : null)) : liveScore(n);
-    const meta = [n.completed_date || n.created_at ? `${n._nwWritten ? 'Written' : 'Watched'} ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+    // a dropped title's note (owner, 17 Dec 2026): tagged Dropped — often the why — instead of "Watched <day>"
+    const drop = n.status === 'dropped';
+    const meta = [!drop && (n.completed_date || n.created_at) ? `${n._nwWritten ? 'Written' : 'Watched'} ${date(watchedDate(n), true)}` : '', mssGenreList(n.genres).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
     const text = ws ? watchTexts(ws, id, n, 'nc-excerpt', blur) : `<p class="nc-excerpt" translate="no">${esc(excerpt(n.notes))}</p>`;
     // someone else's note on a title above your age limit is left out (088)
     const age = n.user_id && n.user_id !== window._navUser?.id ? MSSAge.attr(n.tmdb_type, n.tmdb_id, true) : '';
@@ -170,7 +183,7 @@ const MSSNote = (() => {
       <div class="nc-main">
         ${by}
         <div class="nc-top"><h3 class="nc-title" translate="no">${esc(n.title)}${year(n) ? ` <span class="nc-year">${year(n)}</span>` : ''}</h3>${mssScoreHTML(sc, { cls: 'nc-score' })}</div>
-        <div class="nc-meta">${tagged ? `<span class="nc-watch">${icon('refresh', 11)}${esc(mssWatchLabel(watchTag))}</span>` : ''}${meta ? `<span>${esc(meta)}</span>` : ''}${ws ? `<span class="nw-sp"${sp ? '' : ' hidden'}>${mssSpoilerTag(n)}</span>` : sp ? mssSpoilerTag(n) : ''}</div>
+        <div class="nc-meta">${drop ? mssDroppedTagHTML(n, false) : ''}${tagged ? `<span class="nc-watch">${icon('refresh', 11)}${esc(mssWatchLabel(watchTag))}</span>` : ''}${meta ? `<span>${esc(meta)}</span>` : ''}${ws ? `<span class="nw-sp"${sp ? '' : ' hidden'}>${mssSpoilerTag(n)}</span>` : sp ? mssSpoilerTag(n) : ''}</div>
         ${ws ? switchHTML(ws, id) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: spId, e: n }) : text}
         <div class="nc-foot"><span class="nc-stats"><span class="nc-words"><b data-nw-words>${w}</b> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span></span>${stats}</span><span class="nc-read" aria-hidden="true">Read →</span></div>
       </div>
@@ -330,6 +343,6 @@ const MSSNote = (() => {
     return (e.id === pid && pw && its.find(x => x._nw === pw)) || its.find(x => x._nw == null || x._nwCurrent) || e;
   }
 
-  return { watchItems, itemHTML, itemScore, isFeatured, featuredItem, pinInfo, cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc,
+  return { watchItems, itemHTML, itemScore, isFeatured, featuredItem, pinInfo, cardHTML, featuredHTML, featured, reactionCounts, more, PAGE, pinnedId, setPin, pinOrAsk, unpinIfGone, words, readMins, date, watchedDate, newer, rpc, withStatus,
     switchHTML, watchSel, _pickWatch, _watchKey, cardsHTML, _sel, noteCount };
 })();

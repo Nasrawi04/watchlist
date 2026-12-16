@@ -2004,7 +2004,7 @@ body.notif-sheet-open { overflow:hidden; }
    Toolbar: Mine / Friends / Community (desktop: a pill switch on the left; under 1200px the
    Library's status tabs under the toolbar, in place of the shell's switcher) · search · sort · filter,
    and on phones the main button as an icon at the end. */
-.nt-head .lib-head-r { align-self:flex-end; }
+.nt-head .lib-head-r { align-self:flex-end; justify-content:flex-end; }   /* on the right, also when the title has moved to the top bar */
 .nt-write { min-height:40px; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
 .nt-write svg { width:15px; height:15px; }
 .nt-tools { display:flex; align-items:center; gap:10px; margin:4px 0 18px; }
@@ -9770,7 +9770,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
   .lib-head-r { gap:8px; }
   .lib-head .qp-label { display:none; }
   .lib-head .qp-trigger { width:40px; padding:0; }
-  .lib-head .btn-add-entry { width:40px; padding:0; font-size:20px; }
+  .lib-head .btn-add-entry:not(.nt-write) { width:40px; padding:0; font-size:20px; }   /* the Library's + only: Notes / Lists keep their words until 640px, then their own icon (.nt-pen) */
   .lib-head .lib-add-l { display:none; }
   /* phones: exactly 3 a row (Watched, Watchlist, Dropped); Watching 2 a row so its buttons fit */
   .lib-grid { grid-template-columns:repeat(3, minmax(0,1fr)); --msf-gap:8px; --msf-rgap:12px; }

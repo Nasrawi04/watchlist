@@ -1337,9 +1337,9 @@ async function _tdLoadNotes() {
     // each note shows the poster its writer picked for the title (their entry's poster_url), not TMDB's default.
     // These notes are all on titles visible to anyone, so their entries can be read directly.
     if (_tdNotesRaw.length) {
-      const { data: pics } = await sb.from('entries').select('id, poster_url').in('id', _tdNotesRaw.map(n => n.entry_id)).then(r => r, () => ({}));
-      const by = {}; (pics || []).forEach(p => { if (safeURL(p.poster_url)) by[p.id] = p.poster_url; });
-      _tdNotesRaw.forEach(n => { if (by[n.entry_id]) n.poster_url = by[n.entry_id]; });
+      const { data: pics } = await sb.from('entries').select('id, poster_url, status').in('id', _tdNotesRaw.map(n => n.entry_id)).then(r => r, () => ({}));
+      const by = {}; (pics || []).forEach(p => { by[p.id] = p; });
+      _tdNotesRaw.forEach(n => { const p = by[n.entry_id]; if (!p) return; if (safeURL(p.poster_url)) n.poster_url = p.poster_url; n.status = p.status; });   // status: a dropped title's note is tagged Dropped
     }
     if (_tdUser && _tdNotesRaw.length) {
       const { data: myReactions } = await sb.from('note_reactions').select('entry_id, is_like').eq('user_id', _tdUser.id).in('entry_id', _tdNotesRaw.map(n => n.entry_id));

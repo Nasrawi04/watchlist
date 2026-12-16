@@ -5399,6 +5399,19 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
     focus: '[data-go="rate"]',
     onGo: go => go === 'rate' ? onRate : onLater, onDismiss: onLater });
 }
+/* JUST DROPPED (owner, 17 Dec 2026) — the same card: "Why did you drop it?" opens the title's Review so you can say
+   what made you stop; the note shows in the title's Community and the Notes page, tagged Dropped (for whoever your
+   note setting allows). Not now just closes it. */
+function mssDroppedPopup(entry, { onWhy, onLater } = {}) {
+  const had = !!String(entry.notes || '').trim();
+  _mssDoneCard(entry, {
+    kind: 'dropped', chipIcon: 'drop', chip: 'Moved to Dropped',
+    msg: had ? 'Want to add why you stopped? Your note shows on the title’s Community page, marked Dropped.'
+      : 'What made you stop? Say it in a note — it shows on the title’s Community page, marked Dropped, so others know.',
+    primary: { go: 'why', icon: 'notebook', label: 'Why did you drop it?' }, secondary: { go: 'later', label: 'Not now' },
+    focus: '[data-go="why"]',
+    onGo: go => go === 'why' ? onWhy : onLater, onDismiss: onLater });
+}
 /* REWATCH COMPLETE (msf-v260) — the same card with a look of its own: a gold accent instead of olive,
    the poster on a small stack (one ghost card per earlier watch, up to two), a track of the watches
    (1st · 2nd · [3rd]) and two big tiles — Update Rating (with the current score) and Update Note

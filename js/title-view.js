@@ -643,7 +643,7 @@ const MSSViews = (() => {
     return `<div class="tv-editor">
       ${many ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>${fresh ? `Writing your <b>${esc(mssWatchLabel(w))}</b> note.${hasReview(e) ? ' Your other watches’ notes stay as they are.' : ''}` : `Your <b>${esc(mssWatchLabel(w))}</b> note — only this watch’s note changes.`}</span></p>` : ''}
       ${MSSRich.toolbarHTML('tvNote', `<p class="mss-rt-end tv-count" id="tvNoteCount" aria-live="polite"></p>`)}
-      <textarea class="tv-textarea" id="tvNote" aria-label="Your review" placeholder="${fresh ? `What did you think this time? Anything new you noticed…` : 'What did you think? Favourite moments, hot takes, anything…'}">${esc(txt)}</textarea>
+      <textarea class="tv-textarea" id="tvNote" aria-label="Your review" placeholder="${e.status === 'dropped' ? 'Why did you drop it? What made you stop…' : fresh ? `What did you think this time? Anything new you noticed…` : 'What did you think? Favourite moments, hot takes, anything…'}">${esc(txt)}</textarea>
       ${t.restored ? `<p class="tv-restored" role="status">${icon('refresh', 13)} Your unsaved draft from ${esc(t.restored)} is back. <button type="button" class="tv-link" data-a="discardDraft">Discard it</button></p>` : ''}
       <div class="tv-opts">
         <div class="tv-opt">${mssSpoilerToggleHTML('tvNoteSpoiler', e)}<small>Blurred for others until they tap</small></div>

@@ -410,7 +410,7 @@ function _fetchSocialNotes(force) {
   _socialNotesPromise = (async () => {
     const { data, error } = await MSSNote.rpc('get_social_notes', { p_limit: 100 });
     if (error) throw error;
-    const notes = data || [];
+    const notes = await MSSNote.withStatus(data || []);   // dropped titles' notes are tagged Dropped
     if (_notesUser && notes.length) {
       const { data: myReactions } = await sb.from('note_reactions')
         .select('entry_id, is_like').eq('user_id', _notesUser.id).in('entry_id', notes.map(n => n.entry_id));
@@ -599,7 +599,7 @@ async function _nuLoadTitleNotes(title) {
 
   try {
     const { data: entries, error } = await sb.from('entries')
-      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings')
+      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings, status')
       .ilike('title', title)
       .or('notes.not.is.null,note_visibility.neq.anyone')       // Friends / Private notes (069) live elsewhere
       .order('created_at', { ascending: false });
@@ -618,7 +618,7 @@ async function _nuLoadTitleNotes(title) {
       return {
         entry_id: e.id, user_id: e.user_id, username: p.username || 'user', avatar_url: p.avatar_url || null,
         title: e.title, year: e.year, genres: e.genres, tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type, poster_url: e.poster_url,
-        notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e),
+        notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e), status: e.status,
         like_count: 0, dislike_count: 0,
       };
     });
@@ -678,6 +678,7 @@ async function _nuLoadTmdbNotes() {
     if (_notesTitle !== t) return;                           // cleared while loading
     const info = one || { title: t.name };
     _socialNotesRaw = (data || []).map(n => ({ ...n, title: info.title || t.name, poster_url: info.poster_url, cat: info.cat, genres: info.genres, year: info.year, tmdb_id: t.id, tmdb_type: t.type }));
+    await MSSNote.withStatus(_socialNotesRaw);   // dropped titles' notes are tagged Dropped
     if (_notesUser && _socialNotesRaw.length) {
       const { data: mine } = await sb.from('note_reactions').select('entry_id, is_like').eq('user_id', _notesUser.id).in('entry_id', _socialNotesRaw.map(n => n.entry_id));
       _socialNotesMyReactions = {};
@@ -701,7 +702,7 @@ async function _nuLoadUserNotes() {
 
   try {
     const { data: entries, error } = await sb.from('entries')
-      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings')
+      .select('id, title, year, genres, tmdb_id, tmdb_type, poster_url, notes, note_visibility, final_score, created_at, completed_date, completed_at, user_id, ratings, status')
       .eq('user_id', _nuFilterUser.id)
       .or('notes.not.is.null,note_visibility.neq.anyone')       // Friends / Private notes (069) live elsewhere
       .order('created_at', { ascending: false });
@@ -711,7 +712,7 @@ async function _nuLoadUserNotes() {
     _socialNotesRaw = withNotes.map(e => ({
       entry_id: e.id, user_id: e.user_id, username: _nuFilterUser.username, avatar_url: _nuFilterUser.avatar_url,
       title: e.title, year: e.year, genres: e.genres, tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type, poster_url: e.poster_url,
-      notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e),
+      notes: e.notes, final_score: e.final_score, created_at: e.created_at, completed_date: e.completed_date, completed_at: e.completed_at, spoiler: mssIsSpoiler(e), status: e.status,
       like_count: 0, dislike_count: 0,
     }));
 

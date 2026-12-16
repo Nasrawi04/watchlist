@@ -880,6 +880,12 @@ const MSSDrop = (() => {
         try {
           const { uid, prev } = await save(e, 'dropped', ratings, o);
           done(true);
+          // "Why did you drop it?" → the title's Review (title-view.js), so you can say what made you stop
+          if (!o.noWhy) mssDroppedPopup(e, { onWhy: async () => {
+            if (typeof MSSViews === 'undefined') await mssLoadScript('js/title-view.js').catch(() => {});
+            if (typeof MSSViews !== 'undefined') MSSViews.open(e._show && e._season ? e._show : e, { own: true, start: 'note', edit: true, ...(e._season ? { season: e._season } : {}) });
+            else goToDetail(e.id, location.pathname.split('/').pop() || 'index.html', 'notes');
+          } });
           showUndoToast('Moved to Dropped', async () => {
             if (e._season) { await mssSaveSeason(e, e._season, { status: prev.status }); return o.onChange?.(e._show); }
             await updateProgress(e.id, uid, prev);

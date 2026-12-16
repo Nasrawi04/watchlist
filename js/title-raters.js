@@ -30,7 +30,7 @@
 ═══════════════════════════════════════════════════════════════ */
 const MSSRaters = (() => {
   const esc = s => escHTML(s == null ? '' : String(s));
-  const COLS = 'id,user_id,title,year,cat,status,ratings,final_score,completed_date,created_at,updated_at,notes,note_visibility,tmdb_id,tmdb_type,poster_url,genres';
+  const COLS = 'id,user_id,title,year,cat,status,season,episode,watched,ratings,final_score,completed_date,created_at,updated_at,notes,note_visibility,tmdb_id,tmdb_type,poster_url,genres';
   const PAGE = 24, PREVIEW = 24;   // the Ratings page: 24 at a time · Community: three rows (at most 24 drawn; fit() hides past three rows)
   const SORTS = [['for', 'For you'], ['high', 'Highest'], ['low', 'Lowest'], ['new', 'Newest']];
   // the score as it shows everywhere else (the Friends card, profiles): worked out from the ratings, else final_score
@@ -38,6 +38,10 @@ const MSSRaters = (() => {
   const two = v => Number(v).toFixed(2);
   const when = e => e.completed_date || e.updated_at || e.created_at;
   const hasNote = e => !!(e.notes && String(e.notes).trim());
+  // Dropped ratings show too (owner, 17 Dec 2026), tagged Dropped — but, as everywhere (071), they never count:
+  // not in the MSF score, the graph, the tiers, the friends' average or the #ranks
+  const dropped = e => e.status === 'dropped';
+  const counted = rows => rows.filter(e => !dropped(e));
   const st = { d: null, q: null, sort: 'for', who: 'all', band: 'any', n: PAGE, el: null, full: false };
 
   async function friendIds(me) {
@@ -57,7 +61,7 @@ const MSSRaters = (() => {
         .then(r => (r.error ? null : r.data?.[0] || null), () => null),
       getTmdbAvgScore(id, type, q.title || null, null).catch(() => ({ avg: null, count: 0 })),
       sb.from('entries').select(COLS).eq('tmdb_id', id).eq('tmdb_type', type)
-        .not('final_score', 'is', null).neq('status', 'dropped').order('updated_at', { ascending: false }).limit(1000),
+        .not('final_score', 'is', null).order('updated_at', { ascending: false }).limit(1000),
       friendIds(me),
     ]);
     if (ent.error) throw ent.error;
@@ -72,37 +76,38 @@ const MSSRaters = (() => {
       // what the Notes card reads: the writer, the counts, the title's poster when they didn't pick one
       Object.assign(e, { entry_id: e.id, username: p.username, avatar_url: p.avatar_url, like_count: e._r.like, dislike_count: e._r.dislike });
     });
-    const total = Math.max(bd ? Number(bd.total) : Number(msf.count) || 0, found.length);
+    const total = Math.max(bd ? Number(bd.total) : Number(msf.count) || 0, counted(found).length);
     let buckets = bd ? bd.buckets.map(Number) : null, avg = bd ? Number(bd.avg_score) : msf.avg;
     // under 2 ratings the database keeps the graph back (it could give someone away) — but when you can
     // already see every rating, the graph shows nothing new: draw it from the list
-    if (!buckets && rows.length && rows.length >= total) {
+    const cnt = counted(rows);
+    if (!buckets && cnt.length && cnt.length >= total) {
       buckets = Array(20).fill(0);
-      rows.forEach(e => { buckets[Math.max(0, Math.min(19, Math.floor(score(e) * 2 + 1e-9)))]++; });
-      avg = rows.reduce((s, e) => s + score(e), 0) / rows.length;
+      cnt.forEach(e => { buckets[Math.max(0, Math.min(19, Math.floor(score(e) * 2 + 1e-9)))]++; });
+      avg = cnt.reduce((s, e) => s + score(e), 0) / cnt.length;
     }
     return { me, friends: [...friends], rows, total, avg: avg != null ? Number(avg) : null, buckets };
   }
   // what the page works with: friends as a Set, each rating's place by score (ties share one — the Ratings page's "#3"), posters filled in
   function ready(v, q) {
-    const rank = {}; [...v.rows].sort((a, b) => score(b) - score(a)).forEach((e, i, a) => { rank[e.id] = i && score(a[i - 1]) === score(e) ? rank[a[i - 1].id] : i + 1; });
+    const rank = {}; counted(v.rows).sort((a, b) => score(b) - score(a)).forEach((e, i, a) => { rank[e.id] = i && score(a[i - 1]) === score(e) ? rank[a[i - 1].id] : i + 1; });
     v.rows.forEach(e => { e._pic = safeURL(e.poster_url) ? e.poster_url : null; if (!e._pic && q.poster) e.poster_url = q.poster; });
     return { ...v, friends: new Set(v.friends), rank };
   }
 
   /* ── the copy on this device ── */
-  const KEEP = 20, sideKey = q => { const t = tid(q); return `tr:${t.type}:${t.id}`; };
+  const KEEP = 20, V = 2, sideKey = q => { const t = tid(q); return `tr:${t.type}:${t.id}`; };
   const store = me => (me && typeof MSFStore !== 'undefined' ? MSFStore : null);
   async function kept(q, me) {
     const S = store(me); if (!S) return null;
     const [c, changed] = await Promise.all([S.side(me, sideKey(q)), S.side(me, 'changed')]).catch(() => []);
-    return c?.v === 1 && Array.isArray(c.d?.rows) && !(changed > c.at) ? c.d : null;
+    return c?.v === V && Array.isArray(c.d?.rows) && !(changed > c.at) ? c.d : null;
   }
   const keepable = v => ({ ...v, rows: v.rows.map(e => (e.note_visibility === 'anyone' ? e : { ...e, notes: null })) });   // never a Friends-only / private note's text
   async function keep(q, me, d, at) {
     const S = store(me); if (!S) return;
     const key = sideKey(q);
-    await S.putSide(me, key, { v: 1, at, d });
+    await S.putSide(me, key, { v: V, at, d });
     const recent = ((await S.side(me, 'tr-recent').catch(() => null)) || []).filter(k => k !== key);
     recent.unshift(key);
     recent.slice(KEEP).forEach(k => S.putSide(me, k, null));
@@ -116,19 +121,19 @@ const MSSRaters = (() => {
     if (sort === 'low') return r.sort((a, b) => score(a) - score(b) || t(b) - t(a));
     if (sort === 'new') return r.sort((a, b) => t(b) - t(a));
     if (sort === 'high') return r.sort((a, b) => score(b) - score(a) || t(b) - t(a));
-    return r.sort((a, b) => rank(a) - rank(b) || score(b) - score(a) || t(b) - t(a));
+    return r.sort((a, b) => rank(a) - rank(b) || dropped(a) - dropped(b) || score(b) - score(a) || t(b) - t(a));   // dropped after the rest of their group
   }
-  const WHO = { all: () => true, friends: (e, d) => d.friends.has(e.user_id) || (d.me && e.user_id === d.me), notes: e => hasNote(e), going: e => e.status === 'ongoing' };
+  const WHO = { all: () => true, friends: (e, d) => d.friends.has(e.user_id) || (d.me && e.user_id === d.me), notes: e => hasNote(e), going: e => e.status === 'ongoing', dropped };
   const BAND = { any: () => true, top: s => s >= 8, mid: s => s >= 5 && s < 8, low: s => s < 5 };
   const named = e => { const q = (st.qs || '').trim().toLowerCase(); return !q || [e._p?.username, e._p?.display_name].some(x => x && x.toLowerCase().includes(q)); };
   const visible = d => sorted(d.rows.filter(e => WHO[st.who](e, d) && BAND[st.band](score(e)) && named(e)), st.sort, d);
 
   /* ── the MSF score, one box: the ring (average, tier, how many), you + friends, then how it's spread ── */
-  const friendsAvg = d => { const fr = d.rows.filter(e => d.friends.has(e.user_id)); return { n: fr.length, avg: fr.length ? fr.reduce((s, e) => s + score(e), 0) / fr.length : null }; };
+  const friendsAvg = d => { const fr = counted(d.rows).filter(e => d.friends.has(e.user_id)); return { n: fr.length, avg: fr.length ? fr.reduce((s, e) => s + score(e), 0) / fr.length : null }; };
   const mineOf = d => (d.me ? d.rows.find(e => e.user_id === d.me) : null);
   // the numbers the Ratings page shows in its header (title-ratings.html)
   function stats(d) {
-    const sc = d.rows.map(score).sort((a, b) => a - b), n = sc.length, mine = mineOf(d);
+    const sc = counted(d.rows).map(score).sort((a, b) => a - b), n = sc.length, mine = mineOf(d);
     return { mine: mine ? score(mine) : null, entry: mine, friends: friendsAvg(d), total: d.total, avg: d.total ? d.avg : null,
       high: n > 1 ? sc[n - 1] : null, low: n > 1 ? sc[0] : null, mid: n > 1 ? (n % 2 ? sc[(n - 1) / 2] : (sc[n / 2 - 1] + sc[n / 2]) / 2) : null };
   }
@@ -157,13 +162,13 @@ const MSSRaters = (() => {
   /* ── the Ratings page only ── */
   // how many sit in each tier (of the ratings you can see)
   function tiersHTML(d) {
-    const by = {}; d.rows.forEach(e => { const t = mssScoreTier(score(e)); if (t) by[t.key] = (by[t.key] || 0) + 1; });
+    const cnt = counted(d.rows), by = {}; cnt.forEach(e => { const t = mssScoreTier(score(e)); if (t) by[t.key] = (by[t.key] || 0) + 1; });
     const max = Math.max(1, ...Object.values(by));
     return `<section class="tv-sec tp-rtp-tiers" aria-labelledby="tpRtTierH">
       <div class="tv-sec-h"><h3 id="tpRtTierH">By tier</h3></div>
       <ul>${MSS_TIERS.map(t => { const n = by[t.key] || 0; return `<li class="st-${t.key}${n ? '' : ' is-empty'}">
         <span class="tp-rtp-tn"><i aria-hidden="true"></i>${esc(t.name)}</span><span class="tp-rtp-bar" aria-hidden="true"><i style="width:${Math.round(n / max * 100)}%"></i></span><b>${n}</b></li>`; }).join('')}</ul>
-      <p class="tp-rt-src">Of the ${d.rows.length.toLocaleString()} rating${d.rows.length === 1 ? '' : 's'} you can see</p>
+      <p class="tp-rt-src">Of the ${cnt.length.toLocaleString()} rating${cnt.length === 1 ? '' : 's'} you can see${cnt.length < d.rows.length ? ' · dropped ones don’t count' : ''}</p>
     </section>`;
   }
   // who it is: display name with the You / Friend tag beside it, then @username · when
@@ -171,30 +176,30 @@ const MSSRaters = (() => {
     const p = e._p, name = p.username || 'member', mine = d.me && e.user_id === d.me, friend = d.friends.has(e.user_id);
     const av = safeURL(p.avatar_url), date = e.completed_date ? MSSNote.date(e.completed_date, true).replace(/ /g, '\u00a0') : '';
     const disp = p.display_name && p.display_name !== p.username ? p.display_name : '@' + name;
-    const tag = mine ? '<i class="tp-rt-tag is-you">You</i>' : friend ? '<i class="tp-rt-tag">Friend</i>' : '';
-    const sub = [at && disp !== '@' + name ? '@' + name : '', e.status === 'ongoing' ? 'To Be Continued' : 'Watched', date].filter(Boolean).join(' · ');
+    const tag = (mine ? '<i class="tp-rt-tag is-you">You</i>' : friend ? '<i class="tp-rt-tag">Friend</i>' : '') + (dropped(e) ? mssDroppedTagHTML(e, false) : '');
+    const sub = [at && disp !== '@' + name ? '@' + name : '', dropped(e) ? mssDroppedLabel(e) : e.status === 'ongoing' ? 'To Be Continued' : 'Watched', dropped(e) ? '' : date].filter(Boolean).join(' · ');
     return mssProfileLinkHTML({ id: e.user_id, username: p.username }, `<span class="tv-av">${av ? `<img src="${av}" alt="" loading="lazy">` : esc(name[0].toUpperCase())}</span><span class="tp-rt-who"><span class="tp-rt-nm"><b>${esc(disp)}</b>${tag}</span><small>${esc(sub)}</small></span>`);
   }
-  const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${hasNote(e) ? ', with a note' : ''}`;
+  const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${dropped(e) ? ', dropped — it doesn’t count' : ''}${hasNote(e) ? ', with a note' : ''}`;
   const hitHTML = (e, d) => (typeof MSSViews === 'undefined' ? '' : `<button type="button" class="tp-rt-hit" data-rt="open" data-id="${esc(e.id)}" aria-label="${esc(openLabel(e, d))}"></button>`);
   const rowCls = (e, d) => `${d.me && e.user_id === d.me ? ' is-you' : d.friends.has(e.user_id) ? ' is-friend' : ''}${typeof MSSViews === 'undefined' ? '' : ' is-open'}`;
   const plain = s => MSSRich.plain(s).replace(/\s+/g, ' ').trim();
   // a rating as a full row: rank, who, their note's opening (spoilers stay hidden), how far from the average, the score
   function rowHTML(e, d) {
-    const s = score(e), mine = d.me && e.user_id === d.me, diff = d.avg != null ? s - d.avg : null;
+    const s = score(e), mine = d.me && e.user_id === d.me, diff = d.avg != null && !dropped(e) ? s - d.avg : null;
     const note = hasNote(e) ? (mssIsSpoiler(e) && !mine ? `<p class="tp-rtr-note is-spoiler">${mssSpoilerTag(e)} <span>Their note has spoilers — open it to read</span></p>`
       : `<p class="tp-rtr-note">${icon('notebook', 13)}<span>${esc(plain(e.notes).slice(0, 220))}</span></p>`) : '';
     return `<li class="tp-rtr${rowCls(e, d)}">${hitHTML(e, d)}
-      <span class="tp-rtr-rank" title="Rank by score">#${d.rank[e.id]}</span>
+      ${dropped(e) ? `<span class="tp-rtr-rank is-dropped" title="Dropped — doesn’t count">${icon('drop', 14)}</span>` : `<span class="tp-rtr-rank" title="Rank by score">#${d.rank[e.id]}</span>`}
       <div class="tp-rtr-main">${whoHTML(e, d, true)}${note}</div>
-      <div class="tp-rtr-score">${mssRingHTML(s, 's')}${diff != null && d.total > 1 ? `<small class="tp-rtr-diff">${Math.abs(diff) < 0.005 ? 'On the average' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} vs MSF`}</small>` : ''}</div></li>`;
+      <div class="tp-rtr-score">${mssRingHTML(s, 's', dropped(e))}${diff != null && d.total > 1 ? `<small class="tp-rtr-diff">${Math.abs(diff) < 0.005 ? 'On the average' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toFixed(2)} vs MSF`}</small>` : ''}</div></li>`;
   }
 
   /* ── every rating: score cards. The card opens their rating (the side panel, with a button to their
      profile); the photo and name are a link straight to the profile. ── */
   function cardHTML(e, d) {
     return `<li class="tp-rt-card${rowCls(e, d)}">${hitHTML(e, d)}${whoHTML(e, d)}
-      ${hasNote(e) ? `<span class="tp-rt-hasnote" title="Wrote a note" aria-hidden="true">${icon('notebook', 14)}</span>` : ''}${mssRingHTML(score(e), 's')}</li>`;
+      ${hasNote(e) ? `<span class="tp-rt-hasnote" title="Wrote a note" aria-hidden="true">${icon('notebook', 14)}</span>` : ''}${mssRingHTML(score(e), 's', dropped(e))}</li>`;
   }
   // See all → the Ratings page, newest first (owner)
   const fullHref = () => 'title-ratings.html?' + new URLSearchParams({ type: st.q.type, id: st.q.tmdbId, t: st.q.title || '', sort: 'new' });
@@ -228,7 +233,7 @@ const MSSRaters = (() => {
     if (f === 'sort') return [['for', 'For you', 'users', 'You, your friends, then everyone'], ['high', 'Highest', 'trophy', 'Best score first'],
       ['low', 'Lowest', 'thumbsDown', 'Worst score first'], ['new', 'Newest', 'clock', 'Most recently watched first']];
     if (f === 'who') return [['all', 'Everyone', 'users', n(c('all'))], ['friends', 'Friends', 'heart', n(c('friends'))], ['notes', 'With a note', 'notebook', n(c('notes'))],
-      ...(st.q.type === 'movie' ? [] : [['going', 'Still watching', 'play', n(c('going'))]])].filter(o => o[0] === 'all' || o[0] === st.who || c(o[0]));
+      ...(st.q.type === 'movie' ? [] : [['going', 'Still watching', 'play', n(c('going'))]]), ['dropped', 'Dropped', 'drop', n(c('dropped'))]].filter(o => o[0] === 'all' || o[0] === st.who || c(o[0]));
     return [['any', 'Any score', 'ratingStar', n(b('any'))], ['top', '8 and up', 'trophy', n(b('top'))], ['mid', '5 – 8', 'star', n(b('mid'))], ['low', 'Under 5', 'thumbsDown', n(b('low'))]]
       .filter(o => o[0] === 'any' || o[0] === st.band || b(o[0]));
   }
