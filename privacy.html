@@ -37,7 +37,7 @@
     <p class="lg-eyebrow">MyScreenFolio · Legal</p>
     <h1 class="lg-title">Privacy Policy</h1>
     <p class="lg-lede">What we collect when you use MyScreenFolio, why we need it, who else handles it, how long we keep it, and how you stay in control. Written to be read, not skimmed past.</p>
-    <ul class="lg-meta"><li><span data-ic="calendar" data-size="14"></span>Last updated 17 December 2026</li><li><span data-ic="layers" data-size="14"></span>Version 1.29</li><li><span data-ic="clock" data-size="14"></span>About 20 minutes to read</li></ul>
+    <ul class="lg-meta"><li><span data-ic="calendar" data-size="14"></span>Last updated 17 December 2026</li><li><span data-ic="layers" data-size="14"></span>Version 1.30</li><li><span data-ic="clock" data-size="14"></span>About 20 minutes to read</li></ul>
   </header>
   <div class="lg-tabs" role="navigation" data-lg-tabs aria-label="About and legal pages"></div>
 
@@ -174,6 +174,7 @@
           <li><b>Public account</b> (the default): anyone, including people who aren’t signed in, can see your profile and whatever in your folio you’ve set to <b>Anyone</b>.</li>
           <li><b>Private account</b>: only followers you approve can see your library, Diary, lists and notes. Your username, display name, photo, bio, location, pronouns (if you display them) and “Member since” are still visible, so people can find you and ask to follow.</li>
           <li><b>Your share card</b> is an image of your picture (or backdrop, or favourites), name, username and a QR code with your profile’s link. It’s made on your device. Only you can make it, and once you share or save it, it’s out of MSF’s hands. How you set it up is kept with your profile.</li>
+          <li><b>Link previews</b>: when a link to your profile or one of your lists is pasted into another app (WhatsApp, iMessage, X…), that app shows a small preview made from what anyone signed out can already see there. Your profile: your display name, username, backdrop or photo, location, how many titles people can see, the year you joined and the start of your bio. A private account: only your name, username and photo. A list set to Anyone: its name, description, how many titles, your name and username, and its backdrop. A list set to Friends or Only me, or shared by private link, gets no preview. Previews are made fresh by our host, Cloudflare, and kept for a few minutes, so a change shows soon after.</li>
           <li><b>Allow followers</b> off: nobody new can follow you or ask to. Followers you have stay.</li>
           <li><b>Who can reply</b>: Anyone, Friends or No one can reply to your titles, notes, lists, polls and comments. It doesn’t change who can see them.</li>
           <li><b>Per item</b>: each title, list and note can be <b>Anyone</b>, <b>Friends</b> or <b>Only me</b>. Only me means only you. A title or note set to Friends can also be <b>hidden from some friends</b>: they see it as if it weren’t there, and the rest of your friends still see it. A title set to Only me never notifies anyone, and narrowing who can see a title (or hiding it from a friend) takes back, straight away, the notifications people already got about it if they can no longer see it.</li>
@@ -186,7 +187,7 @@
           <li><b>Friends’ activity</b>: what you rate, add or finish can appear in your followers’ feeds and notifications. Settings › Notifications › What you share decides who hears about what.</li>
           <li><b>Some settings are readable by other members’ apps</b> when a feature needs them — for example your time zone, so a message you open disappears at the right time.</li>
         </ul>
-        <p>Public profiles can be opened by anyone with the link and may appear in search engines. Anything you make public can be seen, copied or screenshotted by others — think before you post.</p>
+        <p>Public profiles can be opened by anyone with the link. We ask search engines not to list profiles and lists. Anything you make public can be seen, copied or screenshotted by others — think before you post.</p>
       </section>
 
       <section id="share">
@@ -196,7 +197,7 @@
           <thead><tr><th scope="col">Who</th><th scope="col">What for</th><th scope="col">What they get</th></tr></thead>
           <tbody>
             <tr><td>Supabase</td><td data-label="What for">Our database, sign-in, file storage (profile photos and your own profile backdrop), live updates, account emails and the small server functions that talk to TMDB and Cloudinary.</td><td data-label="What they get">Everything stored in your account (messages only in scrambled form), plus sign-in records and request logs with IP addresses.</td></tr>
-            <tr><td>Cloudflare</td><td data-label="What for">Our web address (myscreenfolio.com), hosting and delivering the website’s files, protecting the site from attacks, and making the link previews for titles and people (from TMDB’s public details — nothing about you).</td><td data-label="What they get">Request logs: IP address, page asked for, time, browser. We see only totals from them (visits, countries, errors) — no tracking code runs on our pages, and we don’t turn on Cloudflare features that set cookies.</td></tr>
+            <tr><td>Cloudflare</td><td data-label="What for">Our web address (myscreenfolio.com), hosting and delivering the website’s files, protecting the site from attacks, and making link previews: for titles and people from TMDB’s public details, and for profiles and lists only what a signed-out visitor can already see (§5 › Link previews).</td><td data-label="What they get">Request logs: IP address, page asked for, time, browser. We see only totals from them (visits, countries, errors) — no tracking code runs on our pages, and we don’t turn on Cloudflare features that set cookies.</td></tr>
             <tr><td>GitHub</td><td data-label="What for">Keeping the website’s code, and the old address (nasrawi04.github.io/watchlist), which sends you on to myscreenfolio.com.</td><td data-label="What they get">If you open the old address: request logs (IP address, page asked for, time, browser).</td></tr>
             <tr><td>Resend</td><td data-label="What for">Delivering MSF’s account emails (confirming your email, password resets, changing your email) for Supabase, from no-reply@myscreenfolio.com. We don’t send marketing emails, and open / click tracking is off.</td><td data-label="What they get">Your email address and the email itself (with its one-time link), plus delivery logs.</td></tr>
             <tr><td>Cloudinary</td><td data-label="What for">Storing and serving posters and title backdrops you upload yourself.</td><td data-label="What they get">The image, in a folder named after your account ID; your IP address when images load.</td></tr>

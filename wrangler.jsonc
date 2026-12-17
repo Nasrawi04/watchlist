@@ -11,12 +11,14 @@
     // addresses stay exactly as they are (title.html?type=…, never /title): links, the service worker and shared links depend on it
     "html_handling": "none",
     "not_found_handling": "404-page",
-    // only these go through the worker (previews & search-engine details, the titles sitemap, the home page); everything else is plain files
-    "run_worker_first": ["/", "/title.html", "/person.html", "/sitemap-titles.xml"]
+    // only these go through the worker (link previews & search-engine details, the titles sitemap, the home page); everything else is plain files
+    "run_worker_first": ["/", "/title.html", "/person.html", "/profile-view.html", "/list-view.html", "/sitemap-titles.xml"]
   },
   "vars": {
     "SITE": "https://myscreenfolio.com",
-    "SUPABASE_URL": "https://yqbfjtkcsgyvnablmuzp.supabase.co"
+    "SUPABASE_URL": "https://yqbfjtkcsgyvnablmuzp.supabase.co",
+    // the public anon key (the same one js/config.js ships): profile / list previews see only what a signed-out visitor can
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxYmZqdGtjc2d5dm5hYmxtdXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0OTI4MzgsImV4cCI6MjA5NjA2ODgzOH0.ST4H2cpU3ybxPQ76Q2qiNTbwAVFzq3BrEiVpFrD0KAU"
   },
   "observability": { "enabled": true }
 }

@@ -354,8 +354,8 @@ const MSS_GUIDE = [
   { id: 'share-card', s: 'profiles', t: 'Your share card',
     what: 'A card with your picture, name, username and QR code that you can send to anyone.',
     why: 'A nicer way to say “add me” than pasting a link.',
-    how: ['Open it with Share on your own profile, or Settings › My Profile › Share your profile.', 'Picture: your profile picture or your backdrop. Bottom: Ticket or Film strip. Colour: Dark or Light. Your choice is saved as you tap.', 'Using your backdrop? Adjust framing moves it and zooms in.', 'Share sends the card with your link, where your device has a share sheet. You can also save or copy the image, or copy just the link.', 'Scanning the code opens your profile. On MSF, tapping your name on the card does too.', 'No photo or backdrop yet? The code goes over your favourites instead, or over MSF’s own design.', 'Share on someone else’s profile sends their link. Only they can share their card.'],
-    where: [['Your profile › Share', 'profile.html'], ['Settings › My Profile', 'settings.html#profile/setShare']], k: 'share profile card qr code link add me invite friends send image story ticket film strip save copy snapcode', rel: ['profile', 'profile-photo', 'friends'] },
+    how: ['Open it with Share on your own profile, or Settings › My Profile › Share your profile.', 'Picture: your profile picture or your backdrop. Bottom: Ticket or Film strip. Colour: Dark or Light. Your choice is saved as you tap.', 'Using your backdrop? Adjust framing moves it and zooms in.', 'Share sends the card with your link, where your device has a share sheet. You can also save or copy the image, or copy just the link.', 'Scanning the code opens your profile. On MSF, tapping your name on the card does too.', 'No photo or backdrop yet? The code goes over your favourites instead, or over MSF’s own design.', 'Share on someone else’s profile sends their link. Only they can share their card.', 'Pasting your profile’s link into WhatsApp, iMessage or X shows a preview: your name, @username, backdrop (or photo), location, title count, the year you joined and the start of your bio. A private account shows only your name, @username and photo.'],
+    where: [['Your profile › Share', 'profile.html'], ['Settings › My Profile', 'settings.html#profile/setShare']], k: 'share profile card qr code link add me invite friends send image story ticket film strip save copy snapcode link preview whatsapp imessage', rel: ['profile', 'profile-photo', 'friends'] },
   { id: 'profile-diary', s: 'profiles', t: 'The Diary tab on a profile', shot: 'profile-diary',
     what: 'A Diary tab on every profile, between Library and Lists: the Diary’s Timeline — every watch, newest first, under its date, with the time it was watched when one was saved.',
     why: 'See what your friends have been watching lately — and show them yours — without leaving their profile.',
@@ -556,7 +556,7 @@ const MSS_GUIDE = [
   { id: 'share-titles', s: 'messages', t: 'Sharing and recommending titles',
     what: 'Send a title or a list to a friend, as a message or a recommendation.',
     why: 'The easiest way to say “you have to watch this”.',
-    how: ['Open a title or list and tap Share or Recommend, then choose friends.', 'Sharing a title or a person’s page outside MSF (WhatsApp, iMessage, X…) shows its name, picture and a short description in the chat.'],
+    how: ['Open a title or list and tap Share or Recommend, then choose friends.', 'Sharing a title, a person’s page or a list set to Anyone outside MSF (WhatsApp, iMessage, X…) shows its name, picture and a short description in the chat. Lists for Friends or Only me, and private links, show no preview.'],
     where: [['Any title › Recommend', ''], ['Any title › Share', '']], k: 'share recommend send title list friend recommendation link preview whatsapp imessage copy link', rel: ['messages'] },
 
   /* ── Notifications ── */
