@@ -47,7 +47,7 @@ const MSSChallenges = (() => {
   const daysBetween = (a, b) => Math.round((day(b) - day(a)) / 864e5);
   const what = c => {
     const cat = CATS.find(x => x[0] === (c.cat || ''))[1];
-    return `${c.genre ? esc(c.genre) + ' ' : ''}${c.cat ? cat.toLowerCase() : 'titles'}${MSSSpotlight.countsNote(c)}`;
+    return `${c.genre ? esc(c.genre) + ' ' : ''}${c.cat ? cat.toLowerCase() : 'titles'}${MSSSpotlight.countsNote?.(c) || ''}`;
   };
   let el = null, user = null, list = [], off = { me_official: false, can_official: false, list: [] }, focus = null;
   let picks = {};   // "Let me choose" challenges you're in → your picks (061)
