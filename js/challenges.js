@@ -35,13 +35,19 @@ const MSSChallenges = (() => {
   };
   const CATS = [['', 'Anything'], ['movies', 'Movies'], ['tv', 'TV Shows'], ['anime', 'Anime'], ['cartoons', 'Cartoons']];
   const GENRES = MSS_ALL_GENRES;
+  // What counts inside a type (185): the other kinds you can turn on or off, and each type's usual set (= no choice stored)
+  const INC = { movies: [['anime_movie', 'Anime films', 'animeFace'], ['cartoons_movie', 'Cartoon films', 'brush']],
+    tv: [['anime_tv', 'Anime series', 'animeFace'], ['cartoons_tv', 'Cartoon series', 'brush']],
+    anime: [['anime_movie', 'Films', 'film'], ['anime_tv', 'Series', 'tv']], cartoons: [['cartoons_movie', 'Films', 'film'], ['cartoons_tv', 'Series', 'tv']] };
+  const DEF = { movies: ['movies', 'anime_movie', 'cartoons_movie'], tv: ['tv'], anime: ['anime_movie', 'anime_tv'], cartoons: ['cartoons_movie', 'cartoons_tv'] };
+  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
   const day = d => new Date(d + 'T12:00:00');
   const fmtDay = d => day(d).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short', year: day(d).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   const iso = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
   const daysBetween = (a, b) => Math.round((day(b) - day(a)) / 864e5);
   const what = c => {
     const cat = CATS.find(x => x[0] === (c.cat || ''))[1];
-    return `${c.genre ? esc(c.genre) + ' ' : ''}${c.cat ? cat.toLowerCase() : 'titles'}`;
+    return `${c.genre ? esc(c.genre) + ' ' : ''}${c.cat ? cat.toLowerCase() : 'titles'}${MSSSpotlight.countsNote(c)}`;
   };
   let el = null, user = null, list = [], off = { me_official: false, can_official: false, list: [] }, focus = null;
   let picks = {};   // "Let me choose" challenges you're in → your picks (061)
@@ -95,6 +101,7 @@ const MSSChallenges = (() => {
     list = (a.value || []).filter(c => !c.official && onPage(c));
     off = { me_official: !!b.value?.me_official, can_official: !!b.value?.can_official,
       list: (b.value?.list || []).filter(onPage) };
+    await loadCounts([...list, ...off.list, ...open_.friends, ...open_.community]);
     const hb = document.getElementById('socHeadAct'); if (hb) hb.innerHTML = newBtn();
     const live = list.filter(c => c.state !== 'ended').length + off.list.filter(c => c.state !== 'ended' && c.state !== 'hidden').length;
     window.MSSSocial?.count(live ? `${live} going on` : 'Race your friends to a watching goal.');
@@ -104,6 +111,12 @@ const MSSChallenges = (() => {
     // opening this page can finish a challenge (get_challenges) → the "You finished!" popup (nav.js, 067)
     if ((a.value || []).some(c => c.my_finished_at) && typeof _navFinishCheck === 'function') _navFinishCheck(500, true);
     if (focus) { requestAnimationFrame(() => document.getElementById('ch-' + focus)?.scrollIntoView({ block: 'start', behavior: 'smooth' })); focus = null; }
+  }
+  // what counts in each (185): only the ones whose maker changed it; until 185 runs, none
+  async function loadCounts(all) {
+    const ids = [...new Set(all.filter(c => c.count_mode !== 'list').map(c => c.id))];
+    if (!ids.length) return;
+    try { const m = await rpc('challenge_counts', { p_ids: ids }) || {}; all.forEach(c => { c.counts = m[c.id] || null; }); } catch { /* 185 not run */ }
   }
   function draw() {
     const box = document.getElementById('chList'), tb = document.getElementById('chTabs'); if (!box) return;
@@ -520,8 +533,14 @@ const MSSChallenges = (() => {
           </div>
           ${seg('goal', [5, 10, 25, 50, 100].map(n => [n, n]), goal)}
         </div>`;
+  // the kinds inside a type that count, each on / off (185)
+  const incHTML = () => { const opts = INC[form.cat]; if (!opts) return '';
+    return `<div class="sf-section-label">${form.cat === 'movies' || form.cat === 'tv' ? 'Also counts' : 'Which ones count'} <span class="sf-section-hint">tap to turn on or off</span></div>
+        <div class="ch-seg ch-inc" role="group" aria-label="What counts">${opts.map(([k, l, ic]) => { const on = form.counts.includes(k);
+          return `<button type="button" class="ch-seg-btn${on ? ' active' : ''}" aria-pressed="${on}" onclick="MSSChallenges._f('inc', '${k}')">${icon(on ? 'check' : ic, 16)}<span>${l}</span></button>`; }).join('')}</div>`; };
   const kindHTML = (cat, genre) => `<div class="sf-section-label">${form.mode === 'official' ? 'Type' : 'What counts'}</div>
         ${seg('cat', [['', 'Anything', 'sparkles'], ['movies', 'Movies', 'film'], ['tv', 'TV Shows', 'tv'], ['anime', 'Anime', 'animeFace'], ['cartoons', 'Cartoons', 'brush']], cat).replace('ch-seg"', 'ch-seg ch-cats"')}
+        <div id="chIncBox">${incHTML()}</div>
         <div id="chGenreBox"${form.fmode === 'pick' ? ' hidden' : ''}><div class="sf-section-label">Genre <span class="sf-section-hint">optional</span></div>
         ${SF.dd('chGenreDD', genre || 'Any genre', !!genre, SF.ddSearch('Search genres…') + ['', ...GENRES].map(g => `<button type="button" class="td-dd-opt${g === genre ? ' active' : ''}" data-genre="${esc(g)}" onclick="MSSChallenges._f('genre', ${attrJSON(g)})">${g || 'Any genre'}</button>`).join(''))}</div>`;
   const datesHTML = (start, end) => `<div class="sf-section-label">Dates</div>
@@ -533,7 +552,7 @@ const MSSChallenges = (() => {
   async function create(aud) {
     await loadPeople();
     const today = new Date(), end = new Date(); end.setDate(end.getDate() + 30);
-    form = { mode: 'new', picked: new Set(), have: new Set(), aud: aud || (tab === 'community' ? 'everyone' : 'friends'), goal: 10, cat: '', genre: '', fmode: 'auto' };
+    form = { mode: 'new', picked: new Set(), have: new Set(), aud: aud || (tab === 'community' ? 'everyone' : 'friends'), goal: 10, cat: '', genre: '', fmode: 'auto', counts: [] };
     await popup('New Challenge', `
         <label class="sf-section-label" for="chT">Name it</label>
         <input id="chT" class="pf-input ch-in" maxlength="80" placeholder="Spooky October" autocomplete="off">
@@ -575,6 +594,7 @@ const MSSChallenges = (() => {
     const today = new Date(), end = new Date(); end.setDate(end.getDate() + 14);
     form = { mode: 'official', id: c?.id || null, medal: c?.medal || MSSMedal.OFFICIAL[0].key, cmode: c ? c.count_mode : 'list',
       titles: (c?.titles || []).map(t => ({ ...t })), was: c?.count_mode, goal: c && c.count_mode !== 'list' ? c.goal : 10, cat: c?.cat || '', genre: c?.genre || '', spot: c?.spotlight || '',
+      counts: c?.counts || DEF[c?.cat] || [], hadCounts: !!c?.counts,
       teams: c?.teams ? c.teams.map(t => ({ name: t.name, side: t.side || '', color: t.color })) : null };
     popup(c ? 'Edit Official Challenge' : 'New Official Challenge', `
         <label class="sf-section-label" for="chT">Name it</label>
@@ -675,7 +695,14 @@ const MSSChallenges = (() => {
       if (g && /\D/.test(g.value)) g.value = n || '';
       form.goal = n; press('goal', n);
     }
-    if (what === 'cat') { form.cat = v; press('cat', v); }
+    if (what === 'cat') { form.cat = v; form.counts = [...(DEF[v] || [])]; press('cat', v); document.getElementById('chIncBox').innerHTML = incHTML(); }
+    if (what === 'inc') {
+      const on = form.counts.includes(v), mine = (INC[form.cat] || []).map(x => x[0]);
+      if (on && (form.cat === 'anime' || form.cat === 'cartoons') && form.counts.filter(x => mine.includes(x)).length === 1) { showToast('Keep at least one — films or series.', 'err'); return; }
+      form.counts = on ? form.counts.filter(x => x !== v) : [...form.counts, v];
+      document.getElementById('chIncBox').innerHTML = incHTML();
+      document.querySelector(`#chIncBox [onclick*="'${v}'"]`)?.focus();
+    }
     if (what === 'medal') { form.medal = v; press('medal', v); document.querySelectorAll('#chFormBody .chf-medal-opt').forEach(b => b.classList.toggle('active', b.dataset.medal === v));
       const tb = document.getElementById('chfTeams'); if (tb) tb.innerHTML = teamsForm(); }
     if (what === 'spot') { form.spot = v; press('spot', v); }
@@ -714,6 +741,13 @@ const MSSChallenges = (() => {
       if (v === 'custom') document.getElementById('chWhoPick')?.focus({ preventScroll: true });
     }
   }
+  // what counts (185): stored only when it differs from the type's usual (or to undo an earlier choice)
+  async function saveCounts(id, had) {
+    const usual = DEF[form.cat], k = usual && !sameSet(form.counts, usual) ? form.counts : null;
+    if (!k && !had) return;
+    try { await rpc('set_challenge_counts', { p_ch: id, p_counts: k }); }
+    catch (err) { showToast(missing(err) ? 'Saved — but anime and cartoons follow the usual rule until the site’s database is updated.' : errText(err, 'Saved — but couldn’t save what counts. Try again.'), 'err'); }
+  }
   async function save() {
     if (!form) return;
     const btn = document.getElementById('chSave'); btn.disabled = true;
@@ -729,6 +763,7 @@ const MSSChallenges = (() => {
           p_medal: form.medal, p_spotlight: form.spot || null, p_titles: list ? form.titles : [], p_teams: form.teams,
           ...(form.cmode === 'rated' || form.was === 'rated' ? { p_mode: form.cmode } : {}) });      // 157
         const edited = !!form.id;
+        if (!list) await saveCounts(id, form.hadCounts);
         closeForm(); focus = id; await load();
         showToast(edited ? 'Saved' : 'Official challenge made — it shows in Featured 7 days before it starts');
       } else if (form.mode === 'new') {
@@ -736,6 +771,7 @@ const MSSChallenges = (() => {
         const id = await rpc('create_challenge', { p_title: document.getElementById('chT').value.trim(), p_goal: Number(document.getElementById('chG').value),
           p_cat: form.cat || null, p_genre: form.fmode === 'pick' ? null : form.genre || null, p_starts: MSSDateRange.get('chD').start, p_ends: MSSDateRange.get('chD').end,
           p_friends: who, p_mode: form.fmode, ...(v3 ? { p_audience: aud } : {}) });
+        await saveCounts(id, false);
         closeForm(); focus = id; await load();
         showToast(aud === 'everyone' ? 'Challenge started — it’s in Community' : aud === 'friends' ? 'Challenge started — your friends can join' : aud === 'followers' ? 'Challenge started — friends and followers can join'
           : who.length ? 'Challenge started — invites sent' : 'Challenge started');

@@ -24,7 +24,7 @@
 
    MSSSpotlight.check()     on app open, home page (nav.js) — shows one if it's due
    MSSSpotlight.preview(c)  the official account's "Preview spotlight"
-   MSSSpotlight.what(c) / posters(c)   "3 titles" + the poster strip (Challenges reuses them)
+   MSSSpotlight.what(c) / posters(c)   "3 titles" + the poster strip (Challenges reuses them); countsNote(c): " (no anime)"…
    MSSSpotlight.DUOS        pairs (Dunesday): while neither is joined they come as one panel, with Join both
    MSSSpotlight.pickTeam(c)  → 'a' | 'b' | null — the "Pick your side" popup (064)
    MSSSpotlight.member(b)   the MSF Member medal's one-time popup (075): gold rays,
@@ -68,10 +68,20 @@ const MSSSpotlight = (() => {
   const fmt = s => day(s).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'short' });
   const KINDS = { movies: 'movies', tv: 'shows', anime: 'anime', cartoons: 'cartoons' };
 
-  // "6 titles" · "10 horror movies"
+  // "6 titles" · "10 horror movies" · "10 movies (no anime)"
   function what(c) {
     const n = (c.titles || []).length;
-    return c.count_mode === 'list' ? (c.goal === 1 && n > 1 ? `Any 1 of ${n} titles` : `${n} ${n === 1 ? 'title' : 'titles'}`) : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
+    return c.count_mode === 'list' ? (c.goal === 1 && n > 1 ? `Any 1 of ${n} titles` : `${n} ${n === 1 ? 'title' : 'titles'}`) : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${countsNote(c)}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
+  }
+  // What counts, when the maker changed it from the type's usual (185 — challenges.counts; loaded by challenges.js):
+  // Movies count anime and cartoon films unless turned off, TV Shows leave anime and cartoon series out unless turned on
+  function countsNote(c) {
+    const k = Array.isArray(c.counts) ? c.counts : null; if (!k || !c.cat) return '';
+    const has = x => k.includes(x);
+    if (c.cat === 'movies') return !has('anime_movie') && !has('cartoons_movie') ? ' (live-action only)' : !has('anime_movie') ? ' (no anime)' : !has('cartoons_movie') ? ' (no cartoons)' : '';
+    if (c.cat === 'tv') return has('anime_tv') && has('cartoons_tv') ? ' (anime and cartoons too)' : has('anime_tv') ? ' (anime too)' : has('cartoons_tv') ? ' (cartoons too)' : '';
+    const films = has(c.cat + '_movie'), series = has(c.cat + '_tv');
+    return films && !series ? ' (films only)' : series && !films ? ' (series only)' : '';
   }
   // ✓ = you've got it already · ↻ = counts even if watched before the challenge · 🔖 = counts once it's in your library (183)
   // note: the line under them — your head start, and that already watched ones count (not once you've joined)
@@ -327,6 +337,6 @@ const MSSSpotlight = (() => {
     show(c, e, true);
   }
 
-  return { check, preview, what, posters, when, entry, pickTeam, complete, member, year, checkYear, joinMany, allN, DUOS, _yearTick: yearTick, _close: close,
+  return { check, preview, what, countsNote, posters, when, entry, pickTeam, complete, member, year, checkYear, joinMany, allN, DUOS, _yearTick: yearTick, _close: close,
     _team: k => { teamSel = k; drawTeam(); } };
 })();

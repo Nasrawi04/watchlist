@@ -405,7 +405,7 @@ const MSSStudio = (() => {
       watchedish && sw(S.include.highlights, "MSSStudio._tog('include','highlights')", 'Highlights', 'Favourite and least favourite character, episode, season'),
       sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Notes', single() ? 'The whole note' : 'Your note on each title'),
       pdf && k !== 'watching' && sw(S.include.dates, "MSSStudio._tog('include','dates')", 'Dates', k === 'watchlist' ? 'When you added it' : 'When you watched it')]);
-    const scores = () => sec('Data source', seg('Data source', [['mine', 'My Ratings'], ['tmdb', 'TMDB'], ['community', 'MSF Community']], S.epSrc, v => `MSSStudio._epSet('epSrc','${v}')`));
+    const scores = () => sec('Data source', seg('Data source', [['mine', 'My Ratings'], ['tmdb', 'TMDB'], ['community', 'MSF']], S.epSrc, v => `MSSStudio._epSet('epSrc','${v}')`));
     const epNotes = () => sec('Include', switches([sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Episode notes', 'What you wrote about each episode')]));
     const M = [], X = [];   // main, more
 

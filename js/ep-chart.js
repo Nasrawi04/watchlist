@@ -330,7 +330,7 @@ const MSSEpChart = (() => {
     const tbH = ebH + titleH + metaH, ty = pY + pH - tbH;
     g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     g.fillStyle = C.olive; g.font = `700 ${px(16)}px Manrope, sans-serif`;
-    g.fillText(spaced(spaced(({ tmdb: 'EPISODE RATINGS · TMDB', mine: 'MY EPISODE RATINGS', community: 'EPISODE RATINGS · COMMUNITY', diff: 'MY RATINGS VS TMDB' })[src])), tx, ty + px(16));
+    g.fillText(spaced(spaced(({ tmdb: 'EPISODE RATINGS · TMDB', mine: 'MY EPISODE RATINGS', community: 'EPISODE RATINGS · MSF', diff: 'MY RATINGS VS TMDB' })[src])), tx, ty + px(16));
     let yy0 = ty + ebH;
     if (lg) {
       g.save();
@@ -345,7 +345,7 @@ const MSSEpChart = (() => {
     const years = [(st.show.first_air_date || '').slice(0, 4), st.show.status === 'Ended' || st.show.status === 'Canceled' ? (st.show.last_air_date || '').slice(0, 4) : 'Present'].filter(Boolean);
     const sub = [years.length > 1 && years[0] !== years[1] ? years.join(' – ') : years[0], st.show.networks?.[0]?.name,
       o.label || `${seasons.length} season${seasons.length === 1 ? '' : 's'}`,
-      src === 'mine' ? `${scored.length} rated` : src === 'tmdb' ? 'TMDB scores' : src === 'community' ? 'MSF community' : ''].filter(Boolean).join(' · ');
+      src === 'mine' ? `${scored.length} rated` : src === 'tmdb' ? 'TMDB scores' : src === 'community' ? 'MSF scores' : ''].filter(Boolean).join(' · ');
     g.fillStyle = C.text; g.font = `500 ${px(22)}px Manrope, sans-serif`;
     g.fillText(fitText(sub, tw), tx, yy0 + px(22));
     if (showRing) {   // centred on the title block, like Create Card's "My score"
@@ -466,7 +466,7 @@ const MSSEpChart = (() => {
       g.fillStyle = C.panel; g.beginPath(); g.roundRect(sx, sy, statsW, sh, px(20)); g.fill(); g.restore();
       g.strokeStyle = C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(sx + .75, sy + .75, statsW - 1.5, sh - 1.5, px(20)); g.stroke();
       g.fillStyle = C.olive; g.font = `600 ${px(18)}px Manrope, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText(spaced({ mine: 'YOUR STATS', tmdb: 'TMDB STATS', community: 'COMMUNITY STATS' }[src] || 'STATS'), sx + px(26), sy + px(40));
+      g.fillText(spaced({ mine: 'YOUR STATS', tmdb: 'TMDB STATS', community: 'MSF STATS' }[src] || 'STATS'), sx + px(26), sy + px(40));
       const icons = await Promise.all(SS.map(r => iconImg(r[0], C.icon)));
       // a value takes its tier's colour (Masterpiece: the gold that reads as text), the site green when it has none
       const tone = bk => { const t = TIER(bk); return !t ? C.olive : t.gold ? (dark ? t.inkD : t.inkL) : dark ? t.dark : t.light; };

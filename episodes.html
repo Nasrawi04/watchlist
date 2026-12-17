@@ -384,7 +384,7 @@ async function renderHome() {
 // A guest: the search (any show → its episodes) over what Episodes does once you join
 function renderGuestHome() {
   const g = MSS_GUEST.episodes, page = document.getElementById('egPage');
-  page.innerHTML = `${_egHeadHTML()}<div id="egHome">${mssEmpty({ art: g.art, title: g.title, text: 'Search any show above to see every episode, with TMDB’s and the community’s scores. With a free account you rate them too.',
+  page.innerHTML = `${_egHeadHTML()}<div id="egHome">${mssEmpty({ art: g.art, title: g.title, text: 'Search any show above to see every episode, with TMDB’s and MSF’s scores. With a free account you rate them too.',
     perks: g.perks, actions: [{ label: 'Create a free account', icon: 'sparkles', href: 'login.html#signup', primary: true }, { label: 'Sign in', href: 'login.html' }] })}</div><div id="egResults" hidden aria-live="polite"></div>`;
   Object.assign(page.querySelector('.cat-page-sub'), { textContent: 'Search any show to see all its episodes and how they score.' }).dataset.phone = 'Every show’s episodes, scored.';
   page.querySelector('.lib-kicker').textContent = 'Episode ratings';
@@ -517,9 +517,9 @@ async function loadMine() {
 }
 
 // Whose-ratings options: in view mode (someone else's page) theirs first, no "vs TMDB"
-const sourceOpts = () => S.guest ? [['tmdb', 'TMDB'], ['community', 'Community']]
-  : S.readOnly ? [['mine', esc(S.whoName) + '’s'], ['tmdb', 'TMDB'], ['community', 'Community']]
-  : [['tmdb', 'TMDB'], ['mine', 'Mine'], ['community', 'Community'], ['diff', 'Mine vs TMDB']];
+const sourceOpts = () => S.guest ? [['tmdb', 'TMDB'], ['community', 'MSF']]
+  : S.readOnly ? [['mine', esc(S.whoName) + '’s'], ['tmdb', 'TMDB'], ['community', 'MSF']]
+  : [['tmdb', 'TMDB'], ['mine', 'Mine'], ['community', 'MSF'], ['diff', 'Mine vs TMDB']];
 function draw() { const page = document.getElementById('egPage'); mssKeepScroll(page, () => { page.innerHTML = _egShowHTML(); }); }
 // the show's backdrop: the entry's chosen one (yours, or theirs when it's someone else's), else TMDB's — MSSBackdrop
 const _egBdOf = () => S.entry?.tmdb_id ? S.entry : { type: 'tv', id: _egShowId };
@@ -599,7 +599,7 @@ function _egShowHTML() {
             <button type="button" class="sf-icon-btn eg-season-btn${S.sel && S.sel.size ? ' active' : ''}" onclick="egSeasonPick()" aria-haspopup="dialog">${icon('layers', 15)}<span class="sf-icon-btn-label">${esc(selLabel())}</span>${icon('chevdown', 13)}</button></div>` : ''}
         </div>
         ${S.source === 'mine' && !S.entry ? `<div class="mss-empty" style="margin-bottom:1rem">${S.readOnly ? 'No episode ratings for this show yet.' : 'Add this show to your library to rate its episodes.'}</div>` : ''}
-        ${S.source === 'community' && !Object.keys(S.comm).length ? `<div class="mss-empty" style="margin-bottom:1rem">Community scores appear once an episode has 2+ ratings on MyScreenFolio.</div>` : ''}
+        ${S.source === 'community' && !Object.keys(S.comm).length ? `<div class="mss-empty" style="margin-bottom:1rem">MSF scores appear once an episode has 2+ ratings on MyScreenFolio.</div>` : ''}
         ${S.view === 'grid' ? gridHTML() : S.view === 'graph' ? graphHTML() : listHTML()}
       </div>
       <div class="egs-side">${sideHTML()}</div>
@@ -743,7 +743,7 @@ function sideHTML() {
       <div class="eg-avg-tile eg-avg-plain"><b>${a == null ? '—' : (a > 0 ? '+' : '') + a.toFixed(2)}</b><span><small>Average difference</small>${a == null ? 'Nothing to compare yet' : a > 0 ? 'You rate higher than TMDB' : a < 0 ? 'You rate lower than TMDB' : 'Spot on with TMDB'}</span></div>
       <div class="eg-tiles">${tile('Episodes compared', d.length)}</div></div>`) + coverageHTML();
   }
-  const who = S.source === 'tmdb' ? 'TMDB' : S.source === 'mine' ? (S.readOnly ? esc(S.whoName) + '’s' : 'Your') : 'Community';
+  const who = S.source === 'tmdb' ? 'TMDB' : S.source === 'mine' ? (S.readOnly ? esc(S.whoName) + '’s' : 'Your') : 'MSF';
   const sc = allScored();
   if (!sc.length) return card('Highs and lows', `<p class="eg-panel-empty">No scores for this source yet.</p>`) + coverageHTML();
   const a = avg(sc.map(x => x.v)), b = MSSEp.band(a);
