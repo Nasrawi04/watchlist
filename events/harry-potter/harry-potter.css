@@ -1,0 +1,222 @@
+/* ════════════════════════════════════════════════════════════════
+   events/harry-potter/harry-potter.css — the Harry Potter event (sql/183; 25–31 December 2026, the HBO series' premiere week)
+   How events work: docs/event-themes.md. Loaded only while the event is live (or an admin previews it).
+
+   Two looks, each its own world (events/registry.json):
+     hp-hall   Great Hall (light) — parchment pages and paper cards, midnight-blue brand, burgundy actions, antique gold
+               filigree; the castle valley at dawn in sepia (assets/harry-potter/hall-card.svg); candles flicker along the top bar
+     hp-night  Castle at Night (dark) — midnight blue, emerald fills, burgundy for where you are, antique-gold actions,
+               parchment-coloured text; the castle over the lake under the moon with floating candles
+               (assets/harry-potter/castle-card.svg, the Harry Potter 2026 medal's own scene); golden motes drift up
+   They swap the VALUES of the site's own tokens (css/theme.css), so every page follows. hp-night is also the skin the
+   nine titles wear during the event ([data-skin="hp-night"]: their pages, panels and cards; event_titles).
+   Every text / background pair is measured (docs/palette/harry-potter-contrast.md). Status colours stay MSF's.
+   Exception (as Dunesday's and Christmas's): these palettes and the art. Borders, not shadows (a candle's glow is art).
+   Original artwork only: no logos, crests, house animals, characters or film imagery.
+   Reduced motion: no motes, no flicker; the change is a 120ms fade.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Great Hall (light) ── */
+:root[data-event-theme="hp-hall"] {
+  --bg-app: #F1E6CC; --bg-content: #F4EAD3; --bg-alt: #EDE0C2; --bg-nav: #FBF5E6;
+  --surface-section: #F4EAD3; --surface-card: #FBF5E6; --surface-panel: #F6EDD8; --surface-dropdown: #FFFAEE;
+  --surface-modal: #FBF5E6; --surface-chat: #F4EAD3; --surface-elevated: #FFFAEE; --fill-subtle: #EADCBB;
+  --brand: #1A2450; --brand-hover: #232F63;
+  --action-primary-bg: #7A1F2B; --action-primary-hover: #661823; --action-primary-pressed: #521420;
+  --action-secondary-bg: #FBF5E6; --action-secondary-border: #7A1F2B; --action-secondary-hover: #F1E4C6;
+  --action-tertiary-fg: #1A2450; --action-tertiary-hover-bg: #F1E4C6;
+  --selected-bg: #E4DFD0; --selected-fg: #1A2450;
+  --nav-active-bg: #1A2450; --nav-active-fg: #F6EBD2; --nav-indicator: #B8913F;
+  --state-hover: rgba(26,36,80,.06); --state-pressed: rgba(26,36,80,.11);
+  --toggle-track-off: #8A7A60; --toggle-track-on: #7A1F2B; --toggle-thumb: #FFFBF2;
+  --segment-track: #EADCBB; --segment-selected-bg: #1A2450; --segment-selected-fg: #F6EBD2;
+  --text-heading: #1A1F3A; --text-heading-2: #1A2450; --text-body: #2A2218; --text-supporting: #4F4130;
+  --text-muted: #5E4E38; --text-link: #7A1F2B; --text-on-primary: #FFF6E6; --text-on-brand: #F6EBD2;
+  --logo-m: #7A1F2B; --logo-s: #B8913F; --logo-f: #1A2450;
+  --border-default: #D9C59A; --border-subtle: #E6D7B5; --border-strong: #7A5A2A; --border-input: #7A5A2A;
+  --border-brand: #1A2450; --border-selected: #1A2450; --focus-ring: #1A2450;
+  --dd-frame: #B8913F;
+  --dd-veil: rgba(244,234,211,.7);
+  --dd-art: url(../../assets/harry-potter/hall-card.svg);
+  --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .72)), var(--dd-art) center top / max(100%, 1600px) auto no-repeat;
+  --hp-mote: rgba(184,145,63,.5); --hp-loop: 640px; --hp-rise: 70s;
+}
+/* ── Castle at Night (dark) — also the nine titles' own skin during the event ── */
+:root[data-event-theme="hp-night"], [data-skin="hp-night"] {
+  --bg-app: #070A1A; --bg-content: #0B1026; --bg-alt: #0D132C; --bg-nav: #0C1230;
+  --surface-section: #0D132C; --surface-card: #111938; --surface-panel: #0F1633; --surface-dropdown: #172045;
+  --surface-modal: #141C40; --surface-chat: #0D132C; --surface-elevated: #172045; --fill-subtle: #1A2350;
+  --brand: #1F5A3F; --brand-hover: #26694A;
+  --action-primary-bg: #D8B25E; --action-primary-hover: #E6C77E; --action-primary-pressed: #C29D48;
+  --action-secondary-bg: #141C40; --action-secondary-border: #7C86A8; --action-secondary-hover: #1B2550;
+  --action-tertiary-fg: #E6C77E; --action-tertiary-hover-bg: #172045;
+  --selected-bg: #1B3D30; --selected-fg: #F2DFA8;
+  --nav-active-bg: #7A1F2B; --nav-active-fg: #FFF3DC; --nav-indicator: #D8B25E;
+  --state-hover: rgba(216,178,94,.06); --state-pressed: rgba(216,178,94,.11);
+  --toggle-track-off: #7C86A8; --toggle-track-on: #D8B25E; --toggle-thumb: #FFF8E8;
+  --segment-track: #1A2350; --segment-selected-bg: #7A1F2B; --segment-selected-fg: #FFF3DC;
+  --text-heading: #F6EBD2; --text-heading-2: #E6C77E; --text-body: #ECE6D8; --text-supporting: #C9C3B4;
+  --text-muted: #A9A397; --text-link: #E6C77E; --text-on-primary: #1A0D06; --text-on-brand: #FFF3DC;
+  --logo-m: #E8E2D2; --logo-s: #D8B25E; --logo-f: #8FC8A6;
+  --border-default: #2A3463; --border-subtle: #1C244A; --border-strong: #7C86A8; --border-input: #7C86A8;
+  --border-brand: #D8B25E; --border-selected: #D8B25E; --focus-ring: #E6C77E;
+  --dd-frame: #B8913F;
+  --dd-veil: rgba(7,10,26,.72);
+  --dd-art: url(../../assets/harry-potter/castle-card.svg);
+  --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .74)), var(--dd-art) center top / max(100%, 1600px) auto no-repeat;
+  --hp-mote: rgba(230,199,126,.6); --hp-loop: 520px; --hp-rise: 48s;
+}
+:root[data-event-theme="hp-hall"] :is(.rf-segs, .ep-bar-segs) { --border-2: #DCCBA6; }
+/* a dressed-up title's card or panel re-points style.css's short names (as title-skins.css does for its two) */
+[data-skin="hp-night"] { color-scheme: dark; --card: var(--surface-card); --card-2: var(--surface-panel); --text: var(--text-body); --text-2: var(--text-supporting); --text-3: var(--text-muted);
+  --border: var(--border-default); --border-2: var(--border-strong); --bg: var(--bg-app); --bg-2: var(--bg-content); --bg-3: var(--fill-subtle); }
+
+/* ── The art behind every page (the shared layer, repeated so this file stands alone) ── */
+:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app);
+}
+/* golden motes drifting slowly up (transforms only); the shared drift is replaced */
+html:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) body::after {
+  content: ""; position: fixed; left: 0; right: 0; top: 0; bottom: calc(-1 * var(--hp-loop)); width: auto; z-index: -1; pointer-events: none;
+  background: radial-gradient(var(--hp-mote) 1px, transparent 1.7px) 0 0 / 180px 170px, radial-gradient(var(--hp-mote) .8px, transparent 1.3px) 70px 50px / 120px 130px;
+  animation: hpRise var(--hp-rise) linear infinite, hpShimmer 7s ease-in-out infinite;
+}
+@keyframes hpRise { to { transform: translateY(calc(-1 * var(--hp-loop))); } }
+@keyframes hpShimmer { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+/* ── The top bar: Great Hall — parchment with a burgundy rule and a gold filigree line; Castle at Night — midnight
+   with a gold rule. Both: a row of candles along the edge whose flames flicker ── */
+:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) nav#mainNav { isolation: isolate; }
+:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) nav#mainNav::before,
+:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) nav#mainNav::after { content: ""; position: absolute; pointer-events: none; z-index: -1; left: 0; right: 0; }
+:root[data-event-theme="hp-hall"] nav#mainNav { background: linear-gradient(180deg, #FCF7EA, #F6ECD4); border-bottom: 2px solid #7A1F2B; }
+:root[data-event-theme="hp-night"] nav#mainNav { background: linear-gradient(180deg, #121A3C, #0C1230 60%, #0A0F28); border-bottom: 1px solid #B8913F; }
+/* the filigree: a thin gold line of small diamonds just under the bar */
+:root[data-event-theme="hp-hall"] nav#mainNav::before, :root[data-event-theme="hp-night"] nav#mainNav::before {
+  bottom: -9px; height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 8'%3E%3Cpath d='M0 4h26M38 4h26' stroke='%23B8913F' stroke-width='.8'/%3E%3Cpath d='M32 .5 35.5 4 32 7.5 28.5 4Z' fill='%23B8913F'/%3E%3C/svg%3E") 0 0 / 64px 8px repeat-x;
+}
+/* the candles: small flames every 160px under the line, each flickering */
+:root[data-event-theme="hp-hall"] nav#mainNav::after, :root[data-event-theme="hp-night"] nav#mainNav::after {
+  bottom: -26px; height: 16px; opacity: .85;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 16'%3E%3Crect x='78.5' y='8' width='3' height='8' rx='.6' fill='%23F6EBD2'/%3E%3Cpath d='M80 1C82.4 4 82 6.6 80 7.4 78 6.6 77.6 4 80 1Z' fill='%23F2B84B'/%3E%3C/svg%3E") 0 0 / 160px 16px repeat-x;
+  animation: hpFlicker 2.6s steps(6) infinite;
+}
+@keyframes hpFlicker { 0%, 100% { opacity: .85; } 20% { opacity: .65; } 40% { opacity: .95; } 60% { opacity: .7; } 80% { opacity: .9; } }
+:root[data-event-theme="hp-hall"] .dnav-tab.active { border-color: #7A1F2B; }
+:root[data-event-theme="hp-night"] .dnav-tab.active { border-color: #D8B25E; }
+
+/* ── The footer: a solid deep band (white text 14:1+) ── */
+:root[data-event-theme="hp-hall"] .site-footer { --ft-bg: #1A2450; --ft-line: rgba(216,178,94,.32); }
+:root[data-event-theme="hp-night"] .site-footer { --ft-bg: #060A1C; --ft-line: rgba(216,178,94,.26); }
+:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) .site-footer { border-top: 2px solid #7A1F2B; }
+
+/* ── Phone bottom bar ── */
+:root[data-event-theme="hp-hall"] { --bnav-surface: #FBF5E6; }
+:root[data-event-theme="hp-hall"] .bnav-ring { border: 1px solid #D9C59A; border-top-color: #7A1F2B; }
+:root[data-event-theme="hp-hall"] .bnav-orb { background: #1A2450; border: 1px solid #B8913F; }
+:root[data-event-theme="hp-night"] { --bnav-surface: linear-gradient(180deg, #141C40, #0A0F28); }
+:root[data-event-theme="hp-night"] .bnav-ring { border: 1px solid #1C244A; border-top-color: #D8B25E; }
+:root[data-event-theme="hp-night"] .bnav-orb { background: #7A1F2B; border: 1px solid #D8B25E; }
+
+/* ── The change between the two (Harry Potter follows Light / Dark): the old art fades out ── */
+.hp-fade { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app); animation: hpFade 600ms ease both; }
+.hp-fade[data-skin="hp-hall"] { --bg-app: #F1E6CC; --dd-veil: rgba(244,234,211,.7); --dd-h: max(38.75vw, 620px);
+  --dd-page: linear-gradient(transparent calc(var(--dd-h) * .42), var(--bg-app) calc(var(--dd-h) * .72)), url(../../assets/harry-potter/hall-card.svg) center top / max(100%, 1600px) auto no-repeat; }
+.hp-fade[data-skin="hp-night"] { --bg-app: #070A1A; --dd-veil: rgba(7,10,26,.72); }
+@keyframes hpFade { to { opacity: 0; } }
+
+/* ── The countdown chip beside search (computers), while Harry Potter is the look ── */
+.hp-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 12px; box-sizing: border-box; cursor: pointer; white-space: nowrap;
+  border-radius: var(--radius-sm); border: 1px solid rgba(216,178,94,.5); background: linear-gradient(100deg, #3A0E16, #121A3C 46%, #0E2A1E); }
+.hp-chip-n { font: 400 21px/1 'Bebas Neue', var(--sans); letter-spacing: 1.2px; padding-top: 2px; color: #E2BC62;
+  background: linear-gradient(96deg, #FFF0C4 4%, #E2BC62 40%, #B8913F 66%, #FFE7A8); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hp-chip-d { font: 800 10.5px/1 'Manrope', var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #ECE6D8; }
+.hp-chip:hover { border-color: rgba(230,199,126,.85); }
+.hp-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 1399px) { .hp-chip { display: none; } }
+
+/* ── The choice pop-up and Settings › Appearance › Event theme: the medal's own night stage, the same in light and dark.
+   Parchment text on the near-black midnight: 12:1 or more. ── */
+.hp-pick-ov { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); }
+.hp-pick-ov.open { display: flex; animation: fadeIn .2s var(--ease); }
+.hp-pick, .hp-stage { --hp-line: rgba(216,178,94,.32); --hp-acc: #E2BC62;
+  color: #ECE6D8; background: linear-gradient(170deg, #2A0C14, #121A3C 40%, #070A1A 78%, #0B1F17); border: 1px solid var(--hp-line); color-scheme: dark; }
+.hp-pick { position: relative; width: 100%; max-width: 560px; max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 18px; border-radius: 24px; }
+.hp-pick-grab { display: none; align-self: center; width: 40px; height: 4px; border-radius: 4px; background: rgba(236,230,216,.4); }
+.hp-hero { position: relative; flex-shrink: 0; height: 216px; border-radius: 16px; display: flex; justify-content: center; padding-top: 14px; box-sizing: border-box; }
+.hp-hero.cx-stage.is-scene::before { background-size: 1120px auto; background-position: center 0; }
+.hp-hero::after { background: linear-gradient(180deg, transparent 46%, color-mix(in srgb, var(--cx-bg2) 88%, transparent) 78%, var(--cx-bg2)); }
+.hp-hero > span svg { width: 116px; height: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+.hp-name { position: absolute; inset: auto 0 8px; text-align: center; font: 400 52px/.84 'Bebas Neue', var(--sans); letter-spacing: 2px; color: #E2BC62;
+  background: linear-gradient(96deg, #FFF0C4 4%, #E2BC62 36%, #B8913F 60%, #FFE7A8 80%, #D8B25E); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hp-pick-k { margin: 2px 6px 0; font: 600 12px/1.3 'Oswald', var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--hp-acc); }
+.hp-pick-t { margin: 0 6px; font: 700 24px/1.15 'Oswald', var(--sans); color: #F6EBD2; }
+.hp-pick-m { margin: 0 6px 4px; font: 500 13.5px/1.5 'Manrope', var(--sans); color: #C9C3B4; }
+.hp-pick-x { position: absolute; top: 22px; inset-inline-end: 22px; z-index: 2; color: #F6EBD2; background: rgba(7,10,26,.62); border-color: var(--hp-line); }
+.hp-pick-x:hover { background: #070A1A; color: #F6EBD2; }
+.hp-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 2px; }
+.hp-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 6px 2px 0; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer;
+  border: 1px solid #D8B25E; background: #D8B25E; color: #1A0D06; font: 700 15px/1.2 'Manrope', var(--sans); }
+.hp-go:hover { background: #E6C77E; }
+.hp-go:focus-visible { outline: 2px solid #F6EBD2; outline-offset: 3px; }
+.hp-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; width: 100%; min-width: 0; padding: 0; box-sizing: border-box; text-align: start; cursor: pointer; overflow: hidden;
+  border-radius: 14px; border: 1px solid var(--hp-line); background: rgba(236,230,216,.05); color: #ECE6D8; font: inherit; }
+.hp-opt:hover { border-color: rgba(230,199,126,.75); }
+.hp-opt[aria-checked="true"] { border-color: var(--hp-acc); outline: 2px solid var(--hp-acc); outline-offset: -1px; background: rgba(226,188,98,.12); }
+.hp-opt:focus-visible { outline: 2px solid #F6EBD2; outline-offset: 2px; }
+.hp-opt-txt { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 11px; min-width: 0; }
+.hp-opt-txt b { font: 600 16px/1.2 'Oswald', var(--sans); letter-spacing: .3px; color: #F6EBD2; }
+.hp-opt-txt small { font: 500 12px/1.4 'Manrope', var(--sans); color: #C9C3B4; }
+.hp-radio { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+  border: 2px solid #F6EBD2; background: rgba(7,10,26,.55); color: transparent; }
+.hp-opt[aria-checked="true"] .hp-radio { border-color: var(--hp-acc); background: var(--hp-acc); color: #1A0D06; }
+/* each look's picture (also the shared picker's and Admin › Events': registry swatch "hp-sw") */
+.hp-sw { position: relative; display: block; height: 74px; overflow: hidden; border-bottom: 1px solid var(--hp-line, rgba(216,178,94,.32)); background-color: #070A1A; }
+.hp-sw[data-o="hall"] { background: url(../../assets/harry-potter/hall-card.svg) center -10px / 520px auto no-repeat, #F1E6CC; }
+.hp-sw[data-o="night"] { background: url(../../assets/harry-potter/castle-card.svg) center -10px / 520px auto no-repeat, #070A1A; }
+.hp-sw[data-o="harry-potter"] { background: url(../../assets/harry-potter/castle-card.svg) center -10px / 520px auto no-repeat, #070A1A; }
+.hp-sw[data-o="harry-potter"]::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
+  background: url(../../assets/harry-potter/hall-card.svg) center -10px / 520px auto no-repeat, #F1E6CC; }
+.hp-sw[data-o="harry-potter"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: #E2BC62; transform: rotate(12deg); }
+.hp-sw[data-o="normal"] { background: linear-gradient(135deg, var(--p-ivory-brand) 0 50%, var(--p-forest-brand) 50%); }
+.hp-sw[data-o="normal"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: var(--p-brass-400); transform: rotate(45deg); }
+.hp-set { display: flex; flex-direction: column; gap: 10px; }
+.hp-stage { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 14px; border-radius: 20px; }
+.hp-stage .hp-hero { height: 168px; } .hp-stage .hp-hero > span svg { width: 90px; } .hp-stage .hp-name { font-size: 42px; }
+.hp-until { margin: 0 4px -2px; font: 600 12px/1.3 'Oswald', var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--hp-acc); }
+.hp-stage .hp-opts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hp-note { margin: 0 4px; font: 500 12.5px/1.5 'Manrope', var(--sans); color: #C9C3B4; }
+@media (max-width: 1099px) { .hp-stage .hp-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .hp-pick-ov { align-items: flex-end; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); }
+  .hp-pick { max-height: calc(100dvh - 24px); padding-top: 10px; border-radius: 22px; animation: hpSheetUp 320ms cubic-bezier(.2,.8,.2,1) both; }
+  .hp-pick-grab { display: block; }
+  .hp-hero { height: 176px; } .hp-hero > span svg { width: 92px; } .hp-name { font-size: 40px; }
+  .hp-pick-x { top: 32px; } .hp-pick-t { font-size: 21px; }
+  .hp-stage .hp-hero { height: 150px; } .hp-stage .hp-hero > span svg { width: 80px; } .hp-stage .hp-name { font-size: 36px; }
+}
+@keyframes hpSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── Home: the Harry Potter Challenge — on every look (Normal too: the challenge doesn't depend on the theme) ── */
+.hp-banner { display: flex; align-items: center; gap: 16px; margin: 0 0 16px; padding: 12px 20px 12px 14px; border-radius: 18px; text-decoration: none;
+  color: #ECE6D8; border: 1px solid rgba(216,178,94,.45); background: linear-gradient(100deg, #3A0E16, #121A3C 44%, #0B1F17); }
+.hp-banner:hover { border-color: rgba(230,199,126,.85); }
+.hp-banner:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hp-banner-m { display: flex; flex: none; } .hp-banner-m svg { width: 48px; height: auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.hp-banner-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.hp-banner-k { font: 600 11.5px/1.3 'Oswald', var(--sans); letter-spacing: 2px; text-transform: uppercase; color: #E2BC62; }
+.hp-banner-h { font: 600 18px/1.2 'Oswald', var(--sans); color: #F6EBD2; }
+.hp-banner-n { font: 400 38px/1 'Bebas Neue', var(--sans); color: #F6EBD2; }
+@media (max-width: 767px) { .hp-banner { gap: 12px; padding: 10px 14px 10px 10px; } .hp-banner-m svg { width: 38px; } .hp-banner-h { font-size: 16px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) body::after { animation: none; display: none; }
+  :root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) nav#mainNav::after { animation: none; }
+  .hp-fade { animation-duration: 120ms; }
+  .hp-pick { animation: none; }
+}

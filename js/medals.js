@@ -150,6 +150,7 @@ const MSSMedal = (() => {
     arrakis:          { name: 'Walked the Desert' },   // Dunesday (152): drawn in METAL
     'doomsday-clock': { name: 'Survived Doomsday' },
     'christmas-2026': { name: 'Christmas 2026' },   // 171: drawn in METAL
+    'harry-potter-2026': { name: 'Harry Potter 2026' },   // 183: drawn in METAL
   };
   const SCENE = {
     // a jack-o'-lantern under a full moon, bats overhead
@@ -266,6 +267,43 @@ const MSSMedal = (() => {
         ${holly(34, 1)}${holly(86, -1)}
         <text x="60" y="117.2" text-anchor="middle" font-family="Bebas Neue, Oswald, sans-serif" font-size="22.5" fill="${g('#FFE9A8', '#8A8A95')}" textLength="41" lengthAdjust="spacingAndGlyphs">2026</text>`;
     },
+    /* Harry Potter 2026 (183): a pointed gothic window cut in antique gold — its edge bevelled, the side facing the top left
+       lit — round a quartered enamel (burgundy, emerald, sapphire, amber: four colours, no crests), a raised gold castle on
+       its hill with lit windows, a crescent moon, and seven stars along the arch (the seven days of the event); a
+       burgundy plate. Original drawing: no logos, crests or film imagery. */
+    'harry-potter-2026'(id, off) {
+      const g = (on, no) => off ? no : on;
+      const outer = 'M20 100V54C20 31 37 15 60 6C83 15 100 31 100 54V100Z', mid = 'M25.5 98V55C25.5 35 40 21 60 12.6C80 21 94.5 35 94.5 55V98Z',
+        inner = 'M30 96V56C30 38.5 42.5 26 60 18.8C77.5 26 90 38.5 90 56V96Z';
+      const castle = 'M36 88V66L40.5 56L45 66V74H50V60H54V47L60 30.5L66 47V60H70V72H75V62L80 50L85 62V88Z';
+      const wins = [[39.6, 70], [58.9, 50.5], [58.9, 64], [79.1, 66], [52, 76], [66.2, 76]];
+      const star = (x, y, r) => `<path d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`;
+      const stars = [[35.5, 46], [39.5, 34.5], [48, 25], [60, 21.6], [72, 25], [80.5, 34.5], [84.5, 46]];
+      return `<defs>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0C4"/><stop offset=".3" stop-color="#D2A54E"/><stop offset=".55" stop-color="#7E5A1E"/><stop offset=".78" stop-color="#E8C46E"/><stop offset="1" stop-color="#8C6420"/></linearGradient>
+        <linearGradient id="${id}g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#FFF4D4"/><stop offset=".42" stop-color="#E2BC62"/><stop offset="1" stop-color="#9C7026"/></linearGradient>
+        <radialGradient id="${id}l" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+        <clipPath id="${id}c"><path d="${inner}"/></clipPath></defs>
+        <path d="${outer}" fill="${g(`url(#${id}r)`, '#45454D')}"/>
+        <path d="M20 100V54C20 31 37 15 60 6V12.6C40 21 25.5 35 25.5 55V98Z" fill="${g('#FFF4D0', '#5C5C66')}" opacity=".55"/>
+        <path d="${mid}" fill="${g('#3A2208', '#2C2C33')}"/><path d="${inner}" fill="${g('#1A2450', '#34343B')}"/>
+        <g clip-path="url(#${id}c)">
+          <rect x="30" y="18" width="30" height="40" fill="${g('#6E1A26', '#3A3A42')}"/><rect x="60" y="18" width="30" height="40" fill="${g('#1F5A3F', '#34343B')}"/>
+          <rect x="30" y="58" width="30" height="40" fill="${g('#1C3264', '#34343B')}"/><rect x="60" y="58" width="30" height="40" fill="${g('#8A5A14', '#3A3A42')}"/>
+          <path d="M60 18V98M30 58H90" stroke="${g('#E2BC62', '#5C5C66')}" stroke-width="1.1" opacity=".75"/>
+          <rect x="30" y="18" width="60" height="80" fill="url(#${id}l)"/>
+          <g fill="${g('#FFF1C8', '#6A6A74')}">${stars.map(([x, y]) => star(x, y, 1.9)).join('')}</g>
+          <path d="M74.5 29.5a6.2 6.2 0 1 0 5.4 9.3 5 5 0 1 1-5.4-9.3Z" fill="${g('#FFF3C4', '#7A7A84')}"/>
+          <path d="M26 98C36 84 84 84 94 98Z" fill="${g('#0E2A1E', '#2C2C33')}"/>
+          <path d="${castle}" fill="${g('#2A1A08', '#1C1C20')}" transform="translate(.7 .9)"/><path d="${castle}" fill="${g(`url(#${id}g)`, '#7A7A84')}"/>
+          <path d="M60 30.5 66 47V60H70V72H75V62L80 50L85 62V88H60Z" fill="${g('#6B4410', '#2C2C33')}" opacity=".3"/>
+          ${wins.map(([x, y]) => `<rect x="${x}" y="${y}" width="2.2" height="3.6" rx=".6" fill="${g('#7A1F2B', '#3A3A42')}"/>`).join('')}
+          ${off ? '' : wins.map(([x, y]) => `<rect x="${x + .5}" y="${y + .5}" width="1.2" height="1.8" fill="#FFE7A0"/>`).join('')}
+        </g>
+        <path d="M17 97h86l-6 12.5 6 12.5H17l6-12.5Z" fill="${g(`url(#${id}r)`, '#45454D')}"/><path d="M21.5 99.2h77l-4.8 10.3 4.8 10.3h-77l4.8-10.3Z" fill="${g('#5E1420', '#2C2C33')}"/>
+        <g fill="${g('#E2BC62', '#5C5C66')}">${star(31, 109.5, 2.6)}${star(89, 109.5, 2.6)}</g>
+        <text x="60" y="117.2" text-anchor="middle" font-family="Bebas Neue, Oswald, sans-serif" font-size="22.5" fill="${g('#FFE9A8', '#8A8A95')}" textLength="41" lengthAdjust="spacingAndGlyphs">2026</text>`;
+    },
   };
   const wrap = (svg, o) => o.label ? svg.replace('<svg ', `<svg role="img" aria-label="${escHTML(o.label)}" `) : svg.replace('<svg ', '<svg aria-hidden="true" ');
 
@@ -326,6 +364,8 @@ const MSSMedal = (() => {
     halloween:        { bg: '#3A2163', bg2: '#0E0719', accent: '#F9B063', btn: '#F59A3A', on: '#241003' },
     'melting-mask':   { bg: '#56181D', bg2: '#170507', accent: '#EDB083', btn: '#E09A68', on: '#2A0C06' },
     // its night is the Christmas event's (events/christmas/): evergreen into midnight navy, the glowing-gold button of Christmas Night
+    // its world is the event's Castle at Night (events/harry-potter/): midnight blue, antique gold
+    'harry-potter-2026': { bg: '#1A2450', bg2: '#070A1A', accent: '#E2BC62', btn: '#D8B25E', on: '#1A0D06', art: 'assets/harry-potter/castle-card.svg', pos: 'center 0', scene: true },
     'christmas-2026': { bg: '#0E2B2C', bg2: '#060C18', accent: '#F2CB72', btn: '#E9C46A', on: '#0A1424', art: 'assets/christmas/winter-card.svg', pos: 'center 0', scene: true },
   };
   function stage(key) {

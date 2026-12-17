@@ -52,6 +52,8 @@ const MSSSpotlights = [
     accent: '#D98A52', glow: 'rgba(200,60,50,.34)', light: { accent: '#9A4E22', glow: 'rgba(170,70,40,.20)' } },
   { key: 'christmas-2026', name: 'Christmas 2026', eyebrow: 'Christmas', done: 'Merry Christmas. Your cabinet just got a little more festive.', confetti: ['#FFFFFF', '#F2CB72', '#C8303C', '#3F8A4E', '#FFF1C8'],
     accent: '#F2CB72', glow: 'rgba(242,203,114,.34)', light: { accent: '#1E4D36', glow: 'rgba(176,138,58,.24)' } },   // the Christmas looks' gold and pine
+  { key: 'harry-potter-2026', name: 'Harry Potter 2026', eyebrow: 'New series · Dec 25', done: 'Eight films, a new first chapter, and a medal that stays.', confetti: ['#E2BC62', '#7A1F2B', '#1F5A3F', '#1C3264', '#FFF1C8'],
+    accent: '#E2BC62', glow: 'rgba(226,188,98,.34)', light: { accent: '#7A1F2B', glow: 'rgba(122,31,43,.20)' } },
 ];
 
 const MSSSpotlight = (() => {
@@ -71,16 +73,17 @@ const MSSSpotlight = (() => {
     const n = (c.titles || []).length;
     return c.count_mode === 'list' ? (c.goal === 1 && n > 1 ? `Any 1 of ${n} titles` : `${n} ${n === 1 ? 'title' : 'titles'}`) : `${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${KINDS[c.cat] || 'titles'}${c.count_mode === 'rated' ? ', finished and rated' : ''}`;
   }
-  // ✓ = you've got it already · ↻ = counts even if watched before the challenge
+  // ✓ = you've got it already · ↻ = counts even if watched before the challenge · 🔖 = counts once it's in your library (183)
   // note: the line under them — your head start, and that already watched ones count (not once you've joined)
   function posters(c, max = 8, note = true) {
     const t = c.titles || []; if (!t.length) return '';
-    const any = t.some(x => x.anytime), got = t.filter(x => x.done).length;
-    const tip = x => `${x.title}${x.done ? ' — you’ve got this one' : x.anytime ? ' — counts if you’ve already watched it' : ' — watch it during the challenge'}`;
+    const any = t.some(x => x.anytime && !x.in_library), lib = t.some(x => x.in_library), got = t.filter(x => x.done).length;
+    const tip = x => `${x.title}${x.done ? ' — you’ve got this one' : x.in_library ? ' — counts once it’s in your library' : x.anytime ? ' — counts if you’ve already watched it' : ' — watch it during the challenge'}`;
     return `<div class="spot-posters" aria-label="${t.length} ${t.length === 1 ? 'title' : 'titles'}">${t.slice(0, max).map(x =>
-      `<span class="spot-poster${x.done ? ' done' : ''}" title="${esc(tip(x))}">${x.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(x.poster_path)}" alt="" loading="lazy">` : `<b>${esc((x.title || '?')[0])}</b>`}${x.done ? `<i class="spot-poster-mark">${icon('check', 11)}</i>` : x.anytime ? `<i class="spot-poster-mark any">${icon('refresh', 10)}</i>` : ''}</span>`).join('')}
+      `<span class="spot-poster${x.done ? ' done' : ''}" title="${esc(tip(x))}">${x.poster_path ? `<img src="https://image.tmdb.org/t/p/w154${esc(x.poster_path)}" alt="" loading="lazy">` : `<b>${esc((x.title || '?')[0])}</b>`}${x.done ? `<i class="spot-poster-mark">${icon('check', 11)}</i>` : x.in_library ? `<i class="spot-poster-mark any">${icon('bookmark', 10)}</i>` : x.anytime ? `<i class="spot-poster-mark any">${icon('refresh', 10)}</i>` : ''}</span>`).join('')}
       ${t.length > max ? `<span class="spot-poster more">+${t.length - max}</span>` : ''}</div>
-      ${note && (any || got) ? `<div class="spot-note">${got ? `${icon('check', 12)} You’ve got ${got} of ${t.length}` : ''}${got && any ? ' · ' : ''}${any ? `${icon('refresh', 12)} Already watched? Those count` : ''}</div>` : ''}`;
+      ${note && (any || got || lib) ? `<div class="spot-note">${[got ? `${icon('check', 12)} You’ve got ${got} of ${t.length}` : '', any ? `${icon('refresh', 12)} Already watched? Those count` : '',
+        lib ? `${icon('bookmark', 12)} In your library is enough` : ''].filter(Boolean).join(' · ')}</div>` : ''}`;
   }
   // "Starts in 3 days" / "Live · 5 days left" (short: without "Live · ", for cards that show the state already)
   function when(c, short) {

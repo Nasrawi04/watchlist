@@ -87,6 +87,50 @@
         }
       ],
       "skins": []
+    },
+    "harry-potter": {
+      "name": "Harry Potter",
+      "about": "The HBO series' premiere week and the Harry Potter Challenge, 25–31 December 2026",
+      "default": "harry-potter",
+      "swatch": "hp-sw",
+      "themes": [
+        {
+          "key": "harry-potter",
+          "name": "Harry Potter",
+          "sub": "Great Hall in light mode, Castle at Night in dark",
+          "force": null,
+          "light": "hp-hall",
+          "dark": "hp-night"
+        },
+        {
+          "key": "hall",
+          "name": "Great Hall",
+          "sub": "Always the light parchment look",
+          "force": "light",
+          "light": "hp-hall",
+          "dark": "hp-hall"
+        },
+        {
+          "key": "night",
+          "name": "Castle at Night",
+          "sub": "Always the dark midnight look",
+          "force": "dark",
+          "light": "hp-night",
+          "dark": "hp-night"
+        },
+        {
+          "key": "normal",
+          "name": "Normal",
+          "sub": "The usual MyScreenFolio",
+          "normal": true
+        }
+      ],
+      "skins": [
+        [
+          "hp-night",
+          "Castle at Night"
+        ]
+      ]
     }
   }
 }

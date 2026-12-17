@@ -187,18 +187,25 @@ const MSSEvents = (() => {
     if (p) mssSkinCss();                 // the looks' shared layer (palettes, art behind the page): css/title-skins.css
     write(PAINT, p);
     window.mssEventPaint = p;
-    // the titles an event dresses up (title_skins) — whatever site theme you picked
+    // the titles the live events dress up (title_skins) — whatever site theme you picked. Every live event's together, so
+    // one event's titles never hide another's (the first in the order wins a title both dress up).
+    // { slug (the first), css: [their stylesheets], of: { skin: slug }, from, until (the shortest run: a device copy never
+    //   outlives any of them), map: { 'tv:123': skin }, modes: { skin: 'light' | 'dark' } }
     let k = null;
     for (const ev of [...cfg].sort(byPriority)) {
       if (!on(ev.slug, 'title_skins') || !(ev.titles || []).length) continue;
       const s = state(ev.slug), run = s.state === 'live' ? s.run : [d, d];
-      k = { slug: ev.slug, css: `events/${ev.slug}/${ev.slug}.css`, from: run[0], until: run[1], map: Object.fromEntries(ev.titles.map(t => [`${t.type}:${t.tmdb_id}`, t.skin])),
-        modes: mods[ev.slug]?.skinModes || {} };
-      break;
+      if (!k) k = { slug: ev.slug, css: [], of: {}, from: run[0], until: run[1], map: {}, modes: {} };
+      k.css.push(`events/${ev.slug}/${ev.slug}.css`);
+      if (run[0] > k.from) k.from = run[0];
+      if (run[1] < k.until) k.until = run[1];
+      ev.titles.forEach(t => { const key = `${t.type}:${t.tmdb_id}`; if (!(key in k.map)) { k.map[key] = t.skin; k.of[t.skin] = ev.slug; } });
+      k.modes = { ...(mods[ev.slug]?.skinModes || {}), ...k.modes };
     }
     write(SKINS, k);
     window.mssEventSkins = k;
-    if (window.mssPageSkin && !MSS_SKIN_MODES[window.mssPageSkin] && !k?.map) window.mssPageSkin = null;   // an event-only skin ended while you were on its title (the two permanent ones stay)
+    // an event-only skin ended while you were on its title (the two permanent ones stay; another event's skins don't keep it)
+    if (window.mssPageSkin && !MSS_SKIN_MODES[window.mssPageSkin] && !Object.values(k?.map || {}).includes(window.mssPageSkin)) window.mssPageSkin = null;
     document.documentElement.setAttribute('data-theme', mssPageTheme());
     mssEventSkinSync();
     mssThemeBar();

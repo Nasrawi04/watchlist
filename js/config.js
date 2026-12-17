@@ -29,7 +29,7 @@ window.mssEventPaint = (() => {
     return p;
   } catch { return null; }
 })();
-/* …and the titles a live event dresses up besides (title skins): { slug, css, from, until, map: { 'tv:123': 'x' } }.
+/* …and the titles the live events dress up besides (title skins): { slug, css: [files], of: { skin: slug }, from, until, map: { 'tv:123': 'x' } }.
    Renderers put mssSkinAttr(type, id) on a title's root; css/title-skins.css (and the event's own file) style [data-skin]. */
 window.mssEventSkins = (() => {
   try {
@@ -37,11 +37,13 @@ window.mssEventSkins = (() => {
     const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     if (!k || t < k.from || t > k.until) return null;
     mssSkinCss();
-    if (!document.getElementById('mssEventCss-' + k.slug)) {
+    [].concat(k.css).forEach(href => {                 // one file per event (an older device copy holds a single string)
+      const id = 'mssEventCss-' + href.split('/')[1];
+      if (document.getElementById(id)) return;
       const l = document.createElement('link');
-      l.rel = 'stylesheet'; l.id = 'mssEventCss-' + k.slug; l.href = k.css;
+      l.rel = 'stylesheet'; l.id = id; l.href = href;
       document.head.appendChild(l);
-    }
+    });
     return k;
   } catch { return null; }
 })();
@@ -83,7 +85,7 @@ function mssPageTheme() { return MSS_SKIN_MODES[window.mssPageSkin] || window.ms
 // <html data-event="dunesday" data-event-theme="dune|doom"> — what the event's stylesheet keys on
 function mssEventSkinSync() {
   const el = document.documentElement, p = window.mssEventPaint, ps = window.mssPageSkin;
-  const skin = ps || (p && p[el.getAttribute('data-theme')]), slug = ps ? window.mssEventSkins?.slug : p?.slug;
+  const skin = ps || (p && p[el.getAttribute('data-theme')]), slug = ps ? window.mssEventSkins?.of?.[ps] || window.mssEventSkins?.slug : p?.slug;
   if (slug) el.dataset.event = slug; else delete el.dataset.event;
   if (skin) el.dataset.eventTheme = skin; else delete el.dataset.eventTheme;
   if (ps) el.dataset.titleSkin = ps; else delete el.dataset.titleSkin;

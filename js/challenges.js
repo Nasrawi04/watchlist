@@ -236,17 +236,19 @@ const MSSChallenges = (() => {
     const when = ended ? 'Ended' : !started ? `Starts in ${until} ${until === 1 ? 'day' : 'days'}` : left <= 0 ? 'Last day!' : `${left} ${left === 1 ? 'day' : 'days'} left`;
     const medalName = isOff ? MSSMedal.officialName(c.medal) : '', rated = c.count_mode === 'rated';
     const kind = (c.cat ? CATS.find(x => x[0] === c.cat)[1].toLowerCase() : 'titles');
-    const anyN = t.filter(x => x.anytime).length;
+    const anyN = t.filter(x => x.anytime && !x.in_library).length, libN = t.filter(x => x.in_library).length;   // libN: "in your library counts" (183)
     const steps = [
       joined || finished ? `<b>You’re in${c.teams && c.my_team ? ` — on ${esc(c.teams.find(t => t.key === c.my_team)?.name || '')}` : ''}.</b> Everything below already counts for you.`
         : c.teams ? `<b>Join and pick a side</b> — ${esc(c.teams[0].name)} or ${esc(c.teams[1].name)}. You can switch until you finish.`
         : `<b>Join the challenge</b>${isOff || isCommunity(c) ? ' — anyone can.' : invited ? ' — you’ve been invited.' : open ? ` — it’s open to ${esc(nameOf(c.creator))}’s ${c.audience === 'friends' ? 'friends' : 'friends and followers'}.` : '.'}`,
       pick ? `<b>Watch ${c.goal} ${kind} of your choice</b> — whatever fits the idea of the challenge.`
+      : lst && libN && c.goal === t.length ? `<b>Watch all ${t.length - libN} ${t.length - libN === 1 ? 'title' : 'titles'} marked ${icon('refresh', 12)}</b> and mark each one Watched, <b>and have the ${libN === 1 ? 'one' : libN} marked ${icon('bookmark', 12)} in your library</b> — on your Watchlist, Watching or Watched, any of them.`
       : lst ? (c.goal === 1 && t.length > 1 ? `<b>Watch any one of the ${t.length} titles below</b> and mark it Watched. One is all it takes; watching more won’t earn a second medal.`
         : `<b>Watch ${c.goal === t.length ? `all ${t.length}` : `${c.goal} of the ${t.length}`} ${t.length === 1 ? 'title' : 'titles'} below</b> and mark each one Watched.`)
         : rated ? `<b>Finish and rate ${c.goal} ${kind}</b> — any you like.`
         : `<b>Watch ${c.goal} ${c.genre ? esc(c.genre) + ' ' : ''}${kind}</b> — any you like${c.cat || c.genre ? ' that fit' : ''}. Mark them Watched as you go.`,
       pick ? `When you mark one Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>, we ask <b>“Does this count?”</b> — tick this challenge. Changed your mind? Take it off on the card.`
+      : lst && libN && anyN + libN === t.length ? `Titles marked ${icon('refresh', 12)} <b>count even if you watched them before</b>, and ${icon('bookmark', 12)} <b>counts as soon as it’s in your library</b>, watched or not. Have them all between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b> and it finishes by itself.`
       : lst && anyN ? `Titles marked ${icon('refresh', 12)} <b>count even if you watched them before</b>. The others have to be marked Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>.`
         : rated ? `A title counts the first time you finish it and rate it, if that’s between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b>. Ones you’d already rated don’t, and neither do ratings you import.${c.cat === 'movies' ? '' : ' A show counts once it’s Watched or To Be Continued.'}`
         : `Only titles marked Watched between <b>${fmtDay(c.starts_on)}</b> and <b>${fmtDay(c.ends_on)}</b> count — progress updates by itself.`,
@@ -254,6 +256,7 @@ const MSSChallenges = (() => {
         : `<b>${isCommunity(c) ? 'Race everyone' : 'Race your friends'}:</b> first to finish gets gold, second silver, everyone after bronze.`,
     ];
     const status = x => x.done ? `<span class="chi-st done">${icon('check', 12)} You’ve got it</span>`
+      : x.in_library ? `<span class="chi-st any">${icon('bookmark', 12)} In your library counts</span>`
       : x.anytime ? `<span class="chi-st any">${icon('refresh', 12)} Already watched counts</span>` : `<span class="chi-st during">${icon('clock', 12)} Watch during</span>`;
     const titles = lst ? `<div class="sf-section-label">The titles <span class="sf-section-hint">${t.filter(x => x.done).length} of ${t.length} done</span></div>
       <ul class="chi-grid">${t.map(x => `<li><button type="button" class="chi-tile${x.done ? ' is-done' : ''}" onclick="goToTitle(${attrJSON(x.tmdb_type)}, ${Number(x.tmdb_id)})">
@@ -607,19 +610,22 @@ const MSSChallenges = (() => {
   }
   function drawChosen() {
     const box = document.getElementById('chfChosen'); if (!box || !form) return;
-    const t = form.titles, any = t.filter(x => x.anytime).length;
-    box.innerHTML = t.length ? `<div class="chf-chosen-head"><b>${t.length}</b> ${t.length === 1 ? 'title' : 'titles'} · watch them all to finish${any ? ` · <b>${any}</b> count if already watched` : ''}</div>
+    const t = form.titles, any = t.filter(x => x.anytime && !x.in_library).length, lib = t.filter(x => x.in_library).length;
+    const rule = x => x.in_library ? ['bookmark', 'In library OK', 'Counts once it’s in their library, any status, watched or not']
+      : x.anytime ? ['refresh', 'Already watched OK', 'Counts even if they watched it before the challenge'] : ['clock', 'Watch during', 'Has to be watched between the challenge dates'];
+    box.innerHTML = t.length ? `<div class="chf-chosen-head"><b>${t.length}</b> ${t.length === 1 ? 'title' : 'titles'} · watch them all to finish${any ? ` · <b>${any}</b> count if already watched` : ''}${lib ? ` · <b>${lib}</b> just in their library` : ''}</div>
         <ol class="chf-chosen">${t.map((x, i) => `<li><span class="poll-thumb">${x.poster_path ? `<img src="https://image.tmdb.org/t/p/w92${esc(x.poster_path)}" alt="" loading="lazy">` : icon(x.tmdb_type === 'movie' ? 'film' : 'tv', 14)}</span>
           <span class="poll-opt-text"><b translate="no">${esc(x.title)}</b><small>${[x.year, x.tmdb_type === 'movie' ? 'Movie' : 'TV Show'].filter(Boolean).join(' · ')}</small>
-            <button type="button" class="chf-any${x.anytime ? ' on' : ''}" aria-pressed="${!!x.anytime}" onclick="MSSChallenges._any(${i})"
-              title="${x.anytime ? 'Counts even if they watched it before the challenge' : 'Has to be watched between the challenge dates'}">${icon(x.anytime ? 'refresh' : 'clock', 12)}<span>${x.anytime ? 'Already watched OK' : 'Watch during'}</span></button></span>
+            <button type="button" class="chf-any${x.anytime || x.in_library ? ' on' : ''}" onclick="MSSChallenges._any(${i})"
+              title="${rule(x)[2]}. Tap to change." aria-label="${esc(x.title)}: ${rule(x)[1]}. Tap to change.">${icon(rule(x)[0], 12)}<span>${rule(x)[1]}</span></button></span>
           <button type="button" class="rec-icon" onclick="MSSChallenges._rm(${i})" aria-label="Remove ${esc(x.title)}" title="Remove">${icon('x', 13)}</button></li>`).join('')}</ol>
-        <p class="chf-chosen-tip">Tap <b>Watch during</b> to switch a title to <b>Already watched OK</b> — it then counts even if they watched it before the challenge (e.g. earlier films in a saga).</p>`
+        <p class="chf-chosen-tip">Tap a title’s rule to change it: <b>Watch during</b> → <b>Already watched OK</b> (counts even if they watched it before, e.g. earlier films in a saga) → <b>In library OK</b> (counts once it’s in their library with any status, watched or not, e.g. a new series).</p>`
       : `<div class="chf-chosen-empty">No titles yet — search above and add the ones that count.</div>`;
   }
   function toggleAny(i) {
     const x = form?.titles[i]; if (!x) return;
-    x.anytime = !x.anytime;
+    // Watch during → Already watched OK → In library OK → Watch during
+    if (x.in_library) { x.in_library = false; x.anytime = false; } else if (x.anytime) { x.in_library = true; } else x.anytime = true;
     drawChosen();
     document.querySelectorAll('#chfChosen .chf-any')[i]?.focus();
   }
