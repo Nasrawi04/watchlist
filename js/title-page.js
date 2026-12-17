@@ -101,6 +101,8 @@ async function loadTitle() {
   const c = _tpEl('tdContent');
   c.style.display = '';
   c.innerHTML = _tdBuildHTML(detail, _tdMss, ownEntry);
+  mssPageMeta({ desc: detail.overview || detail.tagline, path: `title.html?type=${_tdType}&id=${encodeURIComponent(_tdId)}`,
+    image: detail.backdrop_path ? `https://image.tmdb.org/t/p/w780${detail.backdrop_path}` : detail.poster_path ? `https://image.tmdb.org/t/p/w500${detail.poster_path}` : '' });
   _tpMount();
   // an event's title skin adds its own blocks (events/<slug>/: the countdown, your history)
   document.dispatchEvent(new CustomEvent('mss:title-shown', { detail: { root: c, type: _tdType, id: Number(_tdId) } }));
@@ -1457,7 +1459,9 @@ mssSkeleton.define('title', () => {
   let html;
   try { html = _tdBuildHTML(d, { avg: 8.1, count: 12 }, null); }
   finally { _tdType = was.type; _tdUser = was.user; document.title = was.title; }
-  return html.replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep');
+  // the sample's heading isn't a real <h1> (search engines would read "Sample title here" next to the title's own); .tv-title sets its look
+  return html.replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep')
+    .replace(/<h1\b/g, '<div').replace(/<\/h1>/g, '</div>');
 });
 
 // the watch picked under your score (msf-v262) → the ring shows that watch's score

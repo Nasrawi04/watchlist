@@ -1,0 +1,42 @@
+# Cloudflare (Workers static assets) — response headers. The CSP itself stays in each page's <meta> (same on every
+# host); frame-ancestors can only be sent as a header, so it's here.
+/*
+  Strict-Transport-Security: max-age=300
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+# Pages, the service worker and the app manifests: always ask (sw.js decides what's cached on the device)
+/*.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest*.json
+  Cache-Control: no-cache
+
+# Site code: an hour (each deploy bumps sw.js, which fetches the new files anyway)
+/js/*
+  Cache-Control: public, max-age=3600
+/css/*
+  Cache-Control: public, max-age=3600
+
+# Files whose name changes when their content does ("! Cache-Control" drops the /js/* hour first), and pictures that never change
+/js/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=604800
+/assets/*
+  Cache-Control: public, max-age=604800
+/events/*
+  Cache-Control: public, max-age=86400
+
+# Members' pages: out of search results (also in each page's <meta name="robots">)
+/admin.html
+  X-Robots-Tag: noindex, nofollow

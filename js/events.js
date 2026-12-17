@@ -377,7 +377,13 @@ const MSSEvents = (() => {
     titles: (e.event_titles || []).map(t => ({ tmdb_id: t.tmdb_id, type: t.type, skin: t.skin, title: t.title })) }));
   // a column that isn't there yet (sql/181 not run): ask for the 151 ones
   const noColumn = error => error?.code === '42703' || /column .* does not exist|could not find the .* column/i.test(error?.message || '');
-  async function refresh() {
+  // one question at a time: calls that arrive while one is out share it, and coming back to the tab asks at most every 5 minutes
+  let asking = null, askedAt = 0;
+  function refresh() {
+    if (!asking) asking = ask().finally(() => { asking = null; askedAt = Date.now(); });
+    return asking;
+  }
+  async function ask() {
     let { data, error } = await sb.from('events').select(SELECT);
     has181 = !error;
     if (noColumn(error)) ({ data, error } = await sb.from('events').select(BASE));
@@ -437,7 +443,7 @@ const MSSEvents = (() => {
     const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
     setTimeout(() => { apply(); atMidnight(); }, m - n);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - askedAt > 300000) refresh().catch(() => {}); });
 
   const signedIn = () => !!uid;
   const ready = (async () => {

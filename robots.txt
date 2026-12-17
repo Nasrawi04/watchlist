@@ -1,0 +1,9 @@
+# MyScreenFolio — https://myscreenfolio.com
+# Members' own pages carry <meta name="robots" content="noindex"> instead of being blocked here, so search engines
+# can read that and keep them out of results. Private data is never in a page's HTML: it loads only for its owner.
+User-agent: *
+Disallow: /admin.html
+Allow: /
+
+Sitemap: https://myscreenfolio.com/sitemap.xml
+Sitemap: https://myscreenfolio.com/sitemap-titles.xml

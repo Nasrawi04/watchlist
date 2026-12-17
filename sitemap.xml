@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The site's own public pages. Movies, shows and people: sitemap-titles.xml (made by worker/index.js, refreshed daily). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://myscreenfolio.com/</loc></url>
+  <url><loc>https://myscreenfolio.com/discover.html</loc></url>
+  <url><loc>https://myscreenfolio.com/browse.html</loc></url>
+  <url><loc>https://myscreenfolio.com/challenges.html</loc></url>
+  <url><loc>https://myscreenfolio.com/about.html</loc></url>
+  <url><loc>https://myscreenfolio.com/contact.html</loc></url>
+  <url><loc>https://myscreenfolio.com/privacy.html</loc></url>
+  <url><loc>https://myscreenfolio.com/terms.html</loc></url>
+  <url><loc>https://myscreenfolio.com/cookies.html</loc></url>
+</urlset>

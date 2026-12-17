@@ -1,0 +1,22 @@
+// Cloudflare Workers static hosting for MyScreenFolio (launch plan: docs/launch/launch-plan.md).
+// Cloudflare builds from the GitHub repo Nasrawi04/watchlist on every push: no build step, the folder IS the site.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "myscreenfolio",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // addresses stay exactly as they are (title.html?type=…, never /title): links, the service worker and shared links depend on it
+    "html_handling": "none",
+    "not_found_handling": "404-page",
+    // only these go through the worker (previews & search-engine details, the titles sitemap, the home page); everything else is plain files
+    "run_worker_first": ["/", "/title.html", "/person.html", "/sitemap-titles.xml"]
+  },
+  "vars": {
+    "SITE": "https://myscreenfolio.com",
+    "SUPABASE_URL": "https://yqbfjtkcsgyvnablmuzp.supabase.co"
+  },
+  "observability": { "enabled": true }
+}

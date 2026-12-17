@@ -115,6 +115,31 @@ const SUPABASE_URL      = 'https://yqbfjtkcsgyvnablmuzp.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlxYmZqdGtjc2d5dm5hYmxtdXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0OTI4MzgsImV4cCI6MjA5NjA2ODgzOH0.ST4H2cpU3ybxPQ76Q2qiNTbwAVFzq3BrEiVpFrD0KAU';
 // ───────────────────────────────────────────
 
+// The site's one public address (launch, 17 Dec 2026): canonical links, link previews and the sitemap use it, wherever the
+// page is opened from (a preview deploy, localhost, the old github.io copy). The HTML's own tags and the edge worker
+// (worker/index.js, SITE) say the same — change all three together.
+const MSF_SITE = 'https://myscreenfolio.com/';
+/* A page whose subject loads later (a title, a person, a Discover list) tells search engines and link previews about it:
+   the description, og:* tags and canonical address follow the page once it knows what it shows. document.title is the
+   page's own job. path: the canonical page and its query, e.g. 'title.html?type=movie&id=550'. */
+function mssPageMeta({ desc, path, image } = {}) {
+  const set = (sel, make, attr, v) => {
+    if (v == null || v === '') return;
+    let el = document.head.querySelector(sel);
+    if (!el) { el = document.createElement(make.tag); Object.entries(make.at).forEach(([k, x]) => el.setAttribute(k, x)); document.head.appendChild(el); }
+    el.setAttribute(attr, v);
+  };
+  const d = desc ? String(desc).replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+  const url = path != null ? MSF_SITE + path : '';
+  set('meta[name="description"]', { tag: 'meta', at: { name: 'description' } }, 'content', d);
+  set('meta[property="og:title"]', { tag: 'meta', at: { property: 'og:title' } }, 'content', document.title);
+  set('meta[property="og:description"]', { tag: 'meta', at: { property: 'og:description' } }, 'content', d);
+  set('meta[property="og:image"]', { tag: 'meta', at: { property: 'og:image' } }, 'content', image);
+  set('meta[property="og:url"]', { tag: 'meta', at: { property: 'og:url' } }, 'content', url);
+  set('link[rel="canonical"]', { tag: 'link', at: { rel: 'canonical' } }, 'href', url);
+}
+
+
 /* ── Steadier loading on phones ──
    • A read that fails on a network blip (phones switching Wi-Fi / mobile data, a waking radio) is
      tried again twice, a moment apart, before anything shows an error. Writes are never repeated.

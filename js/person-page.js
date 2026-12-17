@@ -73,6 +73,8 @@ function _ppRender() {
   const c = _ppEl('ppContent');
   c.style.display = '';
   document.title = _ppP.name ? `${_ppP.name} — MyScreenFolio` : 'MyScreenFolio';
+  mssPageMeta({ desc: _ppP.biography || (_ppP.name ? `${_ppP.name}: films, TV shows and what MyScreenFolio members think of them.` : ''),
+    path: `person.html?id=${_ppId}`, image: _ppP.profile_path ? `https://image.tmdb.org/t/p/w500${_ppP.profile_path}` : '' });
   c.innerHTML = _ppPageHTML(_ppP, _ppD);
   _ppMount();
 }

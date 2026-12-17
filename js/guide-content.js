@@ -556,8 +556,8 @@ const MSS_GUIDE = [
   { id: 'share-titles', s: 'messages', t: 'Sharing and recommending titles',
     what: 'Send a title or a list to a friend, as a message or a recommendation.',
     why: 'The easiest way to say “you have to watch this”.',
-    how: ['Open a title or list and tap Share or Recommend, then choose friends.'],
-    where: [['Any title › Recommend', '']], k: 'share recommend send title list friend recommendation', rel: ['messages'] },
+    how: ['Open a title or list and tap Share or Recommend, then choose friends.', 'Sharing a title or a person’s page outside MSF (WhatsApp, iMessage, X…) shows its name, picture and a short description in the chat.'],
+    where: [['Any title › Recommend', ''], ['Any title › Share', '']], k: 'share recommend send title list friend recommendation link preview whatsapp imessage copy link', rel: ['messages'] },
 
   /* ── Notifications ── */
   { id: 'notifications', s: 'notifications', shot: 'notifications', t: 'Notifications',

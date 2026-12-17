@@ -1,0 +1,18 @@
+# Not served by Cloudflare (wrangler deploy): the worker's own code and settings
+worker
+wrangler.jsonc
+.assetsignore
+.git
+.github
+.gitignore
+.DS_Store
+README.md
+# never on the live repo, but in this folder: keep them off a local `wrangler dev` too
+docs
+sql
+supabase
+.claude
+.vscode
+.hintrc
+node_modules
+.wrangler

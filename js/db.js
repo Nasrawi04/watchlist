@@ -1325,14 +1325,9 @@ async function searchUsers(q, limit = 8) {
 function getFollowState(userId)           { return _rpcOr('get_follow_state', { p_user: userId }); }
 // kind: 'followers' | 'following' | 'friends' | 'requests' (yours) | 'sent' (yours)
 // → the people; someone else's list they keep private (130) → an empty list with .hidden = 'friends' | 'nobody'.
-// Until sql/130 runs, the older get_follow_list (no privacy setting).
 async function getFollowList(userId, kind, offset = 0) {
-  const args = { p_user: userId, p_kind: kind, p_offset: offset };
-  const { data, error } = await sb.rpc('get_follow_list_v2', args);
-  if (error) {
-    if (error.code !== 'PGRST202' && error.code !== '42883') throw error;
-    return (await _rpcOr('get_follow_list', args)) || [];
-  }
+  const { data, error } = await sb.rpc('get_follow_list_v2', { p_user: userId, p_kind: kind, p_offset: offset });
+  if (error) throw error;
   return data?.hidden ? Object.assign([], { hidden: data.hidden }) : (data || []);
 }
 // How you and someone stand, as one word — for buttons

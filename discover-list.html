@@ -10,13 +10,13 @@
 <script src="js/consent.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
-<title>MyScreenFolio</title>
+<title>Discover — MyScreenFolio</title>
 <meta name="description" content="Trending, popular and top rated movies, TV shows, anime and cartoons on MyScreenFolio.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MyScreenFolio">
 <meta property="og:description" content="Trending, popular and top rated movies, TV shows, anime and cartoons on MyScreenFolio.">
-<meta property="og:image" content="https://nasrawi04.github.io/watchlist/icons/icon-512.png">
+<meta property="og:image" content="https://myscreenfolio.com/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
@@ -423,6 +423,7 @@ async function _dlLoadMore() {
 
 document.addEventListener('DOMContentLoaded', () => {
   document.title = _dlTitle + ' — MyScreenFolio';
+  mssPageMeta({ desc: _dlMeta.desc, path: 'discover-list.html' + location.search });
   $dl('dlTitle').textContent = _dlTitle;
   $dl('dlEyebrow').textContent = _dlMeta.eyebrow;
   $dl('dlDesc').textContent = _dlMeta.desc || '';

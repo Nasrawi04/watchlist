@@ -22,7 +22,13 @@
      terms changes   → every member is asked to agree again (nav.js, _navTermsCheck)
      cookies changes → everyone sees the cookie banner again (only when the kinds or their meaning change)
 ══════════════════════════════════════════════════════════════════════ */
-const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-11-19', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com' };
+
+/* The old address (public launch, msf-v314): nasrawi04.github.io/watchlist/… opens the same page on myscreenfolio.com.
+   First thing on every page (this file loads first), before anything is read or saved on the old address.
+   Signing in, settings and the installed app belong to an address, so members sign in once more on the new one. */
+if (location.hostname === 'nasrawi04.github.io')
+  location.replace('https://myscreenfolio.com/' + location.pathname.replace(/^\/watchlist\/?/, '') + location.search + location.hash);
+const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-17', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com' };
 
 const MSSConsent = (() => {
   const KEY = 'msf_consent', KINDS = ['prefs', 'speed', 'outside'];
