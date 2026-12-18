@@ -4,10 +4,10 @@
    One renderer for library.html, the four category pages (movies, tv-shows, anime,
    cartoons .html) and the Library tab on profile.html / profile-view.html (read-only).
 
-     Header ─ search (the page's own) · Pick for me (green) · + Add (category pages)
+     Header ─ title, counts · + Add (category pages)
      At a glance ─ the page's stats (Library = everything, a category page = that category)
      Status tabs ─ Watching · Watched · Watchlist · Dropped, one at a time (tablist)
-     Toolbar ─ "Watching · 5 titles · sorted by …" · Sort · Filter · Grid / List / Focus (focus-view.js)
+     Toolbar ─ "Watching · 5 titles · sorted by …" · search · Pick for me · Sort · Filter · Grid / List / Focus (focus-view.js)
      The open status ─ cards, 20 at a time with "Load 20 more"
 
    Status groups (each title once): Watching = watching + up_next + paused + To Be Continued shows with
@@ -32,7 +32,7 @@ var LIB_SCOPE    = window.LIB_SCOPE || 'lib';
 var LIB_READONLY = !!window.LIB_READONLY;
 var LIB_ENTRIES  = window.LIB_ENTRIES || function(){ return _pEntries; };
 var LIB_CAT      = window.LIB_CAT || '';
-var LIB_OWN_PAGE = LIB_SCOPE === 'lib' || LIB_SCOPE === 'cat';     // the five pages: header tools, At a glance, Pick for me
+var LIB_OWN_PAGE = LIB_SCOPE === 'lib' || LIB_SCOPE === 'cat';     // the five pages: the header, Pick for me
 function _libPro(){ return MSSPeople.pro(window.LIB_PROFILE && window.LIB_PROFILE()); }   // their / her / his (153)
 var LIB_CTRL     = LIB_OWN_PAGE && !LIB_READONLY;                    // card buttons (progress, Start, Resume, ⋯)
 var LIB_TYPES    = !LIB_CAT;                                         // the Type filter: the Library and both profile tabs (not a category page)
@@ -177,14 +177,15 @@ function _libFocusMount(key, list){
 
 /* ── Sort & Filter: the shared js/sort-filter.js module (the same panels everywhere) ── */
 /* ── Type (the Library page only): Movies · TV Shows · Anime (TV shows / movies) · Cartoons (TV shows / movies),
-   several picks, from the Type button beside the status tabs (the shared Type panel, SF.typeFilter). It narrows the
+   several picks, from the Type button beside the status tabs (the shared Type panel, SF.typeFilter) — on phones from the
+   top of the Filter panel instead, no button of its own (owner, 18 Dec 2026). It narrows the
    whole page: the tabs, their counts, the cards and At a glance. Kept while you're on the page; a new visit starts on All
    types (only Back / Forward brings your pick back: _mssBackForward, nav.js). ── */
 var _libTypes = '';
 var LIB_TYPES_KEY = 'msf_lib_types' + (LIB_SCOPE === 'lib' ? '' : '_' + LIB_SCOPE);
 if (LIB_TYPES) { try { _libTypes = (typeof _mssBackForward !== 'undefined' && _mssBackForward && sessionStorage.getItem(LIB_TYPES_KEY)) || ''; } catch (_) {} }
-function _libInTypes(e){ return !_libTypes || SF.picks(_libTypes).some(function(t){ return SF.typeIs(t, e.cat, SF.isMovie(e)); }); }
-function _libAll(){ return _libTypes ? LIB_ENTRIES().filter(_libInTypes) : LIB_ENTRIES(); }
+function _libInTypes(e, v){ v = v == null ? _libTypes : v; return !v || SF.picks(v).some(function(t){ return SF.typeIs(t, e.cat, SF.isMovie(e)); }); }
+function _libAll(v){ return (v == null ? _libTypes : v) ? LIB_ENTRIES().filter(function(e){ return _libInTypes(e, v); }) : LIB_ENTRIES(); }
 // the cards: an anthology's every season is one of its own (config.js mssSeasonCards). At a glance keeps the shows (_libAll)
 function _libSeasonPosters(){
   mssLoadSeasonPosters(LIB_ENTRIES()).then(function(got){ if (got) renderLibrary(); }).catch(function(){});
@@ -193,7 +194,7 @@ var LIB_TYPE_TREE = [['','All types'],['movies','Movies'],['tv','TV Shows'],['an
 function _libTypeLabel(){ return _libTypes ? SF.typeLabel(_libTypes) : 'All types'; }
 function _libTypePanel(){
   SF.typeFilter({ title:'Type', groups:[{ key:'cat', label:'Show in your Library', tree:true, options:LIB_TYPE_TREE }], value:{ cat:_libTypes },
-    count:function(v){ return LIB_ENTRIES().filter(function(e){ return !v.cat || SF.picks(v.cat).some(function(t){ return SF.typeIs(t, e.cat, SF.isMovie(e)); }); }).length; },
+    count:function(v){ return _libAll(v.cat || '').length; },
     onApply:function(v){ _libSetTypes(v.cat || ''); } });
 }
 function _libSetTypes(v){
@@ -202,11 +203,14 @@ function _libSetTypes(v){
   SF.invalidate(LIB_SCOPE);                          // actor names depend on which types are shown
   renderLibrary();
 }
-function _libTypeBtnHTML(cls){
+var _libPhoneMQ = matchMedia('(max-width:700px)');
+function _libPhone(){ return _libPhoneMQ.matches; }
+_libPhoneMQ.addEventListener('change', function(){ if (document.querySelector('#libSecs .lib-bar')) renderLibrary(); });
+function _libTypeBtnHTML(){
   if (!LIB_TYPES) return '';
   var n = SF.picks(_libTypes).length;
-  return '<button type="button" class="lib-type-btn'+(cls?' '+cls:'')+(n?' is-on':'')+'" onclick="_libTypePanel()" aria-label="Type: '+_libEsc(_libTypeLabel())+'" aria-haspopup="dialog">'
-    + icon('layers',15)+'<span class="lib-type-l">'+_libEsc(_libTypeLabel())+'</span>'+(n?'<span class="lib-tool-n" aria-hidden="true">'+n+'</span>':'')+'</button>';
+  return '<button type="button" class="lib-type-btn'+(n?' is-on':'')+'" onclick="_libTypePanel()" aria-label="Type: '+_libEsc(_libTypeLabel())+'" aria-haspopup="dialog">'
+    + icon('layers',15)+'<span class="lib-type-l">'+_libEsc(_libTypeLabel())+'</span></button>';
 }
 function _libBaseEntries(sec, src){
   var all = mssSeasonCards(src || _libAll());
@@ -225,6 +229,9 @@ SF.register(LIB_SCOPE, {
   render: function(){ renderLibrary(); },
   onSearch: function(){ renderLibrary(); },
   sortState: _libSort,
+  // phones: Type at the top of the Filter panel
+  pageFilter: LIB_TYPES && { on: _libPhone, group: { key:'cat', label:'Type', tree:true, options:LIB_TYPE_TREE },
+    get: function(){ return _libTypes; }, set: _libSetTypes, base: function(sec, v){ return _libBaseEntries(sec, _libAll(v)); } },
   sorts: function(sec){
     var prio = sec === 'queue' && _libPrio() && 'priority';   // your own Watchlist only, after Release Date (owner) — a priority is never shown to anyone else
     if (!LIB_CAT) return ['alpha','added','release',prio,'ratings','runtime','seasons','episodes'];
@@ -621,7 +628,7 @@ function _libTabsHTML(counts, lists){
     return '<button type="button" role="tab" class="lib-tab'+(on?' is-on':'')+(n?'':' is-empty')+'" id="libtab-'+t.slug+'" aria-controls="libPanel" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+t.key+'">'
       + '<span class="lib-tab-ic" aria-hidden="true">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+' <b>'+n+'</b></span>'
       + '<small>'+_libEsc(_libTabSummary(t.key, lists[t.key]))+'</small></span></button>';
-  }).join('')+'</div>'+_libTypeBtnHTML('is-wide')+'</div>';
+  }).join('')+'</div>'+_libTypeBtnHTML()+'</div>';
 }
 function _libGo(key, focus){
   if (!_libTabOf(key) || key === _libTab) return;
@@ -644,24 +651,13 @@ document.addEventListener('keydown', function(ev){
   ev.preventDefault(); _libGo(LIB_TABS[j].key, true);
 });
 
-/* ── Toolbar: "Watching · 5 titles · sorted by Latest added", Sort, Filter, Grid / List ── */
-var _libSearchOpen = false;
-// phones (profile tabs): the search icon opens / closes the search row; closing it with words in it clears them
-function _libToggleSearch(btn){
-  var bar = btn.closest('.lib-bar'), open = !bar.classList.contains('is-search'), inp = bar.querySelector('.lib-bar-search input');
-  _libSearchOpen = open;
-  bar.classList.toggle('is-search', open); btn.classList.toggle('is-on', open); btn.setAttribute('aria-expanded', open);
-  if (open) { if (inp) inp.focus(); return; }
-  if (SF.query(LIB_SCOPE)) SF._search(LIB_SCOPE, '');
-}
+/* ── Toolbar: "Watching · 5 titles · sorted by Latest added" · search, Pick for me (.lib-find) · Sort, Filter, Grid / List / Focus.
+   The same under the status tabs on every Library (owner, 18 Dec 2026); tablets and phones: search and Pick for me on their own row ── */
 function _libToolbarHTML(key, n){
   var t = _libTabOf(key), sort = SF.getSort(LIB_SCOPE, key), sortName = SF.sortName(LIB_SCOPE, key, sort), fc = SF.filterCount(LIB_SCOPE, key), v = _libView(key);
-  // profile tabs on phones: the search is an icon here, and opens as its own row under the tools (owner, 18 Nov 2026)
-  var sOpen = !LIB_OWN_PAGE && (_libSearchOpen || !!SF.query(LIB_SCOPE));
-  return '<div class="lib-bar'+(sOpen ? ' is-search' : '')+'"><div class="lib-bar-l"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n+' title'+(n===1?'':'s')+' · sorted by '+_libEsc(sortName)+'</span></div>'
-    + '<div class="lib-bar-r">' + _libTypeBtnHTML('is-mini')
-    + (LIB_OWN_PAGE ? '' : '<button type="button" class="lib-tool lib-search-tog'+(sOpen ? ' is-on' : '')+'" onclick="_libToggleSearch(this)" aria-label="Search this library" aria-expanded="'+sOpen+'">'+icon('search',15)+'</button>')
-    + (key === 'completed' && LIB_SCOPE === 'lib' && n ? '<button type="button" class="lib-tool" onclick="_libExport()" aria-label="Export Watched">'+icon('download',15)+'<span class="lib-tool-l">Export</span></button>' : '')
+  if (_libTypes && _libPhone()) fc++;              // phones: the Type filter is in the Filter panel, so it counts there
+  return '<div class="lib-bar"><div class="lib-bar-l"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n+' title'+(n===1?'':'s')+' · sorted by '+_libEsc(sortName)+'</span></div>'
+    + '<div class="lib-bar-r">'
     + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">Sort: '+_libEsc(sortName)+'</span></button>'
     + '<button type="button" class="lib-tool'+(fc ? ' is-on' : '')+'" onclick="SF.openFilter(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Filter'+(fc ? ', '+fc+' on' : '')+'">'+icon('filter',15)+'<span class="lib-tool-l">Filter'+(fc ? ' ('+fc+')' : '')+'</span>'+(fc ? '<span class="lib-tool-n" aria-hidden="true">'+fc+'</span>' : '')+'</button>'
     + '<div class="lib-vt" role="group" aria-label="View">'
@@ -802,13 +798,6 @@ function _libPodiumHTML(top){
       +'</div></div></div>';
   }).join('')+'</div>';
 }
-// Export (Watched): the Export Studio's page — these titles as filtered here, if they're filtered
-function _libExport(){
-  var all=_libBaseEntries('completed'), shown=SF.list(LIB_SCOPE,'completed');
-  location.href=mssStudioURL({ what:'watched', sort:SF.getSort(LIB_SCOPE,'completed')==='highest'?'score':'recent', step:'options' },
-    { custom: shown.length && shown.length!==all.length ? { label:'Watched · as filtered here', entries:shown } : null });
-}
-
 /* ── One status's cards ── */
 function _libSectionHTML(key, list){
   if (!list.length) return _libEmptyHTML(key);
@@ -843,21 +832,27 @@ function _libSectionHTML(key, list){
   return (grid ? '<div class="msf-grid lib-grid">' : '<div class="lp-grid is-small">') + html + '</div>' + _libMoreHTML(key, n, list.length);
 }
 
-/* ── Header (library.html and the category pages): kicker, count line, search, Pick for me, + Add ── */
+/* ── Search, Pick for me (your own pages) and, on a category page's phone / tablet layout, + Add: made once, moved into each
+   new toolbar (_libRender) ── */
+function _libAddHTML(cls){
+  var m = LIB_CAT_META[LIB_CAT];
+  return !LIB_CAT ? '' : '<button type="button" class="btn-add-entry '+cls+'" onclick="openAddModal(\''+LIB_CAT+'\')" aria-label="Add ' + (/^[aeiou]/.test(m.one) ? 'an ' : 'a ') + m.one + '">'
+    + '<span aria-hidden="true">+</span><span class="lib-add-l" aria-hidden="true">' + m.add.slice(2) + '</span></button>';
+}
+function _libFindHTML(){
+  // "Search your TV shows" / "Search your anime" — short, no list of fields (owner, 25 Nov 2026)
+  var label = LIB_READONLY && !LIB_GUEST ? 'this library' : 'your ' + (LIB_CAT ? (LIB_CAT === 'tv' ? 'TV shows' : LIB_CAT_META[LIB_CAT].label.toLowerCase()) : 'library');
+  return '<div class="lib-find"><div class="lib-search">' + SF.searchHTML(LIB_SCOPE, 'Search ' + label) + '</div>'
+    + (LIB_OWN_PAGE && typeof MSSPick !== 'undefined' ? '<span class="lib-pick">' + MSSPick.buttonHTML('_libPick()', true) + '</span>' : '') + _libAddHTML('lib-add-m') + '</div>';
+}
+/* ── Header (library.html and the category pages): kicker, title, count line, + Add (computers) ── */
 function _libHeader(lists){
   var tools = document.getElementById('libHeadTools');
   if (tools && !tools.dataset.ready) {
     tools.dataset.ready = '1';
-    // "Search your TV shows" / "Search your anime" — short, no list of fields (owner, 25 Nov 2026)
-    var label = LIB_CAT ? (LIB_CAT === 'tv' ? 'TV shows' : LIB_CAT_META[LIB_CAT].label.toLowerCase()) : 'library';
     if (LIB_CAT) document.body.dataset.ownActions = '';   // phones: the page's own + Add (beside Pick for me) — no Create button over it
-    tools.innerHTML = '<div class="lib-search">' + SF.searchHTML(LIB_SCOPE, 'Search your ' + label) + '</div>'
-      + (typeof MSSPick !== 'undefined' ? '<span class="lib-pick">' + MSSPick.buttonHTML('_libPick()', true) + '</span>' : '')
-      + (LIB_CAT ? '<button type="button" class="btn-add-entry" onclick="openAddModal(\''+LIB_CAT+'\')" aria-label="Add ' + (/^[aeiou]/.test(LIB_CAT_META[LIB_CAT].one) ? 'an ' : 'a ') + LIB_CAT_META[LIB_CAT].one + '">'
-        + '<span aria-hidden="true">+</span><span class="lib-add-l" aria-hidden="true">' + LIB_CAT_META[LIB_CAT].add.slice(2) + '</span></button>' : '');
+    tools.innerHTML = _libAddHTML('lib-add-d');
   }
-  var pick = tools && tools.querySelector('.qp-trigger');
-  if (pick) pick.disabled = !lists.queue.length;
   var all = LIB_ENTRIES().length, k = document.getElementById('libKicker'), sub = document.getElementById('libPageSub');
   if (k) k.textContent = (LIB_GUEST ? 'Example library · ' : 'Your collection · ') + all.toLocaleString(MSSI18n.locale) + ' title' + (all === 1 ? '' : 's');
   if (sub) sub.textContent = lists.watching.length + ' in progress · ' + lists.queue.length + ' watchlist · ' + lists.completed.length + ' watched';   // phones / tablets: shown under the page name in the top bar (nav.js)
@@ -900,10 +895,9 @@ function _libRender(){
       + '<div class="lib-panel is-in" id="libPanel" role="tabpanel" aria-labelledby="libtab-'+tabName+'" data-sec="'+_libTab+'">'
       + _libToolbarHTML(_libTab, list.length) + _libSectionHTML(_libTab, list) + '</div>';
   }
-  // the search box (your own pages: in the header; profile tabs: in the toolbar, before Sort — the Library's look,
-  // owner 14 Nov 2026) is made once and moved into each new toolbar, so typing keeps its focus
+  // search and Pick for me are made once and moved into each new toolbar, so typing keeps its focus
   if(!el.querySelector('#libSecs')){
-    el.innerHTML=(LIB_OWN_PAGE ? '' : '<div id="libSearchHold" hidden><div class="lib-search lib-bar-search">'+SF.searchHTML(LIB_SCOPE, LIB_READONLY ? 'Search this library…' : 'Search your library…')+'</div></div>')
+    el.innerHTML='<div id="libFindHold" hidden>'+_libFindHTML()+'</div>'
       +'<div id="libTop"></div><div id="libSecs"></div><div class="sr-only" id="libLive" aria-live="polite"></div>';
   }
   if(!q&&!F_any()) mssSkeleton.shape('lib_'+LIB_SCOPE+(LIB_CAT||''), { tab:_libTab, view:_libView(_libTab), n:Math.min(list.length, 10) });
@@ -911,12 +905,13 @@ function _libRender(){
     if(loading){loading.style.display='none';loading.innerHTML='';}
     el.style.display='block';
     el.querySelector('#libTop').innerHTML = top;
-    var sbox = el.querySelector('.lib-bar-search'), sinp = sbox && sbox.querySelector('input'), had = sinp && document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
-    if (sbox) el.querySelector('#libSearchHold').appendChild(sbox);   // out of the old toolbar before it's replaced
+    var find = el.querySelector('.lib-find'), sinp = find.querySelector('input'), pick = find.querySelector('.qp-trigger'), had = document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
+    if (pick) pick.disabled = !base.queue.length;
+    el.querySelector('#libFindHold').appendChild(find);   // out of the old toolbar before it's replaced
     el.querySelector('#libSecs').innerHTML = body;
     _libFocusMount(_libTab, list);
-    var bar = sbox && el.querySelector('#libSecs .lib-bar-r');
-    if (bar) { bar.insertBefore(sbox, bar.querySelector('.lib-tool') || bar.firstChild); if (had) { sinp.focus({ preventScroll:true }); sinp.setSelectionRange(caret, caret); } }
+    var tools = el.querySelector('#libSecs .lib-bar-r');
+    if (tools) { tools.before(find); if (had) { sinp.focus({ preventScroll:true }); sinp.setSelectionRange(caret, caret); } }
     if (typeof _dmBackdrops === 'function') { var pd=el.querySelector('.lib-podium'); if(pd) _dmBackdrops(pd); }
     // the podium's titles: their name artwork (nav.js mssPaintLogo)
     if (typeof mssPaintLogo === 'function') el.querySelectorAll('.lib-pod-in[data-id]').forEach(function(p){ mssPaintLogo(p.querySelector('.lib-pod-title'), (function(x){ return x && !x._season ? x : null; })(_libEntry(p.dataset.id))); });

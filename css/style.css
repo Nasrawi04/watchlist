@@ -4073,9 +4073,6 @@ body { font-size:15px; }
 
   .chevron-btn { width:24px; height:24px; }
 
-  /* ── QP button: icon only on mobile ── */
-  .qp-label { display:none; }
-  .qp-trigger { padding:0 10px; }
 
   /* ── Sort bar ── */
   .sort-bar { gap:3px; padding:8px 14px 10px; margin-bottom:12px; margin-inline-start:-14px; margin-inline-end:-14px; background:var(--card-solid); }
@@ -5079,7 +5076,7 @@ html.mss-scroll-locked [role="dialog"] { overscroll-behavior:contain; }
 .sf-search { --sfs-h:44px; --sfs-fs:14px; --sfs-go:16px;
   position:relative; display:flex; align-items:stretch; width:100%; height:var(--sfs-h); box-sizing:border-box; overflow:hidden;
   background:var(--surface-card); border:1px solid var(--border-input); border-radius:var(--radius-sm); transition:border-color .15s, box-shadow .15s; }
-.lib-head .sf-search, .lib-bar-search .sf-search, .sf-search.mh-search, .nt-tools .sf-search, .dy-searchrow .sf-search { --sfs-h:40px; --sfs-fs:13.5px; --sfs-go:12px; }
+.sf-search.mh-search, .nt-tools .sf-search, .dy-searchrow .sf-search { --sfs-h:40px; --sfs-fs:13.5px; --sfs-go:12px; }
 .sf-search:hover { border-color:var(--border-brand); }
 .sf-search:focus-within { border-color:var(--text-link); box-shadow:0 0 0 3px var(--selected-bg); }   /* the focus ring is part of the field, not a shadow */
 .sf-search-ic { display:none; }   /* older markup still carries it; the Search button is the icon */
@@ -5101,7 +5098,7 @@ input[type=search]::-webkit-search-cancel-button, input[type=search]::-webkit-se
 .sf-search-go svg { width:16px; height:16px; flex-shrink:0; }
 .sf-search-go span { white-space:nowrap; }
 @media (max-width:640px) {
-  .sf-search, .lib-head .sf-search, .lib-bar-search .sf-search, .sf-search.mh-search, .nt-tools .sf-search, .dy-searchrow .sf-search { --sfs-h:44px; --sfs-fs:14px; --sfs-go:0; }
+  .sf-search, .sf-search.mh-search, .nt-tools .sf-search, .dy-searchrow .sf-search { --sfs-h:44px; --sfs-fs:14px; --sfs-go:0; }
   .sf-search-input { font-size:16px; }
   .sf-search-go { width:44px; justify-content:center; }
   .sf-search-go span { display:none; }
@@ -9343,7 +9340,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
    ═════════════════════════════════════════════════════════════ */
 :root { --lib-card:var(--mc-bg); --lib-line:var(--mc-bd); --lib-track:var(--card-2); --lib-sel:var(--olive); --lib-green:var(--score-mine); --lib-gold:var(--score-gold); }
 
-/* header: kicker, title, count line · search + Pick for me (green) + Add */
+/* header: kicker, title, count line · + Add (a category page on a computer) */
 .lib-head { align-items:flex-end; flex-wrap:wrap; row-gap:12px; position:relative; top:auto; z-index:auto; }   /* scrolls away (V2): the tabs and cards get the screen */
 /* a guest: the example library's banner (library-view.js) */
 .lib-guest { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 18px; padding:14px 16px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface-card); }
@@ -9359,12 +9356,11 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lib-kicker { font:800 11px/1 var(--sans); letter-spacing:.2em; text-transform:uppercase; color:var(--lib-green); }
 .lib-head .cat-page-title { padding-top:8px; }
 .lib-head-r { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; }
-.lib-search { flex:1 1 340px; min-width:0; width:clamp(240px, 28vw, 380px); }
 .lib-pick { display:flex; }
 .lib-add-l { margin-inline-start:-2px; }
-.lib-head .qp-trigger { min-height:40px; padding:0 14px; border-radius:10px; background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); font-size:13px; }
-.lib-head .qp-trigger:hover { background:var(--olive-2); border-color:var(--olive-2); }
-.lib-head .qp-trigger:disabled { opacity:.45; }
+.lib-find .qp-trigger { min-height:36px; padding:0 14px; border-radius:10px; white-space:nowrap; background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); font-size:13px; }
+.lib-find .qp-trigger:hover { background:var(--olive-2); border-color:var(--olive-2); }
+.lib-find .qp-trigger:disabled { opacity:.45; }
 .lib-head .btn-add-entry { min-height:40px; white-space:nowrap; }
 
 /* The top of the Library (desktop / tablet): At a glance and the Rating fingerprint side by side; on phones one line
@@ -9498,7 +9494,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lib-tab.is-on .lib-tab-l b, .lib-tab.is-on small { color:rgba(255,255,255,.86); }
 .lib-tab.is-on .lib-tab-ic { background:rgba(255,255,255,.14); color:#fff; }
 .lib-tab.is-empty:not(.is-on) { opacity:.42; }
-/* Type (Library page): beside the tabs on desktop / tablet; an icon in the toolbar on phones */
+/* Type: beside the tabs on desktop / tablet; inside the Filter panel on phones */
 .lib-type-btn { position:relative; display:inline-flex; align-items:center; gap:8px; flex:none; padding:0 16px; border:1px solid transparent; border-radius:14px;
   background:var(--lib-track); color:var(--text); font:700 13px var(--sans); cursor:pointer; white-space:nowrap; max-width:220px; }
 .lib-type-btn svg { width:15px; height:15px; flex:none; color:var(--lib-green); }
@@ -9506,9 +9502,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lib-type-btn:hover { background:var(--olive-faint); border-color:var(--mc-bdh); }
 .lib-type-btn.is-on { background:var(--lib-sel); color:#fff; }
 .lib-type-btn.is-on svg { color:#fff; }
-.lib-type-btn.is-on .lib-tool-n { display:none; }
 .lib-type-btn:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
-.lib-type-btn.is-mini { display:none; }
 /* the Type panel's groups that open (Anime → TV Shows · Movies) — sort-filter.js treeHTML */
 .sf-tree .sf-check-row.is-parent { padding-inline-end:6px; }
 .sf-tree-x { margin-inline-start:auto; width:34px; height:30px; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--text-2); cursor:pointer; }
@@ -9520,14 +9514,31 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lib-tab:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
 
 /* toolbar */
-.lib-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; flex-wrap:wrap; }
-.lib-bar-l { display:flex; align-items:baseline; gap:10px; min-width:0; }
+.lib-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; }
+.lib-bar-l { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 auto; }
 .lib-bar-t { font:600 18px/1.1 var(--serif); margin:0; color:var(--text-heading); }
 .lib-bar-sub { font:500 12.5px var(--sans); color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.lib-bar-r { display:flex; align-items:center; gap:8px; margin-inline-start:auto; }
-/* a profile's Library: the search in the toolbar, before Sort — the Library header's search, at the toolbar's height */
-.lib-bar-search { flex:0 1 300px; width:auto; min-width:150px; }
-.lib-tool.lib-search-tog { display:none; }   /* phones only (below) */
+.lib-bar-r { display:flex; align-items:center; gap:8px; flex:none; margin-inline-start:auto; }
+.lib-find + .lib-bar-r { margin-inline-start:-4px; }          /* 8px between all the tools */
+/* search · Pick for me: in the toolbar on a computer; on their own row under the status tabs on tablets and phones, where a
+   category page's + Add joins them (its header's is for computers) */
+.lib-find { display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; }
+.lib-find .lib-search { flex:0 1 300px; width:300px; min-width:150px; }
+.lib-find .sf-search { --sfs-h:36px; --sfs-fs:13.5px; --sfs-go:0; }
+.lib-find .sf-search-go { width:44px; justify-content:center; }      /* only the icon, at every size (owner, 18 Dec 2026) */
+.lib-find .sf-search-go span { display:none; }
+.lib-add-m { display:none; }
+@media (max-width:1199px) {
+  .lib-add-d { display:none; }
+  .lib-add-m { display:inline-flex; }
+  .lib-bar { flex-wrap:wrap; }
+  .lib-find { order:-1; flex:1 0 100%; }
+  .lib-find + .lib-bar-r { margin-inline-start:auto; }
+  .lib-find .lib-search { flex:1 1 auto; width:auto; }
+  .lib-find .sf-search { --sfs-h:44px; --sfs-fs:14px; }
+  .lib-find .qp-trigger, .lib-find .btn-add-entry { min-height:44px; }
+  .lib-find .btn-add-entry { padding:0 14px; font-size:13px; white-space:nowrap; }
+}
 .lib-tool { position:relative; display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:10px; border:1px solid var(--lib-line); background:var(--lib-card);
   color:var(--text); font:700 13px var(--sans); cursor:pointer; white-space:nowrap; }
 .lib-tool svg { width:15px; height:15px; color:var(--text-2); }
@@ -9708,8 +9719,6 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 
 /* tablet */
 @media (max-width:1023px) {
-  .lib-head-r { flex:1 1 100%; }
-  .lib-search { flex:1 1 auto; width:auto; }
   .lib-tab { padding:9px 7px; gap:7px; }
   .lib-tab-ic { width:30px; height:30px; }
 }
@@ -9760,11 +9769,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
   .lib-glance-mini:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
   .lib-tabrow { margin-bottom:12px; }
   .lib-tabs { gap:2px; padding:3px; border-radius:12px; }
-  .lib-type-btn.is-wide { display:none; }
-  .lib-type-btn.is-mini { display:inline-flex; width:38px; height:38px; padding:0; justify-content:center; border-radius:10px; border:1px solid var(--lib-line); background:var(--lib-card); }
-  .lib-type-btn.is-mini .lib-type-l { display:none; }
-  .lib-type-btn.is-mini.is-on { background:var(--lib-sel); border-color:var(--lib-sel); }
-  .lib-type-btn.is-mini.is-on .lib-tool-n { display:grid; background:var(--lib-card); color:var(--lib-green); }
+  .lib-type-btn { display:none; }
   .lib-tab { flex-direction:column; align-items:center; justify-content:center; gap:0; padding:7px 2px; border-radius:10px; text-align:center; min-height:48px; }
   .lib-tab-ic, .lib-tab small { display:none; }
   .lib-tab-txt { align-items:center; }
@@ -9773,25 +9778,19 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
   .lib-bar-t { font-size:16px; }
   .lib-tool { height:38px; width:38px; padding:0; justify-content:center; }
   .lib-tool-l { display:none; }
-  /* profile tabs: the search is an icon among the tools; it opens as a full-width row under them (owner, 18 Nov 2026) */
-  .lib-tool.lib-search-tog { display:inline-flex; }
-  /* the open search sits under the bar on its own row, out of the tools' row, so the tools stay exactly where they were
-     (on the same line as "Watching · 19 titles" when it fits) */
-  .lib-bar { position:relative; }
-  .lib-bar.is-search { padding-bottom:50px; }
-  .lib-bar-r > .lib-bar-search { display:none; position:absolute; inset-inline:0; bottom:0; width:auto; min-width:0; }
-  .lib-bar.is-search .lib-bar-r > .lib-bar-search { display:block; }
   .lib-tool-n { display:grid; place-items:center; position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--olive); color:var(--text-on-brand); font:800 10px/1 var(--sans); }
   .lib-vt-b { height:32px; }
   .lib-head .cat-page-title { font-size:30px; }
   .lib-head-r { gap:8px; }
-  .lib-head .qp-label { display:none; }
-  .lib-head .qp-trigger { width:40px; padding:0; }
-  .lib-head .btn-add-entry:not(.nt-write) { width:40px; padding:0; font-size:20px; }   /* the Library's + only: Notes / Lists keep their words until 640px, then their own icon (.nt-pen) */
-  .lib-head .lib-add-l { display:none; }
   /* phones: exactly 3 a row (Watched, Watchlist, Dropped); Watching 2 a row so its buttons fit */
   .lib-grid { grid-template-columns:repeat(3, minmax(0,1fr)); --msf-gap:8px; --msf-rgap:12px; }
   .lib-grid.is-watch { grid-template-columns:repeat(2, minmax(0,1fr)); }
+}
+/* narrow phones: "Pick" (a dice alone confused people), and + alone on a category page */
+@media (max-width:560px) {
+  .lib-find .qp-more, .lib-find .lib-add-l { display:none; }
+  .lib-find .qp-trigger { padding:0 12px; }
+  .lib-find .btn-add-entry { width:44px; padding:0; font-size:20px; }
 }
 @media (max-width:360px) { .lib-tab-l { font-size:11.5px; } }
 @media (prefers-reduced-motion:reduce) {

@@ -461,6 +461,7 @@ const SF = (() => {
     tf.h.body.querySelector(`.sf-tree-x[onclick*='"${v}"']`)?.focus();
   }
   function typeRedraw() {
+    if (tf.redraw) return tf.redraw();          // a page's Type inside its Filter panel (cfg.pageFilter)
     const sc = tf.h.body.closest('.lyr-body').scrollTop;
     tf.h.setBody(typeBody());
     tf.h.body.closest('.lyr-body').scrollTop = sc;
@@ -604,10 +605,15 @@ const SF = (() => {
     const f = getFilter(scope, section);
     stagedFilter = { ...EMPTY_FILTER(), ...f, genres: [...(f.genres || [])], choice: { ...(f.choice || {}) } };
     delete stagedFilter._personMatchIds;
+    // a filter for the whole page, shown on top of this panel when it says so (the Library's Type on phones):
+    // cfg.pageFilter = { on(), group (a tree), get(), set(value), base(section, value) }
+    const pf = S(scope).cfg.pageFilter;
+    tf = pf && pf.on() ? { o: { groups: [pf.group] }, staged: { [pf.group.key]: pf.get() }, open: new Set(), pf, redraw: filterRedraw } : null;
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Filter', body: filterBodyHTML(),
       footer: { secondary: [{ label: 'Reset', onClick: _clearFilter }], primary: { label: countLabel(liveCount()), onClick: applyFilter_ } },
-      onClose: () => { if (ph === h) { ph = null; stagedFilter = null; closeAllDD(); } } });
+      onClose: () => { if (ph === h) { ph = null; stagedFilter = null; tf = null; closeAllDD(); } } });
     ph = h;
+    if (tf) tf.h = h;
   }
   function closeFilter() { ph?.closeNow(); }
   function rangeRow(label, idMin, idMax, vMin, vMax, phMin, phMax, attrs = '') {
@@ -621,7 +627,7 @@ const SF = (() => {
   function filterBodyHTML() {
     const s = S(cur.scope), section = cur.section, f = stagedFilter;
     const on = new Set(filtersFor(s, section));
-    let html = '';
+    let html = tf?.pf ? treeHTML(tf.o.groups[0]) : '';
     const choice = c => c.multi || pickMany(c)
       ? choiceHTML(c.label, c.hint || '', c.options, (f.choice[c.key] || '').split(','), v => `SF._stageChoiceToggle(${attrJSON(c.key)}, ${attrJSON(v)})`)
       : choiceHTML(c.label, '', c.options, f.choice[c.key] || '', v => `SF._stageChoice(${attrJSON(c.key)}, ${attrJSON(v)})`);
@@ -664,11 +670,12 @@ const SF = (() => {
   }
   // How many titles the staged filter shows (with the page's search). null while an actor / director
   // filter is waiting on cast lists that haven't loaded yet.
+  const pageStaged = () => tf.staged[tf.o.groups[0].key] || '';
   function liveCount() {
     const s = S(cur.scope), section = cur.section, f = { ...stagedFilter };
     const bad = v => v && !(/^\d{4}$/.test(v) && +v >= 1880 && +v <= new Date().getFullYear() + 10);
     ['yearMin', 'yearMax', 'watchedMin', 'watchedMax'].forEach(k => { if (bad(f[k])) f[k] = ''; });
-    const base = s.cfg.base(section) || [];
+    const base = (tf?.pf ? tf.pf.base(section, pageStaged()) : s.cfg.base(section)) || [];
     if (f.person && f.person.trim()) {
       const q = f.person.trim().toLowerCase(), ids = [];
       for (const e of base) {
@@ -712,7 +719,7 @@ const SF = (() => {
     ['sfYearMin', 'sfWatchedMin'].forEach(id => { const el = document.getElementById(id); if (el?.classList.contains('is-invalid')) ph.fieldError(el.closest('.lyr-range'), ''); });
     recount();
   }
-  function _clearFilter() { stagedFilter = EMPTY_FILTER(); filterRedraw(); }
+  function _clearFilter() { stagedFilter = EMPTY_FILTER(); if (tf?.pf) tf.staged[tf.o.groups[0].key] = ''; filterRedraw(); }
   // Years typed into the filter: 4 digits that make sense, and From before To
   function checkYears(f) {
     const bad = v => v && !(/^\d{4}$/.test(v) && +v >= 1880 && +v <= new Date().getFullYear() + 10);
@@ -730,6 +737,7 @@ const SF = (() => {
       range.scrollIntoView({ block: 'nearest' });
       return;
     }
+    if (tf?.pf && pageStaged() !== tf.pf.get()) tf.pf.set(pageStaged());
     if (s.cfg.beforeFilter) await s.cfg.beforeFilter(section, staged);
     // Actor/director needs each entry's credits (fetched once, then cached).
     if (staged.person && staged.person.trim()) {

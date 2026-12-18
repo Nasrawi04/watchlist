@@ -27,7 +27,7 @@ const MSSPick = (() => {
 
   function buttonHTML(onclick, disabled) {
     return `<button type="button" class="qp-trigger" onclick="${onclick}" ${disabled ? 'disabled' : ''} aria-label="Pick for me — a random title from your watchlist" title="Can’t decide? Let us pick">
-      ${DICE}<span class="qp-label">Pick for me</span></button>`;
+      ${DICE}<span class="qp-label">Pick<span class="qp-more"> for me</span></span></button>`;
   }
 
   // What's left to pick from, after the mood filters and "Not tonight"
