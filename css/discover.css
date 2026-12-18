@@ -569,13 +569,19 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .rp-h { margin:7px 0 0; font:600 24px/1.15 var(--serif); color:#fff; }
 /* wide screens: the title beside the days, so the panel stays short; narrower: above them */
 .rp-body { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); align-items:end; gap:32px; margin-top:14px; }
-.rp-in { display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-width:0; }
+.rp { --rp-logo:clamp(64px, 5.6vw, 96px); }
+.rp-in { display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; gap:10px; min-width:0; min-height:calc(var(--rp-logo) + 147px); }   /* the same height with a logo or a written name */
 /* while it loads: the same height as the title, its facts and its buttons, so nothing below jumps */
 .rp-skel { display:grid; gap:12px; width:100%; } .rp-skel i { display:block; border-radius:8px; background:rgba(255,255,255,.1); }
 .rp-skel i:nth-child(1) { width:min(300px, 80%); height:36px; } .rp-skel i:nth-child(2) { width:min(240px, 66%); height:24px; } .rp-skel i:nth-child(3) { width:min(260px, 72%); height:44px; }
 .rp .df-eyebrow { white-space:nowrap; }
 .rp-title { margin:0; max-width:100%; font:600 clamp(26px, 2.3vw, 38px)/1.2 var(--serif); color:#fff; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+/* …as its own logo: one height for every shape, so picking a day never moves the rest */
+.rp-title.mss-logo-title { display:flex; align-items:flex-end; width:100%; height:var(--rp-logo); overflow:visible; line-height:1.2; }
+.rp-title .mss-logo, .rp-title.mss-logo-tall .mss-logo, .rp-title.mss-logo-wide .mss-logo { max-width:min(100%, 340px); max-height:100%; object-position:left bottom; }
+[dir="rtl"] .rp-title .mss-logo { object-position:right bottom; }
 .rp-in .df-chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; display:block; line-height:24px; }
+.rp-in .df-chips { flex-wrap:nowrap; max-width:100%; overflow:hidden; } .rp-in .df-chip { flex:0 0 auto; } .rp-in .df-chip:last-child { flex:0 1 auto; }   /* always one line */
 .rp-in .df-acts { margin-top:4px; }
 .rp-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:10px; min-width:0; margin:0; padding:0; list-style:none; }
 .rp-day { display:block; width:100%; padding:0; border:0; background:none; color:#fff; text-align:start; cursor:pointer; }
@@ -591,6 +597,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 @media (min-width:1600px) { .rp-body { grid-template-columns:minmax(0, 1fr) 1060px; } }   /* very wide: the posters stop growing, so it stays short */
 @media (max-width:1199px) { .rp-body { gap:22px; } .rp-days { gap:8px; } }
 @media (max-width:899px) {
+  .rp-in { min-height:calc(var(--rp-logo) + 94px); }
   .rp-body { grid-template-columns:minmax(0, 1fr); gap:18px; }
   .rp-title { -webkit-line-clamp:1; line-clamp:1; }
   .rp-in .df-ov { display:none; }
@@ -600,7 +607,6 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
   .rp-top, .rp-in { padding-inline:16px; }
   .rp-h { font-size:21px; }
   .rp-body { gap:16px; margin-top:12px; }
-  .rp-in .df-chips { flex-wrap:nowrap; max-width:100%; overflow:hidden; } .rp-in .df-chip { flex:0 0 auto; } .rp-in .df-chip:last-child { flex:0 1 auto; }
   .rp-in .df-acts { flex-wrap:nowrap; }
   .rp .df-btn { min-height:44px; } .rp .df-btn span { display:inline; }
   .rp-days { display:flex; gap:8px; overflow-x:auto; padding:3px 16px; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-inline:16px; }
@@ -613,7 +619,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 /* two boxes side by side; one above the other when there isn't room for both */
 .yt-cols { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; }
 .yt-cols.is-one { grid-template-columns:minmax(0, 1fr); }
-#discYourTV { align-items:stretch; margin-bottom:16px; } #discYourTV:empty, html.mss-guest #discYourTV { display:none; }
+#discYourTV { align-items:stretch; margin-bottom:16px; }
 #discYourTV .msf-rail { grid-auto-columns:136px; }
 @media (min-width:1000px) { #discYourTV .msf-rail { grid-auto-columns:clamp(140px, 12.6vw, 210px); } }   /* about as tall as the guide's two rows */
 .yt-box .dz-sec-head { flex-wrap:nowrap; } .yt-box .dz-sec-head > :first-child { min-width:0; } .yt-box .dz-sec-head > :last-child { flex:none; }
@@ -621,6 +627,11 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .yt-box .yt-show { margin:0 0 16px; }
 .yt-box .msf-grid { --msf-min:136px; }
 .rg-group + .rg-group, .rg-month + .rg-month { margin-top:24px; } .rg-group .dz-sec-sub { margin-bottom:12px; } .rg-month .rg-h { margin-bottom:12px; }
+/* a visitor's example guide: what it is, and the way in */
+.rg-join { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px; }
+.rg-join p { flex:1 1 220px; margin:0; font:500 13.5px/1.5 'Manrope',var(--sans); color:var(--text-2); } .rg-join b { color:var(--text); }
+.rg-join-acts { display:flex; gap:8px; }
+.rg-grid + .rg-join { margin-top:14px; } .rg-join + .rg-group { margin-top:18px; }
 @media (max-width:999px) { .yt-cols { grid-template-columns:minmax(0, 1fr); } }
 .rg-h { display:flex; align-items:baseline; gap:8px; margin:0; font:600 19px/1.2 var(--serif); color:var(--text-heading); } .rg-h b { font:400 21px/1 var(--bebas); color:var(--olive-light); }
 .rg-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap:12px; }

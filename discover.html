@@ -83,7 +83,7 @@
     <!-- the Release Calendar's preview: the next seven days (js/release-preview.js) -->
     <section class="rp" id="dzReleases" aria-labelledby="dzReleasesT"></section>
 
-    <!-- Your TV: a short Episode Guide and Upcoming Seasons, side by side (js/release-guide.js); members only -->
+    <!-- Your TV: a short Episode Guide and Upcoming Seasons, side by side (js/release-guide.js) -->
     <div id="discYourTV" class="yt-cols"></div>
 
     <section class="dz-panel dz-sec" id="dzLists" aria-labelledby="dzListsT">
@@ -155,11 +155,11 @@ document.addEventListener('DOMContentLoaded', () => {
   MSSDiscoverHome.init();
   MSSReleasePreview.init(document.getElementById('dzReleases'));
   MSSReleaseGuide.discoverHold(document.getElementById('discYourTV'));
-  initPageGuest(async () => {
+  initPageGuest(async user => {   // (the account itself: window._navUser can still be on its way here)
     MSSDiscoverHome.signedIn();
-    MSSReleasePreview.signedIn();
+    MSSReleasePreview.signedIn(user);
     // Your TV: a preview of the Episode Guide and Upcoming Seasons (release-guide.js)
-    MSSReleaseGuide.discover(document.getElementById('discYourTV'));
+    MSSReleaseGuide.discover(document.getElementById('discYourTV'), user);
   });
 });
 </script>

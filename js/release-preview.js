@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════
    release-preview.js — Discover's preview of the Release Calendar (MSSReleasePreview)
-   The next seven days as posters (a busy day cut in four, yours first) under the picked day's top title, shown big
+   The next seven days as posters (a busy day cut in four, yours first) under the picked day's top title (its logo), shown big
    over its backdrop. It opens on the day with the biggest release; picking a day changes the title above.
    "See all" opens that day in the calendar. Asked for only when it's about to be seen.
-     MSSReleasePreview.init(section)   .signedIn() → your own titles join in
+     MSSReleasePreview.init(section)   .signedIn(user) → your own titles join in
    Requires release-data.js, discover-results.js, info-popup.js.
 ═══════════════════════════════════════════════════════════════ */
 const MSSReleasePreview = (() => {
@@ -28,6 +28,7 @@ const MSSReleasePreview = (() => {
     if (res.every(r => r.status === 'rejected')) { box.querySelector('.rp-in').innerHTML = '<p class="df-ov">Couldn’t load this week’s releases. The full calendar has them too.</p>'; return; }
     loaded = true;
     await build();
+    days.forEach(d => by[d]?.[0] && warmLogo(by[d][0]));   // the other days' logos, ready for when they're picked
   }
   async function build() {
     const items = (await MSSAge.filter(R.merge(bag().items, mine), it => [it.media_type, it.id])).filter(it => it.big);
@@ -52,6 +53,8 @@ const MSSReleasePreview = (() => {
     const on = ul.querySelector(`[data-day="${pick}"]`)?.parentElement;
     if (on && ul.scrollWidth > ul.clientWidth && !held) ul.scrollLeft += on.getBoundingClientRect().left - ul.getBoundingClientRect().left - 16;
   }
+  const logoOf = it => (window._navUser && MSSResults.stateOf(it)?.e) || { tmdb_id: it.id, tmdb_type: it.media_type };   // in your library: the logo you picked
+  const warmLogo = it => mssTitleLogo(logoOf(it)).then(l => l && new Promise(r => { const im = new Image(); im.onload = im.onerror = r; im.src = l.src; })).catch(() => {});
   async function paintPick() {
     const d = pick, l = by[d] || [], it = l[0], inner = box.querySelector('.rp-in');
     if (!it) { inner.innerHTML = '<h3 class="rp-title">Nothing big on this day</h3>'; return; }
@@ -65,7 +68,11 @@ const MSSReleasePreview = (() => {
         ${it.overview ? `<p class="df-ov" translate="no">${esc(it.overview)}</p>` : ''}
         <div class="df-acts"><a class="df-btn is-main" href="releases.html?d=${d}">${l.length > 1 ? `See all ${l.length} releases` : 'See this day'}</a>
           <button type="button" class="df-btn" onclick="MSSInfo.fromDiscover(window._discItemMap['${key}'])">Open title</button></div>`;
+      mssPaintLogo(inner.querySelector('.rp-title'), logoOf(it));
     };
+    // the title wears its own logo (owner, 18 Dec 2026), fetched first so its name in letters doesn't flash by; none, or slow → the name
+    await Promise.race([warmLogo(it), new Promise(r => setTimeout(r, 1500))]);
+    if (pick !== d || by[d]?.[0] !== it) return;
     draw();
     if (!it.facts) R.factsFor(it).then(() => { if (pick === d && by[d]?.[0] === it && !inner.contains(document.activeElement)) draw(); }).catch(() => {});
     const path = it.backdrop_path || await MSSBackdrop.path(`${it.media_type}:${it.id}`).catch(() => null);
@@ -78,11 +85,11 @@ const MSSReleasePreview = (() => {
   }
 
   async function addMine() {
-    if (!window._navUser) return;
-    mine = await R.loadMine(window._navUser, from, to).catch(() => []);
+    if (!member) return;
+    mine = await R.loadMine(member, from, to).catch(() => []);
     if (loaded) build();
   }
-  let member = false;
+  let member = null;
   function init(el) {
     box = el; box.innerHTML = frame(); pick = days[0];
     paintDays();
@@ -98,5 +105,5 @@ const MSSReleasePreview = (() => {
     io.observe(box);
   }
   document.addEventListener('mss:library-changed', () => { if (near && member) { R.dropMine(); addMine(); } });
-  return { init, signedIn: () => { member = !!window._navUser; if (near) addMine(); } };
+  return { init, signedIn: user => { member = user || null; if (near) addMine(); } };
 })();

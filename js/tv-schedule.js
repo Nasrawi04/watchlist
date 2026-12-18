@@ -68,8 +68,9 @@ const MSSSchedule = (() => {
   }
 
   async function load(uid) {
-    const { data } = await sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at')
+    const { data, error } = await sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at')
       .eq('user_id', uid).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null).in('status', TRACKED);
+    if (error) throw error;
     const list = (data || []).filter(e => !(e.ratings?._media_type === 'movie'));
     const out = [];
     for (let i = 0; i < list.length; i += 4) {

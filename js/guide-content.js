@@ -332,7 +332,7 @@ const MSS_GUIDE = [
   { id: 'your-tv', s: 'discover', t: 'Your TV',
     what: 'One page with your Episode Guide and Upcoming Seasons side by side, and a short version of both on Discover.',
     why: 'Where you are in your shows, and what’s coming back.',
-    how: ['On Discover they’re two boxes under the Release Calendar; See all opens the page. On a phone they sit one above the other.', 'You also get a notification when a show you track has a new episode.'],
+    how: ['On Discover they’re two boxes under the Release Calendar; See all opens the page. On a phone they sit one above the other.', 'Signed out, the guide shows an example and Upcoming Seasons shows popular shows; sign in for your own.', 'You also get a notification when a show you track has a new episode.'],
     where: [['Your TV', 'your-tv.html'], ['Discover', 'discover.html']], k: 'your tv discover next episodes new episodes seasons airing', rel: ['episode-guide', 'upcoming-seasons', 'release-calendar', 'notification-settings'] },
   { id: 'title-pages', s: 'discover', t: 'Title pages', shot: 'title',
     what: 'Every title’s page: details, where to watch, cast, seasons, scores and the community.',

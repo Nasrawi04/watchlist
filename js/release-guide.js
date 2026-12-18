@@ -10,7 +10,7 @@
    Each box shows placeholders until its list is complete, then all of it at once, in order (owner, 18 Dec 2026).
      MSSReleaseGuide.paint() / open(user)   the page, before and after we know who's here
      MSSReleaseGuide.refresh()              your library changed
-     MSSReleaseGuide.discoverHold(el) / discover(el)   Discover's two boxes: their placeholders, then the real ones
+     MSSReleaseGuide.discoverHold(el) / discover(el, user)   Discover's two boxes: their placeholders, then the real ones
    Requires tv-schedule.js (MSSSchedule.load / progress / nextSeason), release-data.js, sort-filter.js, discover-results.js.
 ═══════════════════════════════════════════════════════════════ */
 const MSSReleaseGuide = (() => {
@@ -40,7 +40,7 @@ const MSSReleaseGuide = (() => {
   function cardHTML(x) {
     const left = x.group === 'soon' ? inDays(x.air) : x.group === 'start' ? `${eps(x.behind)} to watch` : `${eps(x.behind)} to catch up`;
     const tag = x.fresh ? 'New' : x.e.status === 'paused' ? 'Taking a break' : '';
-    return `<a class="rg-card" href="${epLink(x)}"${MSSAge.attr('tv', x.e.tmdb_id, true)}>${artHTML(x)}<span class="rg-shade" aria-hidden="true"></span>
+    return `<a class="rg-card" href="${x.example ? showLink(x) : epLink(x)}"${MSSAge.attr('tv', x.e.tmdb_id, true)}>${artHTML(x)}<span class="rg-shade" aria-hidden="true"></span>
       ${tag ? `<span class="rg-tag">${tag}</span>` : ''}
       <span class="rg-in"><b class="rg-t" translate="no">${esc(x.title)}</b>
         <span class="rg-ep"><b>S${x.s} · E${x.n}</b>${mssEpNameHTML(x.e.tmdb_id, x.s, x.n, 'rg-epn')}</span>
@@ -62,22 +62,29 @@ const MSSReleaseGuide = (() => {
     compare: { smart: guideSort, least: (a, b) => a.behind - b.behind || guideSort(a, b), most: (a, b) => b.behind - a.behind || guideSort(a, b) },
     sorts: () => ['smart', 'alpha'], filters: () => ['genre'], choiceFilters: () => [CAT],
   });
+  /* What a visitor sees (owner, 18 Dec 2026): the guide as it will look, with example shows, and a way in. Ended seasons only, so
+     the counts stay true; a card opens the show's page. */
+  const EXAMPLE = [['Severance', 95396, 2, 9, 17, 2, true], ['The Last of Us', 100088, 2, 1, 9, 7, true], ['Breaking Bad', 1396, 3, 5, 24, 38], ['Dark', 70523, 1, 1, 0, 26]]
+    .map(([title, tmdb_id, s, n, seen, behind, fresh]) => ({ e: { tmdb_id, status: seen ? 'watching' : 'up_next' }, d: {}, title, s, n, seen, behind, fresh: !!fresh, air: null, group: seen ? 'ready' : 'start', example: true }));
+  const joinHTML = () => `<div class="rg-join"><p><b>This is an example.</b> Create a free account and it fills with your own shows.</p>
+    <div class="rg-join-acts"><a class="mss-es-btn primary" href="login.html#signup"><span>Get Started</span></a><a class="mss-es-btn" href="login.html"><span>Log In</span></a></div></div>`;
+  const groupsHTML = list => GROUPS.map(([k, t, sub]) => {
+    const l = list.filter(x => x.group === k), max = limits[k] || STEP, cards = k === 'ready' || k === 'start';
+    return l.length ? `<section class="rg-group" aria-labelledby="rg-${k}"><h3 class="rg-h" id="rg-${k}">${t} <b>${l.length}</b></h3><p class="dz-sec-sub">${sub}</p>
+      <div class="${cards ? 'rg-grid' : 'rg-rows'}">${l.slice(0, max).map(cards ? cardHTML : rowHTML).join('')}</div>
+      ${l.length > max ? `<div class="rlc-more"><button type="button" class="dk-more" data-more="${k}">Show more</button></div>` : ''}</section>` : '';
+  }).join('');
   const skelCards = n => `<div class="rg-grid" aria-hidden="true">${'<span class="rg-card is-skel"></span>'.repeat(n)}</div><span class="sr-only" role="status">Loading…</span>`;
   function paintGuide() {
     const box = $('rgBody');
     if (!known) { box.innerHTML = skelCards(6); return; }
     $('rgSf').innerHTML = guide?.length ? SF.bar('rg', 'all') : '';
-    if (!user) { box.innerHTML = mssEmpty({ art: 'episodes', title: 'Where were we?', text: 'Sign in and follow a few shows. This tells you the next episode of each one, how many you’re behind, and when the next one airs.', actions: JOIN }); return; }
+    if (!user) { box.innerHTML = `${joinHTML()}${groupsHTML(EXAMPLE)}`; mssFillEpNames(box); return; }
     if (!guide) { box.innerHTML = skelCards(6); return; }
     if (!guide.length) { box.innerHTML = mssEmpty({ art: 'episodes', title: 'No shows on the go', text: 'Start a show and it appears here, with your next episode and when it airs.', actions: [{ label: 'Find a show', href: 'discover.html', primary: true }] }); return; }
     const list = SF.list('rg', 'all');
     if (!list.length) { box.innerHTML = mssEmpty({ art: 'episodes', title: 'Nothing matches', text: 'No shows match your filter.', actions: [{ label: 'Clear filter', onclick: "SF.clearFilters('rg','all')" }] }); return; }
-    box.innerHTML = GROUPS.map(([k, t, sub]) => {
-      const l = list.filter(x => x.group === k), max = limits[k] || STEP, cards = k === 'ready' || k === 'start';
-      return l.length ? `<section class="rg-group" aria-labelledby="rg-${k}"><h3 class="rg-h" id="rg-${k}">${t} <b>${l.length}</b></h3><p class="dz-sec-sub">${sub}</p>
-        <div class="${cards ? 'rg-grid' : 'rg-rows'}">${l.slice(0, max).map(cards ? cardHTML : rowHTML).join('')}</div>
-        ${l.length > max ? `<div class="rlc-more"><button type="button" class="dk-more" data-more="${k}">Show more</button></div>` : ''}</section>` : '';
-    }).join('');
+    box.innerHTML = groupsHTML(list);
     mssFillEpNames(box);
   }
   async function loadGuide() {
@@ -191,17 +198,31 @@ const MSSReleaseGuide = (() => {
   const boxHTML = (id, t, sub, body) => `<section class="dz-panel yt-box" aria-labelledby="yt-${id}"><div class="dz-sec-head"><div><div class="dz-eyebrow">Your TV</div><h2 class="dz-sec-t" id="yt-${id}">${t}</h2><p class="dz-sec-sub">${sub}</p></div>
       <a class="dz-see" href="your-tv.html#${id}" aria-label="See all: ${t}">See all ${_SEE_ALL_SVG}</a></div>${body}</section>`;
   const GUIDE_BOX = ['guide', 'Episode Guide', 'Your next episode in each show'], SEASONS_BOX = ['seasons', 'Upcoming Seasons', 'Shows you follow that are coming back'];
-  function discoverHold(el) {     // hidden for guests by CSS (html.mss-guest)
+  function discoverHold(el) {
     el.innerHTML = boxHTML(...GUIDE_BOX, `<div class="rg-grid is-row" aria-hidden="true">${'<span class="rg-card is-skel"></span>'.repeat(4)}</div>`) + boxHTML(...SEASONS_BOX, mssRail('ytSeasonsRail', MSSCard.skel(5)));
   }
-  async function discover(el) {
-    user = window._navUser || null;
-    let list = [];
-    try { if (user) list = await shows(); await MSSResults.ready(); } catch {}
-    const g = guideItems(list).filter(x => ['ready', 'start', 'soon'].includes(x.group)).sort((a, b) => GROUPS.findIndex(z => z[0] === a.group) - GROUPS.findIndex(z => z[0] === b.group) || guideSort(a, b)).slice(0, 4);
-    const s = mineSeasons(list).sort((a, b) => (a.air || '9').localeCompare(b.air || '9')).slice(0, 12);
-    el.innerHTML = (g.length ? boxHTML(...GUIDE_BOX, `<div class="rg-grid is-row">${g.map(cardHTML).join('')}</div>`) : '') + (s.length ? boxHTML(...SEASONS_BOX, mssRail('ytSeasonsRail', s.map(seasonCard).join(''))) : '');
-    el.classList.toggle('is-one', !g.length !== !s.length);
+  // u: the account, or null (a guest). Both boxes always show: a guest gets an example guide and popular shows' seasons
+  async function discover(el, u) {
+    user = u || null;
+    let list = [], s = [], sub = SEASONS_BOX[2], broke = false;
+    try { if (user) list = await shows(); } catch { broke = true; }
+    await MSSResults.ready();
+    const mine = guideItems(list), at = x => GROUPS.findIndex(z => z[0] === x.group), soonest = (a, b) => (a.air || '9').localeCompare(b.air || '9') || b.pop - a.pop;
+    const g = mine.filter(x => ['ready', 'start', 'soon'].includes(x.group)).sort((a, b) => at(a) - at(b) || guideSort(a, b)).slice(0, 4);
+    s = mineSeasons(list).sort(soonest).slice(0, 12);
+    if (s.length < 5) {     // few of your own: popular ones after them, so the row isn't half empty
+      try {
+        await loadPopular();
+        const own = new Set(s.map(x => x.id)), more = popS.filter(x => !own.has(x.id)).sort(soonest);
+        if (more.length) { sub = s.length ? 'Yours first, then popular shows' : 'Popular shows that are coming back'; s = [...s, ...more].slice(0, 12); }
+      } catch {}
+    }
+    const none = broke ? { title: 'Couldn’t load your shows', text: 'Check your connection, then reload the page.' }
+      : mine.length ? { title: 'You’re all caught up', text: 'Nothing new to watch right now. See all shows what you’re waiting for.' }
+      : { title: 'No shows on the go', text: 'Start a show and your next episode appears here.' };
+    el.innerHTML = !user ? boxHTML('guide', 'Episode Guide', GUIDE_BOX[2], `<div class="rg-grid is-row">${EXAMPLE.map(cardHTML).join('')}</div>${joinHTML()}`) : boxHTML(...GUIDE_BOX, g.length ? `<div class="rg-grid is-row">${g.map(cardHTML).join('')}</div>` : mssEmpty({ art: 'episodes', compact: true, ...none }));
+    el.innerHTML += (s.length ? boxHTML('seasons', 'Upcoming Seasons', sub, mssRail('ytSeasonsRail', s.map(seasonCard).join(''))) : '');
+    el.classList.toggle('is-one', !s.length);
     mssFillEpNames(el);
     if (s.length) mssRailEdges($('ytSeasonsRail'));
   }
