@@ -8,7 +8,8 @@
       wild ones, ⋯ → Not interested
    4. Browse by list — 12 colour tiles with fanned posters, the other 4 under More lists
    5. Top rated on MSF — a rail, with how many of them you've seen
-   6. Your TV — new episodes, guide and calendar (tv-schedule.js), as before
+   6. Your TV — new episodes, guide and upcoming seasons (tv-schedule.js)
+   (The Release Calendar's preview, under For your taste, is release-preview.js)
    Guests see everything except what's personal (marks, progress, For your taste).
    Requires config.js, nav.js, discover-categories.js, discover-results.js, info-popup.js.
 ═══════════════════════════════════════════════════════════════ */

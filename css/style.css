@@ -127,7 +127,6 @@
           · Rewatch badge responsive scaling — same size across all three,
    §45  Create Card (side panel)
    §46  Episode Ratings
-   §47  Your TV on Discover
    §48  Placeholders
           · Library cards (js/library-view.js — library.html + both profil
    ──────────────────────────────────────────────────────────────── */
@@ -4698,48 +4697,6 @@ a.egh-sum-c:focus-visible { outline:2px solid var(--olive-light); outline-offset
   .ep-title { font-size:19px; }
 }
 
-/* ═════════════════════════════════════════════════════════════
-   §47  Your TV on Discover (tv-schedule.js → MSSSchedule)
-   ═════════════════════════════════════════════════════════════ */
-.ys-wrap:empty { display:none; }
-.ys-section { margin-bottom:2.5rem; }
-.ys-row { display:flex; gap:14px; overflow-x:auto; padding:4px 2px 8px; scrollbar-width:thin; scroll-snap-type:x proximity; }
-.ys-ep, .ys-season { flex:0 0 auto; text-decoration:none; color:inherit; scroll-snap-align:start; }
-.ys-ep { width:240px; } .ys-season { width:150px; }
-.ys-ep-still, .ys-season-poster { position:relative; border-radius:var(--radius); overflow:hidden; background:var(--bg-3); border:0.5px solid var(--border); }
-.ys-ep-still { aspect-ratio:16/9; } .ys-season-poster { aspect-ratio:2/3; }
-.ys-ep-still img, .ys-season-poster img { width:100%; height:100%; object-fit:cover; display:block; }
-.ys-ep-still img.ys-ep-poster { object-fit:cover; object-position:center 20%; }
-.ys-badge { position:absolute; inset-inline-start:8px; bottom:8px; padding:3px 8px; border-radius:4px; background:rgba(0,0,0,.66); color:#fff; font-family:var(--bebas); font-size:14px; letter-spacing:.6px; }
-.ys-ep-title { font-family:var(--serif); font-size:15px; font-weight:600; color:var(--text-heading); margin-top:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ys-ep-sub { font-size:12px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ys-ep:hover .ys-ep-title, .ys-season:hover .ys-ep-title { color:var(--olive-light); }
-.ys-guide { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; }
-.ys-guide-row, .ys-cal-item { display:flex; align-items:center; gap:12px; padding:10px; background:var(--card); border:0.5px solid var(--border); border-radius:var(--radius); text-decoration:none; color:inherit; transition:border-color .15s; }
-.ys-guide-row:hover, .ys-cal-item:hover { border-color:var(--border-olive); }
-.ys-guide-poster { width:42px; aspect-ratio:2/3; border-radius:5px; overflow:hidden; background:var(--bg-3); flex-shrink:0; }
-.ys-guide-poster img { width:100%; height:100%; object-fit:cover; display:block; }
-.ys-guide-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
-.ys-guide-info b { font-family:var(--serif); font-size:15px; font-weight:600; color:var(--text-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ys-guide-info small { font-size:12px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ys-pill { flex-shrink:0; padding:4px 10px; border-radius:3px; font-size:11px; font-weight:700; letter-spacing:.3px; white-space:nowrap; }
-.ys-pill-out { background:var(--olive); color:var(--text-on-brand); }
-.ys-pill-soon { background:#264e78; color:#fff; }
-.ys-pill-wait { background:var(--bg-3); color:var(--text-2); }
-.ys-pill-done { background:transparent; border:0.5px solid var(--border-2); color:var(--text-3); }
-.ys-cal { display:flex; flex-direction:column; gap:12px; }
-.ys-cal-day { display:grid; grid-template-columns:86px minmax(0, 1fr); gap:14px; align-items:start; }
-.ys-cal-date { text-align:center; padding:8px 4px; border-radius:var(--radius); background:var(--olive-faint); border:0.5px solid var(--border-olive); }
-.ys-cal-date b { display:block; font-family:var(--bebas); font-weight:400; font-size:30px; line-height:1; color:var(--olive-light); }
-.ys-cal-date span { font-size:10.5px; letter-spacing:.8px; text-transform:uppercase; color:var(--text-2); }
-.ys-cal-items { display:flex; flex-direction:column; gap:8px; min-width:0; }
-@media(max-width:640px) {
-  .ys-ep { width:200px; } .ys-season { width:120px; }
-  .ys-guide { grid-template-columns:1fr; }
-  .ys-cal-day { grid-template-columns:64px minmax(0, 1fr); gap:10px; }
-  .ys-cal-date b { font-size:24px; }
-  .ys-pill { font-size:10px; padding:3px 7px; }
-}
 
 /* ═════════════════════════════════════════════════════════════
    §48  Placeholders (config.js → mssImagePlaceholders)
@@ -7738,9 +7695,9 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .dy-m-day.is-picked.has { outline-offset:-1px; }
 .dy-m-day:focus-visible { outline:3px solid var(--text); outline-offset:-1px; }
 /* 1–4 titles share the square */
-.dy-m-art { position:absolute; inset:0; display:grid; gap:2px; background:var(--dy-card); }
-.dy-m-art.n2, .dy-m-art.n4 { grid-template-columns:1fr 1fr; }
-.dy-m-art.n3 { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.dy-m-art { position:absolute; inset:0; display:grid; grid-auto-rows:minmax(0, 1fr); gap:2px; background:var(--dy-card); }
+.dy-m-art.n2, .dy-m-art.n4 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.dy-m-art.n3 { grid-template-columns:repeat(2, minmax(0, 1fr)); grid-template-rows:repeat(2, minmax(0, 1fr)); }
 .dy-m-art.n3 > :first-child { grid-row:1 / 3; }
 .dy-m-art img, .dy-m-art i { width:100%; height:100%; min-height:0; object-fit:cover; object-position:center 20%; display:block; }
 .dy-m-art i { display:flex; align-items:center; justify-content:center; background:var(--mc-po); font:400 18px var(--bebas); font-style:normal; color:var(--text-3); }
@@ -10696,7 +10653,7 @@ a.pw-tile:hover::after { opacity:1; }
    poke out of some of them. clip-path:border-box cuts the whole box to its own corners, whatever its radius is.
    Any new rounded box with such a picture behind it joins this list (not a fixed one: see below). Off while a box has the keyboard's focus ring,
    which is drawn outside it. */
-:is(.tv-hero, .sp-upnext, .mh-hero, .mh-fav, .pf-fav, .es-fav, .pf-bn-pv, .lh, .lib-pod-in, .lp-card, .msf-row, .df, .dk-tile,
+:is(.tv-hero, .sp-upnext, .mh-hero, .mh-fav, .pf-fav, .es-fav, .pf-bn-pv, .lh, .lib-pod-in, .lp-card, .msf-row, .df, .rp, .rp-art, .dk-tile,
   .cp-hero, .mn-band, .fm-card, .ex-hero, .fr-stage, .fr-pv, .dm-hero,
   :is(.is-dropped, .mss-teen) :is(.msf-card__poster, .msf-row__poster, .lp-poster)):not(:focus-visible), .sc3, .mc { clip-path:border-box; }
 /* Never on a box pinned to the screen (position:fixed): Safari then draws it in the wrong place — the slim title / Editing bar

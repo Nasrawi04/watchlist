@@ -6,7 +6,7 @@
    Every page remembers its own name as you leave it (sessionStorage 'mssPrevPage'); the next page
    reads it back when it matches the page you arrived from, else names that page by its file. */
 const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'library.html': 'Library', 'browse.html': 'Browse',
-  'discover-list.html': 'Discover', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
+  'discover-list.html': 'Discover', 'releases.html': 'Release Calendar', 'your-tv.html': 'Your TV', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
   'season.html': 'Season', 'episode.html': 'Episode', 'lists.html': 'Lists', 'list-view.html': 'List', 'profile.html': 'Profile',
   'profile-view.html': 'Profile', 'user.html': 'Profile', 'friends.html': 'Friends', 'activity.html': 'Activity', 'diary.html': 'Diary',
   'ratings.html': 'Ratings', 'notes.html': 'Notes', 'movies.html': 'Movies', 'tv-shows.html': 'TV Shows', 'anime.html': 'Anime',
@@ -915,7 +915,7 @@ const LIBRARY_PAGES = [
 const _VIEWS = page => [['Mine', page], ['Friends', `${page}?view=friends`], ['Community', `${page}?view=community`]];
 const SHELL_TABS = [
   { k: 'home', label: 'Home', icon: 'home', href: 'index.html' },
-  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html'] },
+  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'releases.html', 'your-tv.html'] },
   { k: 'lib', label: 'Library', icon: 'grid', href: 'library.html', groups: LIBRARY_PAGES },
   { k: 'social', label: 'Social', icon: 'users', href: 'friends.html', groups: [
     ['People', [
@@ -2296,7 +2296,7 @@ const SHELL_FOOTER = [
   ['Explore', [['Home', 'index.html'], ['Discover', 'discover.html'], ['What’s Popular', 'discover-list.html?list=popular'],
     ['Top 250 Movies', 'discover-list.html?list=top250_movies'], ['Top 250 Shows', 'discover-list.html?list=top250_shows'],
     ['Top 250 Anime', 'discover-list.html?list=top250_anime'], ['Top Rated on MSF', 'discover-list.html?list=top_rated_mss'],
-    ['Upcoming Movies', 'discover-list.html?list=upcoming_movies']]],
+    ['Upcoming Movies', 'discover-list.html?list=upcoming_movies'], ['Release Calendar', 'releases.html'], ['Your TV', 'your-tv.html']]],
   ['Your folio', [['Library', 'library.html'], ['TV Shows', 'tv-shows.html'], ['Movies', 'movies.html'], ['Anime', 'anime.html'],
     ['Cartoons', 'cartoons.html'], ['Diary', 'diary.html'], ['Profile', 'profile.html']]],
   ['Social', [['Friends', 'friends.html'], ['Activity', 'activity.html'], ['Messages', 'messages.html'], ['Compare', 'compare.html'],
@@ -3310,12 +3310,30 @@ function _tmdbShareKey(url) {
     return path + '?' + new URLSearchParams([...u.searchParams].filter(([k]) => k !== 'api_key').sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1));
   } catch { return null; }
 }
-async function _tmdbShared(key) {
-  try {
-    const { data } = await sb.from('tmdb_cache').select('body,saved_at').eq('key', key).maybeSingle();
-    const at = data ? Date.parse(data.saved_at) : 0;
-    return data && Date.now() - at < 6 * _TMDB_HOUR ? { body: JSON.stringify(data.body), at } : null;
-  } catch { return null; }
+// Lists wanted at the same moment (the Release Calendar's 31 days) are looked up together, ten to a request
+let _tmdbWant = [];
+function _tmdbShared(key) {
+  return new Promise(done => {
+    if (!_tmdbWant.length) setTimeout(_tmdbAskShared, 15);
+    _tmdbWant.push({ key, done });
+  });
+}
+function _tmdbAskShared() {
+  const all = _tmdbWant; _tmdbWant = [];
+  for (let i = 0; i < all.length; i += 10) {
+    const part = all.slice(i, i + 10);
+    (async () => {
+      let rows = [];
+      try {
+        const q = sb.from('tmdb_cache').select('key,body,saved_at');
+        rows = (await (part.length === 1 ? q.eq('key', part[0].key) : q.in('key', part.map(p => p.key)))).data || [];
+      } catch {}
+      part.forEach(p => {
+        const r = rows.find(x => x.key === p.key), at = r ? Date.parse(r.saved_at) : 0;
+        p.done(r && Date.now() - at < 6 * _TMDB_HOUR ? { body: JSON.stringify(r.body), at } : null);
+      });
+    })();
+  }
 }
 // Request coalescing: the same address asked for again while its first request is still on
 // its way (two parts of a page wanting the same show or season at once) joins that one

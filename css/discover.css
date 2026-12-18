@@ -282,6 +282,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dz-browse svg { width:16px; height:16px; }
 .dz-browse:hover { background:color-mix(in srgb, var(--olive) 86%, #fff); }
 .dz-browse:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
+@media (max-width:360px) { .dz-search { min-width:0; } .dz-sbar input { min-width:0; } .dz-search .dz-browse { padding:0 12px; } }   /* the smallest phones: search and Browse fit side by side */
 .dz-wrap > .inline-search { margin-bottom:2rem; }
 .dz-panel { padding:18px 20px 20px; border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); }
 .dz-sec { margin-bottom:16px; }
@@ -378,7 +379,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dk-gh { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom:12px; }
 .dk-gh h3 { margin:0; font:600 18px/1.2 var(--serif); color:var(--text-heading); }
 .dk-gh span { font:500 12.5px/1.4 'Manrope',var(--sans); color:var(--text-3); }
-@media (min-width:1001px) { .dk-grid.dk-line { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@media (min-width:1200px) { .dk-grid.dk-line { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 .dk-tile { --xp-a:var(--p-forest-700); --xp-b:var(--p-forest-900); position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:stretch; height:196px; border-radius:18px;
   background:linear-gradient(135deg, var(--xp-a), var(--xp-b)); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08); color:#fff; text-decoration:none;
   transition:transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
@@ -410,7 +411,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dk-tile:hover .dk-p:nth-child(2) { transform:rotate(-3deg) translateY(-10px); }
 .dk-tile:hover .dk-p:nth-child(3) { transform:rotate(11deg) translate(8px, 0); }
 @media (max-width:1500px) { .dk-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
-@media (max-width:1000px) { .dk-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width:1199px) { .dk-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 /* phones: each row one compact line that swipes sideways (owner, 19 / 25 Nov 2026) */
 @media (max-width:640px) {
   .dk-lines { gap:10px; }
@@ -492,21 +493,6 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dl-more { grid-column:1 / -1; margin-top:6px; }   /* Show more: its own row under the cards (the Library's) */
 .dx-list > .dl-more { padding:12px 0 8px; border-top:1px solid var(--border); }
 
-/* Your TV on Discover (tv-schedule.js): its Episode Guide and Release Calendar read as the same list rows as every
-   other list here — one card, hairline dividers, the same poster, title and tag treatment */
-.dz-wrap #discYourTV .ys-guide { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 28px; padding:4px 18px; border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); }
-.dz-wrap #discYourTV :is(.ys-guide-row, .ys-cal-item) { gap:14px; padding:12px 6px; border:0; border-top:1px solid var(--border); border-radius:0; background:none; transition:background-color var(--trans) var(--ease); }
-.dz-wrap #discYourTV .ys-guide-row:nth-child(-n+2), .dz-wrap #discYourTV .ys-cal-item:first-child { border-top-color:transparent; }
-.dz-wrap #discYourTV :is(.ys-guide-row, .ys-cal-item):hover { background:var(--olive-faint); border-radius:var(--radius-sm); }
-.dz-wrap #discYourTV :is(.ys-guide-row, .ys-cal-item):hover b { color:var(--olive-light); }
-.dz-wrap #discYourTV .ys-guide-poster { width:46px; border-radius:6px; border:1px solid var(--border); box-shadow:0 8px 18px -10px rgba(0,0,0,.45); }
-.dz-wrap #discYourTV .ys-guide-info { gap:4px; }
-.dz-wrap #discYourTV .ys-guide-info b { font-size:16px; transition:color var(--trans) var(--ease); }
-.dz-wrap #discYourTV .ys-guide-info small { font-size:12.5px; }
-.dz-wrap #discYourTV .ys-pill { height:20px; display:inline-flex; align-items:center; padding:0 7px; border-radius:5px; font:800 10px/1 'Manrope',var(--sans); letter-spacing:.08em; text-transform:uppercase; }
-.dz-wrap #discYourTV .ys-cal-items { gap:0; padding:2px 14px; border-radius:var(--radius); border:1px solid var(--border); background:var(--card); }
-@media (max-width:760px) { .dz-wrap #discYourTV .ys-guide { grid-template-columns:1fr; padding:2px 12px; } .dz-wrap #discYourTV .ys-guide-row:nth-child(2) { border-top-color:var(--border); } }
-
 /* List rows: the title's backdrop fills the right side, fading in from the row so the text never sits on it
    (the site's list rows do the same — MSSBackdrop paints .msf-row__art as it comes near); the scores stay on top */
 .dx-row .msf-row__art.dx-art { position:absolute; top:0; bottom:0; inset-inline-end:0; width:min(44%, 760px); min-height:0; margin:0; grid-area:auto; z-index:0;
@@ -569,3 +555,97 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 @media (hover:hover) and (pointer:fine) { .df-in { padding-inline-start:72px; max-width:674px; } }
 /* phones: the text fills the lower half, so the ‹ › sit up in the picture, clear of it */
 @media (max-width:760px) { .df-arr { top:56px; translate:none; } }
+
+/* ══ Release Calendar ══ */
+/* the bookmark on a day with one of yours (releases.html and Discover's preview) */
+.rlc-mine { position:absolute; top:5px; inset-inline-end:5px; display:grid; place-items:center; width:20px; height:20px; border-radius:6px; background:var(--overlay-photo); color:var(--text-on-brand); }
+.rlc-mine svg { fill:currentColor; }
+@media (max-width:640px) {.rlc-mine { top:3px; inset-inline-end:3px; width:16px; height:16px; } .rlc-mine svg { width:10px; height:10px; } }
+/* Discover's preview (js/release-preview.js): the picked day's top title over its backdrop, and the next seven days
+   as posters. Always dark, like the featured hero above it, whose .df- parts it uses. */
+.rp { position:relative; isolation:isolate; overflow:hidden; margin-bottom:16px; padding:22px 24px 24px; border-radius:22px; background:#121613; color:#fff; color-scheme:dark; }
+.rp-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.42) 100%), linear-gradient(90deg, rgba(0,0,0,.6) 0%, transparent 70%); }
+.rp-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.rp-h { margin:7px 0 0; font:600 24px/1.15 var(--serif); color:#fff; }
+/* wide screens: the title beside the days, so the panel stays short; narrower: above them */
+.rp-body { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); align-items:end; gap:32px; margin-top:14px; }
+.rp-in { display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-width:0; }
+/* while it loads: the same height as the title, its facts and its buttons, so nothing below jumps */
+.rp-skel { display:grid; gap:12px; width:100%; } .rp-skel i { display:block; border-radius:8px; background:rgba(255,255,255,.1); }
+.rp-skel i:nth-child(1) { width:min(300px, 80%); height:36px; } .rp-skel i:nth-child(2) { width:min(240px, 66%); height:24px; } .rp-skel i:nth-child(3) { width:min(260px, 72%); height:44px; }
+.rp .df-eyebrow { white-space:nowrap; }
+.rp-title { margin:0; max-width:100%; font:600 clamp(26px, 2.3vw, 38px)/1.2 var(--serif); color:#fff; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; }
+.rp-in .df-chip { max-width:100%; overflow:hidden; text-overflow:ellipsis; display:block; line-height:24px; }
+.rp-in .df-acts { margin-top:4px; }
+.rp-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:10px; min-width:0; margin:0; padding:0; list-style:none; }
+.rp-day { display:block; width:100%; padding:0; border:0; background:none; color:#fff; text-align:start; cursor:pointer; }
+.rp-d { display:flex; align-items:baseline; gap:6px; margin-bottom:6px; font:700 12px/1 'Manrope',var(--sans); color:rgba(255,255,255,.82); white-space:nowrap; }
+.rp-d b { font:400 24px/1 var(--bebas); color:#fff; }
+.rp-art { position:relative; display:block; width:100%; aspect-ratio:2/3; border-radius:10px; overflow:hidden; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); }
+.rp-art .dy-m-art { background:rgba(0,0,0,.5); }
+.rp-day:hover .rp-art { border-color:rgba(255,255,255,.5); }
+.rp-day[aria-pressed="true"] .rp-art::after { content:''; position:absolute; inset:0; border:3px solid var(--p-forest-300); border-radius:inherit; }
+.rp-day[aria-pressed="true"] .rp-d, .rp-day[aria-pressed="true"] .rp-d b { color:var(--p-forest-300); }
+.rp-day:focus-visible { outline:3px solid #fff; outline-offset:3px; border-radius:10px; }
+.rp-none { position:absolute; inset:0; display:grid; place-items:center; padding:6px; text-align:center; font:600 11.5px/1.4 'Manrope',var(--sans); color:rgba(255,255,255,.78); }
+@media (min-width:1600px) { .rp-body { grid-template-columns:minmax(0, 1fr) 1060px; } }   /* very wide: the posters stop growing, so it stays short */
+@media (max-width:1199px) { .rp-body { gap:22px; } .rp-days { gap:8px; } }
+@media (max-width:899px) {
+  .rp-body { grid-template-columns:minmax(0, 1fr); gap:18px; }
+  .rp-title { -webkit-line-clamp:1; line-clamp:1; }
+  .rp-in .df-ov { display:none; }
+}
+@media (max-width:760px) {
+  .rp { padding:16px 0; border-radius:18px; }
+  .rp-top, .rp-in { padding-inline:16px; }
+  .rp-h { font-size:21px; }
+  .rp-body { gap:16px; margin-top:12px; }
+  .rp-in .df-chips { flex-wrap:nowrap; max-width:100%; overflow:hidden; } .rp-in .df-chip { flex:0 0 auto; } .rp-in .df-chip:last-child { flex:0 1 auto; }
+  .rp-in .df-acts { flex-wrap:nowrap; }
+  .rp .df-btn { min-height:44px; } .rp .df-btn span { display:inline; }
+  .rp-days { display:flex; gap:8px; overflow-x:auto; padding:3px 16px; scrollbar-width:none; scroll-snap-type:x proximity; scroll-padding-inline:16px; }
+  .rp-days::-webkit-scrollbar { display:none; }
+  .rp-days li { flex:0 0 88px; width:88px; scroll-snap-align:start; }
+}
+@media (prefers-reduced-motion:reduce) { .rp .df-bg img { transition:none; } }
+
+/* ══ Episode Guide and Upcoming Seasons (release-guide.js): your-tv.html and Discover ══ */
+/* two boxes side by side; one above the other when there isn't room for both */
+.yt-cols { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; }
+.yt-cols.is-one { grid-template-columns:minmax(0, 1fr); }
+#discYourTV { align-items:stretch; margin-bottom:16px; } #discYourTV:empty, html.mss-guest #discYourTV { display:none; }
+#discYourTV .msf-rail { grid-auto-columns:136px; }
+@media (min-width:1000px) { #discYourTV .msf-rail { grid-auto-columns:clamp(140px, 12.6vw, 210px); } }   /* about as tall as the guide's two rows */
+.yt-box .dz-sec-head { flex-wrap:nowrap; } .yt-box .dz-sec-head > :first-child { min-width:0; } .yt-box .dz-sec-head > :last-child { flex:none; }
+.yt-box { min-width:0; scroll-margin-top:calc(var(--nav-h, 72px) + 12px); }
+.yt-box .yt-show { margin:0 0 16px; }
+.yt-box .msf-grid { --msf-min:136px; }
+.rg-group + .rg-group, .rg-month + .rg-month { margin-top:24px; } .rg-group .dz-sec-sub { margin-bottom:12px; } .rg-month .rg-h { margin-bottom:12px; }
+@media (max-width:999px) { .yt-cols { grid-template-columns:minmax(0, 1fr); } }
+.rg-h { display:flex; align-items:baseline; gap:8px; margin:0; font:600 19px/1.2 var(--serif); color:var(--text-heading); } .rg-h b { font:400 21px/1 var(--bebas); color:var(--olive-light); }
+.rg-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap:12px; }
+.rg-grid.is-row { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+/* a wide card over the show's backdrop: always dark, so its text reads the same on every picture */
+.rg-card { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; min-height:176px; border-radius:var(--radius); border:1px solid var(--border); background:#121613; color:#fff; text-decoration:none; clip-path:border-box; }
+.rg-card.is-skel { border:0; background:var(--skel-bg); }
+.rg-card .rg-art { position:absolute; inset:0; z-index:-2; width:100%; min-height:0; margin:0; grid-area:auto; background-size:cover; background-position:center 25%; -webkit-mask-image:none; mask-image:none; }
+.rg-card .rg-art.in { opacity:1; }
+.rg-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.6) 52%, rgba(0,0,0,.2) 100%); }
+.rg-card:hover { border-color:var(--olive-light); } .rg-card:focus-visible { outline:3px solid var(--olive-light); outline-offset:-3px; }
+.rg-tag, .rg-count { display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:6px; background:var(--brand); border:1px solid rgba(255,255,255,.24); color:var(--text-on-brand); font:800 11px/1 'Manrope',var(--sans); white-space:nowrap; }
+.rg-tag { position:absolute; top:10px; inset-inline-start:10px; } .rg-count { position:absolute; top:8px; inset-inline-start:8px; }
+.rg-in { display:flex; flex-direction:column; gap:5px; min-width:0; padding:14px; }
+.rg-t { font:600 20px/1.25 var(--serif); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rg-ep { display:flex; align-items:baseline; gap:7px; min-width:0; font:600 13px/1.3 'Manrope',var(--sans); color:rgba(255,255,255,.9); } .rg-ep b { flex:none; font-weight:800; }
+.rg-epn { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .rg-epn[hidden] { display:none; }
+.rg-m { display:flex; flex-wrap:wrap; gap:2px 14px; font:600 12px/1.4 'Manrope',var(--sans); color:rgba(255,255,255,.8); }
+.rg-rows { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap:0 20px; }
+.rg-row { display:flex; align-items:center; gap:14px; min-width:0; padding:10px 6px; border-top:1px solid var(--border); color:inherit; text-decoration:none; }
+.rg-row:hover { background:var(--olive-faint); } .rg-row:focus-visible { outline:2px solid var(--olive-light); outline-offset:-2px; }
+.rg-poster { flex:none; width:44px; height:66px; border-radius:6px; overflow:hidden; background:var(--raised); } .rg-poster img { display:block; width:44px; height:66px; object-fit:cover; }
+.rg-rt { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.rg-rt b { font:600 16px/1.25 var(--serif); color:var(--text-heading); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .rg-rt small { font:500 12.5px/1.35 'Manrope',var(--sans); color:var(--text-2); }
+@media (max-width:640px) { .rg-grid { gap:10px; } .rg-card { min-height:150px; }
+  /* Discover on a phone: one row you swipe, so it stays short */
+  .rg-grid.is-row { display:flex; overflow-x:auto; margin-inline:-14px; padding-inline:14px; scroll-padding-inline:14px; scroll-snap-type:x proximity; scrollbar-width:none; } .rg-grid.is-row::-webkit-scrollbar { display:none; }
+  .rg-grid.is-row .rg-card { flex:0 0 78%; scroll-snap-align:start; } }

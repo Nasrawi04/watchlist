@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="js/consent.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/i18n.js"></script>
+<title>Release Calendar — MyScreenFolio</title>
+<meta name="description" content="Every popular movie, show, anime and cartoon coming out, day by day.">
+<meta property="og:site_name" content="MyScreenFolio">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MyScreenFolio">
+<meta property="og:description" content="Every popular movie, show, anime and cartoon coming out, day by day.">
+<meta property="og:image" content="https://myscreenfolio.com/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/discover.css">
+<link rel="stylesheet" href="css/releases.css">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#F3EEDC">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyScreenFolio">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+</head>
+<body>
+<div class="page-wrap rlc-wrap">
+  <!-- The Release Calendar (js/releases.js): a month of releases; a day's own list beside it (under it on phones) -->
+  <div class="lh-crumb" role="navigation" aria-label="Breadcrumb"><a href="discover.html">‹ Discover</a></div>
+  <header class="rlc-head">
+    <div class="dz-kicker">What’s coming out, day by day</div>
+    <h1 class="dz-title">Release Calendar</h1>
+  </header>
+  <div class="rlc-bar">
+    <div class="pn-toggle rlc-show" role="group" aria-label="Show" id="rcShow"></div>
+    <div id="rcSf" class="rlc-sf"></div>
+  </div>
+  <main class="rlc-main">
+    <section class="dz-panel rlc-cal" aria-labelledby="rcMonth">
+      <div class="rlc-cal-h">
+        <h2 class="rlc-month" id="rcMonth" aria-live="polite"></h2>
+        <div class="rlc-nav" id="rcNav"></div>
+      </div>
+      <div class="dy-month">
+        <div class="dy-m-row" id="rcWeek" aria-hidden="true"></div>
+        <div class="dy-m-row" id="rcGrid"></div>
+      </div>
+      <div class="dy-legend" aria-hidden="true"><span><i class="is-poster"></i>Posters = the day’s top releases</span><span><i class="is-badge"></i>Badge = releases that day</span><span class="rlc-key" id="rcKey">= one of yours</span><span><i class="is-today"></i>Today</span></div>
+      <p class="rlc-note" id="rcNote"></p>
+    </section>
+    <aside class="dz-panel rlc-day" aria-labelledby="rcDayT">
+      <div class="rlc-day-h"><h2 class="rlc-day-t" id="rcDayT"></h2><p class="rlc-day-s" id="rcDayS" aria-live="polite"></p></div>
+      <div class="rlc-day-list" id="rcList"></div>
+    </aside>
+  </main>
+</div>
+
+<script src="js/vendor/supabase-2.118.0.js"></script>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/msf-store.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/info-popup.js"></script>
+<script src="js/title-view.js"></script>
+<script src="js/sort-filter.js"></script>
+<script src="js/discover-categories.js"></script>
+<script src="js/discover-results.js"></script>
+<script src="js/tv-schedule.js"></script>
+<script src="js/release-data.js"></script>
+<script src="js/releases.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(r => console.log('SW registered:', r.scope))
+      .catch(e => console.warn('SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

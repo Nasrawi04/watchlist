@@ -136,7 +136,8 @@ const MSSResults = (() => {
   /* One row design for every list on the Discover pages (list pages, Browse Results, Also trending):
        rank (top 3 gold) · poster · title and year · type tag, where it is in your library, genres, votes ·
        two lines of overview · You · MSF · TMDB in the episode colour bands, lined up on the right.
-     o.compact (a narrow column — Also trending): smaller, no overview, You (when you've rated it) + TMDB only. */
+     o.compact (a narrow column — Also trending): smaller, no overview, You (when you've rated it) + TMDB only.
+     o.tags (the Release Calendar): short facts after the type tag (Season premiere, In cinemas); compact rows then say where it is in your library too. */
   const TYPE_CLS = { movies: 'movie', tv: 'tv', anime: 'anime', cartoons: 'cartoon' };
   function row(it, o = {}) {
     const r = o.rank || 0, s = signedIn() ? stateOf(it) : null, small = !!o.compact;
@@ -148,7 +149,7 @@ const MSSResults = (() => {
     const metaTxt = [genres, o.mss || small ? '' : fmtVotes(it.votes)].filter(Boolean).join(' · ');
     const you = s && s.score != null ? s.score : null;
     const mssV = o.mss ? tmdb : (!small && it.id != null && !it.href ? msfOf(it) : null);
-    const label = [r ? `#${r}` : '', it.title, it.year, typeL, s ? s.label : '', you != null ? `your score ${Number(you).toFixed(2)}` : '',
+    const label = [r ? `#${r}` : '', it.title, it.year, typeL, ...(o.tags || []), it.sub && o.tags ? it.sub : '', s ? s.label : '', you != null ? `your score ${Number(you).toFixed(2)}` : '',
       mssV != null ? `MyScreenFolio ${mssR1(Number(mssV))}` : '', !o.mss && tmdb != null ? `TMDB ${mssR1(tmdb)}` : ''].filter(Boolean).join(', ');
     const chips = small
       ? `${you != null ? chip(you, 'You', 'Your score') : ''}${chip(tmdb, 'TMDB', it.votes ? `TMDB · ${fmtVotes(it.votes)}` : 'TMDB')}`
@@ -170,7 +171,8 @@ const MSSResults = (() => {
           <span class="dx-head"><span class="dx-title" translate="no">${esc(it.title)}</span>${it.year ? `<span class="dx-year">${esc(it.year)}</span>` : ''}</span>
           ${it.sub ? `<span class="dx-sub" translate="no">${esc(it.sub)}</span>` : ''}
           <span class="dx-meta">${showType ? `<span class="dx-type is-${o.plainType ? (it.media_type === 'movie' ? 'movie' : 'tv') : TYPE_CLS[cat] || 'tv'}">${esc(typeL)}</span>` : ''}${
-            s && !small ? `<span class="dx-state is-${s.k}">${esc(s.label)}</span>` : ''}${metaTxt ? `<span class="dx-meta-t">${esc(metaTxt)}</span>` : ''}</span>
+            (o.tags || []).map(t => `<span class="dx-state">${esc(t)}</span>`).join('')}${
+            s && (!small || o.tags) ? `<span class="dx-state is-${s.k}">${esc(s.label)}</span>` : ''}${metaTxt ? `<span class="dx-meta-t">${esc(metaTxt)}</span>` : ''}</span>
           ${!small && it.overview ? `<span class="dx-ov" translate="no">${esc(it.overview)}</span>` : ''}
         </span>
       </div>

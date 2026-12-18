@@ -38,7 +38,7 @@
 <body>
 <div class="page-wrap dz-wrap">
   <!-- Discover (Discover redesign): a compact title, one search bar and Browse; then the #1 trending title,
-       Also trending, For your taste, Browse by list, Top rated on MSF and Your TV (js/discover-home.js) -->
+       Also trending, For your taste, Release Calendar preview, Browse by list, Top rated on MSF and Your TV (js/discover-home.js) -->
   <header class="dz-head">
     <div class="dz-head-t">
       <div class="dz-kicker">Your next obsession is in here somewhere</div>
@@ -80,6 +80,12 @@
       <div id="dzTasteRailW"></div>
     </section>
 
+    <!-- the Release Calendar's preview: the next seven days (js/release-preview.js) -->
+    <section class="rp" id="dzReleases" aria-labelledby="dzReleasesT"></section>
+
+    <!-- Your TV: a short Episode Guide and Upcoming Seasons, side by side (js/release-guide.js); members only -->
+    <div id="discYourTV" class="yt-cols"></div>
+
     <section class="dz-panel dz-sec" id="dzLists" aria-labelledby="dzListsT">
       <div class="dz-sec-head">
         <div><div class="dz-eyebrow">Browse by list</div><h2 class="dz-sec-t" id="dzListsT">Every list, ranked and curated</h2></div>
@@ -99,7 +105,7 @@
       <div id="dzMssRailW"></div>
     </section>
 
-    <div id="discYourTV" class="ys-wrap"></div>
+
   </main>
 </div>
 
@@ -113,8 +119,11 @@
 <script src="js/discover-categories.js"></script>
 <script src="js/discover-results.js"></script>
 <script src="js/tv-schedule.js"></script>
+<script src="js/release-data.js"></script>
+<script src="js/release-preview.js"></script>
 <script src="js/sort-filter.js"></script>
 <script src="js/browse.js"></script>
+<script src="js/release-guide.js"></script>
 <script src="js/discover-home.js"></script>
 <script>
 // Discover's older Browse links (?browse=1&…) now open Browse Results
@@ -144,10 +153,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (q0) grid.run(q0.slice(0, 200));
 
   MSSDiscoverHome.init();
+  MSSReleasePreview.init(document.getElementById('dzReleases'));
+  MSSReleaseGuide.discoverHold(document.getElementById('discYourTV'));
   initPageGuest(async () => {
     MSSDiscoverHome.signedIn();
-    // Your TV: new episodes, episode guide, release calendar, upcoming seasons (tv-schedule.js)
-    MSSSchedule.renderDiscover(document.getElementById('discYourTV'));
+    MSSReleasePreview.signedIn();
+    // Your TV: a preview of the Episode Guide and Upcoming Seasons (release-guide.js)
+    MSSReleaseGuide.discover(document.getElementById('discYourTV'));
   });
 });
 </script>
