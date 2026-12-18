@@ -21,6 +21,7 @@
 
      MSSSchedule.load(uid)            your tracked shows → [{ e: entry, d: details }]
      MSSSchedule.progress(e, d) / nextSeason(d)
+     MSSSchedule.sync(items, uid)     counts and your place kept right by themselves
      MSSSchedule.checkReleases(uid)   records release notifications
      MSSSchedule.airings(id, d, from, to) / movieDay(id)   dated episodes / a movie's date where you are (releases.js)
    TMDB show details are cached for 12 hours on the device.
@@ -81,26 +82,82 @@ const MSSSchedule = (() => {
     return out;
   }
 
-  /* Where you are in a show → { s, n: your next episode, seen: episodes behind you, behind: how many are out past where
-     you are, air: when the next one to come airs (or null), over: it has ended }. (The Episode Guide, release-guide.js) */
+  // Aired episodes, season by season, from the kept details (mssAired's rule) → [6, 5, 5]
+  function airedSizes(d) {
+    const last = latest(d), out = [];
+    if (last) for (const x of d.seasons) { if (x.s > last.s) break; out[x.s - 1] = x.s < last.s ? x.eps || 0 : Math.min(x.eps || last.n, last.n); }
+    return Array.from(out, x => x || 0);
+  }
+  const latest = (d, before = '~') => [d.last, d.next].filter(x => x?.air && x.air <= ymd(new Date()) && x.air < before).sort((a, b) => b.s - a.s || b.n - a.n)[0];
+  const doneDay = e => e.completed_at ? ymd(new Date(e.completed_at)) : (e.completed_date || ymd(new Date(e.created_at)));
+  /* Where you are in a show and what's next → { s, n: your next episode, seen: episodes behind you, behind: how many are out
+     past where you are, air: when the next one to come airs (or null), over: it has ended }. (The Episode Guide, release-guide.js) */
   function progress(e, d) {
     const todayS = ymd(new Date()), size = s => d.seasons.find(x => x.s === s)?.eps || 0;
     const before = s => d.seasons.filter(x => x.s < s).reduce((a, x) => a + (x.eps || 0), 0);
-    const last = [d.last, d.next].filter(x => x?.air && x.air <= todayS).sort((a, b) => b.s - a.s || b.n - a.n)[0];
-    const out = last ? before(last.s) + last.n : 0;
-    let s = Number(e.season) || 1, n = Number(e.episode) || 0;
+    const last = latest(d), out = last ? before(last.s) + last.n : 0, p = mssPlace(e);
+    let { s, n } = p;
     if (e.status === 'ongoing') {                       // caught up, unless something's out since (newOut knows)
       const fresh = newOut(e, d);
-      if (!fresh && last) { s = last.s; n = last.n; }
-      else if (fresh && e.episode == null) { s = fresh.s; n = fresh.n - 1; }
+      if (!fresh && last) ({ s, n } = last);
+      else if (fresh && p.guess) { s = fresh.s; n = (d.seasons.find(x => x.s === s)?.air || '') > doneDay(e) ? 0 : fresh.n - 1; }
     }
-    const seen = e.status === 'up_next' && e.episode == null ? 0 : before(s) + n;
-    const behind = Math.max(0, out - seen);
+    const seen = before(s) + n, behind = Math.max(0, out - seen);
     n += 1;
     if (size(s) && n > size(s) && d.seasons.some(x => x.s > s)) { s = d.seasons.find(x => x.s > s).s; n = 1; }
     const next = d.next?.air && d.next.air > todayS ? d.next : null;
     if (!behind && next) ({ s, n } = next);
     return { s, n, seen, behind, air: next?.air || null, over: d.status === 'Ended' || d.status === 'Canceled' };
+  }
+  /* Keeps your shows' season and episode counts up to date by themselves, and your place with them (owner, 18 Dec 2026) —
+     items: [{ e, d }] (load), uid. Runs where your shows are listed (Library, Home, the Episode Guide); writes only what changed:
+       • new seasons / episodes out → the counts. A show you'd caught up on keeps your place: ratings._caught when no season ·
+         episode is saved, and total_eps stays the episodes you've seen (stats and medals count those)
+       • counts that included episodes not out yet → the aired ones; progress past the last aired episode → that one
+       • an episode past its season's end → its real season · episode (mssPlace)
+     Season · episode only ever move BACK here: the Diary logs a move forward as watched today.
+     → true when anything changed */
+  async function sync(items, uid) {
+    let changed = false;
+    if (!uid) return changed;
+    for (const { e, d } of items) {
+      if (!d || !['watching', 'up_next', 'paused', 'ongoing'].includes(e.status) || mssIsMovieEntry(e) || mssIsAnthology(e)) continue;
+      const bd = airedSizes(d), old = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(n => Number(n) || 0) : [];
+      if (!bd.some(Boolean)) continue;
+      const place = mssPlace(e), same = JSON.stringify(old) === JSON.stringify(bd), end = bd.reduce((a, b) => a + b, 0), upd = {};
+      // counts already right, but a show you'd caught up on has no place saved and more is out since: that's saved now
+      const lost = e.status === 'ongoing' && place.guess && !!newOut(e, d);
+      if (same && !place.fixed && !lost) continue;
+      const ratings = { ...(e.ratings || {}), _season_breakdown: bd };
+      upd.total_seasons = bd.length; upd.total_eps = end;
+      if (e.status === 'ongoing') {
+        const fresh = newOut(e, d);
+        if (fresh && e.episode == null && !ratings._caught) {
+          let c = { s: place.s, n: place.n };
+          if (place.guess) {                            // only the day you finished is known: what was out by then
+            const day = doneDay(e), was = d.seasons.filter(x => x.air && x.air <= day).pop();
+            if (!was) continue;
+            const eps = (await seasonEps(e.tmdb_id, was.s)).filter(x => x.air && x.air <= day).length;
+            c = { s: was.s, n: Math.min(eps || bd[was.s - 1] || 0, bd[was.s - 1] || 0) };
+          }
+          ratings._caught = c;
+        }
+        if (fresh) { const now = mssPlace({ ...e, ratings }); upd.total_eps = now.seen; }
+      }
+      if (place.fixed) Object.assign(upd, { season: place.s, episode: place.n, watched: place.seen });
+      else if (e.season != null && e.episode != null) {
+        const ls = bd.length, ln = bd[ls - 1];
+        if (place.s > ls || (place.s === ls && place.n > ln)) {        // walked into episodes not out yet
+          Object.assign(upd, { season: ls, episode: ln, watched: end });
+          if (e.status === 'watching') upd.status = 'ongoing';
+        }
+      }
+      upd.ratings = ratings;
+      try { await updateProgress(e.id, uid, upd); } catch (err) { console.warn('Show counts:', e.title, err); continue; }
+      Object.assign(e, upd); changed = true;
+      if (upd.status === 'ongoing') showToast(`${e.title}: you’re all caught up — it waits in Watched until new episodes air.`);
+    }
+    return changed;
   }
   // The next season still to start → { s, air (null: announced, no date), poster }, or null
   function nextSeason(d) {
@@ -260,17 +317,14 @@ const MSSSchedule = (() => {
      today somewhere, doesn't count yet. → the latest such episode { s, n, air }, or null */
   function newOut(e, d) {
     if (!d) return null;
-    const todayS = ymd(new Date());
-    const aired = [d.last, d.next].filter(x => x?.air && x.air < todayS).sort((a, b) => b.s - a.s || b.n - a.n)[0];
+    const aired = latest(d, ymd(new Date()));
     if (!aired) return null;
-    // Already watched as many episodes as have aired (up to and including that one)? Then nothing's new —
-    // whatever the stored season / episode say (shows whose numbering changed, or saved before mssAired)
-    const airedTotal = (d.seasons || []).filter(x => x.s > 0 && x.s < aired.s).reduce((a, x) => a + (Number(x.eps) || 0), 0) + aired.n;
-    if (Number(e.watched) >= airedTotal) return null;
-    if (e.season != null && e.episode != null) return aired.s > e.season || (aired.s === e.season && aired.n > e.episode) ? aired : null;
-    const done = e.completed_at ? ymd(new Date(e.completed_at)) : (e.completed_date || ymd(new Date(e.created_at)));
-    return aired.air > done ? aired : null;
+    const p = mssPlace(e);
+    if (p.guess) return aired.air > doneDay(e) ? aired : null;          // no place saved: out after the day you finished
+    // past your place, and more episodes out than you've seen (a show whose seasons TMDB renumbered isn't new)
+    const out = d.seasons.filter(x => x.s < aired.s).reduce((a, x) => a + (Number(x.eps) || 0), 0) + aired.n;
+    return (aired.s > p.s || (aired.s === p.s && aired.n > p.n)) && out > p.seen ? aired : null;
   }
 
-  return { checkReleases, load, details, progress, nextSeason, newOut, airings, movieDay };
+  return { checkReleases, load, details, progress, sync, nextSeason, newOut, airings, movieDay };
 })();

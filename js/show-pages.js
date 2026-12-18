@@ -111,7 +111,7 @@ const MSSShowPage = (() => {
     const e = P.entry; if (!e || !s) return false;
     if (P.mine[`${s}:${n}`] != null) return true;
     if (e.status === 'completed') return aired(airDate);
-    if (PROGRESS.includes(e.status)) { const cs = Number(e.season) || 0, ce = Number(e.episode) || 0; return s < cs || (s === cs && n <= ce); }
+    if (PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); return s < cs || (s === cs && n <= ce); }
     return false;
   }
   // how many of a season's episodes you've seen, without its episode list (the season posters)
@@ -120,7 +120,7 @@ const MSSShowPage = (() => {
     const rated = Object.keys(P.mine).filter(k => k.startsWith(s + ':') && !k.endsWith(':0')).length;
     let pos = 0;
     if (e.status === 'completed') pos = count;
-    else if (PROGRESS.includes(e.status)) { const cs = Number(e.season) || 0, ce = Number(e.episode) || 0; pos = s < cs ? count : s === cs ? Math.min(ce, count) : 0; }
+    else if (PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); pos = s < cs ? count : s === cs ? Math.min(ce, count) : 0; }
     return Math.max(pos, rated);
   }
   const isShowEntry = () => !!P.entry && MSSEp.isShow(P.entry);
@@ -130,7 +130,7 @@ const MSSShowPage = (() => {
   async function findNext() {
     const e = P.entry;
     if (!e || !['watching', 'paused', 'ongoing', 'dropped', 'up_next', 'queue'].includes(e.status)) return null;
-    const start = PROGRESS.includes(e.status), cs = start ? Number(e.season) || 1 : 1, ce = start ? Number(e.episode) || 0 : 0;
+    const start = PROGRESS.includes(e.status), { s: cs, n: ce } = start ? mssPlace(e) : { s: 1, n: 0 };
     const list = seasonList(P.show, 1);
     for (const s of [cs, ...list.filter(x => x > cs)]) {
       const sn = s === P.s ? P.season : await fetchSeason(P.show.id, s).catch(() => null);

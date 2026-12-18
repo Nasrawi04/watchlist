@@ -1267,6 +1267,8 @@ function getMediaType() {
 function onStatusChange() {
   // a season you finished, watched again: from its start
   if (_deSz && _deSz.was?.status === 'completed' && _dePosOn() && _dePos().e === _deSz.was.episode) _deEl('dEpisode').value = 0;
+  // a show you'd caught up on, watched again: from where you are, not episode 1
+  if (!_deSz && _detEntry?.status === 'ongoing' && _dePosOn() && !_deEl('dEpisode').value) { const p = _deCaught(); if (p.n) { _deEl('dSeason').value = p.s; _deEl('dEpisode').value = p.n; updateProgBar(); } }
   updateStatusUI();
 }
 
@@ -1917,6 +1919,8 @@ document.addEventListener('DOMContentLoaded', () => {
         catch (err) { mssErrorPage(mssErrorKind(err), { error: err }); return; }
       }
     }
+    // new seasons and episodes are counted before the form opens — no “update from TMDB” by hand (a slow connection: at most 3 s)
+    if (e && !card) await Promise.race([mssSyncShows([e], user.id).catch(err => console.warn('Show counts:', err)), new Promise(r => setTimeout(r, 3000))]);
     _detEntry = e;
     if (e) mssSetPageSkin(e.tmdb_type || (e.cat === 'movies' ? 'movie' : 'tv'), e.tmdb_id);   // an event's title skin (Dunesday)
     if (card) _deFresh(e, _deSeasonQ, card, sessionStorage.getItem('detailScrollTo')); else _detFill(e);
@@ -1952,9 +1956,10 @@ function _detFill(e, shared) {
   document.getElementById('dYear').value             = e?.year          || '';
   document.getElementById('dCompletionYear').value   = e?.ratings?._completion_year || '';
   document.getElementById('dDesc').value             = e?.description   || '';
-  document.getElementById('dSeason').value           = e?.season        || '';
-  document.getElementById('dEpisode').value          = e?.episode       || '';
-  document.getElementById('dWatched').value          = e?.watched       || '';
+  const at = e && !_deSz && !mssIsMovieEntry(e) ? mssPlace(e) : null, fix = at?.fixed;   // an episode saved past its season's end → its real place
+  document.getElementById('dSeason').value           = (fix ? at.s : e?.season)     || '';
+  document.getElementById('dEpisode').value          = (fix ? at.n : e?.episode)    || '';
+  document.getElementById('dWatched').value          = (fix ? at.seen : e?.watched) || '';
   document.getElementById('dRuntimeH').value = e?.runtime_h || '';
   document.getElementById('dRuntimeM').value = e?.runtime_m || '';
   const dropAt = Number(e?.ratings?._dropped_at) || 0;
@@ -2160,6 +2165,10 @@ async function _deSaveShow(quiet) {
   const calcTotalSeasons = validBreakdown.length > 0 ? validBreakdown.length : (parseInt(document.getElementById('dTotalSeasons').value) || null);
   const calcTotalEps     = validBreakdown.length > 0 ? validBreakdown.reduce((a, b) => a + b, 0) : (parseInt(document.getElementById('dTotalEps').value) || null);
 
+  // To Be Continued: the episodes you've seen, not the ones out since; caught up anew → nothing to remember
+  if (status !== 'ongoing' || (_detEntry && _detEntry.status !== 'ongoing')) delete ratingsWithType._caught;
+  const seenEps = !isMovie && status === 'ongoing' && !_deSz && calcTotalEps ? mssPlace({ status, season: document.getElementById('dSeason').value || null, episode: document.getElementById('dEpisode').value || null, ratings: ratingsWithType }).seen : 0;
+
   const payload = {
     title,
     cat,
@@ -2172,7 +2181,7 @@ async function _deSaveShow(quiet) {
     episode:       isMovie ? null : _clampInt(document.getElementById('dEpisode').value, 0, 9999),
     total_seasons: isMovie ? null : calcTotalSeasons,
     watched:       isMovie ? 0    : _clampInt(document.getElementById('dWatched').value, 0, 99999, 0),
-    total_eps:     isMovie ? null : calcTotalEps,
+    total_eps:     isMovie ? null : seenEps ? Math.min(seenEps, calcTotalEps) : calcTotalEps,
     runtime_h:     isMovie ? _clampInt(document.getElementById('dRuntimeH')?.value, 0, 99) : null,
     runtime_m:     isMovie ? _clampInt(document.getElementById('dRuntimeM')?.value, 0, 59) : null,
     notes:         noteEdits ? undefined : noteText,   // left out: the saved note isn't touched (NULL would clear an Anyone note, 069) — per watch below
@@ -2194,6 +2203,7 @@ async function _deSaveShow(quiet) {
     const savedMsg = (noteEdits ? noteWs.some(w => noteEdits[w].notes.trim()) : payload.notes) ? MSSEgg.savedMsg(egg, 'Saved!') : 'Saved!';
     // what it was before this save — Undo saves that back (a title you're adding for the first time has nothing to go back to)
     const before = _detId && _detEntry ? { ..._detEntry } : null, scoreBefore = _deSavedScore, notesBefore = _detNotesSaved;
+    if (_detId && _detEntry?.status === 'ongoing' && !isMovie && !_deSz && !mssIsAnthology(_detEntry) && _dePosOn()) await mssSavePlace(_detEntry, _detUser.id);   // your place first, so the Diary logs only what you watch from here
     const saved = await saveEntry(payload, _detUser.id, _detId);
     _detId = saved.id;
     _detEntry = { ..._detEntry, ...saved, notes: saved.notes ?? _detEntry?.notes };
@@ -2813,6 +2823,9 @@ function _deSwitches() {
 }
 
 /* ── Progress ── */
+// where you are in a show you'd caught up on (mssPlace), with this form's own counts and changes
+const _deCaught = () => mssPlace({ ..._detEntry, season: _deEl('dSeason').value || null, episode: _deEl('dEpisode').value || null, status: 'ongoing',
+  ratings: { ...(_detEntry?.ratings || {}), ...(draftRatings._caught ? { _caught: draftRatings._caught } : {}), _season_breakdown: _deSizes() } });
 const _dePosOn = () => ['watching', 'paused', 'dropped'].includes(_deEl('dStatus').value);
 const _dePos = () => ({ s: parseInt(_deEl('dSeason').value) || 1, e: parseInt(_deEl('dEpisode').value) || 0 });
 function _deNextEp() {
@@ -2863,14 +2876,15 @@ function _deProgress() {
   const movie = getMediaType() === 'movie', status = _deEl('dStatus').value;
   _deEl('dProgressSection').hidden = movie;
   if (movie) return _deMovieState();
-  const sizes = _deSizes(), p = _dePos(), on = _dePosOn(), done = status === 'completed' || status === 'ongoing';
+  const sizes = _deSizes(), on = _dePosOn(), tbc = status === 'ongoing' && !_deSz && sizes.length ? _deCaught() : null, p = tbc ? { s: tbc.s, e: tbc.n } : _dePos(), done = status === 'completed' || status === 'ongoing';
   const info = n => _favData?.seasons?.find(x => x.number === n);
   // the seasons
   _deEl('deSeasonsHint').hidden = !on || !sizes.length;
   _deEl('deSeasons').innerHTML = sizes.length ? sizes.map((c, i) => {
-    const n = i + 1, sn = info(n), state = done || (on && n < p.s) ? 'done' : on && n === p.s ? 'cur' : 'off';
+    const n = i + 1, sn = info(n), state = tbc ? (n < p.s || (n === p.s && p.e >= c) ? 'done' : 'off') : done || (on && n < p.s) ? 'done' : on && n === p.s ? 'cur' : 'off';
+    const fresh = tbc && state === 'off' ? (n === p.s ? c - p.e : c) : 0;   // To Be Continued: out since you caught up
     const w = state === 'done' ? 100 : state === 'cur' ? Math.round(Math.min(1, p.e / c) * 100) : 0;
-    const sub = state === 'done' ? `✓ ${c} eps` : state === 'cur' ? `Watching · ${p.e}/${c}` : `${c} eps`;
+    const sub = state === 'done' ? `✓ ${c} eps` : state === 'cur' ? `Watching · ${p.e}/${c}` : fresh ? `${fresh} new to watch` : `${c} eps`;
     return `<button type="button" class="de-season is-${state}" data-n="${n}"${on ? '' : ' disabled'}${state === 'cur' ? ' aria-current="true"' : ''} aria-label="Season ${n}: ${sub}">
       <span class="de-season-p">${sn?.poster_path ? `<img src="${_favImg(sn.poster_path, 'w342')}" alt="" loading="lazy">` : `<span>S${n}</span>`}
         ${state === 'done' ? `<span class="de-season-tag" aria-hidden="true">${icon('check', 11)}Done</span>` : state === 'cur' ? '<span class="de-season-tag" aria-hidden="true">Watching</span>' : ''}</span>
@@ -2899,13 +2913,13 @@ function _deProgress() {
   }
   // overall
   const total = sizes.reduce((a, b) => a + b, 0) || Number(_deEl('dTotalEps').value) || 0;
-  const watched = done ? total : on ? Math.min(total || Infinity, Number(_deEl('dWatched').value) || 0) : 0;
+  const watched = tbc ? tbc.seen : done ? total : on ? Math.min(total || Infinity, Number(_deEl('dWatched').value) || 0) : 0;
   const pct = total ? Math.min(100, Math.round(watched / total * 1000) / 10) : 0;
   const rt = _favData?.epRuntime, left = rt && total > watched ? Math.round((total - watched) * rt / 60) : 0;
   _deEl('deOverall').innerHTML = `<div class="de-ov-h"><b>${total ? `${watched} of ${total} episodes` : 'No episodes yet'}</b>
       <span>${total ? `${pct}%` : ''}${left ? ` · ≈ ${left}h left` : ''}</span></div>
     <span class="de-ov-bar"><i style="width:${pct}%"></i></span>
-    <div class="de-ov-f"><span>${on ? '' : `${_DE_SECTION[status] || ''} — your place in the ${_deSz ? 'season' : 'show'} is kept while it’s Watching, Taking a Break or Dropped.`}</span>
+    <div class="de-ov-f"><span>${on ? '' : tbc && total > watched ? `${total - watched} new ${total - watched === 1 ? 'episode' : 'episodes'} since you caught up. Set it to Watching to carry on from S${_deSN(p.s)} E${p.e}.` : `${_DE_SECTION[status] || ''} — your place in the ${_deSz ? 'season' : 'show'} is kept while it’s Watching, Taking a Break or Dropped.`}</span>
       ${_detEntry?.id && MSSEp.isShow(_detEntry) ? `<button type="button" class="tv-link" data-de="rateEps">Rate episodes <span aria-hidden="true">→</span></button>` : ''}</div>`;
 }
 function _deMovieState() {
@@ -2983,6 +2997,9 @@ function _applyTMDBPrefill(p) {
   if (p.total_eps != null) document.getElementById('dTotalEps').value = p.total_eps;
   // Fill season breakdown
   if (p._season_breakdown && p._season_breakdown.length) {
+    // more episodes than you'd caught up on: your place is kept, they count as new
+    const was = _deSizes().reduce((a, b) => a + b, 0), now = p._season_breakdown.reduce((a, b) => a + (Number(b) || 0), 0);
+    if (!_deSz && _detEntry?.status === 'ongoing' && was && now > was && !_deEl('dEpisode').value && !draftRatings._caught) { const c = _deCaught(); draftRatings._caught = { s: c.s, n: c.n }; }
     _seasonBreakdown = [...p._season_breakdown];
     if (typeof renderSeasonRows === 'function') renderSeasonRows();
   }

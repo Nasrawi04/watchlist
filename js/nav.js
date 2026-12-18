@@ -6,7 +6,7 @@
    Every page remembers its own name as you leave it (sessionStorage 'mssPrevPage'); the next page
    reads it back when it matches the page you arrived from, else names that page by its file. */
 const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'library.html': 'Library', 'browse.html': 'Browse',
-  'discover-list.html': 'Discover', 'releases.html': 'Release Calendar', 'your-tv.html': 'Your TV', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
+  'discover-list.html': 'Discover', 'releases.html': 'Release Calendar', 'episode-guide.html': 'Episode Guide', 'upcoming-seasons.html': 'Upcoming Seasons', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
   'season.html': 'Season', 'episode.html': 'Episode', 'lists.html': 'Lists', 'list-view.html': 'List', 'profile.html': 'Profile',
   'profile-view.html': 'Profile', 'user.html': 'Profile', 'friends.html': 'Friends', 'activity.html': 'Activity', 'diary.html': 'Diary',
   'ratings.html': 'Ratings', 'notes.html': 'Notes', 'movies.html': 'Movies', 'tv-shows.html': 'TV Shows', 'anime.html': 'Anime',
@@ -915,7 +915,7 @@ const LIBRARY_PAGES = [
 const _VIEWS = page => [['Mine', page], ['Friends', `${page}?view=friends`], ['Community', `${page}?view=community`]];
 const SHELL_TABS = [
   { k: 'home', label: 'Home', icon: 'home', href: 'index.html' },
-  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'releases.html', 'your-tv.html'] },
+  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'releases.html', 'episode-guide.html', 'upcoming-seasons.html'] },
   { k: 'lib', label: 'Library', icon: 'grid', href: 'library.html', groups: LIBRARY_PAGES },
   { k: 'social', label: 'Social', icon: 'users', href: 'friends.html', groups: [
     ['People', [
@@ -2296,7 +2296,7 @@ const SHELL_FOOTER = [
   ['Explore', [['Home', 'index.html'], ['Discover', 'discover.html'], ['What’s Popular', 'discover-list.html?list=popular'],
     ['Top 250 Movies', 'discover-list.html?list=top250_movies'], ['Top 250 Shows', 'discover-list.html?list=top250_shows'],
     ['Top 250 Anime', 'discover-list.html?list=top250_anime'], ['Top Rated on MSF', 'discover-list.html?list=top_rated_mss'],
-    ['Upcoming Movies', 'discover-list.html?list=upcoming_movies'], ['Release Calendar', 'releases.html'], ['Your TV', 'your-tv.html']]],
+    ['Upcoming Movies', 'discover-list.html?list=upcoming_movies'], ['Release Calendar', 'releases.html'], ['Episode Guide', 'episode-guide.html'], ['Upcoming Seasons', 'upcoming-seasons.html']]],
   ['Your folio', [['Library', 'library.html'], ['TV Shows', 'tv-shows.html'], ['Movies', 'movies.html'], ['Anime', 'anime.html'],
     ['Cartoons', 'cartoons.html'], ['Diary', 'diary.html'], ['Profile', 'profile.html']]],
   ['Social', [['Friends', 'friends.html'], ['Activity', 'activity.html'], ['Messages', 'messages.html'], ['Compare', 'compare.html'],

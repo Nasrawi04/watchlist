@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
    releases.css — the Release Calendar (releases.html, js/releases.js)
-   your-tv.html uses its header and buttons too; its two boxes: .yt-* and .rg-*, discover.css.
+   episode-guide.html and upcoming-seasons.html use its header and buttons too; the rest of them: .rg-*, discover.css.
    The month on the left, the picked day's list beside it; under 1000px the list goes under the month.
    Colours: theme tokens only. Posters have a fixed width and height (Safari).
 ═══════════════════════════════════════════════════════════════ */

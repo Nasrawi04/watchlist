@@ -615,7 +615,7 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 }
 @media (prefers-reduced-motion:reduce) { .rp .df-bg img { transition:none; } }
 
-/* ══ Episode Guide and Upcoming Seasons (release-guide.js): your-tv.html and Discover ══ */
+/* ══ Episode Guide and Upcoming Seasons (release-guide.js): their own pages and Discover ══ */
 /* two boxes side by side; one above the other when there isn't room for both */
 .yt-cols { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; }
 .yt-cols.is-one { grid-template-columns:minmax(0, 1fr); }
@@ -624,17 +624,16 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 @media (min-width:1000px) { #discYourTV .msf-rail { grid-auto-columns:clamp(140px, 12.6vw, 210px); } }   /* about as tall as the guide's two rows */
 .yt-box .dz-sec-head { flex-wrap:nowrap; } .yt-box .dz-sec-head > :first-child { min-width:0; } .yt-box .dz-sec-head > :last-child { flex:none; }
 .yt-box { min-width:0; scroll-margin-top:calc(var(--nav-h, 72px) + 12px); }
-.yt-box .yt-show { margin:0 0 16px; }
-.yt-box .msf-grid { --msf-min:136px; }
-.rg-group + .rg-group, .rg-month + .rg-month { margin-top:24px; } .rg-group .dz-sec-sub { margin-bottom:12px; } .rg-month .rg-h { margin-bottom:12px; }
+.rg-lead { margin:0; font:500 14px/1.5 'Manrope',var(--sans); color:var(--text-2); }
+.rg-month + .rg-month { margin-top:24px; } .rg-group .dz-sec-sub { margin-bottom:12px; } .rg-month .rg-h { margin-bottom:12px; }
 /* a visitor's example guide: what it is, and the way in */
 .rg-join { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px; }
 .rg-join p { flex:1 1 220px; margin:0; font:500 13.5px/1.5 'Manrope',var(--sans); color:var(--text-2); } .rg-join b { color:var(--text); }
 .rg-join-acts { display:flex; gap:8px; }
-.rg-grid + .rg-join { margin-top:14px; } .rg-join + .rg-group { margin-top:18px; }
+.rg-grid + .rg-join { margin-top:14px; } .rg-join:first-child { margin-bottom:16px; }
 @media (max-width:999px) { .yt-cols { grid-template-columns:minmax(0, 1fr); } }
 .rg-h { display:flex; align-items:baseline; gap:8px; margin:0; font:600 19px/1.2 var(--serif); color:var(--text-heading); } .rg-h b { font:400 21px/1 var(--bebas); color:var(--olive-light); }
-.rg-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap:12px; }
+.rg-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap:12px; }
 .rg-grid.is-row { grid-template-columns:repeat(2, minmax(0, 1fr)); }
 /* a wide card over the show's backdrop: always dark, so its text reads the same on every picture */
 .rg-card { position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; min-height:176px; border-radius:var(--radius); border:1px solid var(--border); background:#121613; color:#fff; text-decoration:none; clip-path:border-box; }

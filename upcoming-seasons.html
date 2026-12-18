@@ -10,12 +10,12 @@
 <script src="js/consent.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
-<title>Your TV — MyScreenFolio</title>
-<meta name="description" content="Your next episode in every show, and the seasons that are coming back.">
+<title>Upcoming Seasons — MyScreenFolio</title>
+<meta name="description" content="Shows that are coming back, and how long until they do.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MyScreenFolio">
-<meta property="og:description" content="Your next episode in every show, and the seasons that are coming back.">
+<meta property="og:description" content="Shows that are coming back, and how long until they do.">
 <meta property="og:image" content="https://myscreenfolio.com/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="css/fonts.css">
@@ -36,23 +36,15 @@
 </head>
 <body>
 <div class="page-wrap rlc-wrap">
-  <!-- Your TV (js/release-guide.js): the Episode Guide and Upcoming Seasons, two boxes side by side (one above the other on
-       smaller screens). Discover shows a short version of both. -->
+  <!-- The Upcoming Seasons (js/release-guide.js). Discover shows a short version of it. -->
   <div class="lh-crumb" role="navigation" aria-label="Breadcrumb"><a href="discover.html">‹ Discover</a></div>
   <header class="rlc-head">
-    <div class="dz-kicker">Where you are, and what’s coming back</div>
-    <h1 class="dz-title">Your TV</h1>
+    <div class="dz-kicker">Shows that are coming back</div>
+    <h1 class="dz-title">Upcoming Seasons</h1>
   </header>
-  <main class="yt-cols">
-    <section class="dz-panel yt-box" id="guide" aria-labelledby="rgT">
-      <div class="dz-sec-head"><div><h2 class="dz-sec-t" id="rgT">Episode Guide</h2><p class="dz-sec-sub">Your next episode in every show you’re on</p></div><div id="rgSf" class="rlc-sf"></div></div>
-      <div id="rgBody"></div>
-    </section>
-    <section class="dz-panel yt-box" id="seasons" aria-labelledby="rsT">
-      <div class="dz-sec-head"><div><h2 class="dz-sec-t" id="rsT">Upcoming Seasons</h2><p class="dz-sec-sub">Shows that are coming back</p></div><div id="rsSf" class="rlc-sf"></div></div>
-      <div class="pn-toggle rlc-show yt-show" role="group" aria-label="Whose shows" id="rsShow"></div>
-      <div id="rsBody"></div>
-    </section>
+  <main>
+    <div class="rlc-bar"><div class="pn-toggle rlc-show" role="group" aria-label="Whose shows" id="rsShow"></div><div id="rsSf" class="rlc-sf"></div></div>
+    <div id="rsBody"></div>
   </main>
 </div>
 
@@ -71,7 +63,7 @@
 <script src="js/release-guide.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  MSSReleaseGuide.paint();   // the two boxes with their placeholders, until we know who's here
+  MSSReleaseGuide.paint();   // its placeholders, until we know who's here
   initPageGuest(async user => { MSSResults.ready(); MSSReleaseGuide.open(user); });
   document.addEventListener('mss:library-changed', async () => { await MSSResults.refresh(); MSSReleaseGuide.refresh(); });
 });

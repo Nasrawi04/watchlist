@@ -122,12 +122,12 @@ const MSSHome = (() => {
   const byUpdated = (a, b) => String(b.updated_at || b.created_at || '') > String(a.updated_at || a.created_at || '') ? 1 : -1;
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function nextOf(e) {
-    let s = e.season || 1, n = (e.episode || 0) + 1;
+    let { s, n } = mssPlace(e); n++;
     const bd = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(Number) : [];
     if (bd[s - 1] && n > bd[s - 1] && bd[s]) { s++; n = 1; }
     return { s, n };
   }
-  const SE = e => `S${e.season || 1} · E${e.episode || 0}`;
+  const SE = e => { const p = mssPlace(e); return `S${p.s} · E${p.n}`; };
   const all = () => D.entries || [];
   const cards = () => mssSeasonCards(all());   // a show with a new story every season: each season you have is a title of its own
   const queued = () => cards().filter(e => e.status === 'queue');
@@ -1066,6 +1066,7 @@ const MSSHome = (() => {
   // To Be Continued shows with a new episode out go to Also in progress; the others get their next date (MSSSchedule)
   async function newEpisodes() {
     try {
+      if (!guest && uid) await mssSyncShows(all(), uid).catch(err => console.warn('Show counts:', err));
       if (typeof mssNewEpisodes === 'function') D.newEps = (await mssNewEpisodes(all())) || {};
       if (typeof MSSSchedule === 'undefined') await mssLoadScript('js/tv-schedule.js');
       const shows = all().filter(e => ['ongoing', 'watching', 'up_next', 'paused'].includes(e.status) && e.tmdb_id && e.tmdb_type === 'tv' && !isMovie(e));

@@ -2499,39 +2499,41 @@ function mssAired(d) {
   return { breakdown: bd, seasons: bd.length || null, eps: bd.reduce((a, b) => a + b, 0) || null };
 }
 
-/* Repair shows saved before mssAired: counts that include seasons not out yet → the aired counts,
-   and progress past the last aired episode → that episode (the show then reads as caught up).
-   Runs on the category pages and the Library for shows you're watching / waiting on (TMDB details
-   are the schedule's, kept 12 h on the device). Calls back when anything changed. */
-async function mssFixUnaired(entries, userId, onChange) {
-  const shows = (entries || []).filter(e => ['watching', 'up_next', 'paused', 'ongoing'].includes(e.status)
-    && e.tmdb_id && e.tmdb_type === 'tv' && e.ratings?._media_type !== 'movie' && Array.isArray(e.ratings?._season_breakdown));
-  if (!shows.length || !userId) return;
-  let changed = false;
-  for (const e of shows) {
-    try {
-      const res = await tmdbFetch(`${TMDB_BASE}/tv/${e.tmdb_id}?language=en-US`);
-      if (!res.ok) continue;
-      const a = mssAired(await res.json());
-      if (!a.breakdown.length) continue;
-      const old = e.ratings._season_breakdown.map(Number).filter(n => n > 0);
-      if (old.length <= a.breakdown.length && old.every((n, i) => n <= a.breakdown[i])) continue;   // nothing unaired stored
-      const upd = { total_seasons: a.seasons, total_eps: a.eps, ratings: { ...e.ratings, _season_breakdown: a.breakdown } };
-      const s = Number(e.season) || 0, n = Number(e.episode) || 0, ls = a.breakdown.length, ln = a.breakdown[ls - 1];
-      if (s > ls || (s === ls && n > ln) || (s === ls && n === ln && e.status === 'watching')) {   // walked into (or up to) episodes not out yet
-        upd.season = ls; upd.episode = ln; upd.watched = a.eps;
-        if (e.status === 'watching') { upd.status = 'ongoing'; showToast(`${e.title}: you’re all caught up — it waits in Watched until new episodes air.`); }
-      }
-      await updateProgress(e.id, userId, upd);
-      Object.assign(e, upd); changed = true;
-    } catch (err) { console.warn('Aired counts:', e.title, err); }
+/* ── Where you are in a show — THE one rule (owner, 18 Dec 2026: The Devil's Hour) ──
+   → { s, n, seen: episodes behind you, fixed, guess }. From your saved season · episode, with two things put right:
+     • an episode past its season's end is the whole show's number (S2 · E11 of 6 + 5 → S2 · E5, fixed: true)
+     • To Be Continued with no place saved (most quick adds): ratings._caught — the last episode out when you caught up, saved
+       the moment more come out (MSSSchedule.sync) — else what's saved as watched, else the end of the seasons we know (guess: true)
+   Never "every episode there is": a show you'd caught up on can have a new season you haven't seen. */
+function mssPlace(e) {
+  const bd = _mssSizes(e), sum = k => bd.slice(0, k).reduce((a, b) => a + b, 0), total = sum(bd.length);
+  const at = k => { let left = k; for (let i = 0; i < bd.length; i++) { if (bd[i] && left <= bd[i]) return { s: i + 1, n: left, seen: k }; left -= bd[i]; } return null; };
+  const s = Number(e?.season) || 0, n = e?.episode == null || e.episode === '' ? null : Number(e.episode) || 0;
+  if (s && n != null) return bd[s - 1] && n > bd[s - 1] ? { ...at(Math.min(n, sum(s))), fixed: true } : { s, n, seen: sum(s - 1) + n };
+  if (e?.status === 'ongoing') {
+    const c = e.ratings?._caught, w = Number(e.watched) || 0;
+    if (c?.s) return { s: c.s, n: c.n, seen: sum(c.s - 1) + c.n };
+    if (w && w <= total) return at(w);
+    if (total) return { ...at(total), guess: true };
   }
-  if (changed && typeof onChange === 'function') onChange();
+  return { s: s || 1, n: 0, seen: s ? sum(s - 1) : 0, guess: e?.status === 'ongoing' };
 }
 
 /* To Be Continued shows with new episodes fully out (MSSSchedule.newOut, tv-schedule.js) — the
    Library pages show them in Watching's Up next (Start); the status stays 'ongoing' until you start.
    → { entryId: { s, n, air } } */
+// Your shows' counts and your place, kept right by themselves (MSSSchedule.sync) → true when anything changed
+async function mssSyncShows(entries, userId) {
+  const shows = (entries || []).filter(e => ['watching', 'up_next', 'paused', 'ongoing'].includes(e.status) && e.tmdb_id && e.tmdb_type === 'tv' && !mssIsMovieEntry(e));
+  if (!shows.length || !userId) return false;
+  await mssLoadScript('js/tv-schedule.js');
+  const items = [];
+  for (let i = 0; i < shows.length; i += 6) {
+    const part = shows.slice(i, i + 6), ds = await Promise.all(part.map(e => MSSSchedule.details(e.tmdb_id).catch(() => null)));
+    part.forEach((e, j) => { if (ds[j]) items.push({ e, d: ds[j] }); });
+  }
+  return MSSSchedule.sync(items, userId);
+}
 async function mssNewEpisodes(entries) {
   const shows = entries.filter(e => e.status === 'ongoing' && e.tmdb_id && e.tmdb_type === 'tv' && e.ratings?._media_type !== 'movie');
   if (!shows.length) return {};
@@ -4043,7 +4045,7 @@ const mssSkeleton = (() => {
      popups redesign). Announced politely, once per change. ── */
   const FIRST = { 'index.html': 'Getting your home ready…', '': 'Getting your home ready…', 'library.html': 'Pulling your library…', 'tv-shows.html': 'Pulling your library…',
     'movies.html': 'Pulling your library…', 'anime.html': 'Pulling your library…', 'cartoons.html': 'Pulling your library…',
-    'discover.html': 'Finding something to watch…', 'discover-list.html': 'Finding something to watch…', 'releases.html': 'Checking what’s coming out…', 'your-tv.html': 'Lining up the episodes…', 'friends.html': 'Catching up with your friends…', 'activity.html': 'Catching up with your friends…', 'compare.html': 'Lining up your tastes…', 'blend.html': 'Mixing your tastes…', 'movie-night.html': 'Dimming the lights…', 'challenges.html': 'Checking the scoreboard…', 'polls.html': 'Counting the votes…', 'episode-chat.html': 'Catching up on the chat…', 'messages.html': 'Checking your messages…',
+    'discover.html': 'Finding something to watch…', 'discover-list.html': 'Finding something to watch…', 'releases.html': 'Checking what’s coming out…', 'episode-guide.html': 'Lining up the episodes…', 'upcoming-seasons.html': 'Checking what’s coming back…', 'friends.html': 'Catching up with your friends…', 'activity.html': 'Catching up with your friends…', 'compare.html': 'Lining up your tastes…', 'blend.html': 'Mixing your tastes…', 'movie-night.html': 'Dimming the lights…', 'challenges.html': 'Checking the scoreboard…', 'polls.html': 'Counting the votes…', 'episode-chat.html': 'Catching up on the chat…', 'messages.html': 'Checking your messages…',
     'title.html': 'Fetching the details…', 'person.html': 'Fetching the details…', 'episodes.html': 'Lining up the episodes…', 'lists.html': 'Gathering the lists…',
     'list-view.html': 'Gathering the list…', 'notes.html': 'Gathering the notes…', 'profile.html': 'Loading the profile…', 'profile-view.html': 'Loading the profile…',
     'ratings.html': 'Lining up the ratings…', 'cabinet.html': 'Polishing the trophies…' };

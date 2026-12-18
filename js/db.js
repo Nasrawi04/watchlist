@@ -313,9 +313,10 @@ async function mssStepEpisode(entry, delta, userId, rechecked) {
     if (delta > 0) {
       const max = breakdown[season - 1] || 0;
       // end of a season / the series — an anthology's every season is an end: the caller asks (mssFinishShowChoice)
-      if (max > 0 && ep >= max) { if (season < breakdown.length && !anth) { season++; ep = 0; } else finished = true; }
+      if (max > 0 && ep >= max) { if (season < breakdown.length && !anth) { season++; ep = 1; } else finished = true; }   // the next season's first episode (not “E0”, a tap that did nothing)
       else ep++;
-    } else if (ep > 0) ep--;
+    } else if (ep === 1 && season > 1 && !anth) { season--; ep = breakdown[season - 1] || 0; }   // …and back the same way
+    else if (ep > 0) ep--;
     else if (season > 1) { season--; ep = breakdown[season - 1] || 0; }
     watched = breakdown.slice(0, season - 1).reduce((a, b) => a + b, 0) + ep;   // from the season positions
     entry.total_eps = breakdown.reduce((a, b) => a + b, 0);
@@ -345,6 +346,16 @@ async function mssStepEpisode(entry, delta, userId, rechecked) {
   }
   try { await updateProgress(entry.id, userId, pos); Object.assign(entry, pos); } catch { /* the finish choice saves it again */ }
   return 'finish';
+}
+// A show you'd caught up on, about to be watched again: its place (mssPlace) saved as a season · episode — most have none. Saved while it's
+// Up next: in any other status the Diary logs a move forward as watched today (_diary_from_entry)
+async function mssSavePlace(e, userId) {
+  if (e.episode == null) await mssSyncShows([e], userId).catch(() => false);
+  const p = mssPlace(e);
+  if (!p.n || (Number(e.season) === p.s && Number(e.episode) === p.n)) return;
+  const at = { status: 'up_next', season: p.s, episode: p.n, watched: p.seen };
+  await updateProgress(e.id, userId, at);
+  Object.assign(e, at);
 }
 // A show's last episode: Watched ('completed') or To Be Continued ('ongoing'), today
 async function mssFinishShow(entry, userId, status) {
@@ -605,6 +616,11 @@ const MSSProgress = (() => {
   }
   async function resume(e, onChange) {
     const was = e.status;
+    // a show you'd caught up on: from where you really are, not episode 1
+    if (was === 'ongoing' && !e._season && !mssIsMovieEntry(e) && !mssIsAnthology(e) && !e.ratings?._is_rewatching) {
+      try { await mssSavePlace(e, await uid()); }
+      catch (err) { console.error(err); showToast('Error updating. Please try again.', 'err'); return; }
+    }
     const re = e.ratings?._is_rewatching && was !== 'paused';   // a rewatch lined up in Up Next (On This Day)
     if (await set(e, { status: 'watching' }, re ? `Started rewatching “${e.title}”!` : was === 'up_next' || was === 'ongoing' ? 'Started watching!' : 'Resumed!', onChange)) refresh(e, onChange);
   }

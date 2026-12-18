@@ -106,10 +106,11 @@ function _libChanged(e){
    MSSSchedule — tv-schedule.js; TMDB details kept 12 h on the device, asked again once the episode
    it said was next has aired). They show in Watching's Up next with Start. Also the next date for
    the ones still waiting. Re-checked when you come back to the page after 3 hours. ── */
-var _libNewEps = {}, _libSched = {}, _libNewKey = null, _libFixedUnaired = false, _libCheckedAt = 0;
+var _libNewEps = {}, _libSched = {}, _libNewKey = null, _libSynced = false, _libCheckedAt = 0;
 function _libCheckNewEps(force){
   if (LIB_READONLY || typeof mssNewEpisodes !== 'function') return;
-  if (!_libFixedUnaired && typeof _pUser !== 'undefined' && _pUser) { _libFixedUnaired = true; mssFixUnaired(LIB_ENTRIES(), _pUser.id, function(){ renderLibrary(); }); }
+  // once a visit: new seasons and episodes counted by themselves, with your place kept (mssSyncShows)
+  if (!_libSynced && typeof _pUser !== 'undefined' && _pUser) { _libSynced = true; mssSyncShows(LIB_ENTRIES(), _pUser.id).then(function(changed){ if (changed) renderLibrary(); }).catch(function(err){ console.warn('Show counts:', err); }); }
   var tbc = LIB_ENTRIES().filter(function(e){ return e.status === 'ongoing'; });
   var key = tbc.map(function(e){ return e.id + ':' + e.season + ':' + e.episode; }).join(',');
   if (key === _libNewKey && !force) return;
@@ -392,7 +393,7 @@ function _libFavChips(e, cls){ return mssFavChipsHTML(e, cls); }
 function _libBtn(cls, label, aria, fn, ic, more){
   return '<button type="button" class="lc-btn'+(cls?' '+cls:'')+'" onclick="event.stopPropagation();'+fn+'" aria-label="'+_libEsc(aria)+'" title="'+_libEsc(aria)+'">'+(ic?icon(ic,15):'')+(label?'<span>'+_libEsc(label)+(more?'<span class="lc-fit"> '+_libEsc(more)+'</span>':'')+'</span>':'')+'</button>';
 }
-function _libSE(e){ return 'S' + (e.season || 1) + ' · E' + (e.episode || 0); }
+function _libSE(e){ var p = mssPlace(e); return 'S' + p.s + ' · E' + p.n; }
 function _libCtrls(e, where){
   if (!LIB_CTRL) return '';
   var id = e.id, t = e.title || 'this title', st = e.status, movie = mssIsMovieEntry(e), ne = _libNewEp(e), grid = where === 'grid', out = '', skip = [];
@@ -457,7 +458,9 @@ function _libProg(e, main, opts){
     lines = '<div class="lp-next">'+(st === 'paused' ? 'Paused on <b>'+_libEsc(_libSE(e))+'</b>' : anthEnd ? 'Finished <b>Season '+s+'</b>'+(e._season && LIB_CTRL ? ' · + to rate it' : '') : 'Next: <b>S'+s+' E'+n+'</b>')
       + (st === 'watching' && e.tmdb_id && !anthEnd ? '<span class="lp-epname" data-ep="'+_libEsc(e.tmdb_id+':'+s+':'+n)+'"></span>' : '') + '</div>' + bar(st === 'paused');
   } else if (st === 'ongoing' && ne) {
-    lines = '<div class="lp-next">New: <b>S'+ne.s+' E'+ne.n+'</b> · out '+_libEsc(_libDate(ne.air))+' · you’re on '+_libEsc(_libSE(e))+'</div>';
+    var more = _mssSizes(e).reduce(function(a, b){ return a + b; }, 0) - mssPlace(e).seen;   // how many are out past your place
+    lines = '<div class="lp-next">New: <b>'+(ne.s > mssPlace(e).s ? 'Season '+ne.s : 'S'+ne.s+' E'+ne.n)+'</b> · out '+_libEsc(_libDate(ne.air))+' · you’re on '+_libEsc(_libSE(e))+'</div>'
+      + (more > 0 ? '<div class="lp-count">'+_libEsc(m.long)+' · '+more+(more === 1 ? ' new episode' : ' new episodes')+' to watch</div>' : '');
   } else if (st === 'watching' || st === 'up_next') {
     lines = '<div class="lp-next">'+_libEsc([m.long, st === 'up_next' ? (movie || !e.episode ? 'Not started' : 'On '+_libSE(e)) : 'Started'].filter(Boolean).join(' · '))+'</div>';
   } else if (st === 'completed' || st === 'ongoing') {
