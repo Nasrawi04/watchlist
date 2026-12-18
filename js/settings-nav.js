@@ -173,6 +173,8 @@ const MSSSettingsNav = (() => {
     out.push({ name: 'Who gets notified', desc: 'Friends & followers, friends only, or no one.', more: 'audience activity sharing', href: '#notifications/who', where: pathOf('notifications') });
     NS_KINDS.forEach(([k, name, desc]) => out.push({ name, desc, more: 'activity share hide', href: `#notifications/hear/nsL-${k}`, where: pathOf('notifications', 'What they hear') }));
     out.push({ name: 'Sign out', desc: 'Sign out of MSF on this device.', more: 'log out logout', href: '#signout', where: 'Settings' });
+    // in another language: found by its words as well as the English ones
+    if (MSSI18n.lang !== 'en') out.forEach(h => { h.more = [h.more, h.more, h.name, h.desc].map((x, i) => (i ? mssT(x || '') : x || '')).join(' '); });
     return out;
   }
   const norm = t => String(t || '').toLowerCase();

@@ -32,7 +32,7 @@
      MSSI18n.prepare(code)             → Promise: download + keep a language before switching to it
 ═══════════════════════════════════════════════════════════════ */
 const MSSI18n = (() => {
-  const VERSION = '2';
+  const VERSION = '3';
   const UI_LANGS = ['ar', 'fa', 'hr', 'es', 'fr', 'pt', 'de', 'it', 'tr', 'ru', 'hi', 'ur', 'ja', 'zh'];
   const RTL = new Set(['ar', 'fa', 'ur', 'he']);
   const STORE = 'mss_i18n_';
@@ -68,30 +68,55 @@ const MSSI18n = (() => {
       }).join('');
       const lits = parts.filter(p => !/^\{\d+\}$/.test(p));
       const anchor = lits.reduce((a, b) => (b.trim().length > a.length ? b.trim() : a), '');
-      if (anchor.length < 2) continue;                      // "{0}" alone would match anything
       // a placeholder in quotes or after @ is a name / title: what it captured is never translated
       const quoted = order.map(i => new RegExp(`[“"‘'@]\\{${i}\\}`).test(k));
-      patterns.push({ re: new RegExp('^' + re + '$'), order, v, anchor, quoted, weight: lits.join('').length });
+      // "{0} of {1}" and "S{0} E{1}" are for numbers (3 of 7, S2 E5), never for a title (Lord of War)
+      const counts = /^([·(\s]*of[)%·\s]*|S( ?· ?| )E|E)$/.test(lits.join(''));
+      if (anchor.length < 2 && !counts) continue;           // "{0}" alone would match anything
+      patterns.push({ re: new RegExp('^' + re + '$'), order, v, anchor, quoted, counts, weight: lits.join('').length });
     }
     patterns.sort((a, b) => b.weight - a.weight);
   }
-  const fill = (str, args) => str.replace(/\{(\d+)\}/g, (m, i) => (args[i] != null ? args[i] : m));
+  // Arabic counts: 3–10 take the plural (5 حلقات), 11 and up the singular (73 حلقة)
+  const AR_MANY = { 'حلقات': 'حلقة', 'أعمال': 'عملًا', 'أفلام': 'فيلمًا', 'مواسم': 'موسمًا', 'مسلسلات': 'مسلسلًا', 'أيام': 'يومًا', 'أسابيع': 'أسبوعًا',
+    'أشهر': 'شهرًا', 'سنوات': 'سنة', 'ساعات': 'ساعة', 'دقائق': 'دقيقة', 'أشخاص': 'شخصًا', 'أصوات': 'صوتًا', 'رسائل': 'رسالة', 'ملاحظات': 'ملاحظة',
+    'قوائم': 'قائمة', 'تقييمات': 'تقييمًا', 'ميداليات': 'ميدالية', 'أصدقاء': 'صديقًا', 'تعليقات': 'تعليقًا', 'مشاهدات': 'مشاهدة', 'نتائج': 'نتيجة', 'كلمات': 'كلمة' };
+  const AR_COUNT = new RegExp(`(^|[^\\d.,])(\\d[\\d,]*) (${Object.keys(AR_MANY).join('|')})(?![\\u0600-\\u06ff])`, 'g');
+  const arCounts = s => s.replace(AR_COUNT, (m, pre, n, w) => { const x = +n.replace(/,/g, ''), r = x % 100; return x > 10 && (r < 3 || r > 10) ? `${pre}${n} ${AR_MANY[w]}` : m; });
+  const fill = (str, args) => {
+    const out = str.replace(/\{(\d+)\}/g, (m, i) => (args[i] != null ? args[i] : m));
+    return lang === 'ar' ? arCounts(out) : out;
+  };
 
   // English text (whitespace collapsed) → translation, or null
-  function lookup(s) {
+  function lookup(s) { return phrase(s) ?? pieces(s); }
+  // "2019 · Ended", "Drama, Comedy": no phrase of its own → each piece (a comma list only when every piece is known)
+  function pieces(s) {
+    if (!s || s.length > 600) return null;
+    if (s.includes(' · ')) {
+      const all = s.split(' · '), out = all.map(x => phrase(x) ?? pieces(x) ?? x);
+      if (out.some((x, i) => x !== all[i])) return out.join(' · ');
+    } else if (s.includes(', ')) {
+      const out = s.split(', ').map(x => exact.get(x));
+      if (out.every(Boolean)) return out.join(dir === 'rtl' ? '، ' : ', ');
+    }
+    return null;
+  }
+  function phrase(s) {
     if (!s || s.length > 600) return null;
     const hit = exact.get(s);
     if (hit != null) return hit;
     for (const p of patterns) {
       if (!s.includes(p.anchor)) continue;
       const m = s.match(p.re);
-      if (!m) continue;
+      if (!m || (p.counts && !m.slice(1).every(x => /^[\d.,\s]+$/.test(x)))) continue;
       const args = [];
       let ok = true;
       p.order.forEach((idx, g) => {
         const val = m[g + 1];
         if (!p.quoted[g] && !exact.has(val) && FRAGMENT.test(val)) ok = false;
-        args[idx] = (!p.quoted[g] && exact.get(val)) || val;
+        // a captured count is a phrase of its own ("28 of 73", "7 episodes")
+        args[idx] = (!p.quoted[g] && (exact.get(val) || pieces(val) || (/^\d+ /.test(val) && phrase(val)))) || val;
       });
       if (!ok) continue;
       return fill(p.v, args);
@@ -107,13 +132,16 @@ const MSSI18n = (() => {
   }
 
   // ── DOM ──
+  const FLIP = { '→': '←', '←': '→' };   // an arrow on its own points the way the language reads
   const done = new WeakMap();   // text node → the value we last wrote (skip our own writes)
   function textNode(n) {
     const raw = n.data;
-    if (done.get(n) === raw || !/[A-Za-z]/.test(raw)) return;
+    if (done.get(n) === raw) return;
     const s = raw.replace(/\s+/g, ' ').trim();
-    const v = lookup(s);
+    let v = /[A-Za-z]/.test(s) ? lookup(s) : dir === 'rtl' ? FLIP[s] : null;
     if (v == null) return;
+    // a sentence that opens with a Latin name ("MyScreenFolio …") still reads right to left
+    if (dir === 'rtl' && /^[^\u0590-\u08ff]*[A-Za-z]/.test(v) && /[\u0590-\u08ff]/.test(v)) v = '\u200f' + v;
     const out = raw.match(/^\s*/)[0] + v + raw.match(/\s*$/)[0];
     done.set(n, out);
     if (out !== raw) n.data = out;

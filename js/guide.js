@@ -97,10 +97,11 @@ const MSSGuide = (() => {
 
   /* ── Search: every word must match somewhere; titles and keywords count most ── */
   const words = q => q.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/\s+/).filter(w => w && !STOP.has(w));
+  const both = x => (MSSI18n.lang === 'en' ? x : `${x} ${mssT(x)}`).toLowerCase();   // the English and, in another language, its words
   function search(q) {
     const ws = words(q); if (!ws.length) return [];
     return MSS_GUIDE.map(a => {
-      const t = a.t.toLowerCase(), k = (a.k || '').toLowerCase(), body = [a.what, a.why, ...a.how].join(' ').toLowerCase(), sn = sec(a.s)[1].toLowerCase();
+      const t = both(a.t), k = (a.k || '').toLowerCase(), body = [a.what, a.why, ...a.how].map(both).join(' '), sn = both(sec(a.s)[1]);
       let sc = 0;
       for (const w of ws) {
         const st = w.length > 3 ? w.replace(/(ing|ed|es|s)$/, '') : w;           // "ratings" finds "rating", "rated"

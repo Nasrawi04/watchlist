@@ -698,7 +698,7 @@ const MSS_GUIDE = [
   { id: 'language', s: 'settings', t: 'Language',
     what: 'The language MSF and title details show in, including right-to-left languages.',
     why: 'Use MSF in your language.',
-    how: ['Settings › Preferences › Language.'],
+    how: ['Settings › Preferences › Language.', 'Search in Help and Settings finds words in your language as well as in English.'],
     where: [['Settings › Preferences', 'settings.html#preferences']], k: 'language translate arabic rtl right to left english', rel: ['theme', 'region'] },
   { id: 'region', s: 'settings', t: 'Region',
     what: 'Your country, for where-to-watch and release dates.',

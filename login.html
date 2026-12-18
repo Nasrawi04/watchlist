@@ -108,6 +108,9 @@ body { background:var(--bg); min-height:100dvh; }
 .au-tabs::before { content:''; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:10px; background:var(--olive);
   transition:transform .32s cubic-bezier(.3,.9,.3,1.05); }
 .au-tabs.create::before { transform:translateX(100%); }
+[dir="rtl"] .au-tabs::before { left:auto; right:4px; }
+[dir="rtl"] .au-tabs.create::before { transform:translateX(-100%); }
+[dir="rtl"] svg:has(> path[d^="M5 12h14M13 6"]) { transform:scaleX(-1); }
 .au-tab:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 
 .au-title { font-family:var(--serif); font-weight:600; font-size:26px; line-height:1.1; color:var(--text-heading); margin:0 0 4px; }
