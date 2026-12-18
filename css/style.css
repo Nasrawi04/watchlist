@@ -7378,6 +7378,23 @@ a.fl-count:focus-visible, button.fl-count:focus-visible { outline:2px solid var(
 .rf-segs { display:flex; gap:4px; width:100%; border-radius:6px; }
 .rf-segs i { flex:1; height:10px; border-radius:5px; background:linear-gradient(90deg, var(--st, var(--score-mine)) calc(var(--f, 0) * 100%), var(--border-2) 0); }
 [dir="rtl"] .rf-segs i { background:linear-gradient(270deg, var(--st, var(--score-mine)) calc(var(--f, 0) * 100%), var(--border-2) 0); }
+/* the rainbow 11 (config.js mssEleven): the number, and the bar's ten segments as one rainbow */
+b.is-eleven, li.is-eleven > b, .is-eleven .rf-val { background:linear-gradient(180deg, var(--rainbow-11)) center / 100% 76%; -webkit-background-clip:text; background-clip:text; color:transparent !important; -webkit-text-fill-color:transparent; }
+li.is-eleven > b { justify-self:end; }
+.is-eleven .rf-val { width:1.1em; justify-self:end; }
+.is-eleven .rf-segs i { background:linear-gradient(90deg, var(--rainbow-11)) calc(var(--i) * 11.111%) 0 / 1000% 100%; }
+.is-eleven .rf-segs i:nth-child(1) { --i:0; }
+.is-eleven .rf-segs i:nth-child(2) { --i:1; }
+.is-eleven .rf-segs i:nth-child(3) { --i:2; }
+.is-eleven .rf-segs i:nth-child(4) { --i:3; }
+.is-eleven .rf-segs i:nth-child(5) { --i:4; }
+.is-eleven .rf-segs i:nth-child(6) { --i:5; }
+.is-eleven .rf-segs i:nth-child(7) { --i:6; }
+.is-eleven .rf-segs i:nth-child(8) { --i:7; }
+.is-eleven .rf-segs i:nth-child(9) { --i:8; }
+.is-eleven .rf-segs i:nth-child(10) { --i:9; }
+.is-eleven .rf-clear { display:none; }
+@media (forced-colors: active) { b.is-eleven, li.is-eleven > b, .is-eleven .rf-val { background:none; color:CanvasText !important; -webkit-text-fill-color:CanvasText; } }
 .rf-bar:focus-visible .rf-segs { outline:2px solid var(--olive-light); outline-offset:5px; }
 .rf-row.is-empty .rf-segs i { background:var(--border); }
 .rf-set { position:absolute; bottom:calc(100% - 2px); left:var(--at, 50%); transform:translateX(-50%); padding:3px 7px; border-radius:6px; background:#121613; color:#fff; font:700 11px 'Manrope',var(--sans); white-space:nowrap; pointer-events:none; }

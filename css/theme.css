@@ -350,6 +350,10 @@
 .st-masterpiece, .ep-band-masterpiece { --st:var(--st-masterpiece); --st-on:var(--st-masterpiece-on); --st-fill:var(--st-gold-fill); }
 /* the filled look (chips, badges, heatmap cells) is in style.css §46, where the old bands were, so it keeps their cascade */
 
+/* The rainbow 11 (a joke, owner 18 Dec 2026 — config.js mssEleven): named artwork colours, each ≥ 4.5:1 on its theme's cards */
+:root { --rainbow-11:#FF8A80, #FFB366, #FFE066, #7EE08A, #6CC8FF, #A9A0FF, #F59BE8; }
+:root[data-theme="light"] { --rainbow-11:#B00020, #963A00, #655100, #00642A, #00549A, #4A25C9, #930E82; }
+
 /* ── Browser consistency (Safari, Chrome, Edge, Firefox) ──
    Browsers fill in their own colours wherever a page doesn't say: form controls, date pickers, dropdown
    lists, autofill, text selection, focus rings — and Edge / Chrome can auto-darken a page. These rules

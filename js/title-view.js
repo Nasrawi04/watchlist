@@ -543,9 +543,9 @@ const MSSViews = (() => {
   // a season anthology (config.js mssBySeason): every season with its score, above the averaged categories
   const bySeason = t => !!t.e && mssBySeason(t.e);
   const seasonsHTML = t => bySeason(t) && !seasonE(t) ? sec(t.own ? 'Your seasons' : 'Season by season', mssSeasonListHTML(t.e, { own: t.own, cur: t.season, name: t.own ? 'Your' : pro(t).Their, onChange: after(t) }), 'tv-seasons') : '';
-  const groupCard = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${avg(g.avg)}">
-      <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${mssTierCls(g.avg).trim()}">${avg(g.avg)}</b></div>
-      <ul>${g.items.map(x => `<li class="${mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
+  const groupCard = g => `<section class="tv-group" aria-label="${esc(g.name)}, average ${g.items[0].eleven ? '11' : avg(g.avg)}">
+      <div class="tv-group-h"><h4>${esc(g.name)}</h4><b class="${g.items[0].eleven ? 'is-eleven' : mssTierCls(g.avg).trim()}">${g.items[0].eleven ? '11' : avg(g.avg)}</b></div>
+      <ul>${g.items.map(x => `<li class="${x.eleven ? 'is-eleven' : mssTierCls(x.v).trim()}"><span>${esc(x.label)}</span><span class="rf-segs tv-segs" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, x.v - i))}"></i>`).join('')}</span><b>${x.eleven ? '11' : mssR1(x.v)}</b></li>`).join('')}</ul></section>`;
   function ratingsHTML(t, m) {
     if (!bySeason(t) || seasonE(t)) return showRatingsHTML(t, m);
     const rated = mssSeasonScores(t.e).length;

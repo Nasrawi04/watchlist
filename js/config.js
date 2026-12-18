@@ -617,7 +617,7 @@ function getRatings(cat, isMovie = cat === 'movies') {
 function mssRatedGroups(ratings, cat, isMovie) {
   const r = ratings || {}, has = k => r[k] !== undefined && r[k] !== null && r[k] !== '' && !isNaN(Number(r[k]));
   return mssRatingGroups(cat, isMovie).map(g => {
-    const items = g.items.filter(x => has(x.key)).map(x => ({ key: x.key, label: x.label, v: Number(r[x.key]) }));
+    const items = g.items.filter(x => has(x.key)).map(x => mssEleven(r, x.key) ? { key: x.key, label: x.label, v: 10, eleven: true } : { key: x.key, label: x.label, v: Number(r[x.key]) });
     return items.length ? { id: g.id, name: g.name, kind: g.kind, items, avg: items.reduce((a, x) => a + x.v, 0) / items.length } : null;
   }).filter(Boolean);
 }
@@ -646,6 +646,9 @@ function mssRatingSuggest(cat, isMovie, genres, ratings) {
 /* ── Score calculation ── */
 // Final = 70% Core avg (excl. enjoyment) + 20% Enjoyment + 10% Bonus avg
 // A season anthology rated season by season (mssBySeason): the average of its seasons instead.
+// A joke (owner, 18 Dec 2026; sql/186): a title carrying ratings._eleven always shows its Overall Enjoyment as a rainbow 11,
+// to everyone, whatever was picked. It's saved and counted as a 10, so no score or average goes past the scale.
+const mssEleven = (ratings, key) => key === 'enjoyment' && !!ratings?._eleven;
 function calcFinal(ratings, cat) {
   if (!ratings) return null;
   const bySeason = mssSeasonsAvg(ratings);
@@ -661,7 +664,7 @@ function calcFinal(ratings, cat) {
   const coreVals = coreKeys.map(k => ratings[k]).filter(v => v !== undefined && v !== null && v !== '');
   if (!coreVals.length) return null;
   const coreAvg = coreVals.reduce((a, b) => a + Number(b), 0) / coreVals.length;
-  const enjoyment = ratings['enjoyment'];
+  const enjoyment = ratings._eleven ? 10 : ratings['enjoyment'];
   const hasEnjoyment = enjoyment !== undefined && enjoyment !== null && enjoyment !== '';
   const bonusVals = bonusArr.map(r => ratings[r.key]).filter(v => v !== undefined && v !== null && v !== '');
   const hasBonus = bonusVals.length > 0;
@@ -2860,7 +2863,7 @@ function mssRatingCats(r) {
 // a watch's score from its categories (the title's own formula), else the score it was saved with
 function mssWatchScore(e, cats) {
   if (!cats) return null;
-  const s = calcFinal({ ...cats, _media_type: e?.ratings?._media_type }, e?.cat);
+  const s = calcFinal({ ...cats, _media_type: e?.ratings?._media_type, _eleven: e?.ratings?._eleven }, e?.cat);
   return s != null ? s : _mssHas(cats._score) ? Number(cats._score) : null;
 }
 // every rated watch, oldest first: [{ watch, score, cats, latest }] — [] when it isn't rated

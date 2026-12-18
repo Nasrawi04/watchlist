@@ -26,8 +26,9 @@ const MSSRateForm = (() => {
 
   const segs = v => Array.from({ length: 10 }, (_, i) => `<i style="--f:${has(v) ? Math.max(0, Math.min(1, Number(v) - i)) : 0}"></i>`).join('');
   function row(key, label, value, o = {}) {
-    const id = `rf${++uid}-${key}`, on = has(value);
-    return `<div class="rf-row${on ? mssTierCls(value) : ' is-empty'}" data-key="${key}" data-v="${on ? Number(value) : ''}">
+    if (o.eleven) value = 10;      // the rainbow 11 (config.js mssEleven): a 10 that shows as 11 and can't be changed
+    const id = `rf${++uid}-${key}`, on = has(value), txt = o.eleven ? '11' : on ? fmt(value) : '';
+    return `<div class="rf-row${o.eleven ? ' is-eleven' : on ? mssTierCls(value) : ' is-empty'}" data-key="${key}" data-v="${on ? Number(value) : ''}">
       <div class="rf-name">
         <span class="rf-label" id="${id}-l">${escHTML(label)}</span>
         ${o.suggested ? `<span class="up-next-tag rf-sugg">Suggested<span class="sr-only"> for this title</span></span>` : ''}
@@ -35,10 +36,10 @@ const MSSRateForm = (() => {
         <button type="button" class="rf-clear" aria-label="Clear ${escHTML(label)} (not rated)" title="Clear: not rated">${icon('x', 13)}</button>
       </div>
       <button type="button" class="ep-step rf-step" data-delta="-0.5" aria-label="Lower ${escHTML(label)}">${icon('minus', 14)}</button>
-      <div class="rf-bar" role="slider" tabindex="0" aria-labelledby="${id}-l" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${on ? Number(value) : 0}" aria-valuetext="${on ? fmt(value) : 'Not rated'}"${o.hint ? ` aria-describedby="${id}-h"` : ''}>
+      <div class="rf-bar" role="slider" tabindex="0" aria-labelledby="${id}-l" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${on ? Number(value) : 0}" aria-valuetext="${txt || 'Not rated'}"${o.hint ? ` aria-describedby="${id}-h"` : ''}>
         <span class="rf-segs" aria-hidden="true">${segs(value)}</span><span class="rf-set" aria-hidden="true" hidden></span></div>
       <button type="button" class="ep-step rf-step" data-delta="0.5" aria-label="Raise ${escHTML(label)}">${icon('plus', 14)}</button>
-      <input class="rf-val" type="text" inputmode="decimal" data-mask="rating" maxlength="4" value="${on ? fmt(value) : ''}" placeholder="—" aria-label="${escHTML(label)}, out of 10">
+      <input class="rf-val" type="text" inputmode="decimal" data-mask="rating" maxlength="4" value="${txt}" placeholder="—" aria-label="${escHTML(label)}, out of 10">
       ${o.hint ? `<p class="rf-tip" id="${id}-h" hidden>${escHTML(o.hint)}</p>` : ''}
     </div>`;
   }
@@ -71,11 +72,13 @@ const MSSRateForm = (() => {
     el._rfOnSet = onSet;               // the latest drawing's handler: listeners are added once
     if (el._rfWired) return;
     el._rfWired = true;
-    const set = (rowEl, v, how) => { show(rowEl, v); el._rfOnSet(rowEl.dataset.key, v, how); };
+    const eleven = rowEl => { if (!rowEl?.classList.contains('is-eleven')) return false; rowEl.querySelector('.rf-val').value = '11'; return true; };
+    const set = (rowEl, v, how) => { if (eleven(rowEl)) return; show(rowEl, v); el._rfOnSet(rowEl.dataset.key, v, how); };
     const now = rowEl => has(rowEl.dataset.v) ? Number(rowEl.dataset.v) : null;
     el.addEventListener('change', ev => {
       const rowEl = ev.target.closest('.rf-row');
       if (!rowEl || !ev.target.classList.contains('rf-val')) return;
+      if (eleven(rowEl)) return;
       const s = ev.target.value.trim(), n = parseFloat(s);
       if (s === '' || s === '—') set(rowEl, null);
       else if (!isNaN(n)) { set(rowEl, snap(n)); ev.target.value = fmt(snap(n)); }
@@ -151,7 +154,7 @@ const MSSRateForm = (() => {
         <div class="rf-card-h"><h4 class="rf-card-t" id="rfG-${g.id}">${escHTML(g.name)}</h4>
           ${g.kind === 'bonus' && !rows.length ? `<button type="button" class="rf-fold" data-fold="${g.id}" aria-expanded="${!folded}" aria-controls="rfB-${g.id}">Not rated · ${add.length}${icon('chevdown', 14)}</button>` : `<b class="rf-avg" data-avg="${g.id}"></b>`}</div>
         <div class="rf-card-b" id="rfB-${g.id}"${folded ? ' hidden' : ''}>
-          ${rows.length ? `<div class="rf-rows">${rows.map(x => row(x.key, x.label, R[x.key], { hint: x.hint, suggested: g.kind === 'bonus' && suggested.has(x.key) && !has(R[x.key]) })).join('')}</div>` : ''}
+          ${rows.length ? `<div class="rf-rows">${rows.map(x => row(x.key, x.label, R[x.key], { hint: x.hint, eleven: mssEleven(R, x.key), suggested: g.kind === 'bonus' && suggested.has(x.key) && !has(R[x.key]) })).join('')}</div>` : ''}
           ${add.length ? `<div class="rf-adds">${add.map(x => chipHTML(g, x)).join('')}</div>` : ''}
         </div></section>`;
     };
@@ -161,7 +164,7 @@ const MSSRateForm = (() => {
     el.innerHTML = `<div class="rf-wrap"><div class="rf-cols">${col('core')}${col('bonus')}</div></div>`;
 
     const paint = () => {
-      groups.forEach(g => { const a = avgOf(g), s = el.querySelector(`[data-avg="${g.id}"]`); if (s) { s.textContent = a == null ? '—' : a.toFixed(2).replace(/0$/, ''); s.classList.toggle('is-none', a == null); mssSetTier(s, a); } });
+      groups.forEach(g => { const a = avgOf(g), s = el.querySelector(`[data-avg="${g.id}"]`); if (s && g.items.some(x => mssEleven(R, x.key))) { s.textContent = '11'; s.classList.add('is-eleven'); } else if (s) { s.textContent = a == null ? '—' : a.toFixed(2).replace(/0$/, ''); s.classList.toggle('is-none', a == null); mssSetTier(s, a); } });
       ['core', 'bonus'].forEach(kind => {
         const items = groups.filter(g => g.kind === kind).flatMap(g => g.items.filter(x => kind === 'bonus' || !x.toggle || R._animEnabled));
         const n = items.filter(x => has(R[x.key])).length;

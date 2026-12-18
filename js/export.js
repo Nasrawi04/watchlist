@@ -122,7 +122,7 @@ const MSSPdf = (() => {
   }
   // a title's rated groups (config.js mssRatedGroups), and the same ratings as one flat list
   const groups = e => mssRatedGroups(e.ratings, e.cat, isMovie(e));
-  const bars = e => groups(e).flatMap(g => g.items.map(x => ({ key: x.key, label: x.label, v: x.v })));
+  const bars = e => groups(e).flatMap(g => g.items.map(x => ({ key: x.key, label: x.label, v: x.v, eleven: x.eleven })));
   const avgTxt = v => v.toFixed(2).replace(/0$/, '');
   function chips(e) {
     const f = e.ratings?._favorites || {}, l = e.ratings?._lowlights || f._lowlights || {}, mv = isMovie(e), out = [];
@@ -412,7 +412,7 @@ const MSSPdf = (() => {
           if (draw) g.items.forEach((r, k) => {
             const cx = bx0 + (k % cols) * (colW + gap), ry = cy + Math.floor(k / cols) * rowH;
             font('Manrope', 6.4); ink(P.text2); pdf.text(clip(r.label, colW - 8), cx, ry + 2.3);
-            font('Bebas', 9); ink(P.text); pdf.text(num(r.v), cx + colW, ry + 2.5, { align: 'right' });
+            font('Bebas', 9); ink(P.text); pdf.text(r.eleven ? '11' : num(r.v), cx + colW, ry + 2.5, { align: 'right' });
             fill(P.track); pdf.roundedRect(cx, ry + 3.5, colW, 1.2, 0.6, 0.6, 'F');
             fill(tFill(r.v)); pdf.roundedRect(cx, ry + 3.5, Math.max(1.2, colW * Math.min(1, r.v / 10)), 1.2, 0.6, 0.6, 'F');
           });

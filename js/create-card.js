@@ -732,6 +732,9 @@ function _ccRatings(ctx, e, A, Z, S, tx) {
 
 // Groups in two balanced columns (a group is never split), Overall Enjoyment on its own line between
 // Core and Bonus; one line per rating: name · short bar · score → { h, sections, draw(x, y) }
+// the rainbow 11 (config.js mssEleven), on the card: across the bar or the number
+const _CC_RAINBOW = { light: ['#B00020', '#963A00', '#655100', '#00642A', '#00549A', '#4A25C9', '#930E82'], dark: ['#FF8A80', '#FFB366', '#FFE066', '#7EE08A', '#6CC8FF', '#A9A0FF', '#F59BE8'] };
+function _ccRainbow(ctx, x0, x1, S) { const g = ctx.createLinearGradient(x0, 0, x1, 0), l = _CC_RAINBOW[S.key === 'light' ? 'light' : 'dark']; l.forEach((c, i) => g.addColorStop(i / (l.length - 1), c)); return g; }
 function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
   const T = Z.T, k = T * s;
   const m = { sec: 15 * k, secAfter: 32 * k, name: 15 * k, avg: 36 * k, row: 19 * k, val: 30 * k, rowH: 42 * k, gGap: 30 * k, secGap: 50 * k + extra, colGap: 56 * T, bar: 6 * k };
@@ -767,9 +770,9 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
   const secH = sc => sc.enjoy ? 46 * k : m.sec + m.secAfter + sc.h;
   const h = secs.reduce((a, sc) => a + secH(sc), 0) + Math.max(0, secs.length - 1) * m.secGap;
   const colour = v => _ccTier(v, S).ink;
-  function bar(x, cy, bw, v) {
+  function bar(x, cy, bw, v, fill) {
     ctx.fillStyle = S.track; _rrect(ctx, x, cy - m.bar / 2, bw, m.bar, m.bar / 2); ctx.fill();
-    ctx.fillStyle = _ccTier(v, S).ink; _rrect(ctx, x, cy - m.bar / 2, Math.max(m.bar, bw * Math.min(1, v / 10)), m.bar, m.bar / 2); ctx.fill();
+    ctx.fillStyle = fill || _ccTier(v, S).ink; _rrect(ctx, x, cy - m.bar / 2, Math.max(m.bar, bw * Math.min(1, v / 10)), m.bar, m.bar / 2); ctx.fill();
   }
   function group(g, x, y) {
     const lines = nameLines(g);
@@ -789,10 +792,10 @@ function _ccRatingsLayout(ctx, groups, Z, S, s, w, extra, tx) {
     secs.forEach((sc, i) => {
       if (i) y += m.secGap;
       if (sc.enjoy) {
-        const mid = y + 23 * k, label = 'OVERALL ENJOYMENT', lw = _ccW(ctx, label, nameF, 1.5 * k), vw = _ccW(ctx, _ccTwo(sc.enjoy.v), avgF);
+        const mid = y + 23 * k, label = 'OVERALL ENJOYMENT', lw = _ccW(ctx, label, nameF, 1.5 * k), val = sc.enjoy.eleven ? '11' : _ccTwo(sc.enjoy.v), vw = _ccW(ctx, val, avgF), bx = x + lw + 26 * k, bw = w - lw - 26 * k - vw - 20 * k;
         _ccTxt(ctx, label, x, mid + m.name * 0.36, nameF, S.text2, 'left', 1.5 * k);
-        bar(x + lw + 26 * k, mid, w - lw - 26 * k - vw - 20 * k, sc.enjoy.v);
-        _ccTxt(ctx, _ccTwo(sc.enjoy.v), x + w, mid + m.avg * 0.34, avgF, colour(sc.enjoy.v), 'right');
+        bar(bx, mid, bw, sc.enjoy.v, sc.enjoy.eleven ? _ccRainbow(ctx, bx, bx + bw, S) : null);
+        _ccTxt(ctx, val, x + w, mid + m.avg * 0.34, avgF, sc.enjoy.eleven ? _ccRainbow(ctx, x + w - vw, x + w, S) : colour(sc.enjoy.v), 'right');
         y += 46 * k;
         return;
       }

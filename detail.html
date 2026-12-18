@@ -2787,7 +2787,7 @@ function _deScore() {
   const all = mssRatingGroups(_deEl('dCat').value, getMediaType() === 'movie').flatMap(g => g.items.filter(x => !x.toggle || draftRatings._animEnabled));
   _deEl('deTabRated').textContent = `${all.filter(x => draftRatings[x.key] != null && draftRatings[x.key] !== '').length}/${all.length}`;
   const parts = mssScoreParts(draftRatings, _deEl('dCat').value, getMediaType() === 'movie'), f = x => x != null ? x.toFixed(2) : '—';
-  const sum = `<span>Core</span><b class="${mssTierCls(parts.core).trim()}">${f(parts.core)}</b><span>Bonus</span><b>${f(parts.bonus)}</b><span>Enjoyment</span><b class="${mssTierCls(parts.enjoyment).trim()}">${parts.enjoyment != null ? mssR1(parts.enjoyment) : '—'}</b>`;
+  const sum = `<span>Core</span><b class="${mssTierCls(parts.core).trim()}">${f(parts.core)}</b><span>Bonus</span><b>${f(parts.bonus)}</b><span>Enjoyment</span>${mssEleven(draftRatings, 'enjoyment') ? '<b class="is-eleven">11</b>' : `<b class="${mssTierCls(parts.enjoyment).trim()}">${parts.enjoyment != null ? mssR1(parts.enjoyment) : '—'}</b>`}`;
   _deEl('deTabSum').innerHTML = sum; _deEl('deSumPhone').innerHTML = sum;
   // a season anthology: its seasons are what's rated here
   const bySeason = !_deSz && !!_detEntry?.id && mssBySeason(_deAnthEntry());
