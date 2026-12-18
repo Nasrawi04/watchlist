@@ -175,6 +175,36 @@ function _libFocusMount(key, list){
     item:function(e, i){ return mssFocusItem(e, { rank: ranked ? SF.rank(e, i) : 0, age: LIB_READONLY, who: who }); }, open:function(e){ _libOpen(e.id); } });
 }
 
+/* ── Someone else's profile: their titles compared with yours (owner, 18 Dec 2026). The page hands over your own entries
+   (_libSetMine, signed in only); Filter then has "Compared with your library", and while it's on each card says where the
+   title is in yours: "You 8.50", or its status. A season is compared with your same season. ── */
+var _libMine = null;
+var LIB_CMP = [['','All'],['in','In my library'],['new','Not in my library'],['seen','I’ve watched it'],['unseen','I haven’t watched it'],['list','On my watchlist']];
+function _libMineKey(e){ return e.tmdb_id ? (e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv')) + ':' + e.tmdb_id : 't:' + String(e.title || '').trim().toLowerCase() + '|' + String(e.year || '').slice(0, 4); }
+function _libSetMine(list){
+  _libMine = {};
+  (list || []).forEach(function(e){ _libMine[_libMineKey(e)] = e; });
+  mssSeasonCards(list || [], true).forEach(function(e){ if (e._season) _libMine[_libMineKey(e) + '~s' + e._season] = e; });
+  if (document.querySelector('#libSecs')) renderLibrary();
+}
+// your copy of their title → { e, score } | null; part: you have the show, not this season
+function _libYours(e){
+  var k = _libMineKey(e), s = e._season && _libMine[k + '~s' + e._season], w = _libMine[k];
+  if (s || !w) return s ? { e:s, score:liveScore(s) } : null;
+  return e._season && mssBySeason(w) ? { e:w, score:null, part:true } : { e:w, score:liveScore(w) };
+}
+function _libCmpTest(e, v){
+  var y = _libYours(e), seen = !!y && !y.part && (y.e.status === 'completed' || y.e.status === 'ongoing');
+  return v === 'in' ? !!y : v === 'new' ? !y : v === 'seen' ? seen : v === 'unseen' ? !seen : !!y && y.e.status === 'queue';
+}
+function _libYoursHTML(e){
+  if (!_libMine || !((SF.filterState(LIB_SCOPE, _libTab) || {}).choice || {}).mine) return '';
+  var y = _libYours(e); if (!y) return '';
+  var st = y.e.status, say = y.part ? 'You haven’t added this season' : st === 'completed' || st === 'ongoing' ? 'You watched it · not rated'
+    : st === 'queue' ? 'On your watchlist' : 'You: ' + ((MSS_STATUS[st] || [])[0] || 'in your library');
+  return '<div class="lib-yours">' + (y.score != null ? 'You <b class="' + mssTierCls(y.score).trim() + '"><i aria-hidden="true">★</i> ' + Number(y.score).toFixed(2) + '</b>' : _libEsc(say)) + '</div>';
+}
+
 /* ── Sort & Filter: the shared js/sort-filter.js module (the same panels everywhere) ── */
 /* ── Type (the Library page only): Movies · TV Shows · Anime (TV shows / movies) · Cartoons (TV shows / movies),
    several picks, from the Type button beside the status tabs (the shared Type panel, SF.typeFilter) — on phones from the
@@ -240,6 +270,7 @@ SF.register(LIB_SCOPE, {
   lengthKind: function(){ return _libMovieCat ? 'movie' : LIB_CAT === 'tv' ? 'show' : 'mixed'; },
   choiceFilters: function(sec){
     var out = [];
+    if (_libMine) out.push({ key:'mine', label:'Compared with your library', single:true, options:LIB_CMP, test:_libCmpTest });
     // Type — the Library's types live here now (no type toggle); Anime / Cartoons: movies or shows
     if (_libMixedCat) out.push({ key:'mt', label:'Type', single:true, options:[['','All Types'],['movie','Movies'],['tv','TV Shows']], test:function(e,v){ return mssIsMovieEntry(e) === (v === 'movie'); } });
     if (sec === 'queue' && _libPrio()) out.push({ key:'pri', label:'Priority', afterGenre:true, options:[['','All']].concat(MSSPriority.LEVELS.map(function(l){ return [l.key, l.label]; }), [['none','No priority']]),
@@ -248,7 +279,7 @@ SF.register(LIB_SCOPE, {
       test:function(e,v){ var g = _libGroup(e); return v === 'watching' ? g === 0 : v === 'up_next' ? g === 1 : g === 2; } });
     if (sec === 'completed') out.push(
       { key:'tbc', label:'Waiting for new episodes', single:true, options:[['','All'],['yes','To Be Continued']], test:function(e){ return _libWaiting(e); } },
-      { key:'band', label:'Your score', single:true, options:[['','All'],['9','9+'],['8','8–9']], test:_libBand },
+      { key:'band', label: LIB_READONLY && !LIB_GUEST ? _libPro().Their + ' score' : 'Your score', single:true, options:[['','All'],['9','9+'],['8','8–9']], test:_libBand },
       { key:'rw', label:'Rewatched', single:true, options:[['','All'],['yes','Rewatched']], test:function(e){ return mssRewatchCount(e) > 1; } },
       { key:'rv', label:'Has a review', single:true, options:[['','All'],['yes','Has a review']], test:function(e){ return !!(e.notes && String(e.notes).trim()); } });
     return out;
@@ -334,6 +365,7 @@ function _libCard(e, o){
   var c = _libCardOpts(e, o), tag = _libTagHTML(e).replace('w-ep-badge mss-new-badge', 'lib-tag is-new');
   // To Be Continued / New episodes: on the poster, bottom-right (the type tag stays bottom-left)
   if (e._season) c.below = (c.below || '') + _libWhole(e);
+  c.below = (c.below || '') + _libYoursHTML(e);
   if (tag) c.over = (c.over || '') + '<div class="msf-card__br lib-pbr" aria-hidden="true">' + tag + '</div>';
   if (o.controls) {
     c.attrs = null; c.onclick = "_libOpen('" + e.id + "')";
@@ -453,7 +485,7 @@ function _libProg(e, main, opts){
     // as Discover's list rows: the title with its year beside it, then the type badge · tags · details
     +   '<div class="lp-head"><h3 class="lp-title"><button type="button" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" translate="no"><span class="lp-t">'+_libEsc(e.title)+'</span>'+(year?' <span class="lp-year">'+year+'</span>':'')+'</button></h3></div>'
     +   '<div class="lp-tags">'+_libTypeBadge(e, t)+tag+(mssRewatchCount(e) > 1 ? mssRewatchBadgeHTML(mssRewatchCount(e)) : '')+(metaT ? '<span class="lp-tags-t">'+_libEsc(metaT)+'</span>' : '')+'</div>'
-    +   lines + (ctrls ? '<div class="lp-ctrls">'+ctrls+'</div>' : '')
+    +   _libYoursHTML(e) + lines + (ctrls ? '<div class="lp-ctrls">'+ctrls+'</div>' : '')
     + '</div>' + ring + '</article>';
 }
 // "Next: S5 E5 · <episode name>" — names from TMDB (MSSEp.seasonEpisodes, kept 7 days), for the cards on screen

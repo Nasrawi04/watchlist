@@ -1514,7 +1514,7 @@ const MSSViews = (() => {
       }
       case 'add': {
         if (!window._navUser) return mssJoin('add titles to your library');
-        return MSSInfo.addToLibrary({ ...it, entry: e && !t.own ? e : undefined }, { details: t.d, onAdded: x => { if (t === T) { t.mine = x; paint(); } } });
+        return MSSInfo.addToLibrary({ ...it, entry: e && !t.own ? e : undefined }, { details: t.d, onAdded: x => { if (t === T) { t.mine = x; paint(); } document.dispatchEvent(new CustomEvent('mss:library-changed', { detail: { entry: x } })); } });
       }
       case 'mine': if (!t.mine) return;   // your own copy: here, or on its page where this page has no note editor
         return typeof MSSNote === 'undefined' ? goPage(`item.html?id=${encodeURIComponent(t.mine.id)}${t.season ? `&s=${t.season}` : ''}`) : open(t.mine, { own: true, ...(t.season ? { season: t.season, start: 'rate' } : {}) });

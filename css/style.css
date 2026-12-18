@@ -10716,6 +10716,11 @@ html.mss-rings-off :is(.lyr-menu-item, .mss-emo-q, .mss-emo-e, .mss-pick-trigger
 .lib-whole { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:600 11.5px/1.4 'Manrope',var(--sans); color:var(--text-3); }
 .lib-whole b { color:var(--olive-light); font-weight:800; }
 .msf-card .lib-whole { margin-top:3px; font-size:clamp(10px, 1.3cqi + 8px, 12px); color:var(--mc-m); }
+/* Filter › Compared with your library (someone else's profile): where their title is in yours */
+.lib-yours { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:600 12px/1.4 'Manrope',var(--sans); color:var(--text-2); }
+.lib-yours b { color:var(--text); font-weight:800; }
+.lib-yours i { font-style:normal; color:var(--st, var(--score-mine)); }      /* its tier's colour on the star; the small number stays easy to read */
+.msf-card .lib-yours { margin-top:3px; font-size:clamp(10.5px, 1.3cqi + 8px, 12px); }
 .lib-pod .lib-whole { margin-top:8px; color:rgba(255,255,255,.72); }
 .lib-pod .lib-whole b { color:#E7C873; }
 

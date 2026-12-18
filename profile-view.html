@@ -196,11 +196,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Signed in and able to see their titles: how your tastes line up — your own titles, quietly, then the ring in their header
   if (_pvMe && _pvCanSeeDrawn) {
     getEntries(_pvMe.id).then(mine => {
+      _libSetMine(mine);      // Filter › Compared with your library
       _pvMatch = mssTasteMatch(mine, _pvEntries);
       MSSProfile.refreshStats({ match: _pvMatchOf() });
     }).catch(() => {});
   }
 });
+
+// you added one of their titles: the filter knows straight away
+document.addEventListener('mss:library-changed', () => { if (_libMine && _pvMe) getEntries(_pvMe.id).then(_libSetMine).catch(() => {}); });
 
 const _pvPro = () => MSSPeople.pro(_pvUserId);   // their / her / his (153)
 const _pvNotTold = () => `${_pvPro().They} ${_pvPro().v('aren’t', 'isn’t')} told`;
