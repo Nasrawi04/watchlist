@@ -150,6 +150,10 @@
 .dd-reveal-art::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); background: linear-gradient(180deg, #F6D9A8, #C88650); animation: ddSplit 900ms cubic-bezier(.6,0,.2,1) both; }
 .dd-reveal-art::after { content: ""; position: absolute; left: 49%; top: -10%; width: 3px; height: 120%; background: #B8E07A; transform: rotate(10deg); }
 .dd-reveal-art > * { position: relative; z-index: 1; }
+/* Dunesday (187): the stage splits corner to corner, like its medal */
+.dd-reveal-art.is-day::before { clip-path: polygon(0 0, 100% 0, 0 100%); animation-name: ddSplitDay; }
+.dd-reveal-art.is-day::after { content: none; }
+@keyframes ddSplitDay { from { clip-path: polygon(0 0, 0 0, 0 0); } to { clip-path: polygon(0 0, 100% 0, 0 100%); } }
 @keyframes ddSplit { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } to { clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); } }
 
 /* Home (board 07): "Dunesday week · N days left — Watch both for the medals · 1/2" */

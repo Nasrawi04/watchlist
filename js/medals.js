@@ -449,6 +449,7 @@ const MSSMedal = (() => {
   const SECRET = {
     'perfect-corner': { name: 'Perfect Corner', about: 'The screensaver’s bouncing logo hit a corner of the screen — exactly. Some people wait years for that.' },
     'both-sides':     { name: 'Both Sides of the Screen', about: 'You walked the desert and survived Doomsday — both Dunesday medals. Sand on one side, lit glass on the other.' },
+    dunesday:         { name: 'Dunesday', about: 'Dune: Part Three and Avengers: Doomsday within 24 hours, and both challenges finished. That’s how you experience Dunesday properly.' },
   };
   const SCENE_S = {
     // a screen; the site's own logo (turned gold) tucked perfectly into its bottom-right corner; its trail; a burst from the corner
@@ -466,6 +467,11 @@ const MSSMedal = (() => {
       <g transform="translate(5 -2) scale(.915)"><g clip-path="url(#${id}a)">${METAL.arrakis(id + 'x')}</g><g clip-path="url(#${id}b)">${METAL['doomsday-clock'](id + 'y')}</g>
         <path d="m68 1-7 34 6 6-9 25 5 7-12 39" fill="none" stroke="#0B120D" stroke-width="6" stroke-linejoin="round"/><path d="m68 1-7 34 6 6-9 25 5 7-12 39" fill="none" stroke="#F4FFD2" stroke-width="2.6" stroke-linejoin="round"/></g>
       <g>${body(id, 'coin', H, [N, N, N], -300, 0, '')}</g>${plate(id, H, N, 100, 37, 'SECRET', 16.5, 48)}</svg>`, o);
+    // Dunesday (187): the two Dunesday medals as they are, cut corner to corner and put together — desert top left, Doomsday bottom
+    // right, nothing between them (owner). hidden: not found yet (the Cabinet), so the plate doesn't tell
+    if (key === 'dunesday') return wrap(`${head}<defs><clipPath id="${id}a"><path d="M-10-10H132L-10 132Z"/></clipPath><clipPath id="${id}b"><path d="M132-10V132H-10Z"/></clipPath></defs>
+      <g transform="translate(5 -2) scale(.915)"><g clip-path="url(#${id}a)">${METAL.arrakis(id + 'x')}</g><g clip-path="url(#${id}b)">${METAL['doomsday-clock'](id + 'y')}</g></g>
+      <g>${body(id, 'coin', H, [N, N, N], -300, 0, '')}</g>${plate(id, H, N, 100, 37, o.hidden ? 'SECRET' : 'DUNESDAY', 16.5, o.hidden ? 48 : 56)}</svg>`, o);
     return wrap(`${head}${body(id, 'screen', H, ['#34305A', '#1D1B33', '#0E0D18'], 60, 54, `<g transform="translate(-57 -54)">${SCENE_S[key]?.(id) || ''}</g>`, { k: .86 })}${plate(id, H, N, 100, 37, 'SECRET', 16.5, 48)}</svg>`, o);
   }
 

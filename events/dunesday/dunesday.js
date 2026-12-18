@@ -240,26 +240,29 @@
         <span class="dd-banner-n" aria-label="${n} of ${all.length} medals">${n}/${all.length}</span></a>`);
   }
 
-  /* ── The secret: Both Sides of the Screen — revealed once, the first page after it's yours ── */
+  /* ── The secrets: Dunesday (187: both films within 24 hours) and Both Sides of the Screen (152) — each revealed once, the first
+     page after it's yours. Both new: the rarer one first, the other when you close it ── */
   async function secretReveal() {
     const me = window._navUser?.id; if (!me || !MSSEvents.on(SLUG, 'medals')) return;
-    try { if (localStorage.getItem('msf_secret_seen_both-sides')) return; } catch { return; }
+    const KEY = 'msf_secret_seen_';
+    let left; try { left = ['dunesday', 'both-sides'].filter(k => !localStorage.getItem(KEY + k)); } catch { return; }
+    if (!left.length) return;
     const { data } = await sb.rpc('my_badges', { p_user: me });
-    const b = (data || []).find(x => x.kind === 'secret' && x.medal === 'both-sides');
-    if (!b) return;
-    try { localStorage.setItem('msf_secret_seen_both-sides', '1'); } catch {}
+    const key = left.find(k => (data || []).some(x => x.kind === 'secret' && x.medal === k));
+    if (!key) return;
+    try { localStorage.setItem(KEY + key, '1'); } catch {}
     if (typeof mssAfterLaunch === 'function') await mssAfterLaunch();
     await mssLoadScript('js/medals.js');
-    const ov = document.createElement('div');
+    const S = MSSMedal.SECRET[key], ov = document.createElement('div');
     ov.className = 'dd-pick-ov'; ov.id = 'ddReveal';
     ov.innerHTML = `<div class="dd-pick dd-reveal" role="dialog" aria-labelledby="ddRevT" aria-describedby="ddRevM">
         <button type="button" class="dp-close dd-pick-x" aria-label="Close">${icon('x', 18)}</button>
-        <div class="dd-reveal-art" aria-hidden="true">${MSSMedal.secret('both-sides', { size: 150 })}</div>
+        <div class="dd-reveal-art${key === 'dunesday' ? ' is-day' : ''}" aria-hidden="true">${MSSMedal.secret(key, { size: 150 })}</div>
         <span class="dd-hist-k">Secret medal</span>
-        <h2 class="dd-pick-t" id="ddRevT">Both Sides of the Screen</h2>
-        <p class="dd-pick-m" id="ddRevM">${esc(MSSMedal.SECRET['both-sides'].about)} It’s in your Achievement Cabinet now, and it stays.</p>
+        <h2 class="dd-pick-t" id="ddRevT">${esc(S.name)}</h2>
+        <p class="dd-pick-m" id="ddRevM">${esc(S.about)} It’s in your Achievement Cabinet now, and it stays.</p>
         <a class="dd-pick-go" href="cabinet.html">Open the cabinet</a></div>`;
-    const close = () => { MSSDialog.close(ov); ov.remove(); };
+    const close = () => { MSSDialog.close(ov); ov.remove(); setTimeout(() => secretReveal().catch(() => {}), 400); };
     ov.querySelector('.dd-pick-x').onclick = close; ov._mssClose = close;
     ov.addEventListener('click', ev => { if (ev.target === ov) close(); });
     document.body.appendChild(ov);

@@ -173,7 +173,7 @@ function lockedOf(kind) {
       medal: MSSMedal.achievement(a.key, l, { size: 76, locked: true, at: a.levels[l - 1] }) })); })
     .sort((p, q) => CAB.sort === 'close' ? q.pct - p.pct : CAB.sort === 'az' ? p.name.localeCompare(q.name) : 0);
   if (kind === 'secret') { const got = new Set(CAB.badges.filter(b => b.kind === 'secret').map(b => b.medal));
-    return Object.keys(MSSMedal.SECRET).filter(k => !got.has(k)).map(k => ({ name: 'Still hidden', sub: 'Keep exploring', medal: MSSMedal.secret(k, { size: 76 }).replace('<svg ', '<svg style="filter:grayscale(1) brightness(.72)" ') })); }
+    return Object.keys(MSSMedal.SECRET).filter(k => !got.has(k)).map(k => ({ name: 'Still hidden', sub: 'Keep exploring', medal: MSSMedal.secret(k, { size: 76, hidden: true }).replace('<svg ', '<svg style="filter:grayscale(1) brightness(.72)" ') })); }
   const C = CAB.ch; if (!C) return [];
   const ended = c => c.state === 'ended', why = c => ended(c) ? (c.my_status === 'joined' ? 'Not finished · ended' : 'Missed · ended') : c.state === 'soon' ? 'Starts soon' : c.my_status === 'joined' ? `In progress · ${num(c.my_progress || 0)} of ${num(c.goal)}` : 'Still on — join in';
   if (kind === 'official') return lockedSort(C.official.filter(c => !c.my_finished_at && c.state !== 'hidden' && c.medal)

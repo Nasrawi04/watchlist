@@ -38,7 +38,7 @@ const MSSConsent = (() => {
     [/^sb-.*-auth-token/, 'necessary'], [/^lswt-/, 'necessary'] /* Supabase's own can-I-store test */, ['mss_remember', 'necessary'], ['msf_accounts', 'necessary'], [KEY, 'necessary'],
     [/^msf_pub_/, 'necessary'], [/^mss_age_/, 'necessary'], ['msf_pending_deletes', 'necessary'], ['mss_data_at', 'necessary'],
     // necessary — settings you change on purpose
-    ['wl-theme', 'necessary'], ['msf_events', 'necessary'], ['msf_event_mine', 'necessary'], ['msf_event_paint', 'necessary'], ['msf_event_preview', 'necessary'], ['msf_event_skins', 'necessary'], ['msf_secret_seen_both-sides', 'necessary'], ['mss_lang', 'necessary'], ['mss_notif_popups', 'necessary'], ['mss_wtw_region', 'necessary'],
+    ['wl-theme', 'necessary'], ['msf_events', 'necessary'], ['msf_event_mine', 'necessary'], ['msf_event_paint', 'necessary'], ['msf_event_preview', 'necessary'], ['msf_event_skins', 'necessary'], [/^msf_secret_seen_/, 'necessary'], ['mss_lang', 'necessary'], ['mss_notif_popups', 'necessary'], ['mss_wtw_region', 'necessary'],
     ['msf_ep_spoilers', 'necessary'], ['mss_screensaver', 'necessary'], [/^msf_not_interested_/, 'necessary'] /* until sql/136 runs */, [/^msf_rec_prefs_/, 'necessary'] /* until sql/148 runs */,
     [/^msf_watch_priority_/, 'necessary'] /* Watchlist priority, until sql/144 runs */,
     // necessary — one-time messages you've already seen, and checks that run at most every few minutes / once a day
