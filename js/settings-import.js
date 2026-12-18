@@ -385,7 +385,7 @@ const MSSImport = (() => {
       ${img}
       <div class="imp-main">
         <div class="imp-name" translate="no">${escHTML(title)}${year ? ` <span>(${escHTML(year)})</span>` : ''}</div>
-        ${m && norm(m.title) !== norm(r.name) ? `<div class="imp-was" translate="no">Your file said: ${escHTML(r.name)}${r.year ? ` (${escHTML(r.year)})` : ''}</div>` : ''}
+        ${m && norm(m.title) !== norm(r.name) ? `<div class="imp-was" translate="no">${escHTML(mssT('Your file said: {0}', r.name + (r.year ? ` (${r.year})` : '')))}</div>` : ''}
         <div class="imp-meta">${bits.join(' · ')}</div>
         ${r.why ? `<div class="imp-why">${escHTML(r.why)}</div>` : ''}
       </div>
@@ -432,7 +432,7 @@ const MSSImport = (() => {
     const r = S.rows[i];
     await mssLoadScript('js/panel.js');
     const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Check this title', body: `<div class="imp-edit">
-      <p class="imp-was" translate="no">Your file said: ${escHTML(r.name)}${r.year ? ` (${escHTML(r.year)})` : ''}${original(r) ? ` · ${escHTML(original(r))}` : ''}</p>
+      <p class="imp-was" translate="no">${escHTML(mssT('Your file said: {0}', r.name + (r.year ? ` (${r.year})` : '')))}${original(r) ? ` · ${escHTML(original(r))}` : ''}</p>
       <label class="field-label" for="impQ">Title</label>
       <div class="imp-q"><input class="field-input" id="impQ" type="search" value="${escHTML(r.match?.title || r.name)}" autocomplete="off" spellcheck="false"><button type="button" class="set-btn" id="impQGo">Search</button></div>
       <ul class="imp-hits" id="impHits"></ul>

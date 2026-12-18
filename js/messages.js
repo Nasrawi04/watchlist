@@ -339,7 +339,7 @@ const MSSChat = (() => {
     window._navMsgBadge?.(n);
   }
   const reloadSoon = () => { clearTimeout(listT); listT = setTimeout(loadChats, 250); };
-  const preview = c => { const l = c._last; if (!c.last) return ''; if (!l) return '🔒 Can’t be read'; return textOf(l); };
+  const preview = c => { const l = c._last; if (!c.last) return ''; if (!l) return mssT('🔒 Can’t be read'); return textOf(l); };
   function drawList() {
     const box = $('chatList'); if (!box) return;
     const unread = chats.reduce((t, c) => t + (c.unread ? 1 : 0), 0), badge = $('chatSideN');
@@ -782,7 +782,7 @@ const MSSChat = (() => {
   function cancelReply() { if (cur) { cur.replyTo = null; paintReply(); } }
   function paintReply() {
     const box = $('chatReply'), r = cur?.replyTo; if (!box) return;
-    box.innerHTML = r ? `<div class="chat-replying"><span class="chat-replying-tx"><b translate="no">Replying to ${esc(whoSaid(r.sender_id) === 'You' ? 'yourself' : whoSaid(r.sender_id))}</b><span translate="no">${esc(textOf(r._p).slice(0, QUOTE_MAX))}</span></span>
+    box.innerHTML = r ? `<div class="chat-replying"><span class="chat-replying-tx"><b translate="no">${esc(whoSaid(r.sender_id) === 'You' ? mssT('Replying to yourself') : mssT('Replying to {0}', whoSaid(r.sender_id)))}</b><span translate="no">${esc(textOf(r._p).slice(0, QUOTE_MAX))}</span></span>
         <button type="button" class="chat-icon-btn" onclick="MSSChat.cancelReply()" aria-label="Cancel reply">${icon('x', 15)}</button></div>` : '';
   }
   async function jump(id) {

@@ -350,9 +350,9 @@ async function mssStepEpisode(entry, delta, userId, rechecked) {
 // A show you'd caught up on, about to be watched again: its place (mssPlace) saved as a season · episode — most have none. Saved while it's
 // Up next: in any other status the Diary logs a move forward as watched today (_diary_from_entry)
 async function mssSavePlace(e, userId) {
-  if (e.episode == null) await mssSyncShows([e], userId).catch(() => false);
+  if (e.episode == null && e.status === 'ongoing') await mssSyncShows([e], userId).catch(() => false);
   const p = mssPlace(e);
-  if (!p.n || (Number(e.season) === p.s && Number(e.episode) === p.n)) return;
+  if (!p.n || (Number(e.season) === p.s && Number(e.episode) === p.n && Number(e.watched) === p.seen)) return;
   const at = { status: 'up_next', season: p.s, episode: p.n, watched: p.seen };
   await updateProgress(e.id, userId, at);
   Object.assign(e, at);
@@ -617,16 +617,22 @@ const MSSProgress = (() => {
   async function resume(e, onChange) {
     const was = e.status;
     // a show you'd caught up on: from where you really are, not episode 1
-    if (was === 'ongoing' && !e._season && !mssIsMovieEntry(e) && !mssIsAnthology(e) && !e.ratings?._is_rewatching) {
+    if ((was === 'ongoing' || mssBack(e)) && !e._season && !mssIsMovieEntry(e) && !mssIsAnthology(e) && !e.ratings?._is_rewatching) {
       try { await mssSavePlace(e, await uid()); }
       catch (err) { console.error(err); showToast('Error updating. Please try again.', 'err'); return; }
     }
     const re = e.ratings?._is_rewatching && was !== 'paused';   // a rewatch lined up in Up Next (On This Day)
-    if (await set(e, { status: 'watching' }, re ? `Started rewatching “${e.title}”!` : was === 'up_next' || was === 'ongoing' ? 'Started watching!' : 'Resumed!', onChange)) refresh(e, onChange);
+    if (await set(e, { status: 'watching' }, re ? `Started rewatching “${e.title}”!` : was === 'up_next' || was === 'ongoing' || was === 'completed' ? 'Started watching!' : 'Resumed!', onChange)) refresh(e, onChange);
   }
   const upNext = (e, onChange) => set(e, { status: 'up_next' }, 'Added to Up Next!', onChange);
   // To Be Continued → Watched: the show has ended after all (keeps the date it was finished)
   const ended = (e, onChange) => set(e, { status: 'completed' }, 'Moved to Watched.', onChange);
+  // a Watched show that came back with a new season: you've seen that too
+  async function seenBack(e, onChange) {
+    try { await mssSeenBack(e, await uid()); } catch (err) { console.error(err); showToast('Error updating. Please try again.', 'err'); return; }
+    onChange?.(e);
+    showToast(`${e.title} stays in Watched.`);
+  }
   const toWatchlist = (e, onChange) => set(e, { status: 'queue' }, 'Back on your Watchlist.', onChange);
   const pause = (e, onChange) => set(e, { status: 'paused' }, 'Taking a break!', onChange);
   async function step(e, delta, onChange) {
@@ -711,7 +717,7 @@ const MSSProgress = (() => {
       window.location.href = 'detail.html';
     } });
   }
-  return { start, resume, upNext, toWatchlist, pause, step, doneMovie, finishShow, ended, seasons, anotherSeason };
+  return { start, resume, upNext, toWatchlist, pause, step, doneMovie, finishShow, ended, seenBack, seasons, anotherSeason };
 })();
 
 /* ── A title's ⋯ Actions on the Library / category page cards ──
@@ -754,6 +760,10 @@ function mssEntryActions(e, o = {}) {
     if (o.btn && !skip.has('priority')) items.push(MSSPriority.menuItem(o.btn, e, ch));   // Must Watch · Want to Watch · Eventually (sql/144)
   } else if (st === 'dropped') {
     add('pickup', 'Pick back up', 'play', () => MSSDrop.pickUp(e, { onChange: ch }));
+  } else if (st === 'completed' && mssBack(e)) {                // it came back with a new season
+    add('start', 'Start watching', 'play', () => MSSProgress.resume(e, ch));
+    add('seenBack', 'I’ve seen the new season', 'check', () => MSSProgress.seenBack(e, ch));
+    if (eps) rate('Rate episodes');
   } else if (st === 'completed' && typeof rewatchEntry === 'function') {
     add('rewatch', 'Rewatch', 'refresh-cw', () => rewatchEntry(e.id));
   }

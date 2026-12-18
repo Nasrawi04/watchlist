@@ -131,7 +131,7 @@ const MSSHome = (() => {
   const all = () => D.entries || [];
   const cards = () => mssSeasonCards(all());   // a show with a new story every season: each season you have is a title of its own
   const queued = () => cards().filter(e => e.status === 'queue');
-  const inProgress = () => cards().filter(e => ['watching', 'up_next', 'paused'].includes(e.status)).concat(all().filter(e => e.status === 'ongoing' && D.newEps[e.id]));
+  const inProgress = () => cards().filter(e => ['watching', 'up_next', 'paused'].includes(e.status)).concat(all().filter(e => (e.status === 'ongoing' && D.newEps[e.id]) || mssBack(e)));
   function heroEntry() {
     const list = inProgress();
     return list.filter(e => e.status === 'watching').sort(byUpdated)[0] || list.sort(byUpdated)[0] || null;
@@ -160,7 +160,7 @@ const MSSHome = (() => {
   const entry = id => mssSeasonById(all(), id);   // ("<show id>~s1": one season of an anthology)
   const act = {
     step: (id, d) => { const e = entry(id); if (e) MSSProgress.step(e, d, changed); },
-    start: id => { const e = entry(id); if (!e) return; (e.status === 'ongoing' || e.status === 'paused') ? MSSProgress.resume(e, changed) : MSSProgress.start(e, changed); },
+    start: id => { const e = entry(id); if (!e) return; (e.status === 'ongoing' || e.status === 'paused' || mssBack(e)) ? MSSProgress.resume(e, changed) : MSSProgress.start(e, changed); },
     done: id => { const e = entry(id); if (e) MSSProgress.doneMovie(e, changed); },
     rate: id => { const e = entry(id); if (e && typeof MSSEp !== 'undefined') MSSEp.rate(e._show || e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: changed }); },
     ep: id => act.rate(id),

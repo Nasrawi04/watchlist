@@ -39,7 +39,7 @@ const MSSShowcase = (() => {
     : b.kind === 'achievement' ? MSSMedal.achievement(b.ach_key, b.ach_level, { size, at: b.at })
     : b.kind === 'official' ? MSSMedal.official(b.medal, { size, team: b.team_color ? { color: b.team_color } : null })
     : MSSMedal.challenge(b.place, b.cat, { size: Math.round(size * .8) });
-  const name = b => b.kind === 'achievement' ? (MSSMedal.ACH[b.ach_key]?.name || b.title) : b.kind === 'member' ? 'MSF Member' : b.title;
+  const name = b => b.kind === 'achievement' ? mssT(MSSMedal.ACH[b.ach_key]?.name || b.title) : b.kind === 'member' ? mssT('MSF Member') : b.title;
   const num = n => Number(n || 0).toLocaleString(typeof MSSI18n !== 'undefined' ? MSSI18n.locale : undefined);
   const sub = b => b.kind === 'member' ? MSSMedal.memberFor(b.earned_at)
     : b.kind === 'secret' ? 'Secret'

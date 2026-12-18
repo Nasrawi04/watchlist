@@ -21,14 +21,19 @@ const MSSReleaseGuide = (() => {
   const dayText = d => R.fmt(d, { weekday: 'short', day: 'numeric', month: 'short', ...(d.slice(0, 4) !== R.TODAY.slice(0, 4) ? { year: 'numeric' } : {}) });
   const eps = n => `${n.toLocaleString(MSSI18n.locale)} ${n === 1 ? 'episode' : 'episodes'}`;
   let user = null, showsP = null;
-  const shows = () => showsP ||= MSSSchedule.load(user.id).then(async l => { await MSSSchedule.sync(l, user.id).catch(err => console.warn('Show counts:', err)); return l; }).catch(e => { showsP = null; throw e; });
+  const shows = () => showsP ||= MSSSchedule.load(user.id).then(async l => {
+    await MSSSchedule.sync(l, user.id).catch(err => console.warn('Show counts:', err));
+    // Watched shows with a new season since you finished them (mssBack, config.js)
+    try { const all = await getEntries(user.id); await mssBackCheck(all); for (const e of all.filter(x => mssBack(x))) { const d = await MSSSchedule.details(e.tmdb_id); if (d) l.push({ e, d }); } } catch (err) { console.warn('Shows that came back:', err); }
+    return l;
+  }).catch(e => { showsP = null; throw e; });
 
   /* ══ Episode Guide ══ */
   const GROUPS = [['ready', 'Ready to watch', 'Out now, waiting for you'], ['start', 'Up next', 'On your list to start'], ['soon', 'Airing soon', 'You’re caught up; the next episode has a date'],
     ['wait', 'Waiting for news', 'You’re caught up; no date yet'], ['done', 'Finished', 'Nothing left to come']];
   const limits = {};
   function guideItems(list) {
-    return list.filter(({ e }) => ['watching', 'up_next', 'paused', 'ongoing'].includes(e.status)).map(({ e, d }) => {
+    return list.filter(({ e }) => ['watching', 'up_next', 'paused', 'ongoing'].includes(e.status) || mssBack(e)).map(({ e, d }) => {
       const p = MSSSchedule.progress(e, d);
       return { e, d, ...p, group: p.behind ? (p.seen ? 'ready' : 'start') : p.air ? 'soon' : p.over ? 'done' : 'wait',
         fresh: p.behind > 0 && p.seen > 0 && !!d.last?.air && daysTo(d.last.air) >= -14 && e.status !== 'paused', title: e.title, cat: e.cat, year: e.year, genres: Array.isArray(e.genres) ? e.genres : [] };

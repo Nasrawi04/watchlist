@@ -1268,7 +1268,7 @@ function onStatusChange() {
   // a season you finished, watched again: from its start
   if (_deSz && _deSz.was?.status === 'completed' && _dePosOn() && _dePos().e === _deSz.was.episode) _deEl('dEpisode').value = 0;
   // a show you'd caught up on, watched again: from where you are, not episode 1
-  if (!_deSz && _detEntry?.status === 'ongoing' && _dePosOn() && !_deEl('dEpisode').value) { const p = _deCaught(); if (p.n) { _deEl('dSeason').value = p.s; _deEl('dEpisode').value = p.n; updateProgBar(); } }
+  if (!_deSz && ((_detEntry?.status === 'ongoing' && !_deEl('dEpisode').value) || mssBack(_detEntry)) && _dePosOn()) { const p = _deCaught(); if (p.n) { _deEl('dSeason').value = p.s; _deEl('dEpisode').value = p.n; updateProgBar(); } }
   updateStatusUI();
 }
 
@@ -1921,6 +1921,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // new seasons and episodes are counted before the form opens — no “update from TMDB” by hand (a slow connection: at most 3 s)
     if (e && !card) await Promise.race([mssSyncShows([e], user.id).catch(err => console.warn('Show counts:', err)), new Promise(r => setTimeout(r, 3000))]);
+    // Watched, and it came back with a new season (mssBack): its seasons as they are now, with your place
+    if (e && !card) { if (e.status === 'completed') await Promise.race([mssBackCheck([e]).catch(() => {}), new Promise(r => setTimeout(r, 3000))]); const b = mssBack(e); if (b) e = { ...e, ratings: { ...e.ratings, _season_breakdown: b.sizes } }; }
     _detEntry = e;
     if (e) mssSetPageSkin(e.tmdb_type || (e.cat === 'movies' ? 'movie' : 'tv'), e.tmdb_id);   // an event's title skin (Dunesday)
     if (card) _deFresh(e, _deSeasonQ, card, sessionStorage.getItem('detailScrollTo')); else _detFill(e);
@@ -2166,8 +2168,9 @@ async function _deSaveShow(quiet) {
   const calcTotalEps     = validBreakdown.length > 0 ? validBreakdown.reduce((a, b) => a + b, 0) : (parseInt(document.getElementById('dTotalEps').value) || null);
 
   // To Be Continued: the episodes you've seen, not the ones out since; caught up anew → nothing to remember
-  if (status !== 'ongoing' || (_detEntry && _detEntry.status !== 'ongoing')) delete ratingsWithType._caught;
-  const seenEps = !isMovie && status === 'ongoing' && !_deSz && calcTotalEps ? mssPlace({ status, season: document.getElementById('dSeason').value || null, episode: document.getElementById('dEpisode').value || null, ratings: ratingsWithType }).seen : 0;
+  if (!(status === 'completed' && ratingsWithType._caught?.on) && (status !== 'ongoing' || (_detEntry && _detEntry.status !== 'ongoing'))) delete ratingsWithType._caught;   // (“I've seen it” on a Watched show stays)
+  const back = status === 'completed' && mssBack(_detEntry);                  // Watched, with a new season you haven't seen: the same
+  const seenEps = back ? mssPlace(_detEntry).seen : !isMovie && status === 'ongoing' && !_deSz && calcTotalEps ? mssPlace({ status, season: document.getElementById('dSeason').value || null, episode: document.getElementById('dEpisode').value || null, ratings: ratingsWithType }).seen : 0;
 
   const payload = {
     title,
@@ -2203,7 +2206,7 @@ async function _deSaveShow(quiet) {
     const savedMsg = (noteEdits ? noteWs.some(w => noteEdits[w].notes.trim()) : payload.notes) ? MSSEgg.savedMsg(egg, 'Saved!') : 'Saved!';
     // what it was before this save — Undo saves that back (a title you're adding for the first time has nothing to go back to)
     const before = _detId && _detEntry ? { ..._detEntry } : null, scoreBefore = _deSavedScore, notesBefore = _detNotesSaved;
-    if (_detId && _detEntry?.status === 'ongoing' && !isMovie && !_deSz && !mssIsAnthology(_detEntry) && _dePosOn()) await mssSavePlace(_detEntry, _detUser.id);   // your place first, so the Diary logs only what you watch from here
+    if (_detId && (_detEntry?.status === 'ongoing' || mssBack(_detEntry)) && !isMovie && !_deSz && !mssIsAnthology(_detEntry) && _dePosOn()) await mssSavePlace(_detEntry, _detUser.id);   // your place first, so the Diary logs only what you watch from here
     const saved = await saveEntry(payload, _detUser.id, _detId);
     _detId = saved.id;
     _detEntry = { ..._detEntry, ...saved, notes: saved.notes ?? _detEntry?.notes };
@@ -2824,8 +2827,8 @@ function _deSwitches() {
 
 /* ── Progress ── */
 // where you are in a show you'd caught up on (mssPlace), with this form's own counts and changes
-const _deCaught = () => mssPlace({ ..._detEntry, season: _deEl('dSeason').value || null, episode: _deEl('dEpisode').value || null, status: 'ongoing',
-  ratings: { ...(_detEntry?.ratings || {}), ...(draftRatings._caught ? { _caught: draftRatings._caught } : {}), _season_breakdown: _deSizes() } });
+const _deCaught = () => mssPlace({ ..._detEntry, ...(mssBack(_detEntry) ? { season: null, episode: null } : { season: _deEl('dSeason').value || null, episode: _deEl('dEpisode').value || null }), status: 'ongoing',
+  ratings: { ...(_detEntry?.ratings || {}), ...(mssBack(_detEntry) ? { _caught: mssBack(_detEntry).caught } : draftRatings._caught ? { _caught: draftRatings._caught } : {}), _season_breakdown: _deSizes() } });
 const _dePosOn = () => ['watching', 'paused', 'dropped'].includes(_deEl('dStatus').value);
 const _dePos = () => ({ s: parseInt(_deEl('dSeason').value) || 1, e: parseInt(_deEl('dEpisode').value) || 0 });
 function _deNextEp() {
@@ -2876,7 +2879,7 @@ function _deProgress() {
   const movie = getMediaType() === 'movie', status = _deEl('dStatus').value;
   _deEl('dProgressSection').hidden = movie;
   if (movie) return _deMovieState();
-  const sizes = _deSizes(), on = _dePosOn(), tbc = status === 'ongoing' && !_deSz && sizes.length ? _deCaught() : null, p = tbc ? { s: tbc.s, e: tbc.n } : _dePos(), done = status === 'completed' || status === 'ongoing';
+  const sizes = _deSizes(), on = _dePosOn(), tbc = (status === 'ongoing' || (status === 'completed' && mssBack(_detEntry))) && !_deSz && sizes.length ? _deCaught() : null, p = tbc ? { s: tbc.s, e: tbc.n } : _dePos(), done = status === 'completed' || status === 'ongoing';
   const info = n => _favData?.seasons?.find(x => x.number === n);
   // the seasons
   _deEl('deSeasonsHint').hidden = !on || !sizes.length;

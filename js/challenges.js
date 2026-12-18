@@ -359,7 +359,7 @@ const MSSChallenges = (() => {
       return `<li class="ch-row${m.me ? ' me' : ''}${m.finished_at ? ' done' : ''}">
         <span class="ch-rank">${m.finished_at ? `<span class="poll-win" title="Finished #${m.finish_rank}">${icon('trophy', 11)}</span>` : m.rank || i + 1}</span>
         ${av(m, 28)}
-        <span class="ch-row-main"><span class="ch-row-name"><b translate="no">${m.me ? 'You' : esc(nameOf(m))}</b>${m.finished_at ? `<small>Finished #${m.finish_rank}</small>` : ''}</span>
+        <span class="ch-row-main"><span class="ch-row-name"><b translate="no">${m.me ? mssT('You') : esc(nameOf(m))}</b>${m.finished_at ? `<small>Finished #${m.finish_rank}</small>` : ''}</span>
           <span class="ch-bar" aria-hidden="true"><i style="width:${p}%"></i></span></span>
         <span class="ch-row-n"><b>${m.progress || 0}</b>/${c.goal}</span>
       </li>`;

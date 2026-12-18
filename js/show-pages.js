@@ -110,8 +110,8 @@ const MSSShowPage = (() => {
   function seen(s, n, airDate) {
     const e = P.entry; if (!e || !s) return false;
     if (P.mine[`${s}:${n}`] != null) return true;
-    if (e.status === 'completed') return aired(airDate);
-    if (PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); return s < cs || (s === cs && n <= ce); }
+    if (e.status === 'completed' && !mssBack(e)) return aired(airDate);
+    if (mssBack(e) || PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); return s < cs || (s === cs && n <= ce); }
     return false;
   }
   // how many of a season's episodes you've seen, without its episode list (the season posters)
@@ -119,18 +119,18 @@ const MSSShowPage = (() => {
     const e = P.entry; if (!e || !s) return 0;
     const rated = Object.keys(P.mine).filter(k => k.startsWith(s + ':') && !k.endsWith(':0')).length;
     let pos = 0;
-    if (e.status === 'completed') pos = count;
-    else if (PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); pos = s < cs ? count : s === cs ? Math.min(ce, count) : 0; }
+    if (e.status === 'completed' && !mssBack(e)) pos = count;
+    else if (mssBack(e) || PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); pos = s < cs ? count : s === cs ? Math.min(ce, count) : 0; }
     return Math.max(pos, rated);
   }
   const isShowEntry = () => !!P.entry && MSSEp.isShow(P.entry);
   const canRate = (s, ep) => isShowEntry() && s > 0 && aired(ep.air_date) && seen(s, ep.n, ep.air_date);
-  const canMark = (s, ep) => !!P.user && s > 0 && aired(ep.air_date) && !seen(s, ep.n, ep.air_date) && P.entry?.status !== 'completed';
+  const canMark = (s, ep) => !!P.user && s > 0 && aired(ep.air_date) && !seen(s, ep.n, ep.air_date) && (P.entry?.status !== 'completed' || !!mssBack(P.entry));
   // Your next episode in this show (your progress + 1, into the next season at the end of one) — aired ones only
   async function findNext() {
     const e = P.entry;
-    if (!e || !['watching', 'paused', 'ongoing', 'dropped', 'up_next', 'queue'].includes(e.status)) return null;
-    const start = PROGRESS.includes(e.status), { s: cs, n: ce } = start ? mssPlace(e) : { s: 1, n: 0 };
+    if (!e || (!mssBack(e) && !['watching', 'paused', 'ongoing', 'dropped', 'up_next', 'queue'].includes(e.status))) return null;
+    const start = !!mssBack(e) || PROGRESS.includes(e.status), { s: cs, n: ce } = start ? mssPlace(e) : { s: 1, n: 0 };
     const list = seasonList(P.show, 1);
     for (const s of [cs, ...list.filter(x => x > cs)]) {
       const sn = s === P.s ? P.season : await fetchSeason(P.show.id, s).catch(() => null);
@@ -169,7 +169,7 @@ const MSSShowPage = (() => {
     const tag = o.href ? 'a' : o.onclick ? 'button' : 'div';
     const attrs = o.href ? ` href="${o.href}"` : o.onclick ? ` type="button" onclick="${o.onclick}" aria-haspopup="dialog"` : '';
     return `<${tag} class="tp-tile sp-tile${v == null ? ' is-none' : ''}${o.cls ? ' ' + o.cls : ''}"${attrs}${o.title ? ` title="${esc(o.title)}"` : ''}>
-      <b>${v == null ? '—' : esc(v)}</b><small>${esc(label)}</small>${sub ? `<em translate="no">${esc(sub)}</em>` : ''}</${tag}>`;
+      <b>${v == null ? '—' : esc(v)}</b><small>${esc(label)}</small>${sub ? `<em>${esc(sub)}</em>` : ''}</${tag}>`;
   }
   function heroHTML(o) {
     return `${o.crumbs}<header class="tv-hero tp-hero sp-hero${o.wide ? ' is-ep' : ''}" id="tpHero">
@@ -302,7 +302,7 @@ const MSSShowPage = (() => {
   }
   function seasonActsHTML(s, eps, f) {
     const parts = [];
-    if (P.next) parts.push(`<a class="tv-btn sp-next" href="${episodeURL(P.show.id, P.next.s, P.next.n)}">${icon('play', 16)}<span translate="no">Up next: ${P.next.s === s ? '' : `S${P.next.s} · `}E${P.next.n} · ${esc(P.next.ep.name || 'Episode ' + P.next.n)}</span></a>`);
+    if (P.next) parts.push(`<a class="tv-btn sp-next" href="${episodeURL(P.show.id, P.next.s, P.next.n)}">${icon('play', 16)}<span translate="no">${mssT('Up next')}: ${P.next.s === s ? '' : `${mssT('S{0}', P.next.s)} · `}${mssT('E{0}', P.next.n)} · ${esc(P.next.ep.name || mssT('Episode {0}', P.next.n))}</span></a>`);
     if (!P.entry) parts.push(joinHTML('track this show'));
     else if (s > 0) {
       if (f.seen) parts.push(B(P.mine[`${s}:0`] != null ? 'Change season rating' : 'Rate season', 'ratingStar', `onclick="MSSShowPage._rate(${s}, 0)"`, P.next ? '' : 'is-main'));
@@ -829,11 +829,14 @@ const MSSShowPage = (() => {
      and "Rate it?" follows as it does everywhere. Everything before it counts as watched, like your progress. */
   async function mark(s, n) {
     const e = P.entry; if (!e) return add();
-    const counts = Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(Number)
+    const back = mssBack(e);                               // Watched, and it came back: its seasons as they are now
+    const counts = back ? back.sizes : Array.isArray(e.ratings?._season_breakdown) ? e.ratings._season_breakdown.map(Number)
       : seasonList(P.show, 1).filter(x => x > 0).reduce((a, x) => { a[x - 1] = seasonRow(x).episode_count || 0; return a; }, []);
     const before = { season: s, episode: n - 1, watched: counts.slice(0, s - 1).reduce((a, b) => a + (b || 0), 0) + n - 1 };
     if (e.status !== 'watching') before.status = 'watching';
-    try { await updateProgress(e.id, P.user.id, before); Object.assign(e, before); }
+    if (back) Object.assign(before, { ratings: { ...(e.ratings || {}), _season_breakdown: back.sizes }, total_seasons: back.sizes.length, total_eps: back.sizes.reduce((a, b) => a + b, 0) });
+    // (its place first: the Diary would log everything before this episode as watched today)
+    try { if (back) await mssSavePlace(e, P.user.id); await updateProgress(e.id, P.user.id, before); Object.assign(e, before); }
     catch (err) { console.error('Mark watched:', err); showToast('Couldn’t save that — try again.', 'err'); return; }
     await MSSProgress.step(e, 1, () => redraw());
   }

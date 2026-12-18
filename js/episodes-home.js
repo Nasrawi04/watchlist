@@ -184,7 +184,7 @@ const MSSEpHome = (() => {
     return `<li><a class="egh-ep" href="${href}">
       <span class="egh-ep-n">${i + 1}</span>
       <span class="egh-ep-still" data-still="${k}"></span>
-      <span class="egh-ep-txt"><b class="egh-name" data-ep="${k}" translate="no">Episode ${r.episode_number}</b><small><span translate="no">${esc(r.e.title)}</span> · ${se(r)}</small></span>
+      <span class="egh-ep-txt"><b class="egh-name" data-ep="${k}" translate="no">${mssT('Episode {0}', r.episode_number)}</b><small><span translate="no">${esc(r.e.title)}</span> · ${se(r)}</small></span>
       <span class="egh-chip ep-band-${band(r.score)}">${sc(r.score)}</span></a></li>`;
   }
   function bestHTML() {

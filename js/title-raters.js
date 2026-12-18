@@ -178,7 +178,7 @@ const MSSRaters = (() => {
     const disp = p.display_name && p.display_name !== p.username ? p.display_name : '@' + name;
     const tag = (mine ? '<i class="tp-rt-tag is-you">You</i>' : friend ? '<i class="tp-rt-tag">Friend</i>' : '') + (dropped(e) ? mssDroppedTagHTML(e, false) : '');
     const sub = [at && disp !== '@' + name ? '@' + name : '', dropped(e) ? mssDroppedLabel(e) : e.status === 'ongoing' ? 'To Be Continued' : 'Watched', dropped(e) ? '' : date].filter(Boolean).join(' · ');
-    return mssProfileLinkHTML({ id: e.user_id, username: p.username }, `<span class="tv-av">${av ? `<img src="${av}" alt="" loading="lazy">` : esc(name[0].toUpperCase())}</span><span class="tp-rt-who"><span class="tp-rt-nm"><b>${esc(disp)}</b>${tag}</span><small>${esc(sub)}</small></span>`);
+    return mssProfileLinkHTML({ id: e.user_id, username: p.username }, `<span class="tv-av">${av ? `<img src="${av}" alt="" loading="lazy">` : esc(name[0].toUpperCase())}</span><span class="tp-rt-who"><span class="tp-rt-nm"><b>${esc(disp)}</b>${tag}</span><small translate="yes">${esc(sub)}</small></span>`);
   }
   const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${dropped(e) ? ', dropped — it doesn’t count' : ''}${hasNote(e) ? ', with a note' : ''}`;
   const hitHTML = (e, d) => (typeof MSSViews === 'undefined' ? '' : `<button type="button" class="tp-rt-hit" data-rt="open" data-id="${esc(e.id)}" aria-label="${esc(openLabel(e, d))}"></button>`);

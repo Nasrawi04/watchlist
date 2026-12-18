@@ -9569,6 +9569,7 @@ body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { di
 .lp-bar { height:5px; max-width:340px; border-radius:3px; background:var(--lib-track); overflow:hidden; margin-top:4px; }
 .lp-bar i { display:block; height:100%; border-radius:3px; background:var(--lib-green); }
 .lp-bar.is-muted i { background:var(--text-3); }
+.lp-next.is-new { white-space:normal; }                 /* what's new and your place: never cut off on a phone */
 .lp-count { font:500 11.5px var(--sans); color:var(--text-3); }
 .lp-ctrls { margin-top:8px; }
 /* Watched, on the same card: score · rank · details, your review, favourites, Comments */

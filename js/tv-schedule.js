@@ -21,6 +21,7 @@
 
      MSSSchedule.load(uid)            your tracked shows → [{ e: entry, d: details }]
      MSSSchedule.progress(e, d) / nextSeason(d)
+     MSSSchedule.cameBack(e, d)       a Watched show with a new season since you finished it
      MSSSchedule.sync(items, uid)     counts and your place kept right by themselves
      MSSSchedule.checkReleases(uid)   records release notifications
      MSSSchedule.airings(id, d, from, to) / movieDay(id)   dated episodes / a movie's date where you are (releases.js)
@@ -69,7 +70,7 @@ const MSSSchedule = (() => {
   }
 
   async function load(uid) {
-    const { data, error } = await sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at')
+    const { data, error } = await sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at,progress_at')
       .eq('user_id', uid).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null).in('status', TRACKED);
     if (error) throw error;
     const list = (data || []).filter(e => !(e.ratings?._media_type === 'movie'));
@@ -89,7 +90,25 @@ const MSSSchedule = (() => {
     return Array.from(out, x => x || 0);
   }
   const latest = (d, before = '~') => [d.last, d.next].filter(x => x?.air && x.air <= ymd(new Date()) && x.air < before).sort((a, b) => b.s - a.s || b.n - a.n)[0];
-  const doneDay = e => e.completed_at ? ymd(new Date(e.completed_at)) : (e.completed_date || ymd(new Date(e.created_at)));
+  // The day you'd seen all there was: the day you finished, or the day you said so here if that's later (an old favourite added or
+  // marked today with a 2020 date: everything out by today is seen). progress_at: the database's, when its status or place last changed
+  const doneDay = e => [e.completed_at || e.completed_date, e.progress_at, e.created_at, e.ratings?._caught?.on].filter(Boolean).map(x => ymd(new Date(x))).sort().pop() || '';
+  /* A Watched show with a new season since (owner, 18 Dec 2026) → { s, n, air: the latest episode, caught: { s, n } where you were,
+     sizes: aired episodes by season, more: how many are new } or null. A season that started after doneDay; or, for shows TMDB
+     keeps as one long season (anime), episodes after a break of 45 days or more — never just the last weeks of a season. */
+  async function cameBack(e, d) {
+    const last = d && latest(d, ymd(new Date())), day = doneDay(e);
+    if (!last || !day || last.air <= day) return null;
+    const bd = airedSizes(d), sum = k => bd.slice(0, k).reduce((a, b) => a + b, 0);
+    const fresh = d.seasons.find(x => x.air && x.air > day && x.s <= last.s);
+    let caught = null;
+    if (fresh) { for (let s = fresh.s - 1; s > 0 && !caught; s--) if (bd[s - 1]) caught = { s, n: bd[s - 1] }; }
+    else {
+      const eps = (await seasonEps(e.tmdb_id, last.s)).filter(x => x.air && x.air <= last.air), i = eps.findIndex(x => x.air > day);
+      if (i > 0 && (new Date(eps[i].air) - new Date(eps[i - 1].air)) / DAY >= 45) caught = { s: last.s, n: i };
+    }
+    return caught ? { ...last, caught, sizes: bd, more: sum(bd.length) - sum(caught.s - 1) - caught.n } : null;
+  }
   /* Where you are in a show and what's next → { s, n: your next episode, seen: episodes behind you, behind: how many are out
      past where you are, air: when the next one to come airs (or null), over: it has ended }. (The Episode Guide, release-guide.js) */
   function progress(e, d) {
@@ -326,5 +345,5 @@ const MSSSchedule = (() => {
     return (aired.s > p.s || (aired.s === p.s && aired.n > p.n)) && out > p.seen ? aired : null;
   }
 
-  return { checkReleases, load, details, progress, sync, nextSeason, newOut, airings, movieDay };
+  return { checkReleases, load, details, progress, sync, nextSeason, newOut, cameBack, airings, movieDay };
 })();

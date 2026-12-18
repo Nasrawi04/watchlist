@@ -32,7 +32,7 @@
      MSSI18n.prepare(code)             → Promise: download + keep a language before switching to it
 ═══════════════════════════════════════════════════════════════ */
 const MSSI18n = (() => {
-  const VERSION = '3';
+  const VERSION = '5';
   const UI_LANGS = ['ar', 'fa', 'hr', 'es', 'fr', 'pt', 'de', 'it', 'tr', 'ru', 'hi', 'ur', 'ja', 'zh'];
   const RTL = new Set(['ar', 'fa', 'ur', 'he']);
   const STORE = 'mss_i18n_';
@@ -71,7 +71,7 @@ const MSSI18n = (() => {
       // a placeholder in quotes or after @ is a name / title: what it captured is never translated
       const quoted = order.map(i => new RegExp(`[“"‘'@]\\{${i}\\}`).test(k));
       // "{0} of {1}" and "S{0} E{1}" are for numbers (3 of 7, S2 E5), never for a title (Lord of War)
-      const counts = /^([·(\s]*of[)%·\s]*|S( ?· ?| )E|E)$/.test(lits.join(''));
+      const counts = /^([·(\s]*of[)%·\s]*|S( ?· ?| )E|S|E)$/.test(lits.join(''));
       if (anchor.length < 2 && !counts) continue;           // "{0}" alone would match anything
       patterns.push({ re: new RegExp('^' + re + '$'), order, v, anchor, quoted, counts, weight: lits.join('').length });
     }
@@ -158,13 +158,17 @@ const MSSI18n = (() => {
     for (let e = el; e && e.nodeType === 1; e = e.parentNode) {
       if (e === self && e.tagName === 'TEXTAREA') continue;   // a textarea's placeholder is still ours
       if (SKIP.has(e.tagName) || e.getAttribute('translate') === 'no' || e.isContentEditable) return true;
+      if (e.getAttribute('translate') === 'yes') return false;   // the site's own words inside a name's link
     }
     return false;
   };
   function walk(node) {
     if (node.nodeType === 3) { if (!skipped(node.parentNode)) textNode(node); return; }
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
-    if (node.nodeType === 1 && skipped(node, node)) return;
+    if (node.nodeType === 1 && skipped(node, node)) {
+      for (const y of node.querySelectorAll('[translate="yes"]')) walk(y);
+      return;
+    }
     if (node.nodeType === 1) attrs(node);
     if (node.nodeType === 1 && node.tagName === 'TEXTAREA') return;
     const tw = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
@@ -175,6 +179,7 @@ const MSSI18n = (() => {
       },
     });
     for (let x = tw.nextNode(); x; x = tw.nextNode()) x.nodeType === 3 ? textNode(x) : attrs(x);
+    if (node.querySelectorAll) for (const y of node.querySelectorAll('[translate="no"] [translate="yes"]')) walk(y);
   }
   function title() {
     const v = lookup(document.title.trim());

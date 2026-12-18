@@ -495,7 +495,7 @@ function _tpPeopleHTML(d) {
   };
   _tpColsNow = _tpPeopleCols();
   const html = block('cast', 'Cast', cast, p => _tpRoles(p, 2))
-    + block('crew', 'Crew', crewAll, p => (p.jobList || [p.job]).slice(0, 2).join(', '));
+    + block('crew', 'Crew', crewAll, p => (p.jobList || [p.job]).slice(0, 2).map(j => mssT(j || '')).join(', '));
   return html ? `<div class="tv-main">${html}</div>` : mssEmpty({ compact: true, art: 'watching', title: 'No cast or crew yet', text: 'TMDB hasn’t listed anyone for this title yet.' });
 }
 function _tpPeopleMore(k, less) {

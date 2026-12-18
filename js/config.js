@@ -2509,19 +2509,67 @@ function mssPlace(e) {
   const bd = _mssSizes(e), sum = k => bd.slice(0, k).reduce((a, b) => a + b, 0), total = sum(bd.length);
   const at = k => { let left = k; for (let i = 0; i < bd.length; i++) { if (bd[i] && left <= bd[i]) return { s: i + 1, n: left, seen: k }; left -= bd[i]; } return null; };
   const s = Number(e?.season) || 0, n = e?.episode == null || e.episode === '' ? null : Number(e.episode) || 0;
-  if (s && n != null) return bd[s - 1] && n > bd[s - 1] ? { ...at(Math.min(n, sum(s))), fixed: true } : { s, n, seen: sum(s - 1) + n };
+  if (s && n != null && e.status !== 'completed') return bd[s - 1] && n > bd[s - 1] ? { ...at(Math.min(n, sum(s))), fixed: true } : { s, n, seen: sum(s - 1) + n };
+  const back = mssBack(e); if (back) return { ...back.caught, seen: back.sizes.slice(0, back.caught.s - 1).reduce((a, b) => a + b, 0) + back.caught.n };   // Watched, and it came back
   if (e?.status === 'ongoing') {
     const c = e.ratings?._caught, w = Number(e.watched) || 0;
     if (c?.s) return { s: c.s, n: c.n, seen: sum(c.s - 1) + c.n };
     if (w && w <= total) return at(w);
     if (total) return { ...at(total), guess: true };
   }
-  return { s: s || 1, n: 0, seen: s ? sum(s - 1) : 0, guess: e?.status === 'ongoing' };
+  return { s: s || 1, n: n || 0, seen: (s ? sum(s - 1) : 0) + (n || 0), guess: e?.status === 'ongoing' };
 }
 
 /* To Be Continued shows with new episodes fully out (MSSSchedule.newOut, tv-schedule.js) — the
    Library pages show them in Watching's Up next (Start); the status stays 'ongoing' until you start.
    → { entryId: { s, n, air } } */
+/* ── Watched shows that came back (owner, 18 Dec 2026) ──
+   A Watched show with a new season since you finished it (MSSSchedule.cameBack) shows in Watching › Up next, like a To Be Continued
+   one. Its status stays Watched — nothing is saved until you press Start, or “I've seen it” (mssSeenBack).
+   Looked up at most twice a day, and only shows that were still running when you finished them (ended ones have
+   ratings._completion_year). What was found is kept on this device ('mss_back_v1').
+     mssBack(e)            → { s, n, air, caught, sizes, more } or null   (at once, from what's kept)
+     mssBackCheck(entries) → looks them up when it's time */
+const _MSS_BACK = 'mss_back_v1';
+let _mssBackMem = null;                  // entry id → { t: when it was looked up, sig, b: what came back or null }
+const _mssBackAll = () => { if (!_mssBackMem) { try { _mssBackMem = JSON.parse(localStorage.getItem(_MSS_BACK) || 'null'); } catch {} _mssBackMem ||= {}; } return _mssBackMem; };
+// what it was worked out from: marked again, or “I've seen it” → worked out again
+const _mssBackSig = e => [e.tmdb_id, e.progress_at || '', e.completed_date || '', e.ratings?._caught?.on || ''].join('|');
+function mssBack(e) {
+  if (e?.status !== 'completed' || !e.id || e._season) return null;
+  const x = _mssBackAll()[e.id];
+  return x?.b && x.sig === _mssBackSig(e) ? x.b : null;
+}
+async function mssBackCheck(entries) {
+  const all = _mssBackAll(), HALF = 12 * 36e5, now = Date.now();
+  const todo = (entries || []).filter(e => e.status === 'completed' && e.tmdb_id && e.tmdb_type === 'tv' && !e._season && !mssIsMovieEntry(e)
+    && !mssIsAnthology(e) && !e.ratings?._completion_year && !e.ratings?._is_rewatching
+    && !(all[e.id]?.sig === _mssBackSig(e) && now - all[e.id].t < HALF));
+  if (!todo.length) return;
+  await mssLoadScript('js/tv-schedule.js');
+  let i = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (i < todo.length) {
+      const e = todo[i++], sig = _mssBackSig(e);
+      let d = null, b = null;
+      try { d = await MSSSchedule.details(e.tmdb_id); b = await MSSSchedule.cameBack(e, d); } catch { d = null; }
+      // TMDB didn't answer: what was known stays, and it's asked again in half an hour
+      all[e.id] = d ? { t: now, sig, b } : { t: now - HALF + 18e5, sig, b: mssBack(e) };
+    }
+  }));
+  for (const id in all) if (now - all[id].t > 30 * 864e5) delete all[id];      // gone from the library
+  try { localStorage.setItem(_MSS_BACK, JSON.stringify(all)); } catch {}
+}
+// “I've seen it”: the show stays Watched, and only a season after today brings it back
+async function mssSeenBack(e, userId) {
+  const b = mssBack(e); if (!b) return false;
+  const ratings = { ...(e.ratings || {}), _caught: { s: b.s, n: b.n, on: new Date().toISOString().slice(0, 10) }, _season_breakdown: b.sizes };
+  const upd = { ratings, total_seasons: b.sizes.length, total_eps: b.sizes.reduce((a, n) => a + n, 0) };
+  await updateProgress(e.id, userId, upd);
+  Object.assign(e, upd);
+  return true;
+}
+
 // Your shows' counts and your place, kept right by themselves (MSSSchedule.sync) → true when anything changed
 async function mssSyncShows(entries, userId) {
   const shows = (entries || []).filter(e => ['watching', 'up_next', 'paused', 'ongoing'].includes(e.status) && e.tmdb_id && e.tmdb_type === 'tv' && !mssIsMovieEntry(e));
@@ -2536,10 +2584,12 @@ async function mssSyncShows(entries, userId) {
 }
 async function mssNewEpisodes(entries) {
   const shows = entries.filter(e => e.status === 'ongoing' && e.tmdb_id && e.tmdb_type === 'tv' && e.ratings?._media_type !== 'movie');
-  if (!shows.length) return {};
-  await mssLoadScript('js/tv-schedule.js');
-  if (typeof MSSSchedule === 'undefined') return {};
   const found = {};
+  await mssBackCheck(entries).catch(err => console.warn('Shows that came back:', err));   // Watched ones with a new season
+  entries.forEach(e => { const b = mssBack(e); if (b) found[e.id] = b; });
+  if (!shows.length) return found;
+  await mssLoadScript('js/tv-schedule.js');
+  if (typeof MSSSchedule === 'undefined') return found;
   for (let i = 0; i < shows.length; i += 4) {
     const chunk = shows.slice(i, i + 4), ds = await Promise.all(chunk.map(e => MSSSchedule.details(e.tmdb_id)));
     chunk.forEach((e, j) => { const ep = MSSSchedule.newOut(e, ds[j]); if (ep) found[e.id] = ep; });
@@ -2547,7 +2597,7 @@ async function mssNewEpisodes(entries) {
   return found;
 }
 // "New Season" when the new episode starts a season after yours, else "New Episodes"
-const _mssNewWhat = (e, ep) => ep.s > (Number(e.season) || 0) ? 'Season' : 'Episodes';
+const _mssNewWhat = (e, ep) => ep.s > mssPlace(e).s ? 'Season' : 'Episodes';
 // …and a badge like the genre ones (its own colour): "New Season · S3"
 function mssNewSeasonBadgeHTML(e, ep) {
   return ep ? `<span class="w-ep-badge mss-new-badge">${icon('sparkles', 11)} New ${_mssNewWhat(e, ep)} · S${ep.s}${_mssNewWhat(e, ep) === 'Episodes' ? ' E' + ep.n : ''}</span>` : '';

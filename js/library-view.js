@@ -112,7 +112,7 @@ function _libCheckNewEps(force){
   // once a visit: new seasons and episodes counted by themselves, with your place kept (mssSyncShows)
   if (!_libSynced && typeof _pUser !== 'undefined' && _pUser) { _libSynced = true; mssSyncShows(LIB_ENTRIES(), _pUser.id).then(function(changed){ if (changed) renderLibrary(); }).catch(function(err){ console.warn('Show counts:', err); }); }
   var tbc = LIB_ENTRIES().filter(function(e){ return e.status === 'ongoing'; });
-  var key = tbc.map(function(e){ return e.id + ':' + e.season + ':' + e.episode; }).join(',');
+  var key = tbc.map(function(e){ return e.id + ':' + e.season + ':' + e.episode; }).join(',') + '|' + LIB_ENTRIES().filter(function(e){ return e.status === 'completed'; }).length;
   if (key === _libNewKey && !force) return;
   _libNewKey = key; _libCheckedAt = Date.now();
   mssNewEpisodes(LIB_ENTRIES()).then(async function(found){
@@ -129,7 +129,8 @@ function _libCheckNewEps(force){
 document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'visible' && _libCheckedAt && Date.now() - _libCheckedAt > 3 * 36e5) _libCheckNewEps(true);
 });
-function _libNewEp(e){ return !LIB_READONLY && e.status === 'ongoing' ? _libNewEps[e.id] || null : null; }
+// To Be Continued with an episode out past your place, or Watched with a new season since (mssBack)
+function _libNewEp(e){ return LIB_READONLY || e._season ? null : e.status === 'ongoing' ? _libNewEps[e.id] || null : mssBack(e); }
 // Watching's groups, in this order: 0 watching · 1 up next (incl. To Be Continued shows with a new episode out) · 2 taking a break
 function _libGroup(e){
   if (e.status === 'watching') return 0;
@@ -245,10 +246,10 @@ function _libTypeBtnHTML(){
 }
 function _libBaseEntries(sec, src){
   var all = mssSeasonCards(src || _libAll());
-  if (sec === 'watching') return all.filter(function(e){ return e.status === 'watching' || e.status === 'up_next' || e.status === 'paused' || (e.status === 'ongoing' && !_libWaiting(e)); });
+  if (sec === 'watching') return all.filter(function(e){ return e.status === 'watching' || e.status === 'up_next' || e.status === 'paused' || (e.status === 'ongoing' && !_libWaiting(e)) || (e.status === 'completed' && _libNewEp(e)); });
   if (sec === 'queue')    return all.filter(function(e){ return e.status === 'queue'; });
   if (sec === 'dropped')  return all.filter(function(e){ return e.status === 'dropped'; });
-  return all.filter(function(e){ return e.status === 'completed' || _libWaiting(e); });
+  return all.filter(function(e){ return (e.status === 'completed' && !_libNewEp(e)) || _libWaiting(e); });
 }
 function _libBand(e,v){ var s=liveScore(e); if(s==null) return false; s=Number(Number(s).toFixed(2)); return v==='9'?s>=9:s>=8&&s<9; }
 var _libSort = {};                                   // the sort you picked while here (else your saved default, else Latest added)
@@ -418,7 +419,7 @@ function _libEntry(id){ return mssSeasonById(LIB_ENTRIES(), id); }   // "<show i
 function _libStep(id, d){ var e = _libEntry(id); if (e) MSSProgress.step(e, d, _libChanged); }
 function _libPause(id){ var e = _libEntry(id); if (e) MSSProgress.pause(e, _libChanged); }
 function _libResumeE(id){ var e = _libEntry(id); if (e) MSSProgress.resume(e, _libChanged); }
-function _libStart(id){ var e = _libEntry(id); if (!e) return; e.status === 'ongoing' ? MSSProgress.resume(e, _libChanged) : MSSProgress.start(e, _libChanged); }
+function _libStart(id){ var e = _libEntry(id); if (!e) return; e.status === 'ongoing' || mssBack(e) ? MSSProgress.resume(e, _libChanged) : MSSProgress.start(e, _libChanged); }
 function _libDoneMovie(id){ var e = _libEntry(id); if (e) MSSProgress.doneMovie(e, _libChanged); }
 function _libPickUp(id){ var e = _libEntry(id); if (e) MSSDrop.pickUp(e, { onChange: _libChanged }); }
 function _libEp(id){ var e = _libEntry(id); if (e && typeof MSSEp !== 'undefined') MSSEp.rate(e, e.season || 1, Math.max(1, e.episode || 1), { onSaved: function(){ renderLibrary(); } }); }
@@ -457,10 +458,10 @@ function _libProg(e, main, opts){
     if (bd[s-1] && n > bd[s-1] && bd[s] && !anthEnd) { s++; n = 1; }
     lines = '<div class="lp-next">'+(st === 'paused' ? 'Paused on <b>'+_libEsc(_libSE(e))+'</b>' : anthEnd ? 'Finished <b>Season '+s+'</b>'+(e._season && LIB_CTRL ? ' · + to rate it' : '') : 'Next: <b>S'+s+' E'+n+'</b>')
       + (st === 'watching' && e.tmdb_id && !anthEnd ? '<span class="lp-epname" data-ep="'+_libEsc(e.tmdb_id+':'+s+':'+n)+'"></span>' : '') + '</div>' + bar(st === 'paused');
-  } else if (st === 'ongoing' && ne) {
-    var more = _mssSizes(e).reduce(function(a, b){ return a + b; }, 0) - mssPlace(e).seen;   // how many are out past your place
-    lines = '<div class="lp-next">New: <b>'+(ne.s > mssPlace(e).s ? 'Season '+ne.s : 'S'+ne.s+' E'+ne.n)+'</b> · out '+_libEsc(_libDate(ne.air))+' · you’re on '+_libEsc(_libSE(e))+'</div>'
-      + (more > 0 ? '<div class="lp-count">'+_libEsc(m.long)+' · '+more+(more === 1 ? ' new episode' : ' new episodes')+' to watch</div>' : '');
+  } else if (ne) {
+    var more = ne.more || _mssSizes(e).reduce(function(a, b){ return a + b; }, 0) - mssPlace(e).seen;   // how many are out past your place
+    lines = '<div class="lp-next is-new">New: <b>'+(ne.s > mssPlace(e).s ? 'Season '+ne.s : 'S'+ne.s+' E'+ne.n)+'</b> · out '+_libEsc(_libDate(ne.air))+' · you’re on '+_libEsc(_libSE(e))+'</div>'
+      + (more > 0 ? '<div class="lp-count">'+_libEsc(ne.sizes ? ne.sizes.length+(ne.sizes.length === 1 ? ' Season' : ' Seasons')+' · '+ne.sizes.reduce(function(a, b){ return a + b; }, 0)+' Eps' : m.long)+' · '+more+(more === 1 ? ' new episode' : ' new episodes')+' to watch</div>' : '');
   } else if (st === 'watching' || st === 'up_next') {
     lines = '<div class="lp-next">'+_libEsc([m.long, st === 'up_next' ? (movie || !e.episode ? 'Not started' : 'On '+_libSE(e)) : 'Started'].filter(Boolean).join(' · '))+'</div>';
   } else if (st === 'completed' || st === 'ongoing') {
@@ -479,7 +480,7 @@ function _libProg(e, main, opts){
     lines = '<div class="lp-next">'+_libEsc(m.long || '')+'</div>';
   }
   var ctrls = _libCtrls(e, 'prog'), bdKey = e.tmdb_id || (e.ratings && e.ratings._backdrop) ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
-  var label = [e.title, year, t.label, st === 'ongoing' ? (ne ? 'new episode out' : 'To Be Continued') : (MSS_STATUS[st] || [])[0], opts && opts.rank ? 'rank ' + opts.rank : ''].filter(Boolean).join(', ');
+  var label = [e.title, year, t.label, ne ? 'new episode out' : st === 'ongoing' ? 'To Be Continued' : (MSS_STATUS[st] || [])[0], opts && opts.rank ? 'rank ' + opts.rank : ''].filter(Boolean).join(', ');
   return '<article class="lp-card'+(main?' is-main':'')+(st==='dropped'?' is-dropped':'')+(st==='completed'||st==='ongoing'?' is-done':'')+'" data-id="'+id+'"'+mssSkinAttr(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id)+' onclick="if(!event.target.closest(\'button,a\'))_libOpen(\''+id+'\')">'
     + (bdKey || art ? '<span class="msf-row__art lp-art'+(bdKey?' is-bd':'')+'"'+(bdKey?' data-bd="'+_libEsc(bdKey)+'"':'')+(art?' data-poster="'+_libEsc(art)+'"':'')+(!bdKey&&art?' style="background-image:url(\''+art+'\')"':bdKey&&MSSBackdrop.style(e,false,main?'big':'card')?' style="'+_libEsc(MSSBackdrop.style(e,false,main?'big':'card'))+'"':'')+' aria-hidden="true"></span>' : '')
     + '<span class="lp-shade" aria-hidden="true"></span>'
@@ -1012,7 +1013,7 @@ function _libFocusEntry(){
   // a season anthology: its card is the season you're on, else the latest one you have
   var szs = e._season ? [] : mssSeasonCards([e]).filter(function(x){ return x._season; });
   if (szs.length) { e = szs.filter(function(x){ return x._season === (Number(e.season) || 1); })[0] || szs[szs.length - 1]; id = e.id; }
-  var key = { watching:'watching', up_next:'watching', paused:'watching', ongoing:_libWaiting(e) ? 'completed' : 'watching', queue:'queue', completed:'completed', dropped:'dropped' }[e.status];
+  var key = { watching:'watching', up_next:'watching', paused:'watching', ongoing:_libWaiting(e) ? 'completed' : 'watching', queue:'queue', completed:_libNewEp(e) ? 'watching' : 'completed', dropped:'dropped' }[e.status];
   if (key && key !== _libTab) { _libTab = key; renderLibrary(); }
   var find = function(){ return document.querySelector('#libPanel [data-id="'+CSS.escape(id)+'"]'); };
   var inList = function(){ return SF.list(LIB_SCOPE, _libTab).some(function(x){ return String(x.id) === String(id); }); };
