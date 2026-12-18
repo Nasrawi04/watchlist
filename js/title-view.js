@@ -450,10 +450,12 @@ const MSSViews = (() => {
   const titlePage = t => t.it.tmdb_id ? `title.html?type=${t.it.media_type}&id=${Number(t.it.tmdb_id)}` : '';
   // the director(s) (a show: its creators — two at most) first, then the cast: n people in all, so a
   // second director takes one cast place and the row keeps its size
+  // TMDB's cast from the details already loaded (credits) — when the cast request came back empty
+  const tmCast = t => (t.d?.credits?.cast || []).map(p => ({ actor: p.name, character: mssCharName(p.character), photo: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, personId: p.id }));
   function castRowHTML(t, n) {
     if (!t.it.tmdb_id) return '';
     const dir = directors(t);
-    const cast = (t.cast || []).slice(0, n - dir.length);
+    const cast = (t.cast?.length ? t.cast : t.cast ? tmCast(t) : []).slice(0, n - dir.length);
     const h = isMovie(t) ? (dir.length > 1 ? 'Directors & cast' : 'Director & cast') : 'Creators & cast';
     if (!t.cast && t.loading !== false) return sec(h, `<div class="tv-people is-loading" style="--n:${n}">${'<div class="tv-person"><span class="tv-face"></span><b></b></div>'.repeat(n)}</div>`);
     if (!dir.length && !cast.length) return '';
@@ -915,7 +917,7 @@ const MSSViews = (() => {
   // one row of cast (no directors — they're in the key facts); anime / cartoons keep their character pictures
   function castOnlyHTML(t) {
     if (!t.it.tmdb_id) return '';
-    const own = t.cast || [], tm = (t.d?.credits?.cast || []).map(p => ({ actor: p.name, character: mssCharName(p.character), photo: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, personId: p.id }));
+    const own = t.cast || [], tm = tmCast(t);
     const list = (own.some(c => c.isCharacterImage) || own.length >= 8 || !tm.length ? own : tm).slice(0, 8);
     if (!list.length) return t.loading !== false && !t.cast ? sec('Cast', `<div class="tv-people is-loading" style="--n:8">${'<div class="tv-person"><span class="tv-face"></span><b></b></div>'.repeat(8)}</div>`) : '';
     const total = (t.d?.credits?.cast?.length || list.length) + (t.d?.credits?.crew?.length || 0);

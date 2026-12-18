@@ -4850,14 +4850,16 @@ async function mssFetchCast(it) {
   if (!it?.tmdb_id || !it?.tmdb_type) return [];
   const key = `${it.tmdb_type}:${it.tmdb_id}`;
   const hit = _mssCastCache()[key];
-  if (hit && Date.now() - hit.t < _MSS_CAST_TTL) return hit.cast.map(c => ({ ...c, character: mssCharName(c.character) }));   // kept before every note was tidied
+  // an empty copy is asked again: it may be from a request that failed (owner, 17 Dec 2026 — "only the director shows")
+  if (hit && hit.cast?.length && Date.now() - hit.t < _MSS_CAST_TTL) return hit.cast.map(c => ({ ...c, character: mssCharName(c.character) }));   // kept before every note was tidied
 
   // 1) TMDB cast (TV uses aggregate credits so long-running roles rank right)
-  let tmdb = [];
+  let tmdb = [], asked = false;
   try {
     const path = it.tmdb_type === 'movie' ? 'credits' : 'aggregate_credits';
     const res = await tmdbFetch(`${TMDB_BASE}/${it.tmdb_type}/${it.tmdb_id}/${path}?language=en-US`);
     if (res.ok) {
+      asked = true;
       tmdb = ((await res.json()).cast || []).map(c => ({
         character: mssCharName(c.character || c.roles?.[0]?.character),
         actor: c.name || '',
@@ -4894,7 +4896,7 @@ async function mssFetchCast(it) {
       }
     }
   }
-  _mssCastSave(key, cast);
+  if (asked || cast.length) _mssCastSave(key, cast);     // a failed request isn't kept: the next visit asks again
   return cast;
 }
 
