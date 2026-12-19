@@ -246,7 +246,10 @@ const MSSProfile = (() => {
     tabsVis();
     onScroll();
   }
-  // the slim bar comes in the moment the tab bar reaches the site's header
+  /* The slim bar comes in as the tab bar reaches its place under it (80px below the site's header, 84 on computers: .de-tabs, style.css),
+     so the tabs never jump down over what's below them — Top Favorites keeps its heading (owner, 20 Dec 2026). Until you scroll
+     (mssSlim) there is no bar: then it's the header itself. */
+  const slimAt = () => phoneMQ.matches ? 80 : 84;
   function onScroll() {
     const L = PG.el; if (!L || !L.isConnected) return;
     const hero = L.querySelector('.pf-hero'), tabs = L.querySelector('.pf-tabs'), mini = L.querySelector('.pf-mini');
@@ -254,7 +257,7 @@ const MSSProfile = (() => {
     const top = Math.max(0, document.getElementById('mainNav')?.getBoundingClientRect().bottom || 0), hb = hero.getBoundingClientRect();
     L.style.setProperty('--de-top', top + 'px');
     if (PG.gap == null || !L.classList.contains('is-scrolled') && scrollY < 4) PG.gap = tabs.getBoundingClientRect().top - hb.bottom;
-    mssSlim(L, mini, hb.bottom + PG.gap <= top + 9);
+    mssSlim(L, mini, hb.bottom + PG.gap <= top + (_mssSlimOn ? slimAt() : 9));
   }
   // the tab bar shows this tab; picked by the person while scrolled past the bar → back to the top of the tab
   function setTab(k, user) {
@@ -265,7 +268,7 @@ const MSSProfile = (() => {
     });
     const hero = L.querySelector('.pf-hero'); if (!user || !hero) return;
     const top = Math.max(0, document.getElementById('mainNav')?.getBoundingClientRect().bottom || 0);
-    const y = hero.getBoundingClientRect().bottom + scrollY - top - 70;
+    const y = Math.ceil(hero.getBoundingClientRect().bottom + (PG.gap || 0) + scrollY - top - slimAt());
     if (scrollY > y) scrollTo({ top: Math.max(0, y), behavior: 'instant' });
   }
 
