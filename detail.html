@@ -2618,7 +2618,7 @@ async function _dePaintBackdrop(previewPath) {
    entry (Save changes) and drawn the same everywhere (MSSBackdrop.style: headers, list rows, Library cards, the top 3).
    A side panel L (a full page on phones):
      Frame for   Desktop header · Phone header · Big Library card (Watching, full width) · Library card · List rows — each has
-                 its own framing, stored as _backdrop_pos { desk, phone, big, card, top, list, fav, banner, ccwall, cca4 }
+                 its own framing, stored as _backdrop_pos { desk, phone, big, card, top (bigph, cardph, topph: on a phone), list, fav, banner, ccwall, cca4 }
                  (Create Card: Wallpaper / A4 — create-card.js) — an older single { x, y, z } counts for all
      Edit by     Drag the picture (wheel / pinch / slider to zoom, arrow keys to nudge) · Crop box (the whole picture
                  with the part that shows boxed: drag the box to move it, its corner handles to zoom)
@@ -2632,10 +2632,12 @@ const _FR_DEF = MSSBdTools.DEF;
 const _FR_TARGETS = {
   desk:  ["Title page header", 1344 / 560, "The big picture at the top of this title's page, and the Home banner — on a computer or tablet"],
   phone: ["Title page header", 370 / 300, "The big picture at the top of this title's page — on a phone"],
-  big:   ["Library: top Watching card", 1120 / 260, "Library › Watching — the wide card at the top, for the show you watched last"],
-  card:  ["Library cards", 410 / 188, "Library › the other Watching cards, and every card in the list view (Watched, Watchlist, Dropped)"],
-  top:   ["Library: your Top 3", 1029 / 516, "Library › Watched, sorted by Highest — the big #1 card of your top 3 (at #2 or #3 the same framing shows a wider, shorter slice)"],
-  list:  ["Title rows", 625 / 174, "The rows on Home and Ratings"],
+  big:   ["Library: top Watching card", 1120 / 260, "Library › Watching — the wide card at the top, for the show you watched last — on a computer or tablet"],
+  bigph: ["Library: top Watching card", 200 / 181, "Library › Watching — the card at the top, for the show you watched last — on a phone"],
+  card:  ["Library cards", 410 / 188, "Library › the other Watching cards, and every card in the list view (Watched, Watchlist, Dropped) — on a computer or tablet"],
+  cardph: ["Library cards", 200 / 176, "Library › the other Watching cards, and every card in the list view (Watched, Watchlist, Dropped) — on a phone"],
+  top:   ["Library: your Top 3", 1029 / 516, "Library › Watched, sorted by Highest — the big #1 card of your top 3 (at #2 or #3 the same framing shows a wider, shorter slice) — on a computer or tablet"],
+  topph: ["Library: your Top 3", 366 / 250, "Library › Watched, sorted by Highest — your top 3, on a phone"],
   // Create Card (js/create-card.js): the backdrop across the top of the card, in every style — one framing per size
   ccwall: ["Create Card: Wallpaper", 1080 / 700, "Create card › the picture across the top of the Wallpaper card (1080 × 1920) — Ratings, Notes and Discover, every style"],
   cca4:   ["Create Card: A4", 1240 / 615, "Create card › the picture across the top of the A4 card — Ratings, Notes and Discover, every style"],
@@ -2650,20 +2652,29 @@ async function _deFrameOpen() {
   if (!_deBdUrl) return;
   await mssLoadScript("js/panel.js");
   const ps = {}; Object.keys(_FR_TARGETS).forEach(t => { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; });   // the big card starts from the card's
-  const short = { desk: "Title page header", phone: "Title page header", big: "Library: top Watching card", card: "Library cards", top: "Library: your Top 3", list: "Title rows", ccwall: "Wallpaper", cca4: "A4" };
-  const prev = { desk: () => _frHeroHTML(..._frDeskSize()), phone: () => _frHeroHTML(370, 300), big: () => _frCardHTML(true), card: () => _frCardHTML(), top: () => _frTopHTML(), list: () => _frRowHTML(), ccwall: () => _frCcHTML(1080, 700, 1), cca4: () => _frCcHTML(1240, 615, 1.08) };
-  const targets = {}; Object.keys(_FR_TARGETS).forEach(t => { targets[t] = { label: _FR_TARGETS[t][0], short: short[t], aspect: _FR_TARGETS[t][1], where: _FR_TARGETS[t][2], preview: prev[t], device: t === "phone" ? "phone" : t.startsWith("cc") ? "cc" : "desk" }; });
+  const short = { desk: "Title page header", phone: "Title page header", big: "Library: top Watching card", card: "Library cards", top: "Library: your Top 3", bigph: "Library: top Watching card", cardph: "Library cards", topph: "Library: your Top 3", ccwall: "Wallpaper", cca4: "A4" };
+  const e = _frEntry(), lib = html => Object.fromEntries(["desk", "phone"].map(k => [k, { views: async () => { await _frLib(); return [_frView(k, html(), "#")]; } }]));
+  const big = lib(() => _frLibHTML(_libProg(e, true))), card = lib(() => _frLibHTML(_libProg(e, false))), top = lib(() => `<div class="page-wrap lib-page">${_libPodiumHTML([e, e, e]).replace('<div class="lib-pod-in"', '<div data-pv class="lib-pod-in"')}</div>`);
+  const real = {
+    desk: { views: async () => [_frView("desk", await MSSViews.heroPreview(e, false), ".tv-hero-bg")] },
+    phone: { views: async () => [_frView("phone", await MSSViews.heroPreview(e, true), ".tv-hero-bg")] },
+    big: big.desk, card: card.desk, top: top.desk, bigph: big.phone, cardph: card.phone, topph: top.phone,       // a computer and a phone apart (owner, 19 Dec 2026)
+    ccwall: { canvas: () => _ccFramePreview(e, "wall") }, cca4: { canvas: () => _ccFramePreview(e, "a4") },
+  };
+  const targets = {}; Object.keys(_FR_TARGETS).forEach(t => { targets[t] = { label: _FR_TARGETS[t][0], short: short[t], aspect: _FR_TARGETS[t][1], where: _FR_TARGETS[t][2], ...real[t], device: t === "phone" || t.endsWith("ph") ? "phone" : t.startsWith("cc") ? "cc" : "desk" }; });
   // Places on your profile this title's backdrop shows: its Top Favorites tile, and the banner when it's your #1 and
   // you haven't chosen a banner of your own (profile-v2.js) — only offered when it's really there
   const prof = window._navUserProfile || {}, picks = Array.isArray(prof.top_picks) ? prof.top_picks : [];
   const rank = _detId ? picks.findIndex(x => mssShowId(x) === _detId) + 1 : 0;
   if (rank) {
-    const [fw, fh] = _FR_FAV(rank);
-    targets.fav = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet; Home's Top Favorites when it's wide`, aspect: fw / fh, preview: () => _frFavHTML(fw, fh, rank) };
+    const tile = k => async () => { await _frProf(); const id = picks[rank - 1], all = (await getEntries(_detEntry.user_id)).map(x => x.id === e.id ? e : x);
+      return [{ ..._frView(k, '<div class="page-wrap pf-page"><div class="tv-page de-page tp-page pf-tp"><div class="prof-panel active"><div data-ov></div></div></div></div>', ".pf-fav-bg", ["css/profile.css"]),
+        fill: d => MSSProfile.favPreview(d, prof, all, id), ready: null }]; };
+    targets.fav = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet; Home's Top Favorites when it's wide`, aspect: 655 / 387, views: tile("desk") };
     // on a phone the tiles are another shape (#1 a wide strip, the rest half as wide), so they're framed on their own (owner, 27 Nov 2026)
-    const [pw, ph] = _FR_FAV_PH(rank);
-    targets.favph = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)`, aspect: pw / ph, preview: () => _frFavHTML(pw, ph, rank, true), device: 'phone' };
-    if (rank === 1 && !mssBannerURL(prof, prof.profile_layout?.banner)) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1600 / 540, preview: () => _frFavHTML(1600, 540, 0) };
+    targets.favph = { label: `Profile: Top Favorites #${rank}`, short: `Profile: Top Favorites #${rank}`, where: `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)`, aspect: rank === 1 ? 375 / 196 : 184 / 153, views: tile("phone"), device: 'phone' };
+    if (rank === 1 && !mssBannerURL(prof, prof.profile_layout?.banner)) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1334 / 694,
+      views: async () => { await _frProf(); return [MSSProfile.headView(prof, "desk")]; } };
     ['fav', 'favph', 'banner'].forEach(t => { if (targets[t]) { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; } });
   }
   _frOn = true;
@@ -2672,101 +2683,26 @@ async function _deFrameOpen() {
     onApply: _frApply,
     onClose: applied => { _frOn = false; if (!applied) _deBdApply(); } });
 }
-/* The previews are the real pieces — the title header, a Library card, a list row — at their real size, scaled to fit,
-   so what you see is exactly what each place shows (fade, shade, brightness included). The frame for each place
-   takes the shape of its picture box here. */
-const _frDeskSize = () => { const r = _deEl('deHero').getBoundingClientRect(); return _dePhone() || r.width < 700 ? [1344, 560] : [Math.round(r.width), Math.round(r.height)]; };
-const _frImg = cls => `<span class="${cls}" data-frimg style="background-image:url('${_deBdUrl}')"></span>`;
-function _frHeroHTML(w, hgt) {
-  return `<div class="tv-hero has-bd fr-pv-hero" style="width:${w}px;height:${hgt}px">${_frImg('tv-hero-bg')}<span class="tv-hero-shade"></span>
-    <div class="fr-pv-hero-t">${escHTML(_deEl('dTitle').value || '')}</div></div>`;
-}
-// main = the big Watching card at the Library's full width (the same width as the header here), else a half-width card
-// The same card the Library draws (library-view.js _libProg) for this title as it stands: its tag, the lines for its status
-// (next episode + progress, or score · details · Comments), the buttons (look-alikes, nothing to press), at the Library's widths
-function _frCardHTML(main) {
-  const e = { ...(_detEntry || {}), title: _deEl('dTitle').value || '', poster_url: _posterUrl || '', ratings: draftRatings, status: _deEl('dStatus').value || _detEntry?.status };
-  const movie = mssIsMovieEntry(e), t = mssTypeOf(e.cat, movie), m = mssMetaOf(e), st = e.status, esc = escHTML;
-  const W = _frDeskSize()[0], year = e.year ? String(e.year).slice(0, 4) : '', se = `S${e.season || 1} · E${e.episode || 0}`;
-  const tag = st === 'up_next' ? `<span class="lib-tag is-up">${icon('skipForward', 10)} Up next</span>`
-    : st === 'paused' ? `<span class="lib-tag is-brk">${icon('pause', 10)} Taking a break</span>`
-    : st === 'ongoing' ? `<span class="lib-tag is-tbc">${icon('refresh-cw', 10)} To be continued</span>`
-    : st === 'dropped' ? `<span class="lib-tag is-drop">${icon('drop', 10)} ${esc(mssDroppedLabel(e))}</span>` : '';
-  const total = Number(e.total_eps) || 0, w = Number(e.watched) || 0, pct = total ? Math.min(100, Math.round(w / total * 100)) : null;
-  const bar = muted => pct == null ? '' : `<div class="lp-bar${muted ? ' is-muted' : ''}"><i style="width:${pct}%"></i></div><div class="lp-count">${w} of ${total} episodes · ${pct}%${total > w ? ` · ${total - w} left` : ''}</div>`;
-  const b = (cls, label, ic) => `<span class="lc-btn${cls ? ' ' + cls : ''}">${ic ? icon(ic, 15) : ''}${label ? `<span>${esc(label)}</span>` : ''}</span>`;
-  const more = '<span class="lc-btn lc-more"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></span>';
-  let lines, ctrls = '', ring = '', metaT = '';
-  if (!movie && (st === 'watching' || st === 'paused')) {
-    lines = `<div class="lp-next">${st === 'paused' ? `Paused on <b>${esc(se)}</b>` : `Next: <b>S${e.season || 1} E${(e.episode || 0) + 1}</b>`}</div>${bar(st === 'paused')}`;
-    ctrls = st === 'paused' ? b('is-primary', 'Resume', 'play') + more : b('lc-ic', '', 'minus') + `<span class="lc-ep">${esc(se)}</span>` + b('lc-ic is-primary', '', 'plus') + b('lc-ic lc-fit', '', 'pause') + more;
-  } else if (st === 'watching' || st === 'up_next') {
-    lines = `<div class="lp-next">${esc([m.long, st === 'up_next' ? 'Not started' : 'Started'].filter(Boolean).join(' · '))}</div>`;
-    ctrls = st === 'up_next' ? b('is-primary', 'Start', 'play') + more : b('is-primary', 'Mark watched', 'check') + more;
-  } else if (st === 'completed' || st === 'ongoing') {
-    ring = `<div class="lp-ringbox">${MSSViews.ring(liveScore(e)).replace('class="tv-ring', 'class="tv-ring lp-ring')}</div>`;
-    metaT = m.long;
-    lines = (st === 'ongoing' ? '<div class="lp-count">Waiting for new episodes</div>' : '')
-      + `<div class="lp-foot">${mssCommentsStripHTML('').replace(/<button\b/g, '<span').replace(/<\/button>/g, '</span>')}</div>`;
-  } else {
-    lines = `<div class="lp-next">${esc(m.long || '')}</div>`;
-    ctrls = st === 'queue' ? b('is-primary', 'Start watching', 'play') + more : st === 'dropped' ? b('is-primary', 'Pick back up', 'play') + more : '';
-  }
-  const badge = `<span class="lp-type is-${e.cat === 'anime' ? 'anime' : e.cat === 'cartoons' ? 'cartoon' : t.tv ? 'tv' : 'movie'}">${esc(t.label)}</span>`;
-  return `<article class="lp-card${main ? ' is-main' : ''}${st === 'dropped' ? ' is-dropped' : ''}${st === 'completed' || st === 'ongoing' ? ' is-done' : ''}" style="width:${main ? `${W}px` : `${Math.round((W - 16) / 2)}px;height:190px`}">${_frImg('msf-row__art lp-art in')}<span class="lp-shade"></span>
-    <span class="lp-poster">${posterHTML(e, '', main ? '140px' : '150px')}</span><div class="lp-body">
-    <div class="lp-head"><h3 class="lp-title"><span translate="no">${esc(e.title)}</span></h3>${year ? `<span class="lp-year">${year}</span>` : ''}</div>
-    <div class="lp-tags">${badge}${tag}${metaT ? `<span class="lp-tags-t">${esc(metaT)}</span>` : ''}</div>
-    ${lines}${ctrls ? `<div class="lp-ctrls"><div class="lc-row">${ctrls}</div></div>` : ''}</div>${ring}</article>`;
-}
-// The Watched top 3's #1 card (library-view.js _libPodiumHTML) at the Library's desktop size: 1.45 of the 2.45 columns,
-// as tall as the #2 and #3 cards stacked (each clamp(200px, 9vw + 90px, 250px), 16px apart)
-function _frTopHTML() {
-  const e = { ...(_detEntry || {}), title: _deEl('dTitle').value || '', poster_url: _posterUrl || '', ratings: draftRatings };
-  const W = _frDeskSize()[0], w = Math.round((W - 16) * 1.45 / 2.45), each = Math.round(Math.min(250, Math.max(200, innerWidth * .09 + 90))), t = mssTypeOf(e.cat, mssIsMovieEntry(e));
-  return `<div class="lib-podium" style="display:block"><div class="lib-pod lib-pod-1"><div class="lib-pod-in" style="width:${w}px;height:${each * 2 + 16}px;min-height:0">
-    <span class="lib-pod-bg is-bd in" data-frimg style="background:url('${_deBdUrl}') center 25% / cover no-repeat;opacity:1"></span>
-    <span class="cg-rank-badge cg-rank-1">1</span>
-    <div class="lib-pod-body"><div class="lib-pod-main"><span class="lib-pod-poster">${posterHTML(e, '', '230px')}</span>
-    <div class="lib-pod-txt"><div class="lib-pod-tags"><span class="type-label${t.tv ? ' type-label-tv' : ''}">${escHTML(t.label)}</span>${e.year ? `<span class="lib-pod-tag">${escHTML(String(e.year).slice(0, 4))}</span>` : ''}</div>
-    <div class="lib-pod-title" translate="no">${escHTML(e.title)}</div></div>
-    <div class="lib-pod-score">${MSSViews.ring(liveScore(e)).replace('class="tv-ring', 'class="tv-ring lib-pod-ring')}</div></div></div></div></div></div>`;
-}
-function _frRowHTML() {
-  const e = { ...(_detEntry || {}), title: _deEl('dTitle').value || '', poster_url: _posterUrl || '', ratings: draftRatings };
-  const c = Object.assign(mssEntryCard(e), { bd: 'fr', attrs: '' });
-  return `<div style="width:1100px">` + MSSCard.row(c).replace(/class="msf-row__art is-bd" data-bd="fr"/, `class="msf-row__art is-bd in" data-frimg style="background-image:url('${_deBdUrl}')"`) + '</div>';
-}
-// Create Card's top (create-card.js _ccHeader, Dark style) at the card's real width: the picture across the top fading into
-// the card, the poster and the title over it — the part the framing moves
-function _frCcHTML(w, h, T) {
-  const e = { ...(_detEntry || {}), title: _deEl("dTitle").value || "", poster_url: _posterUrl || "", ratings: draftRatings };
-  const pw = Math.round(220 * T), top = Math.round(176 * T);
-  return `<div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;background:#04130A;color:#F3EEDC">
-    <span data-frimg style="position:absolute;inset:0;background:url('${_deBdUrl}') 50% 25% / cover no-repeat"></span>
-    <span style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(4,19,10,.15) 0%, rgba(4,19,10,.55) 28%, rgba(4,19,10,.9) 62%, #04130A 100%)"></span>
-    <span style="position:absolute;inset-inline-start:${Math.round(72 * T)}px;top:${top}px;width:${pw}px;height:${Math.round(pw * 1.5)}px;border-radius:${Math.round(14 * T)}px;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.5)">${posterHTML(e, "", pw + "px")}</span>
-    <div style="position:absolute;inset-inline-start:${Math.round((72 + 256) * T)}px;top:${top + Math.round(120 * T)}px;inset-inline-end:${Math.round(72 * T)}px;font:600 ${Math.round(80 * T)}px/1.05 Oswald, var(--serif)">${escHTML(e.title)}</div></div>`;
-}
-// a profile place's preview: a Top Favorites tile at its size for that rank (rank 0: the profile banner)
-const _FR_FAV = r => r === 1 ? [860, 416] : r === 2 ? [420, 416] : [420, 254];
-const _FR_FAV_PH = r => r === 1 ? [395, 169] : [192, 132];   // a phone's tiles (css/profile.css --fav-l / --fav-s, max-width 700px)
-function _frFavHTML(w, h, rank, phone) {
-  const t = escHTML(_deEl("dTitle").value || "");
-  return `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${rank ? 20 : 24}px;overflow:hidden;background:#15151A;color:#fff">
-    <span data-frimg style="position:absolute;inset:0;background:url(\x27${_deBdUrl}\x27) 50% 25% / cover no-repeat"></span>
-    <span style="position:absolute;inset:0;background:${phone ? "linear-gradient(0deg, rgba(4,19,10,.95) 0%, rgba(4,19,10,.45) 50%, rgba(4,19,10,0) 78%)" : rank ? "linear-gradient(90deg, rgba(10,10,14,.94) 0%, rgba(10,10,14,.7) 45%, rgba(10,10,14,.25) 100%)" : "linear-gradient(0deg, rgba(10,10,14,.78) 0%, rgba(10,10,14,.25) 55%, rgba(10,10,14,.05) 100%)"}"></span>
-    <div style="position:absolute;inset-inline-start:${phone ? 14 : rank ? 28 : 40}px;bottom:${phone ? 14 : rank ? 28 : 36}px;font:600 ${phone ? (rank === 1 ? 24 : 17) : rank ? 30 : 48}px/1.1 var(--serif)">${rank ? t : "Your profile"}</div></div>`;
-}
+/* The previews are the real pieces (owner, 19 Dec 2026: "the exact preview of the backdrop they are adjusting"): each place's
+   own markup, from the code that draws it there — the title page's header (title-view.js), the Library's cards and top 3
+   (library-view.js), the profile's tiles (profile-v2.js) — in a small window of that screen's size with the site's styles
+   (backdrop-tools.js), and Create Card's real card. The frame takes the shape of the picture's box there. */
+const _frEntry = () => ({ ...(_detEntry || {}), title: _deEl('dTitle').value || '', poster_url: _posterUrl || '', ratings: draftRatings, status: _deEl('dStatus').value || _detEntry?.status, tmdb_id: _pendingTmdbId, tmdb_type: _pendingTmdbType, cat: _deEl('dCat').value });
+const _frLib = async () => { await mssLoadScript("js/sort-filter.js"); await mssLoadScript("js/library-view.js"); };
+const _frProf = async () => { await Promise.all(["rating-curve", "profile-stats", "year-goal"].map(f => mssLoadScript(`js/${f}.js`))); await mssLoadScript("js/profile-v2.js"); };
+const _frLibHTML = card => `<div class="page-wrap lib-page"><div class="lp-grid">${card.replace('<article ', '<article data-pv ')}</div></div>`;
+const _frView = (kind, html, art, css) => ({ label: kind === "phone" ? "On phones" : "On computers", ...MSSBdTools.screenOf(kind), html, css, art: art === "#" ? ".lp-art, .lib-pod-bg.is-bd" : art,
+  ready: d => { const x = d.querySelector(".pf-fav-title, .lib-pod-title"); if (x) mssPaintLogo(x, _frEntry()); if (typeof _libEpNames === "function") _libEpNames(d); } });
 function _frApply(all) {
   const out = {};
-  const FOLLOW = { big: "card", top: "card", fav: "card", favph: "fav", banner: "desk", ccwall: "desk", cca4: "ccwall" };   // places that follow another until framed on their own
+  const FOLLOW = { big: "card", top: "card", fav: "card", favph: "fav", banner: "desk", ccwall: "desk", cca4: "ccwall", bigph: "big", cardph: "card", topph: "top" };   // places that follow another until framed on their own
   Object.entries(all).forEach(([t, p]) => {
-    if (MSSBdTools.isDef(p)) return;                                                     // the default: nothing to keep
     const c = FOLLOW[t] && all[FOLLOW[t]];
+    if (MSSBdTools.isDef(p) && !(t.endsWith("ph") && c && !MSSBdTools.isDef(c))) return;   // the default: nothing to keep (a phone's is kept when its computer's was moved: each stays as its preview shows)
     if (c && p.x === c.x && p.y === c.y && p.z === c.z) return;                          // untouched: it keeps following that one
     out[t] = MSSBdTools.round(p);
   });
+  const kept = draftRatings._backdrop_pos; if (kept?.list) out.list = kept.list;        // (the list rows' framing: no page shows it now, so it isn't offered, but it's kept)
   if (Object.keys(out).length) draftRatings._backdrop_pos = out; else delete draftRatings._backdrop_pos;
   _deBdApply(); _deChanged();
   showToast("Framing updated — Save changes to keep it.");

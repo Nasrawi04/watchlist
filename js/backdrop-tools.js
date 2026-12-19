@@ -19,7 +19,11 @@
    Adjust framing (a side panel L / a full page): drag the picture or a crop box, zoom, each place framed on its own
      MSSBdTools.frame({ url, title, targets, order, ps, target, onLive, onApply, onClose })
        targets  { key: { label, short, aspect, preview: () => HTML } } — preview = the real piece at its real size
-                (scaled to fit); its [data-frimg] element is the picture that gets framed
+                (scaled to fit); its [data-frimg] element is the picture that gets framed. Or, exact (19 Dec 2026):
+                views()  → [{ label, w, h, html, art, css, ready(doc) }] — the place's real markup drawn in a small window of that
+                         screen's size with the site's own styles, so its sizes, fades and words are what the page shows.
+                         fill(doc) = draws into it once the styles are there. [data-pv] = the piece to show, art = the selector of its picture, css = more stylesheets
+                canvas() → { box: [w, h], draw(p, canvas) } — a picture the site draws itself (Create Card); box: where the backdrop goes
        ps       { key: { x, y, z } } where each place starts (missing → the default: centred, 25% from the top)
        target   the place edited first
        onLive(ps, target)   while editing (the page behind follows) · onApply(ps, handle) Apply · onClose(applied)
@@ -137,10 +141,14 @@ const MSSBdTools = (() => {
   /* ── Adjust framing ── */
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function paint(el, p) {
-    el.style.backgroundPosition = p ? `${p.x}% ${p.y}%` : '';
+    el.style[el.tagName === 'IMG' ? 'objectPosition' : 'backgroundPosition'] = p ? `${p.x}% ${p.y}%` : '';
     el.style.transform = p && p.z > 1 ? `scale(${p.z})` : '';
     el.style.transformOrigin = p ? `${p.x}% ${p.y}%` : '';
   }
+  /* The screen a place is previewed on: yours when it's that kind ('phone' / 'desk'), else a usual one → { w, h, bar (its scrollbar) } */
+  const barOf = () => document.documentElement.classList.contains('mss-scroll-locked') ? mssLockScroll.bar || 0 : Math.max(0, innerWidth - document.documentElement.clientWidth);
+  const screenOf = kind => (innerWidth < 768) === (kind === 'phone') ? { w: innerWidth, h: innerHeight, bar: F ? F.bar : barOf() }
+    : kind === 'phone' ? { w: 390, h: 844, bar: 0 } : { w: 1440, h: 900, bar: 0 };
   let F = null;   // { o, ps, target, mode, iw, ih, ptrs, h, applied }
   async function frame(o) {
     if (!o?.url) return;
@@ -149,13 +157,14 @@ const MSSBdTools = (() => {
     const devOf = t => o.targets[t].device || 'desk', given = o.order || Object.keys(o.targets), devs = [...new Set(given.map(devOf))];
     const order = devs.flatMap(d => given.filter(t => devOf(t) === d));
     const ps = {}; order.forEach(t => { ps[t] = { ...DEF, ...(o.ps?.[t] || {}) }; });
-    F = { o, order, ps, iw: 16, ih: 9, ptrs: new Map(), target: order.includes(o.target) ? o.target : order[0], mode: 'drag' };
+    F = { o, order, ps, iw: 16, ih: 9, ptrs: new Map(), views: {}, bar: barOf(), target: order.includes(o.target) ? o.target : order[0], mode: 'drag' };
     F.devOf = devOf; F.device = devOf(F.target); F.split = devs.length > 1;
     Object.defineProperty(F, 'p', { get() { return this.ps[this.target]; }, set(v) { this.ps[this.target] = v; } });
     const at = F;
     const im = new Image(); im.onload = () => { if (F !== at) return; F.iw = im.naturalWidth || 16; F.ih = im.naturalHeight || 9; stage(); }; im.src = o.url;
     const T = o.targets;
-    const pv = t => `<figure class="fr-fig is-${t}" data-dev="${devOf(t)}"${t !== F.target ? ' hidden' : ''}><button type="button" class="fr-pv is-${t}" data-frt="${t}" aria-pressed="false" aria-label="Frame for the ${esc(T[t].label.toLowerCase())}"><span class="fr-pv-in" aria-hidden="true">${T[t].preview()}</span></button><figcaption><span>${esc(T[t].label)}</span><em class="fr-on">Editing</em></figcaption></figure>`;
+    const pv = t => T[t].views || T[t].canvas ? `<figure class="fr-fig is-real is-${t}" data-dev="${devOf(t)}" data-frt="${t}"${t !== F.target ? ' hidden' : ''}><div class="fr-views" aria-hidden="true"></div></figure>`
+      : `<figure class="fr-fig is-${t}" data-dev="${devOf(t)}"${t !== F.target ? ' hidden' : ''}><button type="button" class="fr-pv is-${t}" data-frt="${t}" aria-pressed="false" aria-label="Frame for the ${esc(T[t].label.toLowerCase())}"><span class="fr-pv-in" aria-hidden="true">${T[t].preview()}</span></button><figcaption><span>${esc(T[t].label)}</span><em class="fr-on">Editing</em></figcaption></figure>`;
     /* Where you're framing (owner, 17 Nov 2026: "so the user exactly knows where they are adjusting"): every place as a
        small live thumbnail in its own shape, grouped by device, with Adjusted / Default; ‹ › step through them.
        Then "Now framing <place>" right above the picture you drag. */
@@ -180,17 +189,17 @@ const MSSBdTools = (() => {
           <div class="fr-now-t"><span class="fr-now-k">Now framing</span><b id="frNowL"></b><small id="frNowD"></small></div>
           <div class="fr-now-mode"><span class="sr-only" id="frModeL">Edit by</span>${mssSegHTML({ labelledby: 'frModeL', value: F.mode, data: { frset: 'mode' }, options: [['drag', 'Drag'], ['crop', 'Crop box']] })}</div>
         </div>
-        <div class="fr-stage-wrap" id="frWrap"></div>
+        <div class="fr-main" id="frMain"><div class="fr-stage-wrap" id="frWrap"></div>
         <div class="fr-ctl"><div class="fr-zoom"><button type="button" class="fr-zbtn" data-fr="out" aria-label="Zoom out">${icon('minus', 16)}</button>
           <input type="range" id="frZoom" min="100" max="250" step="1" aria-label="Zoom"><button type="button" class="fr-zbtn" data-fr="in" aria-label="Zoom in">${icon('plus', 16)}</button>
           <output class="fr-zoom-v" id="frZoomV" for="frZoom"></output></div>
         <p class="fr-help" id="frHelp"></p></div>
-        <div class="fr-pv-h"><h3 class="lyr-sec-h">Where it shows</h3><small>${order.length > 1 ? 'Exactly as it will look — each place is framed on its own' : 'Exactly as it will look'}</small></div>
-        <div class="fr-previews">${order.map(pv).join('')}</div>
+        <div class="fr-pv-h"><h3 class="lyr-sec-h">Where it shows</h3><small>Exactly as it will look${order.length > 1 ? ' — each place is framed on its own' : ''}</small></div>
+        <div class="fr-previews">${order.map(pv).join('')}</div></div>
         <p class="sr-only" id="frLive" aria-live="polite"></p>`,
       footer: { secondary: [{ label: 'Reset', onClick: () => { F.p = { ...DEF }; draw(true); } }, { label: 'Cancel', onClick: x => x.close() }],
         primary: { label: 'Apply', onClick: hh => { F.applied = true; clearTimeout(F.liveT); F.o.onLive?.(F.ps, F.target); const out = F.ps; hh.closeNow(); o.onApply && o.onApply(out); } } },
-      onClose: () => { const f = F; if (!f || f.h !== h) return; f.ro?.disconnect(); F = null; o.onClose && o.onClose(!!f.applied); } });
+      onClose: () => { const f = F; if (!f || f.h !== h) return; f.ro?.disconnect(); Object.values(f.views).flat().forEach(v => v.ro?.disconnect()); F = null; o.onClose && o.onClose(!!f.applied); } });
     F.h = h;
     h.body.querySelector('#frZoom').addEventListener('input', ev => zoomTo(Number(ev.target.value) / 100));
     h.body.addEventListener('click', ev => {
@@ -200,24 +209,105 @@ const MSSBdTools = (() => {
       const go = ev.target.closest('[data-frgo]'); if (go) return goTo(go.dataset.frgo);
       const stp = ev.target.closest('[data-frstep]');
       if (stp) { const n = order.length; return goTo(order[(order.indexOf(F.target) + Number(stp.dataset.frstep) + n) % n]); }
-      const t = ev.target.closest('[data-frt]'); if (t) return goTo(t.dataset.frt);
+      const t = ev.target.closest('button[data-frt]'); if (t) return goTo(t.dataset.frt);
     });
     scale();
     F.ro = new ResizeObserver(() => scale()); F.ro.observe(h.body);
     stage();
-    h.body.querySelector('#frStage')?.focus({ preventScroll: true });
+    stageEl()?.focus({ preventScroll: true });
   }
   // another place: its own framing, its preview, its shape for the frame
   function goTo(t) {
     if (!F || !F.o.targets[t]) return;
-    F.target = t; F.device = F.devOf(t);
+    F.target = t; F.device = F.devOf(t); F.over = null;
     stage();
     const it = F.h.body.querySelector(`[data-frgo="${t}"]`), list = it?.closest('.fr-nav-list');
     if (list && list.scrollWidth > list.clientWidth) list.scrollLeft = it.offsetLeft - (list.clientWidth - it.offsetWidth) / 2;
   }
+  /* ── exact previews ──
+     Drag: the preview itself is what you drag (live). Crop box: the whole picture on top, the preview under it. */
+  const viewsEl = () => F.h.body.querySelector(`.fr-fig.is-${F.target} .fr-views`);
+  const isLive = () => F.mode === 'drag' && !!F.views[F.target]?.length;
+  const stageEl = () => isLive() ? viewsEl() : F.h.body.querySelector('#frStage');
+  // the picture's box on screen, the one under the pointer when a place shows two (computer and phone)
+  function picBox() {
+    if (!isLive()) return stageEl().getBoundingClientRect();
+    const v = F.over || F.views[F.target][0];
+    if (v.card) return { width: v.canvas.clientWidth, height: v.canvas.clientWidth * v.card.box[1] / v.card.box[0] };
+    const k = v.fig.firstChild.clientWidth / (v.piece.offsetWidth || 1);
+    return { width: v.img.offsetWidth * k, height: v.img.offsetHeight * k };
+  }
+  function listen(st) {
+    if (!st || st.dataset.on) return; st.dataset.on = '1';
+    st.addEventListener('pointerdown', down); st.addEventListener('pointermove', move);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => st.addEventListener(t, up));
+    st.addEventListener('wheel', ev => { if (st.id !== 'frStage' && !isLive()) return; ev.preventDefault(); zoomTo(F.p.z * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
+    st.addEventListener('keydown', key);
+  }
+  // the site's own page at a screen's size, with only the place's piece in it: same styles, same sizes, nothing to press
+  const PLAIN = 'html,body{background:none!important;overflow:hidden!important}body{margin:0;min-height:0!important}body::before,body::after{display:none!important}*,*::before,*::after{transition:none!important;animation:none!important}';
+  async function openWindow(v, host) {
+    const fig = document.createElement('div'), f = document.createElement('iframe');
+    fig.className = 'fr-view' + (v.w < 768 ? ' is-ph' : ''); fig.innerHTML = '<div class="fr-view-in"></div><span class="fr-view-l"></span>';
+    fig.lastChild.textContent = v.label || '';
+    Object.assign(f, { tabIndex: -1, inert: true, title: v.label || 'Preview' }); f.style.width = v.w + 'px'; f.style.height = v.h + 'px';
+    fig.firstChild.append(f); host.append(fig);
+    const d = f.contentDocument; d.open(); d.write('<!doctype html><html><head></head><body></body></html>'); d.close();
+    const root = document.documentElement;
+    [...root.attributes].forEach(a => { if (a.name !== 'style') d.documentElement.setAttribute(a.name, a.value); });
+    d.documentElement.classList.remove('mss-img-fx');      // (pictures fade in as they load: the page's own listener does that, not here)
+    const sheets = [...new Set([...[...document.querySelectorAll('link[rel="stylesheet"]')].map(l => l.href), ...(v.css || []).map(c => new URL(c, document.baseURI).href)])];
+    const loaded = Promise.all(sheets.map(href => new Promise(ok => { const l = d.createElement('link'); l.rel = 'stylesheet'; l.onload = l.onerror = ok; l.href = href; d.head.append(l); setTimeout(ok, 6000); })));
+    const st = d.createElement('style'); st.textContent = PLAIN + `body{padding-inline-end:${v.bar || 0}px}`; d.head.append(st);
+    ['mssLogoLoaded', 'mssImgError'].forEach(n => { if (typeof window[n] === 'function') d.defaultView[n] = window[n]; });   // what the pieces' pictures call
+    d.body.innerHTML = v.html;
+    if (v.fill) { await loaded; await v.fill(d); }
+    const piece = d.querySelector('[data-pv]') || d.body.firstElementChild, img = v.art ? piece.querySelector(v.art) : piece.querySelector('[data-frimg]');
+    if (img) {
+      img.removeAttribute('style'); img.removeAttribute('data-bd'); img.dataset.frimg = ''; img.classList.add('in');
+      if (img.tagName === 'IMG') img.src = F.o.url; else img.style.backgroundImage = `url('${String(F.o.url).replace(/'/g, '%27')}')`;
+    }
+    const out = { fig, f, d, piece, img };
+    await loaded;
+    v.ready?.(d);
+    if (typeof MSSI18n !== 'undefined') MSSI18n.into(d.body);
+    try { (out.ro = new ResizeObserver(() => F && fit(out))).observe(piece); } catch {}
+    return out;
+  }
+  // only the piece shows, at the width there is (never bigger than life)
+  function fit(v) {
+    const r = v.piece.getBoundingClientRect(), box = v.fig.firstChild; if (!r.width || !v.fig.isConnected) return;
+    box.style.maxWidth = Math.ceil(r.width) + 'px';
+    const k = box.clientWidth / r.width; if (!k) return;
+    v.f.style.transform = `scale(${k}) translate(${-r.left}px, ${-r.top}px)`; box.style.height = r.height * k + 'px';
+  }
+  async function openViews(t) {
+    const at = F, T = at.o.targets[t], host = at.h.body.querySelector(`.fr-fig.is-${t} .fr-views`);
+    if (!host || at.views[t]) return;
+    at.views[t] = [];
+    host.classList.add('is-wait');
+    try {
+      if (T.canvas) {
+        const c = await T.canvas(), cv = document.createElement('canvas');
+        if (F !== at) return;
+        if (c) { cv.className = 'fr-card'; host.append(cv); at.views[t] = [{ canvas: cv, card: c }]; }
+      } else {
+        const list = await T.views();
+        if (F !== at) return;
+        const got = await Promise.all(list.map(v => openWindow(v, host)));
+        if (F === at) at.views[t] = got;
+      }
+    } catch (err) { console.error('Framing preview:', err); }
+    if (F !== at) return;
+    host.classList.remove('is-wait');
+    const it = at.h.body.querySelector(`[data-frgo="${t}"] .fr-nav-box`), a = aspect(t);      // the thumbnail takes the real shape too
+    if (it && a) { const w = a >= 84 / 48 ? 84 : Math.round(48 * a); it.style.width = w + 'px'; it.style.height = Math.round(w / a) + 'px'; }
+    if (at.target === t) { const had = at.h.body.querySelector('#frStage') === document.activeElement; stage(); if (had) stageEl()?.focus({ preventScroll: true }); }
+  }
   // the previews are the real pieces at their real size, scaled to the panel's width
   function scale() {
     if (!F?.h) return;
+    (F.views[F.target] || []).forEach(v => v.piece && fit(v));
     F.h.body.querySelectorAll('.fr-pv').forEach(pv => {
       const inn = pv.querySelector('.fr-pv-in'), first = inn.firstElementChild; if (!first) return;
       const w = first.offsetWidth, hh = first.offsetHeight, k = pv.clientWidth / (w || 1);
@@ -226,6 +316,9 @@ const MSSBdTools = (() => {
   }
   // the shape of a place's picture box (from its preview), so the frame matches it
   function aspect(t = F.target) {
+    const v = F.views[t]?.[0];
+    if (v?.card) return v.card.box[0] / v.card.box[1];
+    if (v?.img?.offsetWidth > 4 && v.img.offsetHeight > 4) return v.img.offsetWidth / v.img.offsetHeight;
     const el = F?.h?.body.querySelector(`[data-frt="${t}"] [data-frimg]`), r = el && el.getBoundingClientRect();
     return r && r.width > 4 && r.height > 4 ? r.width / r.height : F.o.targets[t].aspect;
   }
@@ -243,6 +336,7 @@ const MSSBdTools = (() => {
     if (!F?.h) return;
     // "Where it shows": only the place being framed (pick another with Frame for) — shown first, so the frame takes its shape
     F.h.body.querySelectorAll('.fr-fig').forEach(f => { f.hidden = !f.classList.contains('is-' + F.target); });
+    if ((F.o.targets[F.target].views || F.o.targets[F.target].canvas) && !F.views[F.target]) openViews(F.target);
     scale();
     const b = F.h.body, wrap = b.querySelector('#frWrap'), crop = F.mode === 'crop', a = aspect(), lbl = esc(F.o.targets[F.target].label.toLowerCase()), u = esc(F.o.url);
     wrap.innerHTML = crop
@@ -262,16 +356,20 @@ const MSSBdTools = (() => {
     // where on the site this place is (target.where), else just the device
     b.querySelector('#frNowD').textContent = T.where || [F.split ? (F.device === 'phone' ? 'On phones' : 'On computers') : '', n > 1 ? `Place ${i + 1} of ${n}` : ''].filter(Boolean).join(' · ');
     const stp = b.querySelector('#frStep'); if (stp) stp.textContent = `${i + 1} of ${n}`;
-    const st = b.querySelector('#frStage');
-    st.addEventListener('pointerdown', down); st.addEventListener('pointermove', move);
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => st.addEventListener(t, up));
-    st.addEventListener('wheel', ev => { ev.preventDefault(); zoomTo(F.p.z * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
-    st.addEventListener('keydown', key);
+    const live = isLive(), vs = viewsEl();
+    b.querySelector('#frMain').classList.toggle('is-live', live);
+    if (vs) {
+      vs.classList.toggle('is-live', live);
+      if (live) { listen(vs); Object.entries({ tabindex: '0', role: 'group', 'aria-roledescription': 'framing area', 'aria-label': `Framing for the ${F.o.targets[F.target].label.toLowerCase()}`, 'aria-describedby': 'frHelp' }).forEach(([k, x]) => vs.setAttribute(k, x)); vs.removeAttribute('aria-hidden'); }
+      else { vs.removeAttribute('tabindex'); vs.setAttribute('aria-hidden', 'true'); }
+    }
+    listen(b.querySelector('#frStage'));
+    scale();
     draw();
   }
   // drag the picture: 1px of drag = 1px of picture, never past an edge
   function shift(dx, dy) {
-    const r = F.h.body.querySelector('#frStage').getBoundingClientRect(), s = Math.max(r.width / F.iw, r.height / F.ih);
+    const r = picBox(), s = Math.max(r.width / F.iw, r.height / F.ih);
     const dw = r.width - F.p.z * F.iw * s, dh = r.height - F.p.z * F.ih * s;
     if (dw < -0.5) F.p.x = clamp(F.p.x + dx * 100 / dw, 0, 100);
     if (dh < -0.5) F.p.y = clamp(F.p.y + dy * 100 / dh, 0, 100);
@@ -302,6 +400,8 @@ const MSSBdTools = (() => {
       if (!hd && !ev.target.closest('#frBox')) return;
       F.grab = hd ? hd.dataset.h : 'move';
     }
+    if (st.id !== 'frStage' && !isLive()) return;
+    if (isLive()) { const el = ev.target.closest('.fr-view, .fr-card'); F.over = (F.views[F.target] || []).find(v => (v.fig || v.canvas) === el) || null; }
     st.setPointerCapture(ev.pointerId);
     F.ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (!crop && F.ptrs.size === 2) { const [a, b] = [...F.ptrs.values()]; F.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: F.p.z }; }
@@ -339,6 +439,7 @@ const MSSBdTools = (() => {
   function drawNow(said) {
     const p = F.p, b = F.h.body;
     b.querySelectorAll('[data-frimg]').forEach(el => { const t = el.closest('[data-frt]')?.dataset.frt; paint(el, t ? F.ps[t] : p); });
+    (F.views[F.target] || []).forEach(v => v.card ? v.card.draw(p, v.canvas) : v.img && paint(v.img, p));
     // the place thumbnails follow, and say which places you've changed
     b.querySelectorAll('[data-frgo]').forEach(it => {
       const t = it.dataset.frgo, def = isDef(F.ps[t]);
@@ -359,5 +460,5 @@ const MSSBdTools = (() => {
   const isDef = p => !p || (p.z === 1 && Math.abs(p.x - 50) < 0.5 && Math.abs(p.y - 25) < 0.5);
   const round = p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, z: Math.round(p.z * 100) / 100 });
 
-  return { load, tone, toTop, langName, gridHTML, selHTML, mountLang, frame, paint, isDef, round, DEF, ZMAX };
+  return { load, tone, toTop, langName, gridHTML, selHTML, mountLang, frame, paint, screenOf, isDef, round, DEF, ZMAX };
 })();

@@ -17,7 +17,7 @@
      MSSShareCard.share(profile) / save(profile)   the card as an image: the share sheet with the link / a file
      MSSShareCard.open({ profile, onChange })      the Share card panel: preview, the choices, Copy link · Copy image · Save · Share
                                                    (profile is the page's own object: its profile_layout changes with your choices)
-     MSSShareCard.frameTarget(path)                the card's place in Adjust framing (MSSBdTools.frame targets)
+     MSSShareCard.frameTarget(path, profile)       the card's place in Adjust framing (MSSBdTools.frame targets)
      MSSShareCard.canShare()                       does this device have a share sheet for images?
    Needs config.js, db.js; loads js/qr.js, js/panel.js and js/backdrop-tools.js when they're needed. Styles: style.css "Share card" (.sc-*).
 ═══════════════════════════════════════════════════════════════ */
@@ -335,12 +335,20 @@ const MSSShareCard = (() => {
     draw(true);
   }
   // the card's place in Adjust framing (also in Edit profile › Profile backdrop, so both edit the same one)
-  const frameTarget = path => ({ label: 'Share card', short: 'Share card', where: 'The picture on your share card, when you choose your backdrop', device: 'phone', aspect: 37 / 30,
-    preview: () => `<div class="sc-fr" data-frimg style="background-image:url('${IMG}w1280${path}')"></div>` });
+  // p: whose card; it's drawn for real, with the framing as it's dragged
+  const frameTarget = (path, p) => ({ label: 'Share card', short: 'Share card', where: 'The picture on your share card, when you choose your backdrop', device: 'phone', aspect: 37 / 30,
+    canvas: async () => {
+      const c = { ...choice(p), pic: 'backdrop' }, name = (p.display_name || '') + p.username;
+      const [main, marks] = await Promise.all([img(`${IMG}w1280${path}`), logo(TONE[c.tone].logo), mssLoadScript('js/qr.js'), mssFontsReady(),
+        document.fonts?.load ? Promise.all([document.fonts.load('600 40px Oswald', name), document.fonts.load('700 40px Manrope', name)]).catch(() => {}) : null]);
+      if (!main) return null;
+      const lay = layoutOf(p);
+      return { box: [W, PIC.backdrop * U], draw: (pos, cv) => paint(cv, { ...p, profile_layout: { ...lay, banner: { ...lay.banner, path, pos: { card: pos } } } }, c, 'backdrop', { main, logo: marks }) };
+    } });
   async function frame() {
     const b = B && bannerOf(B.p); if (!b) return;
     await mssLoadScript('js/backdrop-tools.js');
-    MSSBdTools.frame({ url: `${IMG}w1280${b.path}`, title: b.title || '', targets: { card: frameTarget(b.path) }, ps: b.pos || {}, target: 'card',
+    MSSBdTools.frame({ url: `${IMG}w1280${b.path}`, title: b.title || '', targets: { card: frameTarget(b.path, B.p) }, ps: b.pos || {}, target: 'card',
       onApply: all => {
         put(lay => {
           const pos = { ...(lay.banner.pos || {}) };

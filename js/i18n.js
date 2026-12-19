@@ -32,7 +32,7 @@
      MSSI18n.prepare(code)             → Promise: download + keep a language before switching to it
 ═══════════════════════════════════════════════════════════════ */
 const MSSI18n = (() => {
-  const VERSION = '6';
+  const VERSION = '7';
   const UI_LANGS = ['ar', 'fa', 'hr', 'es', 'fr', 'pt', 'de', 'it', 'tr', 'ru', 'hi', 'ur', 'ja', 'zh'];
   const RTL = new Set(['ar', 'fa', 'ur', 'he']);
   const STORE = 'mss_i18n_';
@@ -264,6 +264,9 @@ const MSSI18n = (() => {
     try { UI_LANGS.forEach(x => localStorage.removeItem(STORE + x)); } catch {}
   }
 
-  return { t, has, prepare, lang, dir, locale, UI_LANGS, get isRTL() { return dir === 'rtl'; } };
+  // a document of our own (Adjust framing's previews, backdrop-tools.js): its words, once it's drawn
+  const into = node => { if (lang !== 'en' && exact.size) walk(node); };
+
+  return { t, has, into, prepare, lang, dir, locale, UI_LANGS, get isRTL() { return dir === 'rtl'; } };
 })();
 const mssT = MSSI18n.t;

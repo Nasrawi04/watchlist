@@ -45,6 +45,7 @@
       <img class="lh-bd" id="lvBd" alt="" hidden>
       <span class="lh-shade" aria-hidden="true"></span>
       <div class="lh-top">
+        <button type="button" class="lh-bd-btn" id="lvFrBtn" hidden onclick="_lvFrame()" aria-label="Adjust framing"></button>
         <button type="button" class="lh-bd-btn" id="lvBdBtn" hidden onclick="_lvPickBackdrop()"></button>
       </div>
       <div class="lh-in">
@@ -291,18 +292,19 @@ function _lvHero() {
   const bdBtn = $('lvBdBtn');
   bdBtn.hidden = !own || !_lvItems.length;
   bdBtn.innerHTML = `${icon('image', 14)}<span>Edit backdrop</span>`;
+  $('lvFrBtn').innerHTML = `${icon('crop', 14)}<span>Adjust framing</span>`;
   _lvPaintBackdrop();
 }
 
 /* The backdrop: the owner's pick (backdrop_item, sql/124 — this device until it runs), else the first title
    (the #1 of a ranked list). The pick is "<item id>|<TMDB backdrop path>" (one picture of that title), or an
-   older "<item id>" (that title's own backdrop: an entry's owner's choice and framing, MSSBackdrop). */
+   older "<item id>" (that title's own backdrop: an entry's owner's choice and framing, MSSBackdrop); then "|" and
+   the list's own framing (Adjust framing — MSSBackdrop.listPick). */
 const _lvBdKey = () => 'msf_list_bd_' + _lvList.id;
 function _lvBdPick() {
   let v = _lvList.backdrop_item;
   if (!('backdrop_item' in _lvList)) try { v = localStorage.getItem(_lvBdKey()); } catch {}
-  const [id, path] = String(v || '').split('|');
-  return { id: id || null, path: /^\/[\w.-]{1,120}$/.test(path || '') ? path : null };
+  return MSSBackdrop.listPick(v);
 }
 function _lvBdItem() {
   const { id } = _lvBdPick();
@@ -315,13 +317,47 @@ async function _lvPaintBackdrop(previewPath) {
   const real = !_lvIsTmdbOnly(e), phone = matchMedia('(max-width:640px)').matches;
   let u = path ? MSSBackdrop.src(path) : await MSSBackdrop.url(real ? e : { tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type });
   const poster = !u;
+  $('lvFrBtn').hidden = !_lvOwn() || poster;
   if (poster) u = safeURL(e.poster_url);
   if (!u) return;
   hero.classList.toggle('is-poster', poster);
-  img.setAttribute('style', real && !poster && !path ? MSSBackdrop.style(e, true, phone ? 'phone' : 'desk') : '');
+  const own = previewPath === undefined && pick.id === e.id ? pick.pos : null;      // the list's own framing, else (its own picture) how the title's is framed
+  img.setAttribute('style', poster ? '' : own ? MSSBackdrop.style(own, true, phone ? 'phone' : 'desk') : real && !path ? MSSBackdrop.style(e, true, phone ? 'phone' : 'desk') : '');
   if (img.getAttribute('src') === u) { hero.classList.add('has-bd'); return; }
   img.onload = () => hero.classList.add('has-bd');
   img.src = u; img.hidden = false;
+}
+
+/* Adjust framing (owner) — the site's framing tool (backdrop-tools.js), on this list's own header: computer and phone on
+   their own. Kept with the picture in backdrop_item; another picture starts from the default again. */
+async function _lvFrame() {
+  await mssLoadScript('js/backdrop-tools.js');
+  const e = _lvBdItem(); if (!e) return;
+  const pick = _lvBdPick(), at = pick.id === e.id ? pick : { path: null, pos: null }, real = !_lvIsTmdbOnly(e);
+  const u = at.path ? MSSBackdrop.src(at.path) : await MSSBackdrop.url(real ? e : { tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type });
+  if (!u) return;
+  const from = at.pos || (real && !at.path ? e : null), ps = {};
+  ['desk', 'phone'].forEach(k => { const p = from && MSSBackdrop.pos(from, k); if (p) ps[k] = p; });
+  const head = () => {
+    const c = $('lvHero').cloneNode(true);
+    [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
+    c.dataset.pv = ''; c.classList.add('has-bd'); c.classList.remove('is-poster');
+    return `<div class="page-wrap lv-wrap">${c.outerHTML}</div>`;
+  };
+  // this header turns into its phone layout at 640px: a screen between that and a small tablet previews a usual phone
+  const view = k => ({ label: k === 'phone' ? 'On phones' : 'On computers', ...(k === 'phone' && innerWidth > 640 ? { w: 390, h: 844, bar: 0 } : MSSBdTools.screenOf(k)), art: '.lh-bd', html: head() });
+  const T = (k, where, aspect) => ({ label: 'List header', short: 'List header', where, device: k, aspect, views: () => [view(k)] });
+  const phone = matchMedia('(max-width:640px)').matches;
+  MSSBdTools.frame({ url: u, title: _lvList.title, ps, target: phone ? 'phone' : 'desk',
+    targets: { desk: T('desk', 'The picture across the top of this list — on a computer or tablet, and in the Lists menu', 1334 / 460), phone: T('phone', 'The picture across the top of this list — on a phone', 366 / 520) },
+    onLive: all => MSSBdTools.paint($('lvBd'), all[phone ? 'phone' : 'desk']),
+    onApply: all => {
+      const out = {}; ['desk', 'phone'].forEach(k => { out[k] = MSSBdTools.round(all[k] || MSSBdTools.DEF); });
+      const def = MSSBdTools.isDef(all.desk) && MSSBdTools.isDef(all.phone) && !(real && !at.path && MSSBackdrop.pos(e, 'desk'));
+      // back to the default framing: just the picture, as before (or nothing, when none was picked)
+      _lvSetBackdrop(def ? (pick.id === e.id ? (at.path ? `${e.id}|${at.path}` : e.id) : null) : `${e.id}|${at.path || ''}|${JSON.stringify(out)}`, 'Framing saved.');
+    },
+    onClose: applied => { if (!applied) _lvPaintBackdrop(); } });
 }
 
 /* Edit backdrop (owner) — like the Edit page's picker: first the list's titles; pick one and you see every
@@ -424,16 +460,16 @@ function _bpPick(i) {
   const img = $('lvBd'); img.setAttribute('style', ''); img.src = MSSBackdrop.src(p.file_path); img.hidden = false;
   $('lvHero').classList.remove('is-poster');
 }
-async function _lvSetBackdrop(v) {
+async function _lvSetBackdrop(v, said) {
   const prev = _lvList.backdrop_item;
   if ('backdrop_item' in _lvList) {
     _lvList.backdrop_item = v;
     const { error } = await sb.from('favorite_lists').update({ backdrop_item: v }).eq('id', _lvList.id).eq('user_id', _lvUser.id);
-    if (error) { _lvList.backdrop_item = prev; showToast('Couldn’t save that — try again.', 'err'); return; }
+    if (error) { _lvList.backdrop_item = prev; _lvPaintBackdrop(); showToast('Couldn’t save that — try again.', 'err'); return; }
   } else try { v ? localStorage.setItem(_lvBdKey(), v) : localStorage.removeItem(_lvBdKey()); } catch {}
   if (_bp) { _bp.used = true; _bp.h.closeNow(); }
   _lvPaintBackdrop();
-  showToast(v ? 'Backdrop changed.' : 'Back to the default backdrop.');
+  showToast(said || (v ? 'Backdrop changed.' : 'Back to the default backdrop.'));
 }
 
 /* ── The bar under the hero: Edit list (owner / shared) · Share · Export · ⋯ · likes (someone else's) ── */

@@ -16,7 +16,8 @@
      seasons: [numbers] (default every season), label: 'All seasons' (under the title),
      userId: whose name / avatar goes in the footer })
    MSSEpChart.scoreOf(state, source, season, ep) · key(season, ep) · blank()
-   Requires config.js (mssFontsReady, safeURL), nav.js (tmdbFetch), episode-ratings.js (MSSEp).
+   Requires config.js (mssFontsReady, safeURL), nav.js (tmdbFetch), episode-ratings.js (MSSEp), and
+   create-card.js (the looks: _ccLook, _ccPaint — loaded here when it isn't on the page yet).
 ══════════════════════════════════════════════════════════════ */
 const MSSEpChart = (() => {
   const SIZES = { square: [1080, 1080], story: [1080, 1920], wide: [1600, 900], a4: [1240, 1754] };
@@ -113,16 +114,18 @@ const MSSEpChart = (() => {
   // the rating scale's tiers (MSS_TIERS, config.js): their lower bounds for the legend, and a tier by key
   const BAND_MIN = Object.fromEntries(MSS_TIERS.map(t => [t.key, t.min ? t.min.toFixed(t.min === 9.9 ? 2 : 1) + '+' : '< 4']));
   const TIER = k => MSS_TIERS.find(t => t.key === k);
-  /* Create Card's styles (create-card.js CC_STYLES — css/theme.css values; keep the three in step): Dark · Light ·
-     Backdrop (the dark set over the show's picture, blurred). page: the background · panel: the stats / label boxes ·
-     card: the AVG row · empty: a box with no score · olive: the eyebrow / headings green */
-  const STYLES = {
+  /* The looks are Create Card's (create-card.js _ccLook: Dark · Light · Cinematic, coloured by the show's picture).
+     page: the background · panel: the stats / label boxes · card: the AVG row · empty: a box with no score ·
+     olive: the eyebrow / headings' colour */
+  const lookOf = (key, img) => { const L = _ccLook(key, img); return { L, page: L.bg, panel: L.panel, card: L.panel2, line: L.line, head: L.head, text: L.text, sub: L.muted, olive: L.link,
+    empty: L.empty, dash: L.dash, icon: L.text2, ring: L.ring, shadow: L.shadow, brand: L.brand, onBrand: L.onBrand }; };
+  // A4 is the first page of the Export Studio's PDF: in Dark / Light it keeps the PDF's own colours (css/theme.css), like the pages after it
+  const PDF_PAGE = {
     dark:  { page: '#04130A', panel: '#1A2E20', card: '#13261A', line: '#364738', head: '#F3EEDC', text: '#E9E4D2', sub: '#AEAB9F', olive: '#A6CCB1',
              empty: '#1E3325', dash: '#778171', icon: '#C7C4B7', ring: 'rgba(243,238,220,.16)', shadow: 'rgba(0,0,0,.5)', brand: '#1F4D33', onBrand: '#F3EEDC' },
     light: { page: '#F3EEDC', panel: '#FEFCF3', card: '#E9E2CB', line: '#C7C8BD', head: '#1F4D33', text: '#1E2A22', sub: '#525E56', olive: '#24583A',
              empty: '#E6E0CA', dash: '#7C827A', icon: '#3A453E', ring: 'rgba(30,42,34,.12)', shadow: 'rgba(30,42,34,.28)', brand: '#1F4D33', onBrand: '#F3EEDC' },
   };
-  STYLES.backdrop = { ...STYLES.dark, panel: 'rgba(10,30,18,.72)', card: 'rgba(10,30,18,.55)', line: 'rgba(243,238,220,.16)', empty: 'rgba(243,238,220,.10)', ring: 'rgba(243,238,220,.2)' };
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   // an image filling a box, cropped like the site does: focal point x% y% (MSSBackdrop.pos; default centred, 25% down) and zoom
   function cover(ctx, img, x, y, w, h, pos) {
@@ -132,24 +135,12 @@ const MSSEpChart = (() => {
     ctx.drawImage(img, x + (w - dw) * (p.x / 100), y + (h - dh) * (p.y / 100), dw, dh);
     ctx.restore();
   }
-  // the Backdrop style's background: the picture blurred to fill it (made at a quarter size), kept per picture and size
-  const blurCache = new Map();
-  function blurred(img, W, H, pos) {
-    if (!img) return null;
-    const k = `${img.src}|${W}x${H}|${JSON.stringify(pos)}`;
-    if (blurCache.has(k)) return blurCache.get(k);
-    const w = Math.round(W / 4), h = Math.round(H / 4), c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d');
-    if ('filter' in x) { x.filter = 'blur(8px) saturate(1.4)'; cover(x, img, -24, -24, w + 48, h + 48, pos); }
-    else { const s = document.createElement('canvas'); s.width = Math.max(1, Math.round(w / 10)); s.height = Math.max(1, Math.round(h / 10)); cover(s.getContext('2d'), img, 0, 0, s.width, s.height, pos); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, w, h); }
-    blurCache.set(k, c);
-    return c;
-  }
   // the show's logo for a style (as Create Card's _ccLogoFor): on Light, a mostly-light logo is filled with the heading colour
   const logoCache = new Map();
   function logoFor(lg, sty, head) {
     if (sty !== 'light') return lg;
-    if (logoCache.has(lg)) return logoCache.get(lg) || lg;
+    const at = `${lg.src}|${head}`;
+    if (logoCache.has(at)) return logoCache.get(at) || lg;
     let out = null;
     try {
       const c = document.createElement('canvas'), k = Math.min(1, 64 / Math.max(lg.naturalWidth, lg.naturalHeight));
@@ -164,7 +155,7 @@ const MSSEpChart = (() => {
         out = t;
       }
     } catch { out = null; }
-    logoCache.set(lg, out);
+    logoCache.set(at, out);
     return out || lg;
   }
   const iconCache = {};
@@ -198,6 +189,7 @@ const MSSEpChart = (() => {
   }
 
   async function draw(cv, st, o = {}) {
+    if (typeof _ccLook === 'undefined') await mssLoadScript('js/create-card.js');
     await mssFontsReady();   // the site's fonts, every weight the picture uses (config.js)
     const size = SIZES[o.size] ? o.size : 'square', src = o.source || st.source, seasons = o.seasons || st.seasons;
     const wide = size === 'wide', story = size === 'story', a4 = size === 'a4', tall = story || a4;
@@ -205,7 +197,7 @@ const MSSEpChart = (() => {
     const scored = [];
     seasons.forEach(sn => (st.eps[sn] || []).forEach(ep => { const v = sco(sn, ep); if (v != null) scored.push({ s: sn, ep, v }); }));
     const { who, backdrop, poster, logo, avatar, tlogo } = await images(st.show, o.userId, st.entry);
-    const sty = STYLES[o.theme] ? o.theme : 'dark', dark = sty !== 'light', C = STYLES[sty];
+    const sty = ['light', 'backdrop'].includes(o.theme) ? o.theme : 'dark', dark = sty !== 'light', pdf = a4 && sty !== 'backdrop', C = pdf ? PDF_PAGE[sty] : lookOf(sty, backdrop || poster);
     // the site's rating scale, in the picture's style: a tier's colour (PAL) and the text on it (INK); Masterpiece is gold
     const PAL = Object.fromEntries(MSS_TIERS.map(t => [t.key, dark ? t.dark : t.light]));
     const INK = Object.fromEntries(MSS_TIERS.map(t => [t.key, dark ? t.onD : t.onL]));
@@ -279,26 +271,13 @@ const MSSEpChart = (() => {
     // words → lines no wider than max (in the current font)
     const wrap = (t, max) => { const out = []; let ln = ''; String(t || '').split(/\s+/).forEach(w => { const tryLn = ln ? ln + ' ' + w : w; if (ln && g.measureText(tryLn).width > max) { out.push(ln); ln = w; } else ln = tryLn; }); if (ln) out.push(ln); return out; };
 
-    // ── The page, full bleed like Create Card: the style's background, the chosen backdrop across the top fading into it
-    //    (Backdrop: the same picture blurred under the whole picture, a deep-forest shade over it) ──
+    // ── The page, full bleed like Create Card: the style's background, the chosen backdrop across the top fading into it ──
     const cx = 0, cw = W;
     const pos = typeof MSSBackdrop !== 'undefined' && st.entry ? MSSBackdrop.pos(st.entry, a4 ? 'cca4' : 'ccwall') : null;
     const band = Math.min(H, headH + px(tall ? 220 : 150));
-    g.fillStyle = C.page; g.fillRect(0, 0, W, H);
-    if (sty === 'backdrop') {
-      const b = blurred(backdrop || poster, W, H, backdrop ? pos : null);
-      if (b) { g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, W, H); g.restore(); }
-      if (backdrop) {   // the sharp picture at the top, melting into the blurred one
-        const m = document.createElement('canvas'); m.width = W; m.height = Math.ceil(band);
-        const mx = m.getContext('2d'); cover(mx, backdrop, 0, 0, W, band, pos);
-        const f = mx.createLinearGradient(0, 0, 0, band); f.addColorStop(0, '#000'); f.addColorStop(0.55, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)');
-        mx.globalCompositeOperation = 'destination-in'; mx.fillStyle = f; mx.fillRect(0, 0, W, band);
-        g.drawImage(m, 0, 0);
-      }
-      const sh = g.createLinearGradient(0, 0, 0, H), t = Math.min(0.9, band / H);
-      sh.addColorStop(0, 'rgba(4,14,8,.22)'); sh.addColorStop(t * 0.35, 'rgba(4,14,8,.52)'); sh.addColorStop(t, 'rgba(4,14,8,.66)'); sh.addColorStop(1, 'rgba(4,14,8,.74)');
-      g.fillStyle = sh; g.fillRect(0, 0, W, H);
-    } else if (backdrop) {
+    if (!pdf) _ccPaint(g, { W, H, img: backdrop, pos, bandH: backdrop ? band : 0 }, C.L);
+    else { g.fillStyle = C.page; g.fillRect(0, 0, W, H); }
+    if (pdf && backdrop) {
       cover(g, backdrop, 0, 0, W, band, pos);
       const f = g.createLinearGradient(0, 0, 0, band), c = C.page;
       if (sty === 'light') { f.addColorStop(0, rgba(c, .10)); f.addColorStop(0.28, rgba(c, .58)); f.addColorStop(0.6, rgba(c, .9)); f.addColorStop(1, c); }
@@ -462,7 +441,7 @@ const MSSEpChart = (() => {
     if (showStats) {
       const sx = cx + cw - P - statsW, sy = bodyTop + px(40);
       const rowH = Math.min(px(wide ? 82 : 96), (H - M - footH - px(30) - sy - px(70)) / SS.length), sh = px(70) + rowH * SS.length + px(6);
-      g.save(); if (sty !== 'backdrop') { g.shadowColor = dark ? 'rgba(0,0,0,.35)' : 'rgba(60,45,25,.07)'; g.shadowBlur = px(18); g.shadowOffsetY = px(4); }
+      g.save(); if (pdf) { g.shadowColor = dark ? 'rgba(0,0,0,.35)' : 'rgba(60,45,25,.07)'; g.shadowBlur = px(18); g.shadowOffsetY = px(4); }
       g.fillStyle = C.panel; g.beginPath(); g.roundRect(sx, sy, statsW, sh, px(20)); g.fill(); g.restore();
       g.strokeStyle = C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(sx + .75, sy + .75, statsW - 1.5, sh - 1.5, px(20)); g.stroke();
       g.fillStyle = C.olive; g.font = `600 ${px(18)}px Manrope, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';

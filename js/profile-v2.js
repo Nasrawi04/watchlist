@@ -105,6 +105,15 @@ const MSSProfile = (() => {
   }
   // the header at a fixed size, for the backdrop editor and Adjust framing (scaled down there): the photo, the name, the backdrop
   const HERO_PV = { desk: { w: 1440, h: 700 }, phone: { w: 370, h: 560, ph: true } };
+  // your real header, for Adjust framing: the one on the page (a copy of it), else drawn from the profile (the Edit page)
+  function headPreview(p, phone) {
+    const hero = P.head?.el.querySelector('.pf-hero');
+    let html;
+    if (hero) { const c = hero.cloneNode(true); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); c.removeAttribute('id'); c.dataset.pv = ''; c.classList.add('has-bd'); html = c.outerHTML; }
+    else html = heroPv(p, HERO_PV[phone ? 'phone' : 'desk'], 'x').replace(/^<div[^>]*>/, '').replace(/<\/div>$/, '').replace('<div class="tv-hero ', '<div data-pv class="tv-hero ');
+    return `<div class="page-wrap pf-page"><div class="tv-page de-page tp-page pf-tp${phone ? ' is-phone' : ''}">${html}</div></div>`;
+  }
+  const headView = (p, kind) => ({ label: kind === 'phone' ? 'On phones' : 'On computers', ...MSSBdTools.screenOf(kind), css: ['css/profile.css'], art: '.tv-hero-bg', html: headPreview(p, kind === 'phone') });
   function heroPv(p, s, url) {
     const since = memberSince(p);
     return `<div class="tv-page tp-page pf-tp pf-pvwrap${s.ph ? ' is-phone is-phone-pv' : ' is-desk-pv'}" style="width:${s.w}px;height:${s.h}px">
@@ -414,6 +423,16 @@ const MSSProfile = (() => {
         ${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fav-favs')}</span>
       ${sv != null ? `<span class="pf-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : ''}
     </button>`;
+  }
+  // your Overview in a preview's own window (Adjust framing on the Edit page), so a tile has the size it has on your profile
+  // (the two columns are evened out there too: balance) — only where no profile is on the page
+  async function favPreview(doc, p, entries, id) {
+    if (P.ov) return;
+    P.ov = { el: doc.querySelector('[data-ov]'), profile: p, entries, editable: true };   // (drawn only: nothing is checked or saved)
+    draw();
+    await doc.fonts?.ready; balance();
+    P.ov.el.querySelectorAll('.pf-fav').forEach(t => { if (t.dataset.fav !== id) return; t.dataset.pv = ''; const bg = t.querySelector('.pf-fav-bg'); bg.replaceWith(bg.cloneNode()); });   // (a copy: its saved framing arrives late and mustn't land on the one being framed)
+    P.ov = null;
   }
   // the backdrop on every tile, phones too (owner, 27 Nov 2026); framed for the tile's shape: a phone's tiles have their own
   // framing ('favph' — Edit page › Adjust framing › Top Favorites on a phone), the desktop tile's until framed
@@ -1074,10 +1093,10 @@ const MSSProfile = (() => {
         follow(sel);
       },
       framing: {
-        targets: sel => { const url = MSSBackdropPicker.url(sel), D = HERO_PV.desk, M = HERO_PV.phone;
-          return { desk: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a computer or tablet', device: 'desk', aspect: D.w / D.h, preview: () => heroPv(p, D, url) },
-            phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: M.w / M.h, preview: () => heroPv(p, M, url) },
-            ...(sel.up ? {} : { card: MSSShareCard.frameTarget(sel.path) }) }; },     // your own picture is for the header only
+        targets: sel => { const D = HERO_PV.desk, M = HERO_PV.phone;
+          return { desk: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a computer or tablet', device: 'desk', aspect: D.w / D.h, views: () => [headView(p, 'desk')] },
+            phone: { label: 'Profile banner', short: 'Profile banner', where: 'The banner across the top of your profile — on a phone', device: 'phone', aspect: M.w / M.h, views: () => [headView(p, 'phone')] },
+            ...(sel.up ? {} : { card: MSSShareCard.frameTarget(sel.path, p) }) }; },     // your own picture is for the header only
         live: all => { const bg = P.head?.el.querySelector('.pf-hero .tv-hero-bg'); if (bg) MSSBdTools.paint(bg, all[phoneMQ.matches ? 'phone' : 'desk']); },
       },
       onSave: async sel => {
@@ -1199,7 +1218,7 @@ const MSSProfile = (() => {
       <div class="pf-t5-rail">${['Movies', 'TV Shows', 'Anime', 'Cartoons'].map(panel).join('')}</div></section></div></div>`;
   });
 
-  return { header, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS, goalEdit, goalSave,
+  return { header, favPreview, headView, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS, goalEdit, goalSave,
     statLabel: label, bannerURL, timeOf,
     _open: id => O()?.openEntry && O().openEntry(id) };
 })();

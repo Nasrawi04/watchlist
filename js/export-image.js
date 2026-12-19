@@ -1,8 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
    export-image.js — the Export Studio's shareable images (MSSImage). Redesigned Dec 2026 on Create Card's
    system (create-card.js) so every image MSF makes looks like one family:
-     · Looks — Dark · Light · Cinematic (CC_STYLES): the lead title's backdrop across the top, fading into the card;
-       Cinematic also fills the whole card with it, blurred under the forest shade (_ccBackground).
+     · Looks — Create Card's Dark · Light · Cinematic (_ccLook): the lead title's backdrop across the top, fading into
+       the card, and the headings, tags and (Cinematic) the whole card in that picture's colour (_ccBackground).
      · Type  — the eyebrow (Manrope 700, spaced, green), titles in Oswald, numbers in Bebas Neue; section heads are
        the Ratings card's (label · rule · count); scores in their tier's colour, the Edit page's ring (_ccRing).
      · Footer — Create Card's: your photo and @username, the MSF mark (_ccFooter_draw).
@@ -24,7 +24,7 @@
              year (MSSYear.compute) + slide ('overview' | 'top' | 'months') — story only }
    MSSImage.MAX = 10
    Requires config.js (mssFontsReady, safeURL, CAT_META, mssScoreTier, MSSBackdrop), export.js (MSSPdf),
-   create-card.js (CC_STYLES and its drawing helpers — loaded here when it isn't on the page yet).
+   create-card.js (_ccLook and its drawing helpers — loaded here when it isn't on the page yet).
 ══════════════════════════════════════════════════════════════ */
 const MSSImage = (() => {
   const MAX = 10;
@@ -485,7 +485,6 @@ const MSSImage = (() => {
     if (typeof CC_STYLES === 'undefined' && typeof mssLoadScript === 'function') await mssLoadScript('js/create-card.js');
     await (typeof _ccFontsReady === 'function' ? _ccFontsReady() : mssFontsReady());
     const Z = SIZES[job.year ? 'story' : job.size === 'square' ? 'square' : 'story'];
-    const S = CC_STYLES[job.theme] || CC_STYLES.dark;
     const t = job.taste, yv = job.year;
     // the titles drawn with posters, and the one whose backdrop leads the card
     const list = yv ? yv.top.map(x => x.e) : t ? t.top.slice(0, 5).map(x => x.e) : (job.entries || []).slice(0, MAX);
@@ -495,9 +494,9 @@ const MSSImage = (() => {
       job.anon || !job.who?.avatar_url ? null : load(safeURL(job.who.avatar_url)), mssBrandLogos(), bdOf(hero),
       yv && job.slide === 'months' ? load(poster(yv.first?.poster_url)) : null, yv && job.slide === 'months' ? load(poster(yv.last?.poster_url)) : null]);
     if (my !== token) return false;
-    // Create Card's assets: the backdrop (framed as its owner framed it), the lead poster (the blur when there's no backdrop)
+    // Create Card's assets: the backdrop (framed as its owner framed it), the lead poster (the look's colour when there's no backdrop)
     const pos = hero && typeof MSSBackdrop !== 'undefined' ? MSSBackdrop.pos(hero, Z.H > Z.W ? 'ccwall' : 'desk') : null;
-    const A = { bd, poster: pics[0] || null, pos: { [Z.key]: pos }, avatar, logo };
+    const A = { bd, poster: pics[0] || null, pos: { [Z.key]: pos }, avatar, logo }, S = _ccLook(job.theme, bd || pics[0]);
     cv.width = Z.W * Z.px; cv.height = Z.H * Z.px;
     const g = cv.getContext('2d');
     g.setTransform(Z.px, 0, 0, Z.px, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';

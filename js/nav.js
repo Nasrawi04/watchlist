@@ -1792,7 +1792,8 @@ function _dmListBd(box) {
     let r = await sb.from('favorite_lists').select('items, backdrop_item').eq('id', id).maybeSingle();
     if (r.error) r = await sb.from('favorite_lists').select('items').eq('id', id).maybeSingle();     // before sql/124
     const row = r.data; if (!row) return null;
-    const [pick, path] = String(row.backdrop_item || '').split('|');
+    const { id: pick, path, pos } = MSSBackdrop.listPick(row.backdrop_item);
+    if (pos) img.setAttribute('style', MSSBackdrop.style(pos, true, 'desk'));
     if (ok(path)) return `https://image.tmdb.org/t/p/w780${path}`;
     const item = pick || (row.items || [])[0]; if (!item) return null;
     if (String(item).startsWith('tmdb:')) { const [, type, tid] = mssShowId(item).split(':'); return MSSBackdrop.url({ tmdb_id: Number(tid), tmdb_type: type }, 'w780'); }

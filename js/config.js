@@ -429,6 +429,7 @@ const ICONS = {
   shield:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>`,
   phone:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>`,
   unlock:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-3.24"/></svg>`,
+  crop:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>`,
   image:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>`,
   trash:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
   x:        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
@@ -3587,6 +3588,7 @@ const MSSBackdrop = (() => {
      <img> (img = true). Every place that draws an entry's backdrop uses it, so it looks the same everywhere. */
   // t: 'desk' (a header on a computer / tablet) · 'phone' (a header on a phone) · 'big' (the Library's big Watching card, full width)
   //    · 'card' (Library cards: Watching, the list view) · 'top' (the Watched top 3 — follows 'card' until framed on its own)
+  //    · 'bigph' / 'cardph' / 'topph' (those three on a phone — owner, 19 Dec 2026; style() picks them, they follow the computer's until framed)
   //    · 'list' (list rows: Home, Ratings…) · 'fav' (its Top Favorites tile on the profile) · 'favph' (that tile on a phone — another shape)
   //    · 'banner' (the profile banner, when it's the #1 favourite and no banner was chosen)
   //    · 'ccwall' / 'cca4' (Create Card's backdrop band: Wallpaper / A4). Unframed places follow a close one (FOLLOW).
@@ -3596,8 +3598,8 @@ const MSSBackdrop = (() => {
     // framed for each place, or (older) one for all. Places with no framing of their own follow a close one:
     // the big card → the card · a Top Favorites tile (profiles) → the card · its phone tile → the tile · the profile banner (your #1 favourite's) → the desktop header
     // · Create Card's Wallpaper → the desktop header · its A4 → the Wallpaper (then the desktop header)
-    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', banner: 'desk', ccwall: 'desk', cca4: 'ccwall' };
-    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'banner', 'ccwall', 'cca4'].some(k => raw[k]);
+    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', banner: 'desk', ccwall: 'desk', cca4: 'ccwall', bigph: 'big', cardph: 'card', topph: 'top' };
+    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'banner', 'ccwall', 'cca4', 'bigph', 'cardph', 'topph'].some(k => raw[k]);
     let p = keyed ? raw[t] : raw;
     for (let f = t; keyed && !p && FOLLOW[f]; ) { f = FOLLOW[f]; p = raw[f]; }
     if (!p || typeof p !== 'object') return null;
@@ -3605,11 +3607,20 @@ const MSSBackdrop = (() => {
     if (!isFinite(y)) return null;
     return { x: isFinite(x) ? Math.max(0, Math.min(100, x)) : 50, y: Math.max(0, Math.min(100, y)), z: isFinite(z) ? Math.max(1, Math.min(2.5, z)) : 1 };
   }
+  const PH = matchMedia('(max-width:700px)');                           // the Library's phone layout (library-view.js _libPhone)
   function style(e, img, t) {
+    if (PH.matches && (t === 'big' || t === 'card' || t === 'top')) t += 'ph';
     const p = pos(e, t); if (!p) return '';
     return `${img ? 'object-position' : 'background-position'}:${p.x}% ${p.y}%;${p.z > 1 ? `transform:scale(${p.z});transform-origin:${p.x}% ${p.y}%;` : ''}`;
   }
-  return { path, url, src, clPath, clURL, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
+  /* A list's backdrop (favorite_lists.backdrop_item, sql/124): "<item id>|<TMDB path>|<framing>" — the path and the framing may be
+     empty. framing: { desk, phone }, each as ratings._backdrop_pos keeps it → { id, path, pos: an entry-like thing for style() / pos(), or null } */
+  function listPick(v) {
+    const [id, p, f] = String(v || '').split('|');
+    let pos = null; try { const x = f && JSON.parse(f); if (x && typeof x === 'object' && (x.desk || x.phone)) pos = { ratings: { _backdrop_pos: x } }; } catch {}
+    return { id: id || null, path: okPath(p) ? p : null, pos };
+  }
+  return { listPick, path, url, src, clPath, clURL, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
 })();
 
 /* A rail of cards: swipe on touch, arrows on desktop (one view per press, faded at either end) */
@@ -4319,6 +4330,7 @@ function mssLockScroll(key = 'page') {
   _mssLocks.add(key);
   if (_mssLocks.size > 1) return;
   _mssLockY = window.scrollY;
+  mssLockScroll.bar = Math.max(0, innerWidth - document.documentElement.clientWidth);   // the scrollbar it hides (Adjust framing's previews: backdrop-tools.js)
   Object.assign(document.body.style, { overflow: 'hidden', position: 'fixed', top: `-${_mssLockY}px`, left: '0', right: '0', width: '100%' });
   document.documentElement.classList.add('mss-scroll-locked');
   document.addEventListener('touchstart', _mssTouchStart, { passive: true });

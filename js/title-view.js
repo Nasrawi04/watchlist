@@ -375,7 +375,7 @@ const MSSViews = (() => {
       crumb = `<div class="tv-crumb" role="navigation" aria-label="Breadcrumb"><a href="${esc(from.url)}" data-a="back">${icon('back', 14)}<span>${esc(from.label)}</span></a>
         ${t.e ? `<span aria-hidden="true">/</span><span>${esc(SECTION[shown(t).status] || '')}</span>` : ''}<span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(t.it.title)}</span></div>`;
     }
-    const chips = m === 'page' || m === 'panel'
+    const chips = m === 'page' || (m === 'panel' && !(t.sheet && !sideFits()))   // the phone's tall sheet: the phone page's one line of facts
       ? `<div class="tv-chips">${[years(t), ageRating(t), runtime(t), genres(t)[0]].filter(Boolean).map(x => `<span class="tv-chip">${esc(x)}</span>`).join('')}${tmdb ? `<span class="tv-chip">${mssR1(Number(tmdb))} TMDB</span>` : ''}</div>`
       : `<p class="tv-facts">${facts.map(esc).join('<span class="tv-sep" aria-hidden="true">·</span>')}</p>`;
     const favChip = fav ? `<span class="tv-fav">${icon('heart', 13)}<span>Fav character</span><b translate="no"${fav !== favFull ? ` title="${esc(favFull)}"` : ''}>${esc(fav)}</b></span>` : '';
@@ -1302,7 +1302,10 @@ const MSSViews = (() => {
     const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && !o.season && hasReview(e), season: Number(o.season) || 0 };
     start(t, o.start || (o.note ? 'note' : undefined));
     if (o.edit && own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
-    if (!sideFits() && !o.otd) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
+    // someone else's rating or note on a title's own page (Community, See all ratings): phones keep the page and slide it up as a
+    // tall sheet, the side panel's content (owner, 19 Dec 2026); everywhere else a phone goes to its full page
+    t.sheet = !own && /^title(-ratings)?(\.html)?(\?|$)/.test(here());
+    if (!sideFits() && !o.otd && !t.sheet) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
     show(t);
   }
   async function openItem(item) {
@@ -1326,7 +1329,7 @@ const MSSViews = (() => {
     await mssLoadScript('js/panel.js');
     if (T !== t) return;
     if (!panel) {
-      panel = MSSPanel.open({ size: 'L', kind: 'title', head: '', label: t.it.title || 'Title', route: 'title', id: routeId(t), dirty: noteDirty,
+      panel = MSSPanel.open({ size: 'L', kind: 'title', head: '', sheet: t.sheet ? 'tall' : undefined, label: t.it.title || 'Title', route: 'title', id: routeId(t), dirty: noteDirty,
         onClose: () => { panel = null; if (!page) T = null; } });
       bind(panelCard());
     } else { panel.setRoute(routeId(t)); panel.body.scrollTop = 0; }
@@ -1835,6 +1838,12 @@ const MSSViews = (() => {
 
   return {
     open, openItem, mountPage, resume, close: closeView, ring: ringOf,
+    // its page's header as it would look (Edit page → Adjust framing): the page's own markup, phone or computer
+    async heroPreview(e, phone) {
+      const t = { e, it: itemOf(e), own: true, mine: e, profile: null, o: {}, season: 0 };
+      t.d = await details(t.it).catch(() => null);
+      return `<main class="page-wrap tv-wrap"><div class="tv-page${phone ? ' is-phone' : ''}${ratingDesign(t) ? ' is-rating' : ' is-info'}">${heroHTML(t, phone ? 'phone' : 'page').replace('<div class="tv-hero ', '<div data-pv class="tv-hero has-bd ')}</div></main>`;
+    },
     entry: id => (T?.e?.id === id ? T.e : null),
     refresh: e => { if (!T?.e || (e && e.id !== T.e.id)) return; if (e && e !== T.e) Object.assign(T.e, e); if (!tabsOf(T).includes(T.tab)) start(T); paint(); },
     has: v => !!T && (v === 'note' ? hasReview(T.e) : v === 'info' || tabsOf(T).includes(v === 'rate' ? 'ratings' : v)),

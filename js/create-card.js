@@ -3,7 +3,7 @@
    which wins wherever the two differ).
 
    Three cards, each a phone Wallpaper (1080 × 1920) or an A4 page (2480 × 3508), in Dark,
-   Light or Backdrop:
+   Light or Cinematic:
      · Ratings  — every rating you gave, grouped and ordered like the Rate panel, with each group's average
                   (empty groups left out; Overall Enjoyment on its own line, only when rated), then your
                   favourites / least favourites.
@@ -12,13 +12,16 @@
                   smaller until every word fits — never shortened. Spoiler cover; Friends-only / Private notes off unless turned on.
      · Discover — the title from TMDB: synopsis, director / creator and cast with their photos, credits.
    Shared rules:
-     · Colours — the site's tokens (css/theme.css); CC_STYLES mirrors them, keep the two in step.
+     · Looks  — redesigned Dec 2026 (owner): the same layout in three looks, all built on the chosen backdrop (_ccLook).
+                Dark = black with the picture's glow · Light = white with a tint of its colour · Cinematic = the whole
+                card in the picture's own colour. Headings and tags take that colour; a black-and-white picture gives
+                greys. The Export Studio's images and the episode charts draw with the same two functions (_ccLook, _ccPaint).
      · Score  — the Edit page's ring (title-view.js ringOf / MSSViews.ring), on the right; the watch
                 details (watched on, rewatched, episodes) on the left. Scores in their tier's colour (mssScoreTier) —
                 Masterpiece gold from 9.90, never for a dropped title.
      · Backdrop — always the one picked on the title's Edit page, framed the way it was framed there
-                (MSSBackdrop.url; framed with MSSBackdrop.pos ccwall / cca4 — Adjust framing has a place for each size) — never another image. The top picture and the Backdrop
-                style's blurred background use that same picture.
+                (MSSBackdrop.url; framed with MSSBackdrop.pos ccwall / cca4 — Adjust framing has a place for each size) — never another image.
+                The look's colour comes from that same picture (no backdrop: from the poster).
    Panel: MSSPanel L (a full page with a bottom bar on phones) — preview, then
    Card · Size · Style, then the card's own switches; only Copy image · Save image (every size).
    Opened from My Entry (title-view.js → Create card / Discover card) and the Export Studio:
@@ -29,24 +32,22 @@ const CC_SIZES = {
   wall: { key: 'wall', label: 'Portrait · 9:16', W: 1080, H: 1920, px: 1, T: 1,    M: 72, top: 116, bottom: 64, file: 'wallpaper' },
   a4:   { key: 'a4',   label: 'Print · A4', W: 1240, H: 1754, px: 2, T: 1.08, M: 96, top: 96,  bottom: 72, file: 'a4' },
 };
-// css/theme.css values (dark = :root, light = [data-theme="light"]); Backdrop = the dark set on the photo
+// The three looks before the picture's colour is added (_ccLook). panel / panel2 / empty / dash: the episode chart's boxes
 const _CC_DARK = {
-  key: 'dark', name: 'Dark', bg: '#04130A', bg2: '#06190D', card: '#1A2E20',
-  line: '#364738', head: '#F3EEDC', text: '#E9E4D2', text2: '#C7C4B7', muted: '#AEAB9F',
-  link: '#A6CCB1', green: '#A6CCB1', gold: '#D8B872', track: '#26362B', ring: 'rgba(243,238,220,.16)',
-  brand: '#1F4D33', onBrand: '#F3EEDC', warn: '#F2A359', warnBg: '#323B26', warnLine: '#7B633A', low: '#778171',
-  shadow: 'rgba(0,0,0,.5)', alert: '#B5463A',
+  key: 'dark', name: 'Dark', bg: '#050505', head: '#F3EEDC', text: '#E9E4D2', text2: '#D2CFC3', muted: '#B9B7AE',
+  line: 'rgba(255,255,255,.17)', track: 'rgba(255,255,255,.17)', ring: 'rgba(255,255,255,.2)', link: '#F3EEDC', green: '#F3EEDC',
+  brand: '#33322F', onBrand: '#F3EEDC', warn: '#F2A359', warnBg: '#33230F', warnLine: '#7B5A30', low: '#8A8780', pill: '#232220',
+  shadow: 'rgba(0,0,0,.5)', alert: '#B5463A', panel: 'rgba(24,24,23,.72)', panel2: 'rgba(255,255,255,.08)', empty: 'rgba(255,255,255,.10)', dash: '#8A8780',
 };
 const CC_STYLES = {
   dark: _CC_DARK,
   light: {
-    key: 'light', name: 'Light', bg: '#F3EEDC', bg2: '#F6F1E1', card: '#FEFCF3',
-    line: '#C7C8BD', head: '#1F4D33', text: '#1E2A22', text2: '#3A453E', muted: '#525E56',
-    link: '#24583A', green: '#1F4D33', gold: '#6E5020', track: '#E6E0CA', ring: 'rgba(30,42,34,.12)',
-    brand: '#1F4D33', onBrand: '#F3EEDC', warn: '#824103', warnBg: '#F1E8D7', warnLine: '#CCB090', low: '#7C827A',
-    shadow: 'rgba(30,42,34,.28)', alert: '#A2342A',
+    key: 'light', name: 'Light', bg: '#FAF9F6', head: '#161616', text: '#1B1B1A', text2: '#3A3A38', muted: '#555450',
+    line: 'rgba(0,0,0,.17)', track: 'rgba(0,0,0,.12)', ring: 'rgba(0,0,0,.13)', link: '#3A3A38', green: '#3A3A38',
+    brand: '#474745', onBrand: '#FFFFFF', warn: '#824103', warnBg: '#F7E9D6', warnLine: '#CCB090', low: '#85837D', pill: '#FFFFFF',
+    shadow: 'rgba(30,30,28,.28)', alert: '#A2342A', panel: 'rgba(255,255,255,.72)', panel2: 'rgba(0,0,0,.07)', empty: 'rgba(0,0,0,.09)', dash: '#75736D',
   },
-  backdrop: { ..._CC_DARK, key: 'backdrop', name: 'Cinematic', card: 'rgba(10,30,18,.72)', line: 'rgba(243,238,220,.16)', track: 'rgba(243,238,220,.16)', ring: 'rgba(243,238,220,.2)' },
+  backdrop: { ..._CC_DARK, key: 'backdrop', name: 'Cinematic', bg: '#1C1C1C', panel: 'rgba(0,0,0,.26)' },
 };
 const CC_MAN = '"Manrope", Arial, sans-serif', CC_OSW = '"Oswald", Georgia, serif', CC_BEB = '"Bebas Neue", Arial, sans-serif';
 
@@ -317,6 +318,26 @@ async function _ccAssets(e) {
   const pos = typeof MSSBackdrop !== 'undefined' ? { wall: MSSBackdrop.pos(e, 'ccwall'), a4: MSSBackdrop.pos(e, 'cca4') } : {};
   return (_cc.assets = { key, data, poster, avatar, logo, bd, pos, tlogo });
 }
+/* Adjust framing (the Edit page): this title's real card in the look you use, redrawn with the framing as you drag.
+   size 'wall' | 'a4' → { box: [w, h] (the backdrop's part), draw(p, canvas) } */
+async function _ccFramePreview(e, size) {
+  const was = _cc; _cc = { ...was, assets: null };
+  let A; try { await _ccFontsReady(); _cardEntry = e; _cardDiscoverData = null; A = { ...(await _ccAssets(e)), pos: {} }; } finally { _cc = was; }
+  if (!A.bd) return null;
+  const card = _ccRated(e) ? 'ratings' : 'discover';
+  if (card === 'discover') await _ccFaces(A);
+  const draw = (p, canvas) => {
+    const keep = [_cc, _ccPrefs, _cardEntry];
+    A.pos[size] = p;
+    try {
+      _cc = { ...was, card, watch: null }; _ccPrefs = { ..._ccPrefs, size }; _cardEntry = e;
+      const c = _ccBuild(e, A)[0].canvas;
+      if (canvas) { canvas.width = c.width; canvas.height = c.height; canvas.getContext('2d').drawImage(c, 0, 0); }
+    } finally { [_cc, _ccPrefs, _cardEntry] = keep; }
+  };
+  draw(null);
+  return { box: A.box, draw };
+}
 // the Discover card's photos (directors / creators, then the cast) — loaded the first time that card is drawn
 function _ccFaces(A) {
   if (A.faces) return A.faces;
@@ -429,7 +450,7 @@ function _ccRing(ctx, cx, cy, d, v, S, dropped) {
    BUILD — the card(s) for the current choices → [{ canvas }]
 ══════════════════════════════════════════════════════════════ */
 function _ccBuild(e, A, tx) {
-  const Z = CC_SIZES[_ccPrefs.size], S = CC_STYLES[_ccPrefs.style];
+  const Z = CC_SIZES[_ccPrefs.size], S = _ccLook(_ccPrefs.style, A.bd || A.poster);
   if (_cc.card === 'notes') return _ccBuildNotes(e, A, Z, S);
   const { canvas, ctx } = _ccCanvas(Z);
   if (_cc.card === 'discover') _ccDiscover(ctx, e, A, Z, S); else _ccRatings(ctx, e, A, Z, S, _cc.card === 'transmission' ? tx : null);
@@ -443,53 +464,98 @@ function _ccCanvas(Z) {
   return { canvas, ctx };
 }
 
-/* ── the frame every card shares: background, the backdrop, poster + title, then the footer ──
-   Every style (like the owner's reference picture): the chosen backdrop across the top, behind the poster, title and score, fading into the card.
-   Backdrop style: the same picture, blurred, also fills the whole card under a deep-forest shade. */
-// the backdrop (or the poster when there's none) blurred to fill the card — made at a quarter size, kept per size
-function _ccBlurred(A, Z) {
-  A.blur ||= {};
-  if (A.blur[Z.key] !== undefined) return A.blur[Z.key];
-  const img = A.bd || A.poster;
-  if (!img) return (A.blur[Z.key] = null);
-  const w = Math.round(Z.W / 4), h = Math.round(Z.H / 4), c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const x = c.getContext('2d');
-  if ('filter' in x) { x.filter = 'blur(8px) saturate(1.4)'; _ccCover(x, img, -24, -24, w + 48, h + 48, A.bd ? A.pos[Z.key] : null); }
-  else {   // no canvas filters (older Safari): shrink hard, then stretch back — the same soft blur
-    const s = document.createElement('canvas'); s.width = Math.round(w / 10); s.height = Math.round(h / 10);
-    _ccCover(s.getContext('2d'), img, 0, 0, s.width, s.height, A.bd ? A.pos[Z.key] : null);
-    x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, w, h);
-  }
-  return (A.blur[Z.key] = c);
-}
-function _ccBackground(ctx, A, Z, S, bandH) {
-  const { W, H } = Z;
-  ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
-  if (S.key === 'backdrop') {
-    const b = _ccBlurred(A, Z);
-    if (b) { ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(b, 0, 0, W, H); ctx.restore(); }
-    if (A.bd && bandH) {   // the sharp picture at the top, melting into the blurred one
-      const m = document.createElement('canvas'); m.width = W * Z.px; m.height = Math.ceil(bandH * Z.px);
-      const mx = m.getContext('2d'); mx.scale(Z.px, Z.px); mx.imageSmoothingQuality = 'high';
-      _ccCover(mx, A.bd, 0, 0, W, bandH, A.pos[Z.key]);
-      const f = mx.createLinearGradient(0, 0, 0, bandH); f.addColorStop(0, '#000'); f.addColorStop(0.55, '#000'); f.addColorStop(1, 'rgba(0,0,0,0)');
-      mx.globalCompositeOperation = 'destination-in'; mx.fillStyle = f; mx.fillRect(0, 0, W, bandH);
-      ctx.drawImage(m, 0, 0, W, bandH);
+/* ── the look: colours from the picture, then the background every card shares ── */
+const _ccHex = (h, s, l) => { s /= 100; l /= 100; const f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); };
+const _ccLum = hex => { const n = parseInt(hex.slice(1), 16), c = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * c(n >> 16) + .7152 * c((n >> 8) & 255) + .0722 * c(n & 255); };
+const _ccContrast = (a, b) => { const x = _ccLum(a), y = _ccLum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+// a colour of this hue at lightness l, made darker (by: -1) or lighter (1) until it reads on `on` (contrast 4.5+)
+const _ccReads = (h, s, l, on, by) => { let c = _ccHex(h, s, l); while (_ccContrast(c, on) < 4.5 && l > 4 && l < 96) { l += by; c = _ccHex(h, s, l); } return c; };
+// the picture's main colour → { h: hue, s: 0 (black and white) … 1, b: how bright it is, 0 … 1 }:
+// its pixels vote, the more colourful the louder
+const _ccHues = new WeakMap();
+function _ccHue(img) {
+  if (!img) return { h: 0, s: 0, b: 0 };
+  if (_ccHues.has(img)) return _ccHues.get(img);
+  let out = { h: 0, s: 0, b: .5 };
+  try {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, 64, 36);
+    const d = x.getImageData(0, 0, 64, 36).data, votes = Array(24).fill(0);
+    let sum = 0, bright = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      bright += (.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255;
+      const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, hi = Math.max(r, g, b), k = hi - Math.min(r, g, b);
+      if (k < .08) continue;
+      const h = hi === r ? ((g - b) / k + 6) % 6 : hi === g ? (b - r) / k + 2 : (r - g) / k + 4;
+      votes[Math.floor(h * 4) % 24] += k * hi; sum += k * hi;
     }
-    const g = ctx.createLinearGradient(0, 0, 0, H), top = Math.min(0.9, (bandH || 0) / H);
-    g.addColorStop(0, 'rgba(4,14,8,.22)'); g.addColorStop(top * 0.35, 'rgba(4,14,8,.52)'); g.addColorStop(top, 'rgba(4,14,8,.60)'); g.addColorStop(1, 'rgba(4,14,8,.66)');   // darker behind the title so it reads
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    out = { h: votes.indexOf(Math.max(...votes)) * 15 + 7, s: Math.min(1, sum / (64 * 36) / .15), b: bright / (64 * 36) };
+  } catch { /* the picture's pixels can't be read: greys */ }
+  _ccHues.set(img, out);
+  return out;
+}
+// a look ('dark' | 'light' | 'backdrop') with the picture's colour in it → the style every drawing function takes
+function _ccLook(key, img) {
+  const B = CC_STYLES[key] || CC_STYLES.dark, { h, s } = _ccHue(img);
+  if (B.key === 'light') {
+    let l = s < .2 ? 95 : 88, glow = _ccHex(h, 75 * s, l);
+    while (_ccLum(glow) < .78 && l < 97) glow = _ccHex(h, 75 * s, ++l);   // blues and purples are darker at the same lightness: the scores have to read on every tint
+    const link = _ccReads(h, 62 * s, 30, glow, -1);
+    return { ...B, glow, link, green: link, brand: _ccReads(h, 50 * s, 28, B.onBrand, -1) };
+  }
+  if (B.key === 'dark') { const link = _ccHex(h, 72 * s, 78); return { ...B, link, green: link }; }
+  const soft = _ccRGBA(_ccHex(h, 40 * s, 80), .2), link = _ccHex(h, 72 * s, 80);
+  return { ...B, bg: _ccHex(h, 48 * s, 11), line: soft, track: soft, ring: soft, link, green: link, brand: _ccReads(h, 48 * s, 30, B.onBrand, -1),
+    text2: _ccHex(h, 24 * s, 80), muted: _ccHex(h, 20 * s, 72), low: _ccHex(h, 14 * s, 56), dash: _ccHex(h, 14 * s, 60), pill: _ccHex(h, 40 * s, 18) };
+}
+const _ccFade = (ctx, y0, y1, stops) => { const g = ctx.createLinearGradient(0, y0, 0, y1); stops.forEach(([p, c]) => g.addColorStop(p, c)); return g; };
+// Dark: the picture blurred far past recognising, as a glow behind the end of the band (made at an eighth of the size)
+function _ccGlow(img, W, H, bandH) {
+  const q = 8, c = document.createElement('canvas'); c.width = Math.ceil(W / q); c.height = Math.ceil(H / q);
+  const x = c.getContext('2d'), box = [-120 / q, (bandH - 420) / q, (W + 240) / q, 620 / q];
+  if ('filter' in x) { x.filter = `blur(${110 / q}px)`; x.drawImage(img, ...box); return c; }
+  // no canvas filters (older Safari): shrink hard, stretch back, and fade its top and bottom edges
+  const t = document.createElement('canvas'); t.width = 6; t.height = 4;
+  const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(img, 0, 0, 6, 4);
+  x.imageSmoothingQuality = 'high'; x.drawImage(t, box[0], box[1] - 12, box[2], box[3] + 24);
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = _ccFade(x, box[1] - 12, box[1] + box[3] + 12, [[0, 'rgba(0,0,0,0)'], [.3, '#000'], [.6, '#000'], [1, 'rgba(0,0,0,0)']]); x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+// the background of a W × H picture: the chosen backdrop across the top (bandH; 0 = none), fading into the look.
+// px: canvas pixels per unit · pos: the backdrop's framing
+function _ccPaint(ctx, { W, H, px = 1, img, pos, bandH }, S) {
+  const c = a => _ccRGBA(S.bg, a), light = S.key === 'light', fill = (f, y, h) => { ctx.fillStyle = f; ctx.fillRect(0, y, W, h); };
+  fill(S.bg, 0, H);
+  if (!img || !bandH) {   // no backdrop: the look's colour alone
+    if (light) fill(_ccFade(ctx, 0, H * .5, [[0, S.glow], [1, c(0)]]), 0, H);
     return;
   }
-  if (!A.bd || !bandH) return;
-  // Dark / Light: the backdrop as a band at the top, fading into the card
-  _ccCover(ctx, A.bd, 0, 0, W, bandH, A.pos[Z.key]);
-  const g = ctx.createLinearGradient(0, 0, 0, bandH), c = S.bg;
-  if (S.key === 'light') { g.addColorStop(0, _ccRGBA(c, .10)); g.addColorStop(0.28, _ccRGBA(c, .58)); g.addColorStop(0.6, _ccRGBA(c, .9)); g.addColorStop(1, c); }
-  else { g.addColorStop(0, _ccRGBA(c, .15)); g.addColorStop(0.28, _ccRGBA(c, .55)); g.addColorStop(0.62, _ccRGBA(c, .9)); g.addColorStop(1, c); }
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, bandH + 1);
+  const b = Math.max(0, Math.min(1, (_ccHue(img).b - .4) / .3));   // a bright picture (snow, a white wall) gets more shade, so light text still reads
+  if (S.key === 'backdrop') {
+    const h = Math.min(H, bandH + 60);
+    _ccCover(ctx, img, 0, 0, W, h, pos);
+    fill(_ccFade(ctx, 0, h, [[0, c(.05 + .25 * b)], [.25, c(.42 + .33 * b)], [.6, c(.86 + .04 * b)], [1, c(1)]]), 0, h + 1);
+    fill(_ccFade(ctx, h, H, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.38)']]), h, H - h);
+    return;
+  }
+  // the picture on its own layer, so it melts away at its lower edge
+  const m = document.createElement('canvas'); m.width = Math.ceil(W * px); m.height = Math.ceil(bandH * px);
+  const x = m.getContext('2d'); x.scale(px, px); x.imageSmoothingQuality = 'high';
+  _ccCover(x, img, 0, 0, W, bandH, pos);
+  if (light) {   // washed light enough for dark text, over a soft tint of the picture's colour
+    x.fillStyle = _ccFade(x, 0, bandH, [[0, c(.06)], [.12, c(.26)], [.24, c(.54)], [.38, c(.7)], [.7, c(.8)], [1, c(.8)]]); x.fillRect(0, 0, W, bandH);
+    fill(_ccFade(ctx, bandH * .3, Math.min(H, bandH + 620), [[0, S.glow], [.45, S.glow], [1, c(0)]]), bandH * .3, H);
+  } else {
+    ctx.save(); ctx.globalAlpha = .42; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(_ccGlow(img, W, H, bandH), 0, 0, W, H); ctx.restore();
+    fill(_ccFade(ctx, bandH - 100, bandH + 420, [[0, c(0)], [1, c(1)]]), bandH - 100, H);
+  }
+  x.globalCompositeOperation = 'destination-in';
+  x.fillStyle = _ccFade(x, 0, bandH, [[0, '#000'], [.55, 'rgba(0,0,0,.9)'], [.76, 'rgba(0,0,0,.56)'], [.9, 'rgba(0,0,0,.18)'], [1, 'rgba(0,0,0,0)']]); x.fillRect(0, 0, W, bandH);
+  ctx.drawImage(m, 0, 0, W, bandH);
+  if (!light) fill(_ccFade(ctx, 0, bandH, [[0, c(.12 + .2 * b)], [.3, c(.5 + .28 * b)], [.75, c(.66 + .18 * b)], [1, c(0)]]), 0, bandH);
 }
+// (A.box: where the backdrop was drawn, for Adjust framing — its shape is the frame's)
+const _ccBackground = (ctx, A, Z, S, bandH) => { A.box = [Z.W, Math.round(S.key === 'backdrop' ? Math.min(Z.H, bandH + 60) : bandH)]; _ccPaint(ctx, { W: Z.W, H: Z.H, px: Z.px, img: A.bd, pos: A.pos[Z.key], bandH }, S); };
 
 function _ccPoster(ctx, A, e, x, y, w, S, T) {
   const h = w * 1.5, r = 14 * T;
@@ -538,7 +604,7 @@ function _ccTitleBlock(ctx, e, A, x, y, w, S, T, o, draw) {
   cy += 16 * T + 20 * T;
   // The title's own name artwork (TMDB's logo, as on its title page — owner, 17 Nov 2026), in every style and card: as wide as
   // the column, at most about two title lines tall. Dark / Backdrop: as it is, with a soft shadow so it reads on any backdrop.
-  // Light: a light logo (most are white) is recoloured to the card's heading colour so it doesn't vanish on the cream;
+  // Light: a light logo (most are white) is recoloured to the card's heading colour so it doesn't vanish on the white;
   // a dark or colourful one stays as it is (_ccLogoFor). No logo: the written title.
   const lg = A.tlogo && A.tlogo.naturalWidth ? _ccLogoFor(A, S) : null;
   if (lg) {
@@ -995,7 +1061,7 @@ function _ccBuildNotes(e, A, Z, S) {
   // the note's olive line down its side (.tv-read)
   const sideLine = (c, top, bot) => {
     const g = c.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, S.link); g.addColorStop(1, _ccRGBA(S.link.length === 7 ? S.link : '#A6CCB1', .15));
+    g.addColorStop(0, S.link); g.addColorStop(1, _ccRGBA(S.link, .15));
     c.fillStyle = g; _rrect(c, M, top, 4 * T, Math.max(8, bot - top), 2 * T); c.fill();
   };
 
@@ -1021,7 +1087,7 @@ function _ccBuildNotes(e, A, Z, S) {
     const pw = 22 * T + ic + 20 * T + Math.max(_ccW(ctx, t1, f1), _ccW(ctx, t2, f2)) + 34 * T, ph = 96 * T;
     const px = W / 2 - pw / 2, py = textTop + boxH / 2 - ph / 2;
     ctx.save(); ctx.shadowColor = S.shadow; ctx.shadowBlur = 40 * T; ctx.shadowOffsetY = 14 * T;
-    ctx.fillStyle = S.key === 'light' ? S.card : '#1D3124'; _rrect(ctx, px, py, pw, ph, ph / 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = S.pill; _rrect(ctx, px, py, pw, ph, ph / 2); ctx.fill(); ctx.restore();
     ctx.strokeStyle = S.warnLine; ctx.lineWidth = 1.5; _rrect(ctx, px, py, pw, ph, ph / 2); ctx.stroke();
     const cx = px + 22 * T + ic / 2, cy = py + ph / 2;
     ctx.fillStyle = egg ? S.alert : S.brand; ctx.beginPath(); ctx.arc(cx, cy, ic / 2, 0, Math.PI * 2); ctx.fill();
