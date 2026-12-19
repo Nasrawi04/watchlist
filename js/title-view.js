@@ -6,9 +6,9 @@
      · desktop (a side panel L fits beside the page): a side panel on the right over the dimmed,
        slightly blurred page (it can't scroll; a click outside closes the panel). ‹ › step through
        the list the card was in ("3 of 102 · Watchlist"), "Open full page ↗" goes to item.html.
-     · narrower screens (where panels are full pages — phones, small tablets): tapping one of your titles opens
-       item.html straight away (no pop-up); Back returns to the list where you were. Someone else's slides up
-       over the page as a tall sheet (panel.js o.sheet 'tall'), with Open full page on it.
+     · narrower screens (where panels are full pages — phones, small tablets): tapping a title, yours or
+       someone else's, slides it up over the page as a tall sheet (panel.js o.sheet 'tall'), with Open full page on it.
+       A title that's in nobody's library (a recommendation) opens item.html; Back returns to where you were.
      · item.html: the full page — two columns on desktop, one on phones with a sticky tab bar and a
        bottom bar that changes with the tab.
 
@@ -1303,9 +1303,10 @@ const MSSViews = (() => {
     const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && !o.season && hasReview(e), season: Number(o.season) || 0 };
     start(t, o.start || (o.note ? 'note' : undefined));
     if (o.edit && own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
-    // someone else's title, rating or note, wherever it's tapped (a title's Community, profiles, Home, lists, notes): phones keep the
-    // page and slide it up as a tall sheet, the side panel's content with Open full page (owner, 19 Dec 2026); your own goes to its full page
-    t.sheet = !!e && !own && !page;
+    // yours or someone else's, wherever it's tapped (Library, Home, a title's Community, profiles, lists, notes): phones keep the page and
+    // slide it up as a tall sheet, the side panel's content with Open full page (owner, 19–20 Dec 2026). A title nobody's entry is behind
+    // (openItem) still goes to its full page; On This Day keeps its own full page
+    t.sheet = !!e && !page && !o.otd;
     if (!sideFits() && !o.otd && !t.sheet) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
     show(t);
   }
