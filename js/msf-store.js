@@ -83,18 +83,17 @@ const MSFStore = (() => {
   // sql/138 not run yet: remembered for this tab, so each page doesn't ask first
   try { if (sessionStorage.getItem('msf_store_norpc') === '1') rpc = false; } catch {}
 
-  const fresh = () => meta && Date.now() - (meta.checked || 0) < FRESH;
+  // whole: every title was fetched. Copies made before msf-v353 stopped at 1,000 and are fetched again once
+  const fresh = () => meta?.whole && Date.now() - (meta.checked || 0) < FRESH;
   const newest = r => String(r.updated_at || '');
   const sorted = () => [...rows.values()].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   const copy = list => { try { return structuredClone(list); } catch { return JSON.parse(JSON.stringify(list)); } };
 
   async function full() {
-    const { data, error } = await sb.from('entries').select('*').eq('user_id', uid).order('created_at', { ascending: false });
-    if (error) throw error;
-    const list = await mssWithPrivateNotes(data || []);
+    const list = await mssWithPrivateNotes(await mssAllRows(() => sb.from('entries').select('*').eq('user_id', uid).order('created_at', { ascending: false }).order('id')));
     const top = list.reduce((m, r) => newest(r) > m ? newest(r) : m, '');
     rows = new Map(list.map(r => [r.id, r]));
-    meta = { since: top ? new Date(Date.parse(top) - OVERLAP).toISOString() : new Date(0).toISOString(), full: Date.now(), checked: Date.now() };
+    meta = { since: top ? new Date(Date.parse(top) - OVERLAP).toISOString() : new Date(0).toISOString(), full: Date.now(), checked: Date.now(), whole: true };
     return true;
   }
   // → true when something changed
@@ -124,7 +123,7 @@ const MSFStore = (() => {
     const id = uid;
     dirtyHere = false;
     syncing = (async () => {
-      const old = !rows || !meta || rpc === false || Date.now() - (meta.full || 0) > FULL_EVERY || Date.now() - (meta.checked || 0) > MAX_GAP;
+      const old = !rows || !meta?.whole || rpc === false || Date.now() - (meta.full || 0) > FULL_EVERY || Date.now() - (meta.checked || 0) > MAX_GAP;
       const changed = old ? await full() : await since();
       if (id !== uid) return false;
       setDirtyFlag(false);

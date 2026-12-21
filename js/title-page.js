@@ -670,7 +670,7 @@ async function _tpLoadLike() {
   if (!box() || !_tdUser) return;
   const d = _tdDetail, genres = tmdbGenreNames(d.genres).filter(g => g !== 'Animation' || d.genres.length === 1);
   let rows = [];
-  try { rows = (await sb.from('entries').select('id,genres,ratings,final_score,status,tmdb_id,tmdb_type').eq('user_id', _tdUser.id)).data || []; } catch {}
+  try { rows = await mssAllRows(() => sb.from('entries').select('id,genres,ratings,final_score,status,tmdb_id,tmdb_type').eq('user_id', _tdUser.id).order('id')); } catch {}
   const mine = rows.filter(x => !(Number(x.tmdb_id) === Number(_tdId) && x.tmdb_type === _tdType)).map(x => ({ g: (x.genres || []).map(s => String(s).toLowerCase()), s: mssCountedScore(x) })).filter(x => x.s != null);
   const all = mine.length ? mine.reduce((a, x) => a + x.s, 0) / mine.length : null;
   const per = genres.map(g => { const sc = mine.filter(x => x.g.includes(g.toLowerCase())).map(x => x.s); return { g, n: sc.length, avg: sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null }; }).filter(x => x.n >= 3);
@@ -983,8 +983,8 @@ function _tdLoadEpScores() {
       (comm || []).forEach(r => { _tdCommEp[`${r.season_number}:${r.episode_number}`] = r; });
       const e = _tdOwnEntry;
       if (!e) return;
-      const { data: mine } = await sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', e.id).gt('episode_number', 0);
-      (mine || []).forEach(r => { _tdMyEp[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
+      const mine = await mssAllRows(() => sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', e.id).gt('episode_number', 0).order('id'));
+      mine.forEach(r => { _tdMyEp[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
     } catch {}
   })();
   return _tdEpScoresReady;

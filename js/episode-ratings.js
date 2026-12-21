@@ -465,9 +465,10 @@ const MSSEp = (() => {
   }
   /* Remove every episode + season rating you gave a show (asks first; Undo puts them all back) */
   async function removeAll(e, o = {}) {
-    const { data, error } = await sb.from('episode_ratings').select('*').eq('entry_id', e.id).eq('user_id', uid());
-    if (error) { showToast('Couldn’t load your ratings — try again.', 'err'); return; }
-    const rows = await mssWithEpNotes(data || []);   // so Undo puts private notes back too
+    let data;
+    try { data = await mssAllRows(() => sb.from('episode_ratings').select('*').eq('entry_id', e.id).eq('user_id', uid()).order('id')); }
+    catch { showToast('Couldn’t load your ratings — try again.', 'err'); return; }
+    const rows = await mssWithEpNotes(data);   // so Undo puts private notes back too
     if (!rows.length) return;
     const eps = rows.filter(r => r.episode_number > 0).length, seasons = rows.length - eps;
     const what = [eps ? `${eps} episode rating${eps === 1 ? '' : 's'}` : '', seasons ? `${seasons} season rating${seasons === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');

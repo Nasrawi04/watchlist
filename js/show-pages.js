@@ -98,8 +98,8 @@ const MSSShowPage = (() => {
     const entry = mineRes?.data;
     out.entry = entry || null;
     if (entry) {
-      const { data } = await sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', entry.id);
-      (data || []).forEach(r => { out.mine[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
+      const data = await mssAllRows(() => sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', entry.id).order('id')).catch(() => []);
+      data.forEach(r => { out.mine[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
     }
     return out;
   }

@@ -601,7 +601,7 @@ const MSSViews = (() => {
     try {
       // yours: from your library's copy on this device (getEntries — no download); someone else's: just what's needed
       const data = e.user_id === window._navUser?.id ? await getEntries(e.user_id, { cat: e.cat })
-        : (await sb.from('entries').select('id, cat, ratings, final_score, status').eq('user_id', e.user_id).eq('cat', e.cat)).data;
+        : await mssAllRows(() => sb.from('entries').select('id, cat, ratings, final_score, status').eq('user_id', e.user_id).eq('cat', e.cat).order('id'));
       const mine = mssCountedScore(e), scores = (data || []).map(x => x.id === id ? mine : mssCountedScore(x)).filter(x => x != null);
       if (!scores.length) return;
       t.stats = { rank: 1 + scores.filter(x => x > mine).length, count: scores.length, avg: scores.reduce((a, b) => a + b, 0) / scores.length };

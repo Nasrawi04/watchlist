@@ -1709,8 +1709,8 @@ async function _favLoadMine() {
   _favMine = {};
   if (!_detId) return;
   try {
-    const { data } = await sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', _detId);
-    (data || []).forEach(r => { _favMine[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
+    const data = await mssAllRows(() => sb.from('episode_ratings').select('season_number,episode_number,score').eq('entry_id', _detId).order('id'));
+    data.forEach(r => { _favMine[`${r.season_number}:${r.episode_number}`] = Number(r.score); });
   } catch {}
 }
 const _favMineTag = (v, label) => `<span class="fav-mine ep-band-${MSSEp.band(v).key}"><small>${label}</small> ${mssR1(v)}</span>`;
@@ -2881,8 +2881,8 @@ let _deCalKey = null, _deCalWant = null, _deMine = null, _deMineLoading = false;
 function _deCalLoad() {
   if (_deMine || _deMineLoading || !_detUser) return;
   _deMineLoading = true;
-  sb.from('entries').select('id,title,year,poster_url,cat,genres,ratings,status,tmdb_type').eq('user_id', _detUser.id).neq('status', 'dropped')
-    .then(({ data }) => { _deMine = (data || []).filter(e => e.id !== _detId); _deMineLoading = false; _deCalib(); });
+  mssAllRows(() => sb.from('entries').select('id,title,year,poster_url,cat,genres,ratings,status,tmdb_type').eq('user_id', _detUser.id).neq('status', 'dropped').order('id')).catch(() => [])
+    .then(data => { _deMine = data.filter(e => e.id !== _detId); _deMineLoading = false; _deCalib(); });
 }
 function _deCalib() {
   const box = _deEl('deCalib'), rows = [...document.querySelectorAll('#rateForm .rf-row:not(.is-empty)')];

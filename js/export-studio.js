@@ -136,8 +136,8 @@ const MSSStudio = (() => {
   async function loadEpisodes() {
     const me = window._navUser?.id;
     if (!me || S.epAll) return;
-    const rows = await sb.from('episode_ratings').select('user_id, entry_id, season_number, episode_number, score, tags, note, note_visibility, note_spoiler, updated_at').eq('user_id', me)
-      .then(r => mssWithEpNotes(r.data || []), () => []);   // your Friends / Only me notes too (108)
+    const rows = await mssAllRows(() => sb.from('episode_ratings').select('user_id, entry_id, season_number, episode_number, score, tags, note, note_visibility, note_spoiler, updated_at').eq('user_id', me).order('id'))
+      .then(mssWithEpNotes, () => []);   // your Friends / Only me notes too (108)
     if (!S) return;
     S.epAll = rows.filter(r => Number(r.episode_number) > 0 && r.score != null);
     const n = {};
@@ -241,7 +241,7 @@ const MSSStudio = (() => {
     const me = window._navUser?.id, me2 = S;
     const [b, ep] = await Promise.all([
       me ? sb.rpc('my_badges', { p_user: me }).then(r => r.data || [], () => []) : [],
-      me ? sb.from('episode_ratings').select('entry_id, season_number, episode_number, score, created_at, updated_at').eq('user_id', me).then(r => r.data || [], () => []) : []]);
+      me ? mssAllRows(() => sb.from('episode_ratings').select('entry_id, season_number, episode_number, score, created_at, updated_at').eq('user_id', me).order('id')).catch(() => []) : []]);
     if (S !== me2) return;
     S.yExtra = { badges: Array.isArray(b) ? b : [], episodes: ep }; S.yLoading = false;
     if (isYear()) draw();
@@ -992,17 +992,9 @@ const MSSStudio = (() => {
       // the full backup: your lists and episode ratings are fetched first
       const me = window._navUser?.id;
       progress(0.3, 'Getting your lists…');
-      // every row, 1000 at a time (the most the database gives at once); a part that can't be fetched stops the backup, so a file is always complete
-      const every = async (table, order = ['id']) => {
-        const rows = [];
-        for (;;) {
-          const { data, error } = await order.reduce((q, c) => q.order(c), sb.from(table).select('*').eq('user_id', me)).range(rows.length, rows.length + 999);
-          if (error) throw error;
-          rows.push(...data);
-          if (data.length < 1000) return rows;
-        }
-      };
-      // your titles straight from the database too (the page's own list can stop at 1000), with their Friends / Only me notes (069)
+      // every row (mssAllRows); a part that can't be fetched stops the backup, so a file is always complete
+      const every = (table, order = ['id']) => mssAllRows(() => order.reduce((q, c) => q.order(c), sb.from(table).select('*').eq('user_id', me)));
+      // your titles straight from the database too (not the page's list, which can be empty when it couldn't load), with their Friends / Only me notes (069)
       let entries = S.all;
       if (me) {
         const gone = MSSPendingDelete.ids(), notes = new Map((await every('entry_private_notes', ['entry_id'])).map(n => [n.entry_id, n.notes]));
@@ -1246,8 +1238,8 @@ const MSSStudio = (() => {
     }
     // episode ratings: your most-rated show's chart (ep-chart.js)
     const me = window._navUser?.id; if (!me) return null;
-    const { data } = await sb.from('episode_ratings').select('entry_id').eq('user_id', me).gt('episode_number', 0);
-    const n = {}; (data || []).forEach(r => { n[r.entry_id] = (n[r.entry_id] || 0) + 1; });
+    const data = await mssAllRows(() => sb.from('episode_ratings').select('entry_id').eq('user_id', me).gt('episode_number', 0).order('id')).catch(() => []);
+    const n = {}; data.forEach(r => { n[r.entry_id] = (n[r.entry_id] || 0) + 1; });
     const top = Object.entries(n).sort((a, b) => b[1] - a[1]).map(([id]) => all.find(e => e.id === id)).find(e => e?.tmdb_id);
     if (!top) return null;
     await loadChart();

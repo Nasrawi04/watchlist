@@ -3549,9 +3549,9 @@ const MSSBackdrop = (() => {
       const uid = window._navUser?.id || (typeof sb !== 'undefined' && sb ? (await sb.auth.getSession()).data.session?.user?.id : null);
       if (!uid) return {};
       try { const c = JSON.parse(sessionStorage.getItem(MINE) || 'null'); if (c?.uid === uid) return c.map; } catch {}
-      const { data } = await sb.from('entries').select('tmdb_id,tmdb_type,cat,ratings->_backdrop').eq('user_id', uid).not('ratings->_backdrop', 'is', null);
+      const data = await mssAllRows(() => sb.from('entries').select('tmdb_id,tmdb_type,cat,ratings->_backdrop').eq('user_id', uid).not('ratings->_backdrop', 'is', null).order('id'));
       const map = {};
-      (data || []).forEach(r => { const k = tkey({ tmdb_id: r.tmdb_id, tmdb_type: r.tmdb_type || (r.cat === 'movies' ? 'movie' : 'tv') }); if (k && okPath(r._backdrop)) map[k] = r._backdrop; });
+      data.forEach(r => { const k = tkey({ tmdb_id: r.tmdb_id, tmdb_type: r.tmdb_type || (r.cat === 'movies' ? 'movie' : 'tv') }); if (k && okPath(r._backdrop)) map[k] = r._backdrop; });
       try { sessionStorage.setItem(MINE, JSON.stringify({ uid, map })); } catch {}
       return map;
     })().catch(() => ({})));

@@ -62,10 +62,11 @@ const MSSEpHome = (() => {
     if (!own) await MSSPeople.load([o.userId]);
     const by = await ratingsOf(o.userId, 'entry_id,season_number,episode_number,score,updated_at');
     let es;
-    if (own) ({ data: es } = await sb.from('entries').select('*').eq('user_id', o.userId).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null));
+    if (own) es = await mssAllRows(() => sb.from('entries').select('*').eq('user_id', o.userId).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null).order('id'));
     else {
       const ids = Object.keys(by);
-      ({ data: es } = ids.length ? await sb.from('entries').select('*').in('id', ids.slice(0, 1000)) : { data: [] });
+      es = [];
+      for (let i = 0; i < ids.length; i += 300) es.push(...((await sb.from('entries').select('*').in('id', ids.slice(i, i + 300))).data || []));
     }
     const shows = (es || []).filter(listed);
     shows.forEach(e => { by[e.id] = rowsOf(e, by); e._ep = stats(e, by[e.id]); });

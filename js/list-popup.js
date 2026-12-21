@@ -198,7 +198,7 @@ const MSSList = (() => {
       const [own, shared, entries] = await Promise.all([
         sb.from('favorite_lists').select('*').eq('user_id', me).eq('cat', 'custom').order('sort_order', { ascending: true }),
         sb.from('list_collaborators').select('list_id, sort_order').eq('user_id', me).eq('status', 'accepted').then(r => r, () => ({ data: [] })),
-        sb.from('entries').select('*').eq('user_id', me),
+        mssAllRows(() => sb.from('entries').select('*').eq('user_id', me).order('id')).then(data => ({ data }), error => ({ data: null, error })),
       ]);
       const ids = (shared.data || []).map(r => r.list_id);
       const theirs = ids.length ? ((await sb.from('favorite_lists').select('*').in('id', ids)).data || []) : [];

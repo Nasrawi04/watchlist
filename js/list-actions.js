@@ -86,8 +86,8 @@ const MSSListActions = (() => {
     try {
       const { data: done } = await sb.from('favorite_lists').select('id').eq('user_id', me()).eq('forked_from', list.id).limit(1);
       if (done?.length) { showToast('It’s already in your Lists.'); return false; }
-      const { data: mine } = await sb.from('entries').select('id, tmdb_id, tmdb_type, status, season, episode, total_seasons, cat, ratings').eq('user_id', me()).not('tmdb_id', 'is', null);
-      const myByTmdb = Object.fromEntries((mine || []).map(e => [`${e.tmdb_type}:${e.tmdb_id}`, e]));
+      const mine = await mssAllRows(() => sb.from('entries').select('id, tmdb_id, tmdb_type, status, season, episode, total_seasons, cat, ratings').eq('user_id', me()).not('tmdb_id', 'is', null).order('id'));
+      const myByTmdb = Object.fromEntries(mine.map(e => [`${e.tmdb_type}:${e.tmdb_id}`, e]));
       // one season of an anthology: yours when you have that season, else that season from TMDB
       const mineOf = (t, n, s) => { const e = myByTmdb[`${t}:${n}`]; return !e ? null : !s ? e.id : mssSeasonState(e, s) ? `${e.id}~s${s}` : null; };
       const items = [];

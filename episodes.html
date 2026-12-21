@@ -511,8 +511,8 @@ let _egMineSeq = 0;
 async function loadMine() {
   const seq = ++_egMineSeq;
   if (!S.entry) { S.mine = {}; return; }
-  const { data } = await sb.from('episode_ratings').select('*').eq('entry_id', S.entry.id);
-  const rows = await mssWithEpNotes(data || []);   // Friends / Only me notes too (108)
+  const data = await mssAllRows(() => sb.from('episode_ratings').select('*').eq('entry_id', S.entry.id).order('id')).catch(() => []);
+  const rows = await mssWithEpNotes(data);   // Friends / Only me notes too (108)
   if (seq !== _egMineSeq) return;
   const mine = {};
   rows.forEach(r => { if (r.episode_number > 0 || !S.epsOnly) mine[key(r.season_number, r.episode_number)] = r; });

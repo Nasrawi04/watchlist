@@ -291,8 +291,8 @@ const MSSImport = (() => {
     S.watchlist = rows.filter(r => r.status === 'queue').length;
     S.reviews = rows.filter(r => r.review).length;
     draw();
-    const { data } = await sb.from('entries').select('tmdb_id, tmdb_type').eq('user_id', me).not('tmdb_id', 'is', null);
-    S.have = new Set((Array.isArray(data) ? data : []).map(e => `${e.tmdb_type}:${e.tmdb_id}`));
+    const data = await mssAllRows(() => sb.from('entries').select('tmdb_id, tmdb_type').eq('user_id', me).not('tmdb_id', 'is', null).order('id')).catch(() => []);
+    S.have = new Set(data.map(e => `${e.tmdb_type}:${e.tmdb_id}`));
     let i = 0;
     const started = S;
     const worker = async () => {

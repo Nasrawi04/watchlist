@@ -70,10 +70,9 @@ const MSSSchedule = (() => {
   }
 
   async function load(uid) {
-    const { data, error } = await sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at,progress_at')
-      .eq('user_id', uid).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null).in('status', TRACKED);
-    if (error) throw error;
-    const list = (data || []).filter(e => !(e.ratings?._media_type === 'movie'));
+    const data = await mssAllRows(() => sb.from('entries').select('id,title,cat,year,genres,status,poster_url,tmdb_id,tmdb_type,season,episode,watched,ratings,created_at,completed_date,completed_at,progress_at')
+      .eq('user_id', uid).eq('tmdb_type', 'tv').not('tmdb_id', 'is', null).in('status', TRACKED).order('id'));
+    const list = data.filter(e => !(e.ratings?._media_type === 'movie'));
     const out = [];
     for (let i = 0; i < list.length; i += 4) {
       const chunk = list.slice(i, i + 4);
@@ -310,10 +309,10 @@ const MSSSchedule = (() => {
     }
 
     // Movies on your Watchlist / Up Next: out in cinemas, then to stream / buy
-    const { data: movies } = await sb.from('entries').select('id,title,poster_url,tmdb_id,created_at,status')
-      .eq('user_id', uid).eq('tmdb_type', 'movie').not('tmdb_id', 'is', null).in('status', ['queue', 'up_next']);
+    const movies = await mssAllRows(() => sb.from('entries').select('id,title,poster_url,tmdb_id,created_at,status')
+      .eq('user_id', uid).eq('tmdb_type', 'movie').not('tmdb_id', 'is', null).in('status', ['queue', 'up_next']).order('id')).catch(() => []);
     const releases = [];
-    const list = movies || [];
+    const list = movies;
     for (let i = 0; i < list.length; i += 4) {
       const chunk = list.slice(i, i + 4);
       const ds = await Promise.all(chunk.map(m => movieDates(m.tmdb_id)));

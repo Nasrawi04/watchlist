@@ -3,6 +3,19 @@
    All functions require `sb` from config.js
 ══════════════════════════════════════════ */
 
+/* ── Every row, however many ──
+   The database gives at most 1,000 rows an answer: this asks again until it has them all. ask() → a fresh request in a fixed
+   order that ends with a unique column (rows saved in the same second would be skipped or doubled without it). Throws if one fails. */
+async function mssAllRows(ask) {
+  const rows = [];
+  for (;;) {
+    const { data, error } = await ask().range(rows.length, rows.length + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if ((data || []).length < 1000) return rows;
+  }
+}
+
 /* ── Fetch entries ── */
 /* Friends / Private notes (069) aren't in entries.notes — fetch their text for the
    ones you're allowed to read (the database decides) and put it back on the rows.
@@ -11,8 +24,12 @@ async function mssWithPrivateNotes(rows) {
   const need = (rows || []).filter(e => e && e.note_visibility && e.note_visibility !== 'anyone' && !e.notes);
   if (!need.length) return rows;
   try {
-    const { data } = await sb.from('entry_private_notes').select('entry_id, notes').in('entry_id', need.map(e => e.id).slice(0, 1000));
-    const by = Object.fromEntries((data || []).map(r => [r.entry_id, r.notes]));
+    const by = {};
+    for (let i = 0; i < need.length; i += 300) {
+      const { data, error } = await sb.from('entry_private_notes').select('entry_id, notes').in('entry_id', need.slice(i, i + 300).map(e => e.id));
+      if (error) throw error;
+      data.forEach(r => { by[r.entry_id] = r.notes; });
+    }
     need.forEach(e => { if (by[e.id]) e.notes = by[e.id]; });
   } catch (err) { console.warn('Private notes:', err); }
   return rows;
@@ -125,9 +142,12 @@ async function mssWithEpNotes(rows) {
   const need = (rows || []).filter(r => r && r.note == null && r.note_visibility && r.note_visibility !== 'anyone');
   if (!need.length) return rows || [];
   try {
-    const { data } = await sb.from('episode_private_notes').select('user_id, entry_id, season_number, episode_number, note')
-      .in('entry_id', [...new Set(need.map(r => r.entry_id))].slice(0, 1000));
-    const k = r => `${r.user_id}:${r.entry_id}:${r.season_number}:${r.episode_number}`, by = Object.fromEntries((data || []).map(x => [k(x), x.note]));
+    const k = r => `${r.user_id}:${r.entry_id}:${r.season_number}:${r.episode_number}`, by = {}, ids = [...new Set(need.map(r => r.entry_id))];
+    for (let i = 0; i < ids.length; i += 300) {
+      const list = await mssAllRows(() => sb.from('episode_private_notes').select('user_id, entry_id, season_number, episode_number, note')
+        .in('entry_id', ids.slice(i, i + 300)).order('entry_id').order('user_id').order('season_number').order('episode_number'));
+      list.forEach(x => { by[k(x)] = x.note; });
+    }
     need.forEach(r => { if (by[k(r)] != null) r.note = by[k(r)]; });
   } catch (err) { console.warn('Episode notes:', err); }
   return rows;
@@ -140,13 +160,17 @@ async function getEntries(userId, filters = {}) {
     const gone = MSSPendingDelete.ids();
     return mine.filter(e => !gone.has(e.id) && (!filters.cat || e.cat === filters.cat) && (!filters.status || e.status === filters.status));
   }
-  let q = sb.from('entries').select('*').eq('user_id', userId);
-  if (filters.cat)    q = q.eq('cat', filters.cat);
-  if (filters.status) q = q.eq('status', filters.status);
-  const { data, error } = await q.order('created_at', { ascending: false });
-  if (error) { console.error('getEntries:', error); return []; }
+  let data;
+  try {
+    data = await mssAllRows(() => {
+      let q = sb.from('entries').select('*').eq('user_id', userId);
+      if (filters.cat)    q = q.eq('cat', filters.cat);
+      if (filters.status) q = q.eq('status', filters.status);
+      return q.order('created_at', { ascending: false }).order('id');
+    });
+  } catch (error) { console.error('getEntries:', error); return []; }
   const gone = MSSPendingDelete.ids();                 // deleted, with Undo still on screen
-  return mssWithPrivateNotes((data || []).filter(e => !gone.has(e.id)));
+  return mssWithPrivateNotes(data.filter(e => !gone.has(e.id)));
 }
 
 async function getPublicEntries(userId) {
