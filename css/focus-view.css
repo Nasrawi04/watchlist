@@ -39,7 +39,7 @@
 .mfv-sub:empty, .mfv-meta:empty, .mfv-ov:empty { display:none; }
 .mfv-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; font:600 13.5px/1.3 var(--sans); }
 .mfv-sc { min-width:0; overflow-wrap:anywhere; }
-.mfv-sc b { font:400 24px/1 var(--bebas); letter-spacing:.3px; color:var(--st); }
+.mfv-sc b { font:400 24px/1 var(--bebas); letter-spacing:.3px; color:var(--st-ink, var(--st)); }
 .mfv-ov { font:500 13.5px/1.5 var(--sans); display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
 @media (hover:hover) and (pointer:fine) { .mfv-card:hover .mfv-info { opacity:1; transform:none; } }
 .mfv-card:focus-visible .mfv-info, .mfv.is-peek .mfv-info, .mfv:has(.is-cur .img-fallback) .mfv-info { opacity:1; transform:none; }   /* no picture: the info is all there is */

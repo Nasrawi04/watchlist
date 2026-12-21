@@ -271,7 +271,7 @@ function _ppAdd(k) {
   MSSInfo.addToLibrary({ tmdb_id: it.id, media_type: it.media, title: it.title, year: it.year, poster_url: it.poster ? TMDB_FULL + it.poster : null,
     genre_ids: it.gids, overview: it.overview }, { onAdded: e => { if (e) { _ppMine.set(k, e); _ppRepaint(); } } });
 }
-const _ppSec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h3>${h}</h3>${more}</div>${body}</section>`;
+const _ppSec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h2>${h}</h2>${more}</div>${body}</section>`;
 function _ppMediaSeg(name, value, counts) {
   if (!counts.movie || !counts.tv) return '';
   return mssSegHTML({ label: 'Movies or TV Shows', value, data: { seg: name },

@@ -28,7 +28,7 @@
 .tp-mine { display:flex; flex-direction:column; align-items:center; gap:8px; }
 .tp-mine small { font:800 10.5px/1 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.85); }
 .tp-like { width:256px; padding:14px 16px; border-radius:var(--radius); border:1px solid rgba(255,255,255,.2); background:rgba(0,0,0,.6); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); color:#fff; text-align:center; }
-.tp-like h3 { margin:0; font:800 10px/1.2 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--tv-green); }
+.tp-like :is(h2, h3) { margin:0; font:800 10px/1.2 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--tv-green); }
 .tp-like b { display:block; margin:6px 0 4px; font:600 30px/1.05 var(--serif); color:#fff; }
 .tp-like b.is-most { color:var(--tv-gold); }
 .tp-like p { margin:0; font:500 12px/1.45 'Manrope',var(--sans); color:rgba(255,255,255,.8); }
@@ -70,7 +70,7 @@ a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-
 
 /* side cards: friends, fan favourites */
 .tp-friends-avg { display:flex; align-items:baseline; gap:8px; margin:-2px 0 12px; font:600 12.5px 'Manrope',var(--sans); color:var(--text-3); }
-.tp-friends-avg b { font:400 30px/1 var(--bebas); color:var(--st, var(--score-mine)); }
+.tp-friends-avg b { font:400 30px/1 var(--bebas); color:var(--st-ink, var(--st, var(--score-mine))); }
 .tp-frow { display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 0; border-top:1px solid var(--border); }
 .tp-frow:first-child { border-top:none; }
 .tp-frow .tv-av { width:38px; height:38px; }
@@ -81,7 +81,7 @@ a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-
 .tp-frow-v { flex:none; display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:0 8px; border:1px solid transparent; border-radius:var(--radius-sm); background:none; color:var(--text); cursor:pointer; font:inherit; }
 .tp-frow-v:hover { border-color:var(--border-2); background:var(--raised); }
 .tp-frow-v:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
-.tp-frow-v b { font:400 22px/1 var(--bebas); color:var(--st, var(--score-mine)); }
+.tp-frow-v b { font:400 22px/1 var(--bebas); color:var(--st-ink, var(--st, var(--score-mine))); }
 .tp-frow-v .td-ep-badge, .tp-frow-v .w-ep-badge { font-size:11px; }
 .tp-frow-v svg { color:var(--text-3); }
 .tp-friends-foot { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
@@ -152,7 +152,7 @@ a.tp-fan:hover b { text-decoration:underline; }
 .tp-shead-p:focus-visible { outline:2px solid var(--olive-light); outline-offset:3px; }
 .tp-shead-b { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
 .tp-eyebrow { font:800 10.5px/1.3 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--olive-light); }
-.tp-shead-b h3 { margin:-4px 0 0; font:600 30px/1.1 var(--serif); color:var(--text-heading); }
+.tp-shead-b :is(h2, h3) { margin:-4px 0 0; font:600 30px/1.1 var(--serif); color:var(--text-heading); }
 .tp-shead-o { margin:0; font:500 14px/1.6 'Manrope',var(--sans); color:var(--text-2); display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .tp-stiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
 .tp-stile { display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--raised); min-width:0; }
@@ -164,7 +164,7 @@ a.tp-fan:hover b { text-decoration:underline; }
 .tp-shead-a .tv-btn { text-decoration:none; }
 .tp-page.is-phone .tp-shead-in { gap:14px; }
 .tp-page.is-phone .tp-shead-p { width:92px; }
-.tp-page.is-phone .tp-shead-b h3 { font-size:22px; }
+.tp-page.is-phone .tp-shead-b :is(h2, h3) { font-size:22px; }
 .tp-page.is-phone .tp-shead-o { -webkit-line-clamp:4; line-clamp:4; }
 .tp-page.is-phone .tp-shead-in { flex-wrap:wrap; }
 .tp-page.is-phone .tp-stiles, .tp-page.is-phone .tp-shead-a, .tp-page.is-phone .tp-shead-o { flex-basis:100%; }
@@ -243,8 +243,8 @@ a.tp-fan:hover b { text-decoration:underline; }
 
 /* Community tab: Notes and Lists, four of each */
 .tp-comm-h { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
-.tp-comm-h h3 { margin:0; display:flex; align-items:baseline; gap:8px; font:600 22px/1.2 var(--serif); color:var(--text-heading); }
-.tp-comm-h h3 span { font:400 18px/1 var(--bebas); color:var(--text-3); }
+.tp-comm-h :is(h2, h3) { margin:0; display:flex; align-items:baseline; gap:8px; font:600 22px/1.2 var(--serif); color:var(--text-heading); }
+.tp-comm-h :is(h2, h3) span { font:400 18px/1 var(--bebas); color:var(--text-3); }
 .td-notes-controls { display:flex; gap:6px; }
 .td-notes-sort-btn { min-height:32px; padding:0 12px; border-radius:var(--radius-sm); font:600 12.5px 'Manrope',var(--sans); background:var(--raised); border:1px solid var(--border); color:var(--text-3); cursor:pointer; }
 .td-notes-sort-btn:hover { border-color:var(--border-olive); color:var(--text); }
@@ -373,7 +373,7 @@ a.sp-tile:focus-visible { outline:2px solid var(--tv-green); outline-offset:2px;
 /* the seasons as posters: yours under each, and a progress bar */
 a.tp-scard { text-decoration:none; }
 .sp-scard-m { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
-.sp-scard-v { font:400 17px/1 var(--bebas); letter-spacing:.02em; color:var(--st, var(--score-mine)); }
+.sp-scard-v { font:400 17px/1 var(--bebas); letter-spacing:.02em; color:var(--st-ink, var(--st, var(--score-mine))); }
 .sp-scard-v.is-none { color:var(--text-3); }
 .sp-bar { display:block; height:4px; margin-top:4px; border-radius:2px; background:var(--olive-faint); overflow:hidden; }
 .sp-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
@@ -527,7 +527,7 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 /* you + friends: two compact chips under the tier, beside the ring */
 .tp-rt-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:6px; }
 .tp-rt-tile { gap:2px; padding:7px 10px; min-width:0; border-radius:10px; }
-.tp-rt-tile em { margin:0; font-size:22px; color:var(--st, var(--score-mine)); }
+.tp-rt-tile em { margin:0; font-size:22px; color:var(--st-ink, var(--st, var(--score-mine))); }
 .tp-rt-tile span { font:500 11px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tp-rt-tile.is-you { border-color:var(--border-olive); }
 .tp-rt-src { margin:8px 0 0; font:500 11.5px 'Manrope',var(--sans); color:var(--text-3); }

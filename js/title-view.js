@@ -432,7 +432,7 @@ const MSSViews = (() => {
   }
 
   /* ── pieces of the body ── */
-  const sec = (h, body, cls = '', more = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"><div class="tv-sec-h"><h3>${h}</h3>${more}</div>${body}</section>`;
+  const sec = (h, body, cls = '', more = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"><div class="tv-sec-h"><h2>${h}</h2>${more}</div>${body}</section>`;
   function overviewHTML(t) {
     const txt = ((t.e?.description || t.d?.overview || t.it.overview) || '').trim();
     return sec('Overview', txt ? `<p class="tv-overview">${esc(txt)}</p>` : `<p class="tv-muted">${t.loading ? '…' : 'No description available.'}</p>`);
@@ -521,7 +521,7 @@ const MSSViews = (() => {
     if (g) rows.push([two(g.avg), `Your average for ${esc(g.genre)}`, `across ${g.n} rated ${esc(g.genre.toLowerCase())} ${esc((CAT_META[g.cat]?.label || 'titles').toLowerCase())}`]);
     if (!rows.length) return '';
     if (tmdb) rows.push([mssR1(Number(tmdb)), 'TMDB community score', 'reference only']);
-    return `<section class="tv-like${inBody ? ' tv-sec' : ''}" aria-label="Will you like it?"><h3>Will you like it?</h3>
+    return `<section class="tv-like${inBody ? ' tv-sec' : ''}" aria-label="Will you like it?"><h2>Will you like it?</h2>
       <ul>${rows.map(([v, l, sub]) => `<li><b>${v}</b><span>${l}<small>${sub}</small></span></li>`).join('')}</ul></section>`;
   }
   // More from the director in your library: the standard card, your scores, best first

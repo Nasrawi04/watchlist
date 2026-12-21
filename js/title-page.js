@@ -303,7 +303,7 @@ function _tpMineHTML(e) {
   const lab = at == null || at === last ? 'Your score' : `Your ${mssWatchLabel(at)}`;
   if (v != null) return `<div class="tp-mine${pick ? ' has-watches' : ''}"><div class="tp-mine-ring">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>${esc(lab)}</small></div>${pick}</div>`;
   if (!_tdUser) return '';
-  return `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h3>Will you like it?</h3><b>…</b><p>Looking at your ratings</p></div>`;
+  return `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h2>Will you like it?</h2><b>…</b><p>Looking at your ratings</p></div>`;
 }
 
 // The header has no status tag over the title (Watched, Not in your library…) — your score ring and the slim bar say it (owner, 19 Nov 2026)
@@ -366,7 +366,7 @@ function _tpVisHTML(e) {
 }
 
 /* ── Overview ── */
-const _tpSec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h3>${h}</h3>${more}</div>${body}</section>`;
+const _tpSec = (h, body, more = '', cls = '', id = '') => `<section class="tv-sec${cls ? ' ' + cls : ''}"${id ? ` id="${id}"` : ''}><div class="tv-sec-h"><h2>${h}</h2>${more}</div>${body}</section>`;
 /* An anime's characters show their own picture from AniList (owner, 7 Dec 2026), named first with the voice actor under
    them; a character AniList has no picture for keeps the voice actor's photo (still named first). _tpArt: (name) => picture. */
 let _tpArt = null;
@@ -511,14 +511,14 @@ function _tpCommunityHTML() {
   return `<div class="tv-cols tp-comm" style="grid-template-columns:minmax(0,1fr)">
     <div id="tpRatings" class="tp-comm-rt"><div class="td-notes-loading">Loading ratings…</div></div>
     <section class="tv-sec tp-favs-sec" id="tpFavs" hidden></section>
-    <section class="tv-sec"><div class="tp-comm-h"><h3>Notes <span id="tdNotesCount"></span></h3>
+    <section class="tv-sec"><div class="tp-comm-h"><h2>Notes <span id="tdNotesCount"></span></h2>
       <div class="td-notes-controls">
         <button class="td-notes-sort-btn active" data-sort="popular" onclick="_tdSetNotesSort('popular')">Most popular</button>
         <button class="td-notes-sort-btn" data-sort="least_popular" onclick="_tdSetNotesSort('least_popular')">Least popular</button>
         <button class="td-notes-sort-btn" data-sort="newest" onclick="_tdSetNotesSort('newest')">Newest</button>
       </div></div>
       <div id="tdNotesList"><div class="td-notes-loading">Loading notes…</div></div></section>
-    <section class="tv-sec"><div class="tp-comm-h"><h3>Lists <span id="tdListsCount"></span></h3></div>
+    <section class="tv-sec"><div class="tp-comm-h"><h2>Lists <span id="tdListsCount"></span></h2></div>
       <div id="tdLists"><div class="td-notes-loading">Loading lists…</div></div></section>
   </div>`;
 }
@@ -678,12 +678,12 @@ async function _tpLoadLike() {
   el.classList.remove('is-loading');
   if (!per.length) {
     el.classList.add('is-thin');
-    el.innerHTML = `<h3>Will you like it?</h3><b>Not enough ratings yet</b><p>Rate a few more ${esc(genres.slice(0, 2).join(' or ') || 'similar')} titles and this will tell you.</p>`;
+    el.innerHTML = `<h2>Will you like it?</h2><b>Not enough ratings yet</b><p>Rate a few more ${esc(genres.slice(0, 2).join(' or ') || 'similar')} titles and this will tell you.</p>`;
     return;
   }
   const v = per.reduce((a, x) => a + x.avg, 0) / per.length, n = new Set(mine.filter(x => per.some(p => x.g.includes(p.g.toLowerCase())))).size;
   const word = v >= 8 ? 'Most likely' : v >= 7 ? 'Likely' : v >= 6 ? 'Maybe' : 'Probably not';
-  el.innerHTML = `<h3>Will you like it?</h3><b class="${v >= 8 ? 'is-most' : ''}">${word}</b>
+  el.innerHTML = `<h2>Will you like it?</h2><b class="${v >= 8 ? 'is-most' : ''}">${word}</b>
     <p>You rate ${per.map(x => `${esc(x.g)} <em>${_tpTwo(x.avg)}</em>`).join(' · ')} on average${all != null ? ` (${n} titles), vs <em>${_tpTwo(all)}</em> overall` : ''}.</p>`;
 }
 
@@ -919,7 +919,7 @@ function _tpFavsPaint() {
       <ol class="tp-favs">${t.items.map((g, i) => `<li>${_tpFanHTML(t.key, ranks[i], joint(ranks[i]), g)}</li>`).join('')}</ol></section>`;
   };
   box.hidden = false;
-  box.innerHTML = `<div class="tp-comm-h"><h3>Fan favourites</h3></div>
+  box.innerHTML = `<div class="tp-comm-h"><h2>Fan favourites</h2></div>
     <p class="tp-favs-lede">What MSF members picked as their favourites when they rated ${_tpMovie() ? 'this movie' : 'this show'}.</p>
     <div class="tp-favs-cols">${tabs.map(col).join('')}</div>`;
 }
@@ -940,7 +940,7 @@ function _tpFanHTML(kind, rank, joint, g) {
 /* ══ Related: the movie's collection (in release order) and If you like this (TMDB recommendations, else
    similar titles) — the standard title card; tapping one opens the title panel / page. ══ */
 function _tdRowHTML(id, eyebrow, title, items, wide) {
-  return `<section class="tv-sec td-related"><div class="tv-sec-h"><h3>${esc(eyebrow)}</h3></div>
+  return `<section class="tv-sec td-related"><div class="tv-sec-h"><h2>${esc(eyebrow)}</h2></div>
       ${title ? `<p class="tv-muted" style="margin:-6px 0 4px;font-size:13px" translate="no">${esc(title)}</p>` : ''}
       ${wide && !_tpPhone() ? mssWideRail(id, items.length, wide => items.map(r => _tdRelCardHTML(r, wide))) : mssRail(id, items.map(r => _tdRelCardHTML(r)).join(''))}</section>`;
 }
@@ -1062,7 +1062,7 @@ function _tpSHeadHTML(s, eps) {
     <button type="button" class="tp-shead-p" onclick="_tpOpenSeason(${s})" aria-label="About ${esc(_tpSeasonName(d, s))}">${poster ? `<img src="${TMDB_IMG.replace('w185', 'w342')}${poster}" alt="" loading="lazy">` : ''}</button>
     <div class="tp-shead-b">
       <small class="tp-eyebrow">${s ? `Season ${s} of ${real}` : 'Extras'}</small>
-      <h3 translate="no">${esc(_tpSeasonName(d, s))}</h3>
+      <h2 translate="no">${esc(_tpSeasonName(d, s))}</h2>
       ${overview ? `<p class="tp-shead-o" translate="no">${esc(overview)}</p>` : ''}
       <div class="tp-stiles">${tiles.map(([l, v, c]) => `<div class="tp-stile${c ? ' ' + c : ''}"><small>${l}</small><b>${esc(v)}</b></div>`).join('')}</div>
       <div class="tp-shead-a">
@@ -1075,7 +1075,7 @@ function _tpEpsPaint() {
   const s = _tpEps.season, eps = _tpEps.loaded[s] || [];
   const head = _tpEl('tpSHead'), list = _tpEl('tpEpList'); if (!head || !list) return;
   head.innerHTML = _tpSHeadHTML(s, eps);
-  list.innerHTML = `<div class="tv-sec-h"><h3>Episodes <span class="tv-tab-n">${eps.length}</span></h3><a class="td-ep-graph-link" href="season.html?show=${_tdId}&all=episodes">${icon('list', 14)} View all episodes</a></div>`
+  list.innerHTML = `<div class="tv-sec-h"><h2>Episodes <span class="tv-tab-n">${eps.length}</span></h2><a class="td-ep-graph-link" href="season.html?show=${_tdId}&all=episodes">${icon('list', 14)} View all episodes</a></div>`
     + (eps.length ? `<div class="tp-eps">${eps.map((ep, i) => _tpEpRowHTML(ep, s, i + 1)).join('')}</div>` : '<p class="tv-muted">No episode data for this season yet.</p>');
 }
 

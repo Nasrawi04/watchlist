@@ -309,7 +309,9 @@
 }
 
 /* ── The rating scale: 9 tiers (owner, 17 Nov 2026) — every score's colour comes from here ──
-   --st-<key>       the tier's colour: rings, score numbers, bars
+   --st-<key>       the tier's colour: rings, bars, fills (and numbers, unless it has an -ink)
+   --st-<key>-ink   a deeper shade of it for a score NUMBER where the colour itself reads under 4.5:1 on the cards and page
+                    (accessibility check, 22 Dec 2026): the colour stays for rings and chips; only the written number deepens
    --st-<key>-on    text on that colour
    Put .st-<key> (or the filled .ep-band-<key>) on an element and it gets --st / --st-on / --st-fill (a filled chip / badge / cell — Masterpiece: the gold gradient).
    JS twin: MSS_TIERS / mssScoreTier() in js/config.js (canvas reads the hex there).
@@ -317,37 +319,38 @@
 :root, :root[data-theme="dark"],
 .st-dark, .tv-hero, .tv-mini, .lh, .nf-card, .df-head, .pf-fav, .mh-fav, .sp-upnext, .lib-pod-in, .lp-ring, .de-bar, .mf-rate, .dy-best.is-top, .egs-hero,
 .es-fav, .ex-hero, .ex-rm-pv {
-  --st-garbage:#8B5CD6;      --st-garbage-on:#FFFFFF;
-  --st-bad:#D2423A;          --st-bad-on:#FFFFFF;
-  --st-weak:#E7743A;         --st-weak-on:#241005;
-  --st-mixed:#F0A64A;        --st-mixed-on:#241503;
-  --st-decent:#DED948;       --st-decent-on:#242204;   /* lemon-lime (owner, 25 Nov 2026) */
-  --st-great:#6BBF5E;        --st-great-on:#10200D;
-  --st-excellent:#3CAD5B;    --st-excellent-on:#FFFFFF;   /* fresh forest (owner, 25 Nov 2026) */
-  --st-outstanding:#19C08A;  --st-outstanding-on:#05261B;   /* deep emerald (owner, 25 Nov 2026; was blue) */
-  --st-masterpiece:#E3C45C;  --st-masterpiece-on:#241800;    /* the gold as a line / number; fills use the gradient */
+  /* every tier has an -ink here, so the always-dark places (.tv-hero…) never take light mode's deeper ones */
+  --st-garbage:#8B5CD6;      --st-garbage-on:#FFFFFF;  --st-garbage-ink:#A37EDF;
+  --st-bad:#D2423A;          --st-bad-on:#FFFFFF;  --st-bad-ink:#DD6F69;
+  --st-weak:#E7743A;         --st-weak-on:#241005;  --st-weak-ink:#E7743A;
+  --st-mixed:#F0A64A;        --st-mixed-on:#241503;  --st-mixed-ink:#F0A64A;
+  --st-decent:#DED948;       --st-decent-on:#242204;  --st-decent-ink:#DED948;   /* lemon-lime (owner, 25 Nov 2026) */
+  --st-great:#6BBF5E;        --st-great-on:#10200D;  --st-great-ink:#6BBF5E;
+  --st-excellent:#3CAD5B;    --st-excellent-on:#14140C;  --st-excellent-ink:#3CAD5B;   /* fresh forest (owner, 25 Nov 2026) */
+  --st-outstanding:#19C08A;  --st-outstanding-on:#05261B;  --st-outstanding-ink:#19C08A;   /* deep emerald (owner, 25 Nov 2026; was blue) */
+  --st-masterpiece:#E3C45C;  --st-masterpiece-on:#241800;  --st-masterpiece-ink:#E3C45C;    /* the gold as a line / number; fills use the gradient */
 }
 :root[data-theme="light"] {
-  --st-garbage:#4E2A84;      --st-garbage-on:#FFFFFF;
-  --st-bad:#9E1F1A;          --st-bad-on:#FFFFFF;
-  --st-weak:#C2541A;         --st-weak-on:#FFFFFF;
-  --st-mixed:#D98E2B;        --st-mixed-on:#241503;
-  --st-decent:#8C8710;       --st-decent-on:#242204;   /* lemon-lime, darker so the number reads on cream (3.7:1) */
-  --st-great:#4A9443;        --st-great-on:#FFFFFF;
-  --st-excellent:#2A7D3F;    --st-excellent-on:#FFFFFF;
-  --st-outstanding:#0B5E46;  --st-outstanding-on:#FFFFFF;
-  --st-masterpiece:#9A7208;  --st-masterpiece-on:#241800;
+  --st-garbage:#4E2A84;      --st-garbage-on:#FFFFFF;  --st-garbage-ink:#4E2A84;
+  --st-bad:#9E1F1A;          --st-bad-on:#FFFFFF;  --st-bad-ink:#9E1F1A;
+  --st-weak:#C2541A;         --st-weak-on:#FFFFFF;  --st-weak-ink:#AC4A17;
+  --st-mixed:#D98E2B;        --st-mixed-on:#241503;  --st-mixed-ink:#8F5C1A;
+  --st-decent:#8C8710;       --st-decent-on:#14140C;  --st-decent-ink:#6D6A0D;   /* lemon-lime; its number: the -ink */
+  --st-great:#4A9443;        --st-great-on:#14140C;  --st-great-ink:#3A7434;
+  --st-excellent:#2A7D3F;    --st-excellent-on:#FFFFFF;  --st-excellent-ink:#27753B;
+  --st-outstanding:#0B5E46;  --st-outstanding-on:#FFFFFF;  --st-outstanding-ink:#0B5E46;
+  --st-masterpiece:#9A7208;  --st-masterpiece-on:#241800;  --st-masterpiece-ink:#846207;
 }
 :root { --st-gold-fill: linear-gradient(135deg, #F3DC8A 0%, #C9A227 50%, #8A6300 100%); }
-.st-garbage,     .ep-band-garbage     { --st:var(--st-garbage);     --st-on:var(--st-garbage-on);     --st-fill:var(--st-garbage); }
-.st-bad,         .ep-band-bad         { --st:var(--st-bad);         --st-on:var(--st-bad-on);         --st-fill:var(--st-bad); }
-.st-weak,        .ep-band-weak        { --st:var(--st-weak);        --st-on:var(--st-weak-on);        --st-fill:var(--st-weak); }
-.st-mixed,       .ep-band-mixed       { --st:var(--st-mixed);       --st-on:var(--st-mixed-on);       --st-fill:var(--st-mixed); }
-.st-decent,      .ep-band-decent      { --st:var(--st-decent);      --st-on:var(--st-decent-on);      --st-fill:var(--st-decent); }
-.st-great,       .ep-band-great       { --st:var(--st-great);       --st-on:var(--st-great-on);       --st-fill:var(--st-great); }
-.st-excellent,   .ep-band-excellent   { --st:var(--st-excellent);   --st-on:var(--st-excellent-on);   --st-fill:var(--st-excellent); }
-.st-outstanding, .ep-band-outstanding { --st:var(--st-outstanding); --st-on:var(--st-outstanding-on); --st-fill:var(--st-outstanding); }
-.st-masterpiece, .ep-band-masterpiece { --st:var(--st-masterpiece); --st-on:var(--st-masterpiece-on); --st-fill:var(--st-gold-fill); }
+.st-garbage,     .ep-band-garbage     { --st:var(--st-garbage); --st-ink:var(--st-garbage-ink, var(--st-garbage));     --st-on:var(--st-garbage-on);     --st-fill:var(--st-garbage); }
+.st-bad,         .ep-band-bad         { --st:var(--st-bad); --st-ink:var(--st-bad-ink, var(--st-bad));         --st-on:var(--st-bad-on);         --st-fill:var(--st-bad); }
+.st-weak,        .ep-band-weak        { --st:var(--st-weak); --st-ink:var(--st-weak-ink, var(--st-weak));        --st-on:var(--st-weak-on);        --st-fill:var(--st-weak); }
+.st-mixed,       .ep-band-mixed       { --st:var(--st-mixed); --st-ink:var(--st-mixed-ink, var(--st-mixed));       --st-on:var(--st-mixed-on);       --st-fill:var(--st-mixed); }
+.st-decent,      .ep-band-decent      { --st:var(--st-decent); --st-ink:var(--st-decent-ink, var(--st-decent));      --st-on:var(--st-decent-on);      --st-fill:var(--st-decent); }
+.st-great,       .ep-band-great       { --st:var(--st-great); --st-ink:var(--st-great-ink, var(--st-great));       --st-on:var(--st-great-on);       --st-fill:var(--st-great); }
+.st-excellent,   .ep-band-excellent   { --st:var(--st-excellent); --st-ink:var(--st-excellent-ink, var(--st-excellent));   --st-on:var(--st-excellent-on);   --st-fill:var(--st-excellent); }
+.st-outstanding, .ep-band-outstanding { --st:var(--st-outstanding); --st-ink:var(--st-outstanding-ink, var(--st-outstanding)); --st-on:var(--st-outstanding-on); --st-fill:var(--st-outstanding); }
+.st-masterpiece, .ep-band-masterpiece { --st:var(--st-masterpiece); --st-ink:var(--st-masterpiece-ink, var(--st-masterpiece)); --st-on:var(--st-masterpiece-on); --st-fill:var(--st-gold-fill); }
 /* the filled look (chips, badges, heatmap cells) is in style.css §46, where the old bands were, so it keeps their cascade */
 
 /* The rainbow 11 (a joke, owner 18 Dec 2026 — config.js mssEleven): named artwork colours, each ≥ 4.5:1 on its theme's cards */
