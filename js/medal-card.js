@@ -120,10 +120,12 @@ const MSSMedalCard = (() => {
       <p class="mc-about">Everyone on MyScreenFolio has one — it counts every day since ${ctx.own ? 'you' : pro(ctx).they} joined. ${ctx.own ? 'You’ve' : pro(ctx).They + pro(ctx).v('’ve', '’s')} been here <b>${esc(MSSMedal.memberFor(b.earned_at))}</b>.</p>`;
     if (b.kind === 'secret') return `<p class="mc-date">${who(ctx)} found it on ${day(b.earned_at)}.</p><p class="mc-about">${esc(MSSMedal.SECRET[b.medal]?.about || 'A medal nobody is told about until they find it.')}</p>`;
     const c = b.challenge_id ? await challenge(b.challenge_id) : null;
-    const done = `<p class="mc-date">${who(ctx)} finished it on ${day(b.earned_at)}.</p>`;
-    if (!c) return done + `<p class="mc-about">${b.kind === 'official' ? 'An official MyScreenFolio challenge — everyone who finishes gets this medal.' : 'A friends’ challenge — 1st gets gold, 2nd silver, everyone after bronze.'}</p>`;
+    // an official medal with its own story (MSSMedal.officialAbout): that, then when it ran — not the challenge's rules
+    const story = b.kind === 'official' ? MSSMedal.officialAbout(b.medal) : '';
+    const done = (story ? `<p class="mc-story">${esc(story)}</p>` : '') + `<p class="mc-date">${who(ctx)} finished it on ${day(b.earned_at)}.</p>`;
+    if (!c) return done + (story ? '' : `<p class="mc-about">${b.kind === 'official' ? 'An official MyScreenFolio challenge — everyone who finishes gets this medal.' : 'A friends’ challenge — 1st gets gold, 2nd silver, everyone after bronze.'}</p>`);
     const run = `Run by <b translate="no">${c.by ? '@' + esc(c.by) : 'MyScreenFolio'}</b> · ${short(c.starts_on)} → ${day(c.ends_on)}.`;
-    return done + `<p class="mc-about">${run} ${esc(c.description || (c.goal ? `Watch ${c.goal} title${c.goal === 1 ? '' : 's'} between the dates.` : ''))}</p>
+    return done + `<p class="mc-about">${run}${story ? '' : ' ' + esc(c.description || (c.goal ? `Watch ${c.goal} title${c.goal === 1 ? '' : 's'} between the dates.` : ''))}</p>
       ${c.titles.length ? `<div class="mc-posters">${c.titles.map(t => `<span class="mc-poster" title="${esc(t.title)}">${t.poster_path ? `<img src="https://image.tmdb.org/t/p/w185${esc(t.poster_path)}" alt="" loading="lazy">` : ''}</span>`).join('')}</div>` : ''}`;
   }
   // an achievement: every level, its date; your progress to the next; locked after that

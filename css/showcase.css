@@ -204,7 +204,8 @@
 .mc:focus { outline:none; }
 .mc-stage { min-height:0; border-radius:0; border:0; justify-content:flex-end; align-items:center; }
 .mc-post { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; margin-bottom:6%; --sz:clamp(120px, 15vw, 160px); }
-.mc-post .sc3-art svg { width:var(--sz); }
+.mc-post .sc3-art { position:relative; z-index:1; }   /* in front of the stand: it stands ON it, its plate in view (owner, 22 Dec 2026) */
+.mc-post .sc3-art svg { width:var(--sz); display:block; }
 .mc-plinth { display:block; width:calc(var(--sz) * 1.15); height:clamp(70px, 9vw, 110px); margin-top:-8px; border-radius:0 0 10px 10px; position:relative; background:linear-gradient(180deg, var(--pl-a), var(--pl-b)); }
 .mc-plinth::before { content:''; position:absolute; left:0; right:0; top:-11px; height:22px; border-radius:50%; background:radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--pl-top) 85%, #fff), var(--pl-top) 60%, var(--pl-a)); }
 .mc-body { display:flex; flex-direction:column; gap:10px; min-height:0; overflow-y:auto; padding:26px 26px 20px; }
@@ -217,6 +218,7 @@
   font:800 10.5px/1 'Manrope',var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--text-2); }
 .mc-chip.is-lv { border-color:var(--border-olive); background:var(--olive-faint); color:var(--olive-light); }
 .mc-chip.is-both { text-transform:none; letter-spacing:0; font-size:12px; border-color:var(--border-olive); background:var(--olive-faint); color:var(--olive-light); }
+.mc-story { margin:0; font:500 15px/1.55 'Manrope',var(--sans); color:var(--text); text-wrap:pretty; }   /* an official medal's own story */
 .mc-date { margin:0; font:500 13.5px/1.5 'Manrope',var(--sans); color:var(--text-2); }
 .mc-about { margin:0; font:500 13.5px/1.55 'Manrope',var(--sans); color:var(--text-2); }
 .mc-about.is-small { font-size:12.5px; color:var(--text-3); }

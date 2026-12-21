@@ -145,12 +145,19 @@ const MSSMedal = (() => {
 
   // Official artwork: colours + a scene on the face
   const OFF = {
-    halloween:        { name: 'Halloween',      metal: 'iron', shape: 'thorns', hi: '#4A2A78', lo: '#2B1748', em: '#F7A24A' },
-    'melting-mask':   { name: 'Melting Mask',   metal: 'clay', shape: 'drip',   hi: '#4A1418', lo: '#330D10', em: '#C9824F' },
-    arrakis:          { name: 'Walked the Desert' },   // Dunesday (152): drawn in METAL
-    'doomsday-clock': { name: 'Survived Doomsday' },
-    'christmas-2026': { name: 'Christmas 2026' },   // 171: drawn in METAL
-    'harry-potter-2026': { name: 'Harry Potter 2026' },   // 183: drawn in METAL
+    // about: what the medal stands for, in a sentence or two (its card shows it, not the challenge's rules — owner, 22 Dec 2026)
+    halloween:        { name: 'Halloween',      metal: 'iron', shape: 'thorns', hi: '#4A2A78', lo: '#2B1748', em: '#F7A24A',
+      about: 'Spooky season 2026, survived. A jack-o’-lantern under a full moon, for everyone who made it through the night.' },
+    'melting-mask':   { name: 'Melting Mask',   metal: 'clay', shape: 'drip',   hi: '#4A1418', lo: '#330D10', em: '#C9824F',
+      about: 'For seeing Clayface while it was new in cinemas. A mask of clay, melting under the stage light. Take a bow.' },
+    arrakis:          { name: 'Walked the Desert',   // Dunesday (152): drawn in METAL
+      about: 'All three Dune films, the last one during Dunesday week 2026. A bronze sun, and the sandworm rising out of the dunes in front of it.' },
+    'doomsday-clock': { name: 'Survived Doomsday',
+      about: 'Five Avengers films, the last one, Doomsday, during Dunesday week 2026. Bolted steel round a cracked green window, and the light still on.' },
+    'christmas-2026': { name: 'Christmas 2026',   // 171: drawn in METAL
+      about: 'A Christmas classic, watched between 24 and 26 December 2026. A little gold for the cabinet, to bring out every December.' },
+    'harry-potter-2026': { name: 'Harry Potter 2026',   // 183: drawn in METAL
+      about: 'All eight films, and the new series in your library the week it began, in December 2026. A medal for the whole story so far.' },
   };
   const SCENE = {
     // a jack-o'-lantern under a full moon, bats overhead
@@ -374,6 +381,7 @@ const MSSMedal = (() => {
   }
   // its classes: is-scene = a drawn scene, shown at its own size with its sun behind the medal (docs/official-challenges-design.md)
   const stageCls = key => `cx-stage${STAGE[key]?.scene ? ' is-scene' : ''}`;
+  const officialAbout = key => OFF[key]?.about || '';
   const officialName = key => { const Y = yearOf(key); return Y ? `${Y.name} ${Y.year}` : OFF[key]?.name || 'Official'; };
   function yearMedal(Y, o) {
     const size = o.size || 120, id = 'mdy' + (++uid), off = o.locked;
@@ -469,7 +477,7 @@ const MSSMedal = (() => {
     return wrap(`${head}${body(id, 'screen', H, ['#34305A', '#1D1B33', '#0E0D18'], 60, 54, `<g transform="translate(-57 -54)">${SCENE_S[key]?.(id) || ''}</g>`, { k: .86 })}${plate(id, H, N, 100, 37, 'SECRET', 16.5, 48)}</svg>`, o);
   }
 
-  return { challenge, official, achievement, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), year: yearOf, officialName, stage, stageCls,
+  return { challenge, official, achievement, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), year: yearOf, officialName, officialAbout, stage, stageCls,
     // this year's and next year's sets, next to the one-off artwork
     OFFICIAL: [...Object.entries(OFF).map(([key, v]) => ({ key, name: v.name })),
       ...[0, 1].flatMap(n => { const y = new Date().getFullYear() + n; return y < 2027 ? [] : Object.entries(YEAR).map(([c, v]) => ({ key: `year-${y}-${c}`, name: `${v.name} ${y}` })); })] };
