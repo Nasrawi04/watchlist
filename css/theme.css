@@ -317,7 +317,7 @@
    JS twin: MSS_TIERS / mssScoreTier() in js/config.js (canvas reads the hex there).
    Dark values are the default; .st-dark (and the photo / hero scopes below) keep them in light mode too. */
 :root, :root[data-theme="dark"],
-.st-dark, .tv-hero, .tv-mini, .lh, .nf-card, .df-head, .pf-fav, .mh-fav, .sp-upnext, .lib-pod-in, .lp-ring, .de-bar, .mf-rate, .dy-best.is-top, .egs-hero,
+.st-dark, .tv-hero, .tv-mini, .lh, .nf-card, .pf-fav, .mh-fav, .sp-upnext, .lib-pod-in, .lp-ring, .de-bar, .mf-rate, .dy-best.is-top, .egs-hero,
 .es-fav, .ex-hero, .ex-rm-pv {
   /* every tier has an -ink here, so the always-dark places (.tv-hero…) never take light mode's deeper ones */
   --st-garbage:#8B5CD6;      --st-garbage-on:#FFFFFF;  --st-garbage-ink:#A37EDF;

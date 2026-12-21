@@ -72,11 +72,11 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
   const back = `title.html?type=${type}&id=${id}`;
   let title = p.get('t') || '', d = null, r = null;   // d: TMDB's details · r: MSSRaters.stats (the numbers)
 
-  /* your score (if you've rated it) over MSF · Friends (if any) · Rated, then Highest · Middle · Lowest */
+  /* MSF's average in the circle (owner, 22 Dec 2026), over You · Friends (if any) · Rated, then Highest · Middle · Lowest */
   const two = v => Number(v).toFixed(2);
   const tiles = () => {
     const t = (v, l, tip, none) => `<div class="tp-tile${none ? ' is-none' : ''}" title="${escHTML(tip)}"><b>${v}</b><small>${l}</small></div>`;
-    return [t(r?.avg != null ? two(r.avg) : '—', 'MSF', 'MyScreenFolio average', r?.avg == null),
+    return [t(r?.mine != null ? two(r.mine) : '—', 'You', r?.mine != null ? 'Your score' : 'You haven’t rated it', r?.mine == null),
       r?.friends.n ? t(two(r.friends.avg), 'Friends', `Your friends’ average · ${r.friends.n} rated`) : '',
       t(r ? r.total.toLocaleString() : '—', 'Rated', 'Ratings on MyScreenFolio', !r)].join('');
   };
@@ -94,7 +94,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
           <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${escHTML(x)}</span>`).join('')}</div>
           <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
         </div>
-        <div class="tp-scores">${r?.mine != null ? `<div class="tp-mine">${mssRingHTML(r.mine, 'l')}<small>Your score</small></div>` : ''}<div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
+        <div class="tp-scores"><div class="tp-mine">${mssRingHTML(r?.avg != null ? Number(mssR2(r.avg)) : null, 'l')}<small>${r?.avg != null ? 'MSF score' : 'No MSF ratings yet'}</small></div><div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
       </div>
       <div class="tp-tiles tp-tiles-ph${n}">${T}</div>${R ? `<p class="tp-aud tp-aud-ph">${R}</p>` : ''}
       <a class="tv-btn is-main tp-rth-back-ph" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a>`;

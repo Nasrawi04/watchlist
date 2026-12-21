@@ -279,32 +279,41 @@ async function _tpLoadAud() {
   } catch (e) { _tdAud = null; console.warn('Title audience not available (run sql/141_title_audience.sql):', e?.message || e); }
   _tpPaintAud();
 }
-// MSF · TMDB · Friends (filled in as they arrive) — two decimals here, beside your ring (mssR2: never rounded up)
+// The circle is MyScreenFolio's average (owner, 22 Dec 2026: the community's score leads, not your own); mssR2: never rounded up
+const _tpMsfRing = size => mssRingHTML(_tdMss.avg != null ? Number(mssR2(_tdMss.avg)) : null, size);
+function _tpMsfHTML() {
+  const m = _tdMss;
+  return `<div class="tp-mine tp-msf" title="${m.count ? `MyScreenFolio average · ${m.count} rating${m.count === 1 ? '' : 's'} (who rated: Community)` : 'No MyScreenFolio ratings yet'}">
+    ${_tpMsfRing('l')}<small>${m.count ? `MSF score · ${m.count}` : 'No MSF ratings yet'}</small></div>`;
+}
+// You (the watch picked under the tiles) · TMDB · Friends — filled in as they arrive
 function _tpTilesHTML(d) {
-  const tmdb = d.vote_average ? mssR2(d.vote_average) : null, m = _tdMss;
-  return `<div class="tp-tile${m.avg == null ? ' is-none' : ''}" data-tile="msf" title="${m.count ? `MyScreenFolio average · ${m.count} rating${m.count === 1 ? '' : 's'} (who rated: Community)` : 'No MyScreenFolio ratings yet'}">
-      <b>${m.avg != null ? mssR2(m.avg) : '—'}</b><small>MSF${m.count ? ' · ' + m.count : ''}</small></div>
+  const tmdb = d.vote_average ? mssR2(d.vote_average) : null, e = _tdOwnEntry;
+  const at = e && _tpRW != null && mssWatchPickItems(e).some(x => !x.empty && x.watch === _tpRW) ? _tpRW : null;
+  const mine = e ? liveScore(mssAtWatch(e, at)) : null;
+  const tip = !_tdUser ? 'Sign in to rate it' : mine == null ? 'You haven’t rated it' : at == null ? 'Your score' : `Your score for your ${esc(mssWatchLabel(at))}`;
+  return `<div class="tp-tile is-you${mine == null ? ' is-none' : ''}" data-tile="you" title="${tip}"><b>${mine != null ? mine.toFixed(2) : '—'}</b><small>You</small></div>
     <div class="tp-tile${tmdb ? '' : ' is-none'}" title="${d.vote_count ? Number(d.vote_count).toLocaleString(MSSI18n.locale) + ' votes on TMDB' : 'TMDB'}"><b>${tmdb || '—'}</b><small>TMDB</small></div>
     <div class="tp-tile${_tdFriendAvg == null ? ' is-none' : ''}" data-tile="friends"><b>${_tdFriendAvg != null ? _tdFriendAvg.toFixed(2) : '—'}</b><small>Friends</small></div>`;
 }
 function _tpPaintTiles() {
   if (!_tdDetail) return;
   document.querySelectorAll('#tdContent .tp-tiles').forEach(el => { el.innerHTML = _tpTilesHTML(_tdDetail); });
+  document.querySelectorAll('#tdContent .tp-msf').forEach(el => { el.outerHTML = _tpMsfHTML(); });
+  document.querySelectorAll('#tdContent .tp-mini-ring').forEach(el => { el.innerHTML = _tpMsfRing('xs'); });
 }
-// your score (ring) — or Will you like it? when you haven't scored it (signed in)
-// a rating for every watch (msf-v262): rewatched and rated more than once → a watch selector under the ring (latest first)
+// a rating for every watch (msf-v262): rewatched and rated more than once → a watch selector under the tiles (latest first),
+// and the You tile shows that watch's score. Only the watches you rated (owner, 11 Dec 2026).
 let _tpRW = null;
-function _tpMineHTML(e) {
-  // only the watches you rated (owner, 11 Dec 2026): rated once → no switcher; 1st and 3rd rated → just those two
+function _tpWatchesHTML(e) {
   const items = e ? mssWatchPickItems(e).filter(x => !x.empty) : [], last = e ? mssLatestRatedWatch(e) : null;
+  if (items.length < 2 || last == null) return '';
   const at = _tpRW != null && items.some(x => x.watch === _tpRW) ? _tpRW : null;
-  const v = e ? liveScore(mssAtWatch(e, at)) : null;
-  const pick = items.length > 1 && last != null ? mssWatchPickHTML(items.map(x => ({ watch: x.watch, latest: x.latest })), { sel: at ?? last, group: 'tpRate', big: true, label: 'Your score by watch' }) : '';
-  const lab = at == null || at === last ? 'Your score' : `Your ${mssWatchLabel(at)}`;
-  if (v != null) return `<div class="tp-mine${pick ? ' has-watches' : ''}"><div class="tp-mine-ring">${MSSViews.ring(v, 'l', e.status === 'dropped')}<small>${esc(lab)}</small></div>${pick}</div>`;
-  if (!_tdUser) return '';
-  return `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h2>Will you like it?</h2><b>…</b><p>Looking at your ratings</p></div>`;
+  return `<div class="tp-watches">${mssWatchPickHTML(items.map(x => ({ watch: x.watch, latest: x.latest })), { sel: at ?? last, group: 'tpRate', big: true, label: 'Your score by watch' })}</div>`;
 }
+// Will you like it? — signed in, not scored yet
+const _tpLikeHTML = e => _tdUser && !(e && liveScore(e) != null)
+  ? `<div class="tp-like is-loading" id="tpLike" aria-live="polite"><h2>Will you like it?</h2><b>…</b><p>Looking at your ratings</p></div>` : '';
 
 // The header has no status tag over the title (Watched, Not in your library…) — your score ring and the slim bar say it (owner, 19 Nov 2026)
 function _tpHeroHTML(d, e) {
@@ -332,7 +341,7 @@ function _tpHeroHTML(d, e) {
         <div class="tv-acts tp-acts">${_tpActsHTML(d, e)}</div>
         ${wall}
       </div>
-      <div class="tp-scores">${_tpMineHTML(e)}<div class="tp-tiles">${_tpTilesHTML(d)}</div><p class="tp-aud"${_tdAud ? "" : " hidden"}>${_tpAudHTML()}</p></div>
+      <div class="tp-scores">${_tpMsfHTML()}<div class="tp-tiles">${_tpTilesHTML(d)}</div>${_tpWatchesHTML(e)}${_tpLikeHTML(e)}<p class="tp-aud"${_tdAud ? "" : " hidden"}>${_tpAudHTML()}</p></div>
     </div>
     <div class="tp-tiles tp-tiles-ph">${_tpTilesHTML(d)}</div>
     <p class="tp-aud tp-aud-ph"${_tdAud ? "" : " hidden"}>${_tpAudHTML()}</p>
@@ -340,13 +349,13 @@ function _tpHeroHTML(d, e) {
   </header>`;
 }
 function _tpMiniHTML(d, e) {
-  const title = _tpMovie() ? d.title : d.name, poster = _tpPosterURL(d, e), v = e ? liveScore(e) : null;
+  const title = _tpMovie() ? d.title : d.name, poster = _tpPosterURL(d, e);
   const label = e ? _tpStatusText(e) : _tdUser ? 'Not in your library' : (_tpMovie() ? 'Movie' : 'TV Show');
   return `<div class="tv-mini de-mini tp-mini" id="tpMini" inert>
     <span class="tv-hero-bg" aria-hidden="true"></span><span class="tv-hero-shade" aria-hidden="true"></span>
     ${poster ? `<img class="tv-mini-poster" src="${esc(poster)}" alt="">` : ''}
     <span class="tv-mini-txt"><small class="${e ? '' : 'is-off'}">${esc(label)}</small><b translate="no">${esc(title)}</b></span>
-    ${v != null ? MSSViews.ring(v, 'xs', e.status === 'dropped') : ''}
+    <span class="tp-mini-ring">${_tpMsfRing('xs')}</span>
     <span class="tp-mini-act">${_tpMainHTML(e)}</span>
   </div>`;
 }
@@ -1464,10 +1473,11 @@ mssSkeleton.define('title', () => {
     .replace(/<h1\b/g, '<div').replace(/<\/h1>/g, '</div>');
 });
 
-// the watch picked under your score (msf-v262) → the ring shows that watch's score
+// the watch picked under the tiles (msf-v262) → the You tile shows that watch's score
 document.addEventListener('mss:watchpick', ev => {
   if (ev.detail.group !== 'tpRate' || !_tdOwnEntry) return;
   _tpRW = ev.detail.watch === mssLatestRatedWatch(_tdOwnEntry) ? null : ev.detail.watch;
-  document.querySelectorAll('.tp-mine').forEach(el => { el.outerHTML = _tpMineHTML(_tdOwnEntry); });
-  document.querySelector(`.tp-mine [data-wgroup="tpRate"] [data-watch="${ev.detail.watch}"]`)?.focus();
+  _tpPaintTiles();
+  document.querySelectorAll('.tp-watches').forEach(el => { el.outerHTML = _tpWatchesHTML(_tdOwnEntry); });
+  document.querySelector(`.tp-watches [data-wgroup="tpRate"] [data-watch="${ev.detail.watch}"]`)?.focus();
 });

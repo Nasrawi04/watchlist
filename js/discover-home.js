@@ -55,14 +55,13 @@ const MSSDiscoverHome = (() => {
     const trailer = d ? ((d.videos?.results || []).find(v => v.site === 'YouTube' && v.type === 'Trailer') || (d.videos?.results || []).find(v => v.site === 'YouTube')) : null;
     const key = `${typeOf(it)}:${it.id}`;
     window._discItemMap[key] = it;
-    const chips = [it.year, runtimeOf(it, d), genres, s?.score == null && tmdb ? `★ ${tmdb} TMDB` : ''].filter(Boolean);
-    // rated: your score ring on the title's row (owner, 16 Nov 2026); otherwise TMDB's (in the chips) and where it is in your library
-    const ring = s?.score != null ? MSSViews.ring(Number(s.score), '', s.e?.status === 'dropped') : '';
+    // TMDB's score in the chips; no ring with your own score here (owner, 22 Dec 2026), only where it is in your library
+    const chips = [it.year, runtimeOf(it, d), genres, tmdb ? `★ ${tmdb} TMDB` : ''].filter(Boolean);
     const you = s && s.score == null ? `<div class="df-you is-status"><span>${esc(s.label)}</span></div>` : '';
     const title = d ? tmdbTitleHTML(d, it.title, 'df-title', 'h2', s?.e) : `<h2 class="df-title" translate="no">${esc(it.title)}</h2>`;
     const rec = window._navUser ? `onclick="MSSDiscoverHome.recommend('${key}')"` : `onclick="mssJoin('recommend titles to friends')"`;
     return `<div class="df-eyebrow">#${i + 1} Trending this week</div>
-      ${ring ? `<div class="df-head">${title}${ring}</div>` : title}
+      ${title}
       <div class="df-chips">${chips.map(c => `<span class="df-chip">${esc(c)}</span>`).join('')}</div>
       ${it.overview ? `<p class="df-ov" translate="no">${esc(it.overview)}</p>` : ''}
       ${you}

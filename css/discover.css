@@ -319,9 +319,6 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .df-you { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border-radius:var(--radius-sm); border:1px solid color-mix(in srgb, var(--p-forest-300) 45%, transparent); background:rgba(0,0,0,.38);
   font:600 13px 'Manrope',var(--sans); color:rgba(255,255,255,.9); }
 /* a title you've rated: your score ring on the title's row, at the right (the title page's ring) */
-.df-head { --tv-green:var(--p-forest-300); --tv-gold:var(--p-score-top-dark); display:flex; align-items:center; justify-content:space-between; gap:18px; width:100%; }
-.df-head .df-title { min-width:0; }
-.df-head .tv-ring { width:78px; } .df-head .tv-ring circle { stroke-width:8; } .df-head .tv-ring b { font-size:29px; }
 .df-acts { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:2px; }
 .df-btn, .df .dx-add { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:0 16px; border-radius:var(--radius-sm); cursor:pointer;
   border:1px solid rgba(255,255,255,.22); background:rgba(0,0,0,.42); color:#fff; font:700 13.5px 'Manrope',var(--sans); white-space:nowrap; text-decoration:none; }
@@ -468,8 +465,6 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
   .df-shade { background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.2) 30%, rgba(0,0,0,.78) 64%, rgba(0,0,0,.9) 100%); }
   .df-in { padding:22px 18px 44px; gap:10px; }
   .df-title { font-size:36px; }
-  .df-head { gap:12px; }
-  .df-head .tv-ring { width:60px; } .df-head .tv-ring b { font-size:23px; }
   .df .mss-logo { max-height:84px; max-width:min(100%, 300px); }
   .df-ov { font-size:13.5px; -webkit-line-clamp:3; line-clamp:3; }
   .df-btn, .df .dx-add { min-height:40px; padding:0 13px; font-size:13px; }
