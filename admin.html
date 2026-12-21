@@ -202,6 +202,19 @@ button.adm-row:hover { border-color:var(--border-olive); }
 .adm-fb-kind.is-idea { background:var(--info-bg); color:var(--info-fg); }
 .adm-fb-kind svg { width:12px; height:12px; }
 .adm-fb-title { white-space:normal; }
+/* Activity log (192): one line per admin action — an icon, the sentence, when; a quote of what was removed */
+.adm-log-f { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:12px; }
+.adm-log { display:flex; flex-direction:column; }
+.adm-log-r { display:grid; grid-template-columns:32px minmax(0, 1fr) auto; gap:4px 12px; align-items:start; padding:12px 4px; border-top:1px solid var(--border); }
+.adm-log-r:first-child { border-top:0; }
+.adm-log-i { display:flex; width:32px; height:32px; align-items:center; justify-content:center; border-radius:var(--radius-sm); background:var(--bg-3); color:var(--text-2); }
+.adm-log-i svg { width:15px; height:15px; }
+.adm-log-i.is-warn { background:var(--warning-bg); color:var(--warning-fg); }
+.adm-log-t { font-size:13.5px; line-height:1.5; color:var(--text); overflow-wrap:anywhere; }
+.adm-log-t b { font-weight:700; }
+.adm-log-t .adm-quote { display:block; margin-top:4px; padding-inline-start:10px; border-inline-start:2px solid var(--border-2); color:var(--text-2); font-size:12.5px; }
+.adm-log-w { font-size:12px; color:var(--text-2); white-space:nowrap; }
+@media (max-width:640px) { .adm-log-r { grid-template-columns:32px minmax(0, 1fr); } .adm-log-w { grid-column:2; } }
 .adm-fb-votes { display:inline-flex; align-items:center; gap:4px; font-weight:700; color:var(--text-2); }
 .adm-fb-votes svg { width:12px; height:12px; }
 .adm-fb-acts { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:4px; }
@@ -481,7 +494,7 @@ const ADM_NAV = [
   ['Content', [['titles', 'Titles', 'film'], ['activity', 'Activity', 'activity'], ['langs', 'Languages', 'globe']]],
   ['Community', [['feedback', 'Feedback', 'send'], ['challenges', 'Official challenges', 'trophy'], ['social', 'Feature use', 'poll']]],
   ['Site', [['showcase', 'Guest showcase', 'eye'], ['events', 'Events', 'calendar']]],
-  ['System', [['health', 'Health', 'zap']]],
+  ['System', [['log', 'Activity log', 'clock'], ['health', 'Health', 'zap']]],
 ];
 const ADM_TABS = ADM_NAV.flatMap(([g, items]) => items.map(([k, l, i]) => [k, l, i, g]));
 const ADM_KIND = { comment: 'Comment', note_reply: 'Note reply', list_reply: 'List reply' };
@@ -534,7 +547,7 @@ function admTab(key, refresh) {
   document.getElementById('admGroup').textContent = group;
   document.title = `${label} · Admin — MyScreenFolio`;
   _admLoadedAt = Date.now(); _admStamp();
-  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth, feedback: admFeedback })[_admTab](refresh);
+  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth, feedback: admFeedback, log: admLog })[_admTab](refresh);
 }
 /* ── Site › Events — the Event Theme Manager (sql/151, sql/181; docs/event-themes.md) ──
    Every event in its order (priority: with several live, the first one's default look is what members get until
@@ -1582,6 +1595,50 @@ async function admFeedbackDel(id) {
   const { error } = await sb.rpc('admin_delete_feedback', { p_id: id });
   if (error) { console.error(error); showToast('Couldn’t remove it. Try again.', 'err'); return; }
   showToast('Removed.'); admFeedback();
+}
+
+/* ── Activity log (192): every important admin action, written by the database itself — who, what, to whom, when ──
+   Filter by kind (Accounts · Posts & pictures · Site) and by admin; 50 at a time. Nobody can edit or delete it. */
+let _admLog = { group: null, admin: null, rows: [], admins: [], more: false };
+const ADM_LOG_KIND = { comments: 'comment', note_replies: 'note reply', list_replies: 'list reply', poll_comments: 'poll comment', episode_chat: 'Episode Chat message',
+  polls: 'poll', favorite_lists: 'list', challenges: 'challenge', ep_note_replies: 'episode note reply' };
+const ADM_LOG_FB = { new: 'New', planned: 'Planned', done: 'Done', declined: 'Not planned' };
+function _admLogLine(r) {
+  const d = r.details || {}, who = r.target_name ? (r.target_exists ? `<a class="adm-link" href="profile-view.html?u=${encodeURIComponent(r.target_name)}" target="_blank" rel="noopener" translate="no">@${esc(r.target_name)}</a>` : `<b translate="no">@${esc(r.target_name)}</b> (deleted)`) : 'a member';
+  const q = s => s ? `<span class="adm-quote">${esc(s)}</span>` : '', when = s => s ? ` until ${_admFmt(s)}` : '', why = s => s ? ` · Reason: ${esc(s)}` : '';
+  const a = r.action, title = d.title ? ` “${esc(d.title)}”` : '';
+  const L = {
+    banned: ['ban', `banned ${who}${why(d.reason)}`, 1], suspended: ['clock', `suspended ${who}${when(d.until)}${why(d.reason)}`, 1], unbanned: ['check', `lifted the ban on ${who}`],
+    warned: ['info', `warned ${who}${why(d.reason)}${d.note ? q(d.note) : ''}`, 1], member_deleted: ['trash', `deleted the account of ${who}`, 1],
+    renamed: ['user', `renamed <b translate="no">@${esc(d.from || '?')}</b> to ${who}`], official_on: ['shield', `made ${who} an official account`], official_off: ['shield', `made ${who} an ordinary account`],
+    photo_removed: ['image', `removed the profile photo of ${who}`, 1], banner_removed: ['image', `removed the profile backdrop of ${who}`, 1],
+    content_removed: ['trash', `removed a ${ADM_LOG_KIND[d.kind] || 'post'} by ${who}${q(d.excerpt)}`, 1], note_removed: ['trash', `removed the note ${d.title ? 'on' + title : d.episode ? 'on ' + esc(d.episode) : ''} by ${who}${q(d.excerpt)}`, 1],
+    poster_removed: ['image', `removed the poster${d.title ? ' on' + title : ''} uploaded by ${who}`, 1], backdrop_removed: ['image', `removed the backdrop${d.title ? ' on' + title : ''} uploaded by ${who}`, 1],
+    flag_cleared: ['check', `cleared a flag on ${who}${q(d.excerpt)}`], picture_ok: ['check', `approved a picture by ${who}`], picture_removed: ['image', `removed a picture by ${who}`, 1],
+    report_actioned: ['flag', `acted on a report about a ${esc(d.kind || 'post')} by ${who}${why(d.reason)}`], report_dismissed: ['flag', `dismissed a report about a ${esc(d.kind || 'post')} by ${who}${why(d.reason)}`],
+    word_added: ['plus', `added the blocked word <b>“${esc(d.word || '')}”</b> (${esc(d.level || '')})`], word_removed: ['x', `removed the blocked word <b>“${esc(d.word || '')}”</b>`],
+    admin_added: ['shield', `made ${who} an admin`, 1], admin_removed: ['shield', `removed ${who} as an admin`, 1], birth_date_set: ['calendar', `set the date of birth of ${who}`],
+    feedback_removed: ['trash', `removed the post${title} by ${who} from Ideas &amp; bugs`, 1],
+  }[a] || (a.startsWith('feedback_') ? ['sparkles', `marked${title} by ${who} as <b>${ADM_LOG_FB[a.slice(9)] || esc(a.slice(9))}</b>`]
+    : a.startsWith('language_') ? ['globe', `marked the language request <b>${esc(d.language || '')}</b> as ${esc(a.slice(9))}`] : ['info', esc(a.replace(/_/g, ' '))]);
+  return `<div class="adm-log-r"><span class="adm-log-i${L[2] ? ' is-warn' : ''}" aria-hidden="true">${icon(L[0], 15)}</span>
+    <span class="adm-log-t"><b translate="no">@${esc(r.admin_name || 'an admin')}</b> ${L[1]}</span>
+    <time class="adm-log-w" datetime="${esc(r.at)}" title="${esc(new Date(r.at).toLocaleString(MSSI18n.locale))}">${_admAgo(r.at)}</time></div>`;
+}
+async function admLog(_, more) {
+  const panel = document.getElementById('admPanel');
+  if (!more) { panel.innerHTML = _admSpin(); _admLog.rows = []; }
+  const { data, error } = await sb.rpc('admin_activity_log', { p_group: _admLog.group, p_admin: _admLog.admin, p_offset: _admLog.rows.length });
+  if (_admTab !== 'log') return;
+  if (error) return panel.innerHTML = `<div class="adm-card adm-note">${icon('info', 16)}<span>Run <b>sql/192_admin_log.sql</b> in Supabase’s SQL editor, then refresh.</span></div>`;
+  _admLog.rows = _admLog.rows.concat(data.rows); _admLog.admins = data.admins; _admLog.more = data.rows.length === 50;
+  const sw = (label, opts, cur, set) => `<span class="adm-chart-sw" role="group" aria-label="${label}">${opts.map(([v, l]) =>
+    `<button type="button" aria-pressed="${v === cur}" onclick="${set}=${v === null ? 'null' : `'${v}'`}; admLog()">${l}</button>`).join('')}</span>`;
+  panel.innerHTML = `<div class="adm-card adm-filter"><div class="adm-card-h"><span class="adm-card-t">What admins did</span><span class="adm-card-s">newest first · written by the database, nobody can change it · kept 2 years</span></div>
+    <div class="adm-log-f">${sw('Kind of action', [[null, 'Everything'], ['accounts', 'Accounts'], ['content', 'Posts & pictures'], ['site', 'Site']], _admLog.group, '_admLog.group')}
+      ${_admLog.admins.length > 1 ? sw('Admin', [[null, 'Every admin'], ..._admLog.admins.map(a => [a.id, '@' + esc(a.username || '?')])], _admLog.admin, '_admLog.admin') : ''}</div>
+    ${_admLog.rows.length ? `<div class="adm-log">${_admLog.rows.map(_admLogLine).join('')}</div>` : `<div class="adm-empty">Nothing yet. From now on, bans, removals, renames, statuses and other admin actions show up here.</div>`}
+    ${_admLog.more ? `<div class="fbb-more" style="display:flex;justify-content:center;margin-top:12px"><button type="button" class="adm-btn" onclick="this.disabled=true; this.textContent='Loading…'; admLog(null, true)">Show more</button></div>` : ''}</div>`;
 }
 
 /* ── Who has a title ── */
