@@ -1,19 +1,21 @@
 /* ══════════════════════════════════════════
-   legal.js — the About · Contact · Privacy · Terms · Cookies pages (css/legal.css)
-   • ‹ Back above the title (desktop), the five pages as tabs ([data-lg-tabs]), the current one marked
+   legal.js — the About · Contact · Guidelines · Privacy · Terms · Cookies · Copyright pages (css/legal.css)
+   • ‹ Back above the title (desktop), the pages as tabs ([data-lg-tabs]), the current one marked and in view
    • "On this page": built from each <section id> › <h2> of .lg-doc; open on desktop, folded on phones;
      the section you're reading is marked as you scroll
    • data-ic="name" → that icon (config.js icon())
    • [data-ck-open] opens the cookie choices (consent.js); [data-ck-status] shows this device's choice
 ══════════════════════════════════════════ */
-const LG_PAGES = [['about.html', 'About', 'info'], ['contact.html', 'Contact', 'send'], ['privacy.html', 'Privacy', 'shield'],
-  ['terms.html', 'Terms', 'list'], ['cookies.html', 'Cookies', 'lock']];
+const LG_PAGES = [['about.html', 'About', 'info'], ['contact.html', 'Contact', 'send'], ['guidelines.html', 'Guidelines', 'heart'], ['privacy.html', 'Privacy', 'shield'],
+  ['terms.html', 'Terms', 'list'], ['cookies.html', 'Cookies', 'lock'], ['copyright.html', 'Copyright', 'image']];
 
 function lgInit() {
   const here = location.pathname.split('/').pop() || 'index.html';
   const tabs = document.querySelector('[data-lg-tabs]');
   if (tabs) tabs.innerHTML = LG_PAGES.map(([href, label, ic]) =>
     `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${icon(ic, 15)}${label}</a>`).join('');
+  const cur = tabs?.querySelector('[aria-current]');   // phones: the row scrolls sideways (only the row: the page may be on its way to a #section)
+  if (cur) tabs.scrollLeft += cur.getBoundingClientRect().left + cur.offsetWidth / 2 - tabs.getBoundingClientRect().left - tabs.offsetWidth / 2;
   // ‹ Back: to the page you came from on MSF (mssGoBack, nav.js), or Home. Phones / tablets have the top bar's ← instead.
   document.querySelector('.lg-head')?.insertAdjacentHTML('afterbegin',
     `<a class="lg-back" href="index.html" onclick="return mssGoBack()">${icon('chevleft', 15)}Back</a>`);

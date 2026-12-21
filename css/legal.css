@@ -1,6 +1,6 @@
 /* ═════════════════════════════════════════════════════════════
-   legal.css — About · Contact · Privacy · Terms · Cookies (js/legal.js builds the tabs, the contents list and icons)
-   The full page width on desktop, a sticky "On this page" list beside it from 1024px, the five pages as tabs.
+   legal.css — About · Contact · Guidelines · Privacy · Terms · Cookies · Copyright (js/legal.js builds the tabs, the contents list and icons)
+   The full page width on desktop, a sticky "On this page" list beside it from 1024px, the pages as tabs.
    Borders, not shadows. Colours: theme tokens only (css/theme.css).
    ═════════════════════════════════════════════════════════════ */
 .lg { max-width:none; margin:0; }   /* full page width on desktop (owner, 19 Nov 2026) */
@@ -14,11 +14,13 @@
 .lg-eyebrow { margin:0 0 10px; font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase; color:var(--olive-light); }
 .lg-title { margin:0; font:600 clamp(32px, 4.4vw, 46px)/1.08 var(--serif); color:var(--text-heading); letter-spacing:.2px; }
 .lg-lede { margin:14px 0 0; max-width:1100px; font-size:17px; line-height:1.6; color:var(--text-supporting); }
+.lg-lede a { color:var(--text-link); text-decoration:underline; text-underline-offset:2px; font-weight:700; }
+.lg-lede a:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; border-radius:3px; }
 .lg-meta { display:flex; flex-wrap:wrap; gap:6px 18px; margin:16px 0 0; padding:0; list-style:none; font-size:13px; color:var(--text-muted); }
 .lg-meta li { display:inline-flex; align-items:center; gap:6px; }
 .lg-meta svg { width:14px; height:14px; }
 
-/* the five pages */
+/* the pages */
 .lg-tabs { display:flex; gap:4px; margin:0 0 30px; padding:4px; border:1px solid var(--border-default); border-radius:var(--radius-sm);
   background:var(--segment-track); width:max-content; max-width:100%; overflow-x:auto; scrollbar-width:none; }
 .lg-tabs::-webkit-scrollbar { display:none; }
@@ -76,6 +78,7 @@
 .lg-doc > .lg-short + section { border-top:0; padding-top:0; }
 .lg-short h2 { font-size:21px; }
 .lg-points { list-style:none; margin:0 !important; padding:0 !important; display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px; max-width:none !important; }
+@media (min-width:720px) { .lg-points:has(> li:nth-child(4):last-child) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }   /* four points: two and two */
 .lg-points li { display:flex; gap:12px; margin:0; padding:14px; border:1px solid var(--border-default); border-radius:var(--radius-sm); background:var(--surface-section); font-size:14px; line-height:1.55; }
 .lg-points b { display:block; margin-bottom:2px; font-size:14.5px; }
 .lg-ic { display:flex; width:34px; height:34px; flex-shrink:0; align-items:center; justify-content:center; border-radius:var(--radius-xs); background:var(--fill-subtle); color:var(--olive-light); }

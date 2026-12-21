@@ -836,6 +836,7 @@ function _mssRestoreScroll() {
 async function _runPageReady(user, onReady) {
   const navP = _fillNavUser(user).catch(err => { console.error('Nav fill error:', err); return null; });
   _navTermsCheck(user);
+  _navPolicyNotice(user);
   if (typeof onReady !== 'function') { await navP; _mssRestoreScroll(); return; }
   try {
     if (onReady.length >= 2) {
@@ -854,7 +855,7 @@ async function _runPageReady(user, onReady) {
    saves the same, login.html). Read them first → terms.html (the legal pages never ask). Not now → asked again next visit. */
 function _navTermsCheck(user) {
   if (!user || typeof MSF_LEGAL === 'undefined' || user.user_metadata?.terms_version === MSF_LEGAL.terms) return;
-  if (/(login|terms|privacy|cookies|about|contact|admin|cabinet)\.html$/.test(location.pathname)) return;
+  if (/(login|terms|privacy|cookies|guidelines|copyright|about|contact|admin|cabinet)\.html$/.test(location.pathname)) return;
   try { if (sessionStorage.getItem('msf_terms_later')) return; } catch {}
   mssAfterLaunch().then(() => setTimeout(async () => {
     if (MSSDialog.top()) return;                                   // something else is asking — next page
@@ -866,6 +867,32 @@ function _navTermsCheck(user) {
     const { error } = await sb.auth.updateUser({ data: { terms_version: MSF_LEGAL.terms, privacy_version: MSF_LEGAL.privacy, terms_accepted_at: new Date().toISOString() } });
     showToast(error ? 'Couldn’t save that — we’ll ask again next time.' : 'Thanks — you’ve agreed to the Terms and Privacy Policy.', error ? 'err' : 'ok');
   }, 1200));
+}
+
+/* A policy changed, nothing new to agree to (MSF_LEGAL.notice, consent.js): members who joined before it see a small note at
+   the bottom once. It never blocks the page (it looks like the cookie banner, and waits while that one is up). Read it or Close →
+   saved on the account (user_metadata.policy_notice), so it's gone on every device. */
+function _navPolicyNotice(user) {
+  const n = typeof MSF_LEGAL !== 'undefined' && MSF_LEGAL.notice;
+  if (!n || !user || user.user_metadata?.policy_notice === n.on || String(user.created_at || '').slice(0, 10) >= n.on) return;
+  if (user.user_metadata?.terms_version !== MSF_LEGAL.terms) return;   // the Terms popup asks first
+  if (/(login|admin|cabinet)\.html$/.test(location.pathname)) return;
+  mssAfterLaunch().then(() => setTimeout(() => {
+    if (MSSDialog.top() || document.querySelector('.ck-banner')) return;   // something else is asking — next page
+    const el = document.createElement('section');
+    el.className = 'ck-banner';
+    el.setAttribute('aria-labelledby', 'polNoteT');
+    el.innerHTML = `<div class="ck-b-txt" role="status"><h2 class="ck-b-t" id="polNoteT">${icon('shield', 16)}${escHTML(n.title)}</h2><p>${escHTML(n.text)}</p></div>
+      <div class="ck-b-acts"><button type="button" class="ck-btn">Close</button><button type="button" class="ck-btn is-primary">Read it</button></div>`;
+    const seen = () => sb.auth.updateUser({ data: { policy_notice: n.on } }).catch(() => {});   // not saved → shown again next time
+    const [close, read] = el.querySelectorAll('button');
+    close.addEventListener('click', () => { el.remove(); seen(); });
+    read.addEventListener('click', async () => {
+      await Promise.race([seen(), new Promise(r => setTimeout(r, 1500))]);   // saved before leaving, but never kept waiting
+      location.href = n.page;
+    });
+    document.body.appendChild(el);
+  }, 1500));
 }
 
 /* Guest-friendly init — the same; pages that work signed out (Home, Discover, titles, people…) */
@@ -2353,6 +2380,7 @@ function _shellFooterEl() {
         <div class="ft-col">${_ftTog('MyScreenFolio', 5)}
           <ul class="ft-fold" id="ftL5" aria-labelledby="ftH5"><li><a href="about.html">About us</a></li><li><a href="contact.html">Contact</a></li><li><a href="privacy.html">Privacy Policy</a></li>
             <li><a href="terms.html">Terms of Service</a></li><li><a href="cookies.html">Cookie Policy</a></li>
+            <li><a href="guidelines.html">Community Guidelines</a></li><li><a href="copyright.html">Copyright</a></li>
             <li><a href="#" onclick="MSSConsent.open(); return false">Cookie settings</a></li></ul></div>
         <div class="ft-col"><div class="ft-h" id="ftH3">Appearance</div>
           <div class="ft-theme">${mssThemeSwitch('ftH3')}</div>

@@ -21,6 +21,8 @@
    MSF_LEGAL: the current version (date) of each legal page. Change one → update docs/legal/README.md.
      terms changes   → every member is asked to agree again (nav.js, _navTermsCheck)
      cookies changes → everyone sees the cookie banner again (only when the kinds or their meaning change)
+     notice          → an important change that needs no new agreement: members who joined before `on` see it once, as a small
+                       note at the bottom (nav.js, _navPolicyNotice). Write a new one, with a new `on` date, for each such change
 ══════════════════════════════════════════════════════════════════════ */
 
 /* The old address (public launch, msf-v314): nasrawi04.github.io/watchlist/… opens the same page on myscreenfolio.com.
@@ -28,7 +30,9 @@
    Signing in, settings and the installed app belong to an address, so members sign in once more on the new one. */
 if (location.hostname === 'nasrawi04.github.io')
   location.replace('https://myscreenfolio.com/' + location.pathname.replace(/^\/watchlist\/?/, '') + location.search + location.hash);
-const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-17', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com' };
+const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-21', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com',
+  notice: { on: '2026-12-21', page: 'guidelines.html', title: 'Our policies, made clearer',
+    text: 'New pages for our Community Guidelines and Copyright, and our Terms now say that ratings are members’ opinions. The rules themselves haven’t changed.' } };
 
 const MSSConsent = (() => {
   const KEY = 'msf_consent', KINDS = ['prefs', 'speed', 'outside'];

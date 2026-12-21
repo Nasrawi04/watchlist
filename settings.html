@@ -6,6 +6,13 @@
 <link rel="preconnect" href="https://image.tmdb.org">
 <!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<script>
+  // Back from the link in a "change your email" message (startEmailChange). Read before Supabase and the Settings menu use the address.
+  if (new URLSearchParams(location.search).get('email') === 'changed') {
+    window._emailBack = location.hash || '#';
+    if (!/access_token/.test(location.hash)) history.replaceState(null, '', location.pathname + '#account');
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#F3EEDC">
 <meta name="color-scheme" content="light dark">
@@ -179,8 +186,8 @@
             </div>
             <div class="set-row" id="setEmailCard">
               <span class="set-ic" data-ic="inbox"></span>
-              <div class="set-txt"><div class="set-name">Email</div><div class="set-desc">Changing your email is coming later.</div></div>
-              <div class="set-ctl"><span class="set-val" id="setEmail" translate="no">—</span></div>
+              <div class="set-txt"><div class="set-name" id="emailL">Email</div><div class="set-desc"><span id="setEmail" translate="no">—</span></div><div class="set-desc" id="emailWait" aria-live="polite" hidden></div></div>
+              <div class="set-ctl"><button type="button" class="set-btn" aria-describedby="emailL" onclick="openEmailChange()">Change</button></div>
             </div>
           </div>
 
@@ -189,7 +196,7 @@
             <div class="set-row">
               <span class="set-ic is-danger" data-ic="trash"></span>
               <div class="set-txt"><div class="set-name">Delete account</div>
-                <div class="set-desc">Deletes your library, ratings, notes, lists, comments, friends and profile for good. Want a copy first? <a href="export.html">Export your library</a>.</div></div>
+                <div class="set-desc">Deletes your library, ratings, notes, lists, comments, friends and profile for good. Want a copy first? <a href="#data/setMyData">Download your data</a>.</div></div>
               <div class="set-ctl"><button type="button" class="set-btn is-danger" onclick="openDeleteAccount()">Delete account…</button></div>
             </div>
           </div>
@@ -209,6 +216,11 @@
               <div class="set-txt"><div class="set-name">Export and backup</div><div class="set-desc">A PDF, an image, a spreadsheet, a Letterboxd file or a full backup.</div></div>
               <div class="set-ctl"><span class="set-val">Open</span><span class="set-go" data-ic="chevright"></span></div>
             </a>
+            <div class="set-row" id="setMyData">
+              <span class="set-ic" data-ic="download"></span>
+              <div class="set-txt"><div class="set-name" id="myDataL">Download my data</div><div class="set-desc" id="myDataD" aria-live="polite">Everything MSF keeps about you, in one file: your account, library, comments, friends, settings and more.</div></div>
+              <div class="set-ctl"><button type="button" class="set-btn" aria-describedby="myDataL" onclick="MSSMyData.download(this, document.getElementById('myDataD'))">Download</button></div>
+            </div>
             <a class="set-row is-door" id="setUploads" href="#data/uploads">
               <span class="set-ic" data-ic="image"></span>
               <div class="set-txt"><div class="set-name">My uploads</div><div class="set-desc">Every picture you’ve uploaded yourself, to keep or remove.</div></div>
@@ -530,17 +542,21 @@
 <script src="js/rate-form.js"></script>
 <script src="js/settings-import.js"></script>
 <script src="js/settings-nav.js"></script>
+<script src="js/my-data.js"></script>
 <script src="js/share-card.js"></script>
 <script>
 let _sUser = null, _sProfile = null;
 let _usernameCheckTimer = null;
 
 document.addEventListener('DOMContentLoaded', () => {
+  // an email link opened where you aren't signed in: the sign-in page says what it did
+  if (window._emailBack && !/access_token/.test(_emailBack) && !mssSignedInHint) { location.replace('login.html?email=' + _emailBackKind()); return; }
   initPage(async (user, profile) => {
     if (!user) { window.location.href = 'login.html'; return; }
     _sUser = user;
     _sProfile = profile;
     populateSettings();
+    _emailCheck();
     _paintWeekStart(profile?.week_start || '');
     syncThemeButtons();
     document.getElementById('avatarRule').innerHTML = mssUploadRuleHTML();
@@ -609,7 +625,7 @@ function _sharePaint() {
 }
 function populateSettings() {
   document.getElementById('setUsername').value    = _sProfile?.username || '';
-  document.getElementById('setEmail').textContent = _sUser.email || '—';
+  _emailPaint();
   _fillDetails();
   _whoPaint();
   _photoPaint();
@@ -836,6 +852,65 @@ async function _usernamePaint() {
   document.getElementById('usernameRule').textContent = locked
     ? `You can change it again on ${new Date(data.next_change_at).toLocaleDateString(MSSI18n.locale, { day: 'numeric', month: 'long', year: 'numeric' })}.`
     : 'You can change your username once every 14 days.';
+}
+
+/* ── Email: your password, then the new address. Supabase emails a link to both addresses; the change happens once both are
+   opened (Authentication › "Secure email change", on), so nobody who only has your phone or password can take the account. ── */
+function _emailPaint() {
+  document.getElementById('setEmail').textContent = _sUser.email || '—';
+  const wait = document.getElementById('emailWait'), to = _sUser.new_email;
+  wait.hidden = !to;
+  wait.innerHTML = to ? `Waiting for you: open the links we emailed to your current address and to <b translate="no">${escHTML(to)}</b>.` : '';
+}
+// The session's copy of your email can be old (changed on another device, or a moment ago): ask, and renew it
+async function _emailCheck() {
+  const back = window._emailBack; window._emailBack = null;
+  const { data } = await sb.auth.getUser().catch(() => ({}));
+  if (data?.user) {
+    if (data.user.email !== _sUser.email) await sb.auth.refreshSession().catch(() => {});
+    _sUser = data.user;
+    _emailPaint();
+  }
+  if (!back) return;
+  if (/access_token/.test(back)) { history.replaceState(null, '', location.pathname); location.replace('#account'); }   // (a new #: the menu follows it)
+  const kind = /access_token/.test(back) && !_sUser.new_email ? 'done' : _emailBackKind(back);
+  showToast(kind === 'done' ? 'Your email has been changed.' : kind === 'next' ? 'Thanks. Now open the link in your other inbox too.' : 'That link has expired or was already used. Change your email again to get a new one.', kind === 'old' ? 'err' : 'ok');
+}
+// what the link said: next (the first of the two) or old (expired, used)
+function _emailBackKind(h = window._emailBack) { return /error/.test(h || '') ? 'old' : 'next'; }
+async function openEmailChange() {
+  await mssLoadScript('js/panel.js');
+  const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Change email',
+    body: `<form class="set-pass-form" novalidate>
+        <p class="lyr-hint">We’ll email a link to your current address and one to the new one. Open both to finish. Until then, nothing changes.</p>
+        <div><label class="set-label" for="setNewEmail">New email</label><input class="field-input" id="setNewEmail" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></div>
+        <div><label class="set-label" for="setEmailPass">Your password</label><input class="field-input" id="setEmailPass" type="password" maxlength="64" autocomplete="current-password"></div>
+        <div class="rpt-err" id="setEmailErr" role="alert"></div></form>`,
+    footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Send the links', onClick: x => startEmailChange(x) } } });
+  h.body.querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); startEmailChange(h); });
+  if (!h.isPage) h.body.querySelector('#setNewEmail').focus();
+}
+let _emailBusy = false;
+async function startEmailChange(h) {
+  const to = document.getElementById('setNewEmail').value.trim().toLowerCase(), pass = document.getElementById('setEmailPass').value;
+  const err = document.getElementById('setEmailErr'), bad = (t, id) => { err.textContent = t; if (id) document.getElementById(id).focus(); };
+  if (_emailBusy) return;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad('That email doesn’t look right.', 'setNewEmail');
+  if (to === (_sUser.email || '').toLowerCase()) return bad('That’s already your email.', 'setNewEmail');
+  if (!pass) return bad('Enter your password.', 'setEmailPass');
+  _emailBusy = true; err.textContent = ''; h.setPrimary({ disabled: true });
+  try {
+    if (!(await MSSKeys.withPassword(pass))) { bad('That password isn’t right.', 'setEmailPass'); return; }
+    const { data, error } = await sb.auth.updateUser({ email: to }, { emailRedirectTo: new URL('settings.html?email=changed', location.href).href });
+    if (error) throw error;
+    if (data?.user) _sUser = data.user;
+    _emailPaint();
+    h.closeNow();
+    showToast(_sUser.new_email ? 'Links sent. Check both inboxes, and the spam folders.' : 'Your email has been changed.');
+  } catch (e) {
+    console.error('Change email:', e);
+    bad(e?.status === 429 || /rate limit/i.test(e?.message || '') ? 'Too many emails were asked for. Wait a while and try again.' : e?.status === 422 || e?.status === 400 ? 'That email can’t be used. Try another.' : 'Couldn’t send the links. Try again.');
+  } finally { _emailBusy = false; h.setPrimary({ disabled: false }); }
 }
 
 /* ── Password: Change opens a small panel (current + new, the sign-up page's strength guide) ── */

@@ -55,7 +55,7 @@ const MSSStudio = (() => {
   };
   const FORMATS = [['pdf', 'PDF', 'download', 'To read, print or send'], ['image', 'Image', 'image', 'Story or square — your top 10'],
     ['ai', 'For an AI', 'sparkles', 'Paste it into any AI chat'], ['csv', 'Spreadsheet', 'list', 'A .csv for Excel or Google Sheets'],
-    ['letterboxd', 'Letterboxd', 'film', 'Your watched movies, to import there'], ['backup', 'Full backup', 'layers', 'Everything, as one .json file']];
+    ['letterboxd', 'Letterboxd', 'film', 'Your watched movies, to import there'], ['backup', 'Full backup', 'layers', 'Titles, lists, episodes and Diary, in one .json file']];
   const FMT_NAME = Object.fromEntries(FORMATS.map(f => [f[0], f[1]]));
   const TITLE_WHATS = ['custom', 'watched', 'watchlist', 'watching', 'picked', 'list'];
   const CATS = [['', 'All'], ['tv', 'TV'], ['movies', 'Movies'], ['anime', 'Anime'], ['cartoons', 'Cartoons']];
@@ -992,14 +992,39 @@ const MSSStudio = (() => {
       // the full backup: your lists and episode ratings are fetched first
       const me = window._navUser?.id;
       progress(0.3, 'Getting your lists…');
-      const lists = me ? ((await sb.from('favorite_lists').select('*').eq('user_id', me)).data || []) : [];
+      // every row, 1000 at a time (the most the database gives at once); a part that can't be fetched stops the backup, so a file is always complete
+      const every = async (table, order = ['id']) => {
+        const rows = [];
+        for (;;) {
+          const { data, error } = await order.reduce((q, c) => q.order(c), sb.from(table).select('*').eq('user_id', me)).range(rows.length, rows.length + 999);
+          if (error) throw error;
+          rows.push(...data);
+          if (data.length < 1000) return rows;
+        }
+      };
+      // your titles straight from the database too (the page's own list can stop at 1000), with their Friends / Only me notes (069)
+      let entries = S.all;
+      if (me) {
+        const gone = MSSPendingDelete.ids(), notes = new Map((await every('entry_private_notes', ['entry_id'])).map(n => [n.entry_id, n.notes]));
+        entries = (await every('entries')).filter(e => !gone.has(e.id));
+        entries.forEach(e => { e.notes ||= notes.get(e.id) ?? null; });
+      }
+      if (!live()) return;
+      const lists = me ? await every('favorite_lists') : [];
       if (!live()) return;
       progress(0.6, 'Getting your episode ratings…');
-      const episodes = me ? await mssWithEpNotes((await sb.from('episode_ratings').select('*').eq('user_id', me)).data || []) : [];
+      const episodes = me ? await every('episode_ratings') : [];
+      if (episodes.some(r => r.note == null && r.note_visibility && r.note_visibility !== 'anyone')) {   // Friends / Only me notes live apart (108)
+        const k = r => `${r.entry_id}:${r.season_number}:${r.episode_number}`;
+        const by = new Map((await every('episode_private_notes', ['entry_id', 'season_number', 'episode_number'])).map(n => [k(n), n.note]));
+        episodes.forEach(r => { r.note ??= by.get(k(r)) ?? null; });
+      }
+      if (!live()) return;
+      if (me && !S.diary && !(S.diary = await loadDiary())) throw new Error('The Diary couldn’t be loaded');
       if (!live()) return;
       const pr = window._navUserProfile || {};
       progress(0.9, 'Saving…');
-      const blob = new Blob([MSSFormats.backup({ profile: { username: pr.username, display_name: pr.display_name }, entries: S.all, lists, episodes, diary: S.diary || [] })], { type: 'application/json' });
+      const blob = new Blob([MSSFormats.backup({ profile: { username: pr.username, display_name: pr.display_name }, entries, lists, episodes, diary: S.diary || [] })], { type: 'application/json' });
       const name = `myscreenfolio-backup-${today()}.json`;
       saveBlob(blob, name);
       return done({ head: 'Saved', name, size: blob.size, blob, type: 'application/json', note: 'Keep it somewhere safe.' });

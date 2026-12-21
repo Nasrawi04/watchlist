@@ -36,7 +36,7 @@ const MSSReport = (() => {
     const what = o.what || WHAT[kind] || 'this';
     await mssLoadScript('js/panel.js');
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: `Report ${what}`,
-      body: `<p class="lyr-hint rpt-lead">What’s wrong with it? Only the MyScreenFolio team sees reports — ${kind === 'user' ? 'they' : 'whoever posted it'} won’t know it was you.</p>
+      body: `<p class="lyr-hint rpt-lead">What’s wrong with it? Only the MyScreenFolio team sees reports — ${kind === 'user' ? 'they' : 'whoever posted it'} won’t know it was you. <a href="guidelines.html" target="_blank" rel="noopener">What’s OK on MSF</a></p>
       <form class="rpt-form" novalidate>
         <div class="rpt-reasons" role="radiogroup" aria-label="Reason">${REASONS.map(([k, l, s]) => `
           <label class="rpt-reason"><input type="radio" name="rpReason" value="${k}">

@@ -7218,6 +7218,7 @@ a.fl-count:focus-visible, button.fl-count:focus-visible { outline:2px solid var(
    a reason list and an optional note. Sits above every other popup.
    ═════════════════════════════════════════════════════════════ */
 .rpt-lead { margin:0 0 14px; }
+.rpt-lead a { color:var(--text-link); text-decoration:underline; text-underline-offset:2px; font-weight:700; }
 .rpt-form { width:100%; display:flex; flex-direction:column; gap:12px; text-align:start; }
 .rpt-reasons { display:flex; flex-direction:column; gap:6px; }
 .rpt-reason { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--border-2); border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
