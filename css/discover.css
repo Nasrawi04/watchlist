@@ -283,7 +283,6 @@ button.dh-prog-next:hover b { text-decoration:underline; text-underline-offset:3
 .dz-browse:hover { background:color-mix(in srgb, var(--olive) 86%, #fff); }
 .dz-browse:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 @media (max-width:360px) { .dz-search { min-width:0; } .dz-sbar input { min-width:0; } .dz-search .dz-browse { padding:0 12px; } }   /* the smallest phones: search and Browse fit side by side */
-.dz-wrap > .inline-search { margin-bottom:2rem; }
 .dz-panel { padding:18px 20px 20px; border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--card); }
 .dz-sec { margin-bottom:16px; }
 .dz-sec[hidden] { display:none; }

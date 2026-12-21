@@ -5,7 +5,7 @@
 /* Where you came from (the "‹ Back / Discover / This page" trail above a backdrop header).
    Every page remembers its own name as you leave it (sessionStorage 'mssPrevPage'); the next page
    reads it back when it matches the page you arrived from, else names that page by its file. */
-const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'library.html': 'Library', 'browse.html': 'Browse',
+const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'library.html': 'Library', 'browse.html': 'Browse', 'search.html': 'Search',
   'discover-list.html': 'Discover', 'releases.html': 'Release Calendar', 'episode-guide.html': 'Episode Guide', 'upcoming-seasons.html': 'Upcoming Seasons', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
   'season.html': 'Season', 'episode.html': 'Episode', 'lists.html': 'Lists', 'list-view.html': 'List', 'profile.html': 'Profile',
   'profile-view.html': 'Profile', 'user.html': 'Profile', 'friends.html': 'Friends', 'activity.html': 'Activity', 'diary.html': 'Diary',
@@ -942,7 +942,7 @@ const LIBRARY_PAGES = [
 const _VIEWS = page => [['Mine', page], ['Friends', `${page}?view=friends`], ['Community', `${page}?view=community`]];
 const SHELL_TABS = [
   { k: 'home', label: 'Home', icon: 'home', href: 'index.html' },
-  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'releases.html', 'episode-guide.html', 'upcoming-seasons.html'] },
+  { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'search.html', 'releases.html', 'episode-guide.html', 'upcoming-seasons.html'] },
   { k: 'lib', label: 'Library', icon: 'grid', href: 'library.html', groups: LIBRARY_PAGES },
   { k: 'social', label: 'Social', icon: 'users', href: 'friends.html', groups: [
     ['People', [
@@ -1058,7 +1058,7 @@ function _atabsHTML(a) {
 /* ── Building it (before the page's first paint) ── */
 function injectChrome() {
   const where = shellWhere();
-  const ownSearch = ['index.html', 'discover.html'].includes(_mtabKey(new URL(location.href)));   // Home and Discover have their own search field: none in the bar
+  const ownSearch = ['index.html', 'discover.html', 'search.html'].includes(_mtabKey(new URL(location.href)));   // Home, Discover and Search have their own search field: none in the bar
   try { if (where.tab) sessionStorage.setItem('mss_tab', where.tab); } catch {}
   const area = _areaAt(), root = document.documentElement;
   root.classList.toggle('has-atabs', !!area);

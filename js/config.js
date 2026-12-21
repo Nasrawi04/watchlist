@@ -3310,9 +3310,10 @@ function mssCommentsStripHTML(onclick) {
   return `<button type="button" class="cc-strip" onclick="${onclick}">${icon('comment', 11)}<span>Comments</span></button>`;
 }
 /* The List · Grid · Focus switch above a list of titles (a list, the Ratings curve's page, Discover lists, Browse Results);
-   fn: a global function's name, called with 'list' | 'grid' | 'focus'. The Library has its own look for it (library-view.js). */
-function mssGridSwitchHTML(view, fn) {
-  return [['list', 'List view', 'list'], ['grid', 'Grid view', 'grid'], ['focus', 'Focus view', 'focusview']].map(([v, l, ic]) =>
+   fn: a global function's name, called with 'list' | 'grid' | 'focus'; noFocus: List and Grid only (Search).
+   The Library has its own look for it (library-view.js). */
+function mssGridSwitchHTML(view, fn, noFocus) {
+  return [['list', 'List view', 'list'], ['grid', 'Grid view', 'grid'], ...(noFocus ? [] : [['focus', 'Focus view', 'focusview']])].map(([v, l, ic]) =>
     `<button type="button" class="vt-btn${view === v ? ' active' : ''}" onclick="${fn}('${v}')" title="${l}" aria-label="${l}" aria-pressed="${view === v}">${icon(ic, 13)}</button>`).join('');
 }
 function mssEntryCard(e, o = {}) {

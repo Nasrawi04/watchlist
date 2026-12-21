@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
 <link rel="preconnect" href="https://image.tmdb.org">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- an old search link (discover.html?q=…, before the Search page): straight to Search -->
+<script>if (/[?&]q=/.test(location.search)) location.replace('search.html' + location.search);</script>
 <script src="js/consent.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
@@ -146,14 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('dzTasteRailW').innerHTML = mssRail('dzTasteRail', '');
   document.getElementById('dzMssRailW').innerHTML = mssRail('dzMssRail', MSSCard.skel(8));
   // Search: as you type, the header's dropdown (titles, people, users — shell-search.js); Enter or "See all results"
-  // puts the full results here, in place of everything under the header until it's cleared
-  const grid = initInlineSearch('heroSearch', { filter: true, hide: ['#dzMain'], live: false, users: true });
-  mssLoadScript('js/shell-search.js').then(() => { if (typeof MSSSearch !== 'undefined') MSSSearch.mount(document.getElementById('heroSearch'), { onAll: q => grid.run(q) }); });
-  const res = document.getElementById('heroSearchResults');
-  if (res) document.querySelector('.dz-head').insertAdjacentElement('afterend', res);
-  // "See all results" from the header search (shell-search.js): discover.html?q=… → this search, filled in
-  const q0 = new URLSearchParams(location.search).get('q');
-  if (q0) grid.run(q0.slice(0, 200));
+  // opens the full Search page (search.html?q=…)
+  mssLoadScript('js/shell-search.js').then(() => { if (typeof MSSSearch !== 'undefined') MSSSearch.mount(document.getElementById('heroSearch')); });
 
   MSSDiscoverHome.init();
   MSSReleasePreview.init(document.getElementById('dzReleases'));

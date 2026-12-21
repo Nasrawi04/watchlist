@@ -3,7 +3,7 @@
    Cache strategy: the site's own files from this version's cache (siteFirst); see each route below
 ══════════════════════════════════════════ */
 
-const CACHE_VERSION = 'msf-v362';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
+const CACHE_VERSION = 'msf-v363';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
 const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1-static" left on a device from the first v1 is never reused
 
 /* Long-lived caches — deliberately NOT tied to CACHE_VERSION. Every deploy
@@ -25,6 +25,7 @@ const STATIC_ASSETS = [
   'discover.html',
   'discover-list.html',
   'browse.html',
+  'search.html',
   'releases.html',
   'episode-guide.html',
   'upcoming-seasons.html',
@@ -107,6 +108,7 @@ const STATIC_ASSETS = [
   'js/home.js',
   'js/home-guest.js',
   'css/discover.css',
+  'css/search.css',
   'css/releases.css',
   'css/showcase.css',
   'js/sort-filter.js',
@@ -164,6 +166,7 @@ const STATIC_ASSETS = [
   'js/release-preview.js',
   'js/release-guide.js',
   'js/browse.js',
+  'js/search-page.js',
   'js/social.js',
   'js/social-core.js',
   'js/social-nav.js',

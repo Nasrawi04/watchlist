@@ -47,9 +47,10 @@ const MSSBrowse = (() => {
   const placeName = c => { try { return new Intl.DisplayNames([MSSI18n.locale.split('-u-')[0], 'en'], { type: 'region' }).of(c) || c; } catch { return c; } };
 
   /* ── The choice (q) ── */
+  // kw: TMDB keywords from a described search (search.html: "80s detective thriller" → detective) — [{ id, name }]
   const EMPTY = () => ({ type: '', from: '', to: '', up: false, genres: [], gm: 'all', country: '', region: '', svc: [], cin: '', sort: '',
-    smin: '', smax: '', lmin: '', lmax: '', snmin: '', snmax: '', emin: '', emax: '', hide: [] });
-  const clone = q => ({ ...EMPTY(), ...q, genres: [...(q?.genres || [])], svc: [...(q?.svc || [])], hide: [...(q?.hide || [])] });
+    smin: '', smax: '', lmin: '', lmax: '', snmin: '', snmax: '', emin: '', emax: '', hide: [], kw: [] });
+  const clone = q => ({ ...EMPTY(), ...q, genres: [...(q?.genres || [])], svc: [...(q?.svc || [])], hide: [...(q?.hide || [])], kw: (q?.kw || []).map(k => ({ ...k })) });
   const NUM = ['smin', 'smax', 'lmin', 'lmax', 'snmin', 'snmax', 'emin', 'emax'];
   const yr = v => /^\d{4}$/.test(String(v || '')) ? String(v) : '';
   function fromURL(search = location.search) {
@@ -65,6 +66,8 @@ const MSSBrowse = (() => {
     q.sort = SORTS.some(s => s[0] === p.get('sort')) ? p.get('sort') : '';
     NUM.forEach(k => { const v = p.get(k); if (v && !isNaN(v)) q[k] = v; });
     q.hide = (p.get('hide') || '').split(',').filter(h => HIDE.some(x => x[0] === h));
+    const kn = (p.get('kwn') || '').split('|');
+    q.kw = (p.get('kw') || '').split(',').filter(v => /^\d{1,9}$/.test(v)).slice(0, 5).map((id, i) => ({ id, name: (kn[i] || '').slice(0, 40) || 'keyword' }));
     return q;
   }
   function toQuery(q) {
@@ -78,6 +81,7 @@ const MSSBrowse = (() => {
     if (q.sort) p.set('sort', q.sort);
     NUM.forEach(k => { if (q[k] !== '' && q[k] != null) p.set(k, q[k]); });
     if (q.hide.length) p.set('hide', q.hide.join(','));
+    if (q.kw?.length) { p.set('kw', q.kw.map(k => k.id).join(',')); p.set('kwn', q.kw.map(k => k.name).join('|')); }
     return p.toString();
   }
   // Discover's older Browse links (discover.html?browse=1&type=…&year=2010s&genre=Drama&service=8&sort=…) → today's choice
@@ -103,7 +107,7 @@ const MSSBrowse = (() => {
     let n = 0;
     if (q.type) n++;
     if (q.up || q.from || q.to) n++;
-    n += q.genres.length;
+    n += q.genres.length + (q.kw?.length || 0);
     if (q.country) n++;
     if (q.cin || q.svc.length) n++;
     if (q.smin || q.smax) n++;
@@ -154,6 +158,7 @@ const MSSBrowse = (() => {
     if (q.type) out.push({ k: 'type', label: TYPE_NAMES[q.type] });
     if (yearsLabel(q)) out.push({ k: 'years', label: yearsLabel(q) });
     q.genres.forEach(g => out.push({ k: 'g:' + g, label: g }));
+    (q.kw || []).forEach(k => out.push({ k: 'kw:' + k.id, label: `“${k.name}”` }));
     if (q.country) out.push({ k: 'country', label: placeName(q.country) });
     if (q.cin) out.push({ k: 'where', label: `${CINEMA[q.cin]} · ${placeName(region(q))}` });
     else q.svc.forEach(id => out.push({ k: 's:' + id, label: svcName(q, id) }));
@@ -170,6 +175,7 @@ const MSSBrowse = (() => {
     if (!count(q)) return `Everything on TMDB, ${q.sort === 'rating' ? 'highest rated first' : q.sort === 'newest' ? 'newest first' : q.sort === 'oldest' ? 'oldest first' : 'most popular first'}. Open Browse to narrow it down.`;
     let s = TYPE_NAMES[q.type || ''];
     if (q.genres.length) s += ` in ${q.genres.length > 1 && q.gm === 'any' ? listOr(q.genres) : list(q.genres)}`;
+    if (q.kw?.length) s += ` about ${listOr(q.kw.map(k => `“${k.name}”`))}`;
     if (q.up) s += ' that haven’t come out yet';
     else if (q.from && q.to) s += q.from === q.to ? ` released in ${q.from}` : ` released between ${q.from} and ${q.to}`;
     else if (q.from) s += ` released from ${q.from} onwards`;
@@ -390,6 +396,8 @@ const MSSBrowse = (() => {
       // the site's own genres (Isekai, Sports…): TMDB's keyword for each
       const kids = q.genres.filter(g => MSS_GENRE_KEYWORDS[g]).map(g => MSS_GENRE_KEYWORDS[g]);
       if (q.genres.length && !gids.length && !kids.length) return [];
+      // a description's own words (q.kw): any of them, alongside the genres
+      if (q.kw?.length) return [one(t, kind, gids, kids, false)];
       const anyOf = q.gm === 'any' && q.genres.length > 1;
       // "any of these" with both kinds picked: TMDB can't OR a genre with a keyword → a search for each, merged
       if (anyOf && gids.length && kids.length) return [one(t, kind, gids, [], true), one(t, kind, [], kids, true)];
@@ -397,7 +405,8 @@ const MSSBrowse = (() => {
     });
     function one(t, kind, gids, kids, split) {
       const p = new URLSearchParams({ language: 'en-US', include_adult: 'false' });
-      if (kids.length) p.set('with_keywords', kids.join(q.gm === 'any' ? '|' : ','));
+      const kws = (q.kw || []).map(k => k.id);
+      if (kids.length || kws.length) p.set('with_keywords', kws.length ? (kids.length ? [...kids, ...kws].join(',') : kws.join('|')) : kids.join(q.gm === 'any' ? '|' : ','));
       const anim = kind === 'anime' || kind === 'cartoon';
       if (gids.length || anim) {
         const any = q.gm === 'any' && gids.length > 1;

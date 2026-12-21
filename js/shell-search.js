@@ -7,11 +7,11 @@
      2. Titles           — TMDB: poster, year, a quick "+ Watchlist" (Shift+Enter)
      3. People           — TMDB: photo, name, known for
      1b. Users           — MyScreenFolio members (under your library, above Titles) (searchUsers, sql/135): photo, display name, @username → their profile
-   Footer: "See all results" → Discover with the query (discover.html?q=…) · key hints.
+   Footer: "See all results" → the Search page with the query (search.html?q=…) · key hints.
    ARIA: the field is a combobox driving a listbox (↑ ↓ move, Enter opens, Esc clears / closes).
 
      MSSSearch.mount(input, opts?)   nav.js, once — the header field (or Home's / Discover's own field, in a .shs-host)
-                              opts.onAll(q): "See all results" / Enter with nothing picked, instead of going to discover.html?q=…
+                              opts.onAll(q): "See all results" / Enter with nothing picked, instead of going to search.html?q=…
      MSSSearch.open(q?)       "/" and the phone search button (mssOpenSearch, nav.js)
      MSSSearch.close()
 
@@ -50,7 +50,7 @@ const MSSSearch = (() => {
     panel.innerHTML = `<div class="shs-filters" role="radiogroup" aria-label="Show">${FILTERS.map(([f, l]) =>
         `<button type="button" role="radio" class="shs-f${f === 'all' ? ' on' : ''}" aria-checked="${f === 'all'}" tabindex="${f === 'all' ? 0 : -1}" data-f="${f}">${l}</button>`).join('')}</div>
       <div class="shs-list" id="shs-${k}-list" role="listbox" aria-label="Search results"></div>
-      <div class="shs-foot"><a class="shs-all" href="discover.html">See all results ${icon('arrowRight', 13)}</a>
+      <div class="shs-foot"><a class="shs-all" href="search.html">See all results ${icon('arrowRight', 13)}</a>
         <span class="shs-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>↵</kbd> open · <kbd>⇧↵</kbd> watchlist · <kbd>esc</kbd> close</span></div>`;
     v.list = panel.querySelector('.shs-list');
     Object.assign(input, { autocomplete: 'off' });
@@ -142,7 +142,7 @@ const MSSSearch = (() => {
 
   function draw(v) {
     const all = v.panel.querySelector('.shs-all');
-    all.href = v.q ? `discover.html?q=${encodeURIComponent(v.q)}` : 'discover.html';
+    all.href = v.q ? `search.html?q=${encodeURIComponent(v.q)}` : 'search.html';
     all.innerHTML = v.q ? `See all results for “${escHTML(v.q)}” ${icon('arrowRight', 13)}` : `Search on Discover ${icon('arrowRight', 13)}`;
     if (!v.res || !v.q) {
       v.rows = []; v.active = -1;
@@ -218,7 +218,7 @@ const MSSSearch = (() => {
       if (v.active >= 0 && ev.shiftKey) watchlist(v, v.active);
       else if (v.active >= 0) go(v, v.active);
       else if (v.input.value.trim() && v.onAll) { hide(v.k); v.onAll(v.input.value.trim()); }
-      else if (v.input.value.trim()) location.href = `discover.html?q=${encodeURIComponent(v.input.value.trim())}`;
+      else if (v.input.value.trim()) location.href = `search.html?q=${encodeURIComponent(v.input.value.trim())}`;
     } else if (ev.key === 'Escape') {
       ev.preventDefault(); ev.stopPropagation();
       if (v.input.value) { v.input.value = ''; run(v); }

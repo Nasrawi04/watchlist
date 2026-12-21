@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="js/consent.js"></script>
+<script src="js/splash.js"></script>
+<script src="js/i18n.js"></script>
+<title>Search — MyScreenFolio</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://myscreenfolio.com/search.html">
+<meta property="og:url" content="https://myscreenfolio.com/search.html">
+<meta name="description" content="Search movies, TV shows, anime, cartoons, people and members — or describe what you’re in the mood for.">
+<meta property="og:site_name" content="MyScreenFolio">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Search — MyScreenFolio">
+<meta property="og:description" content="Search movies, TV shows, anime, cartoons, people and members — or describe what you’re in the mood for.">
+<meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MyScreenFolio: Track it. Rate it. Rank it. Share it.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/focus-view.css">
+<link rel="stylesheet" href="css/discover.css">
+<link rel="stylesheet" href="css/search.css">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#F3EEDC">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MyScreenFolio">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+</head>
+<body>
+<div class="page-wrap sr-wrap">
+  <!-- Search (search-page.js): where Enter / "See all results" from any search box lands. Results fill the page as you
+       type (no dropdown here): titles, people and members, and — for a described search ("80s detective thriller") —
+       the titles that match the description, through Browse. -->
+  <div class="lh-crumb" role="navigation" aria-label="Breadcrumb"><a href="discover.html">‹ Discover</a><span class="dh-crumb-sep" aria-hidden="true">/</span><span>Search</span></div>
+  <header class="bx-head sr-head">
+    <div class="bx-head-main">
+      <div class="bx-eyebrow">Search</div>
+      <h1 class="bx-title" id="srTitle">Find anything</h1>
+      <p class="bx-desc" id="srDesc">Movies, shows, people and members. Or describe what you’re in the mood for.</p>
+      <div class="sf-search sr-bar" role="search">
+        <input type="search" id="srQ" class="sf-search-input" placeholder="Try a title, a name, or “80s detective thriller”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search movies, shows, people or members, or describe what you want" data-recents="titles" data-recents-enter>
+        <button type="button" class="sf-search-clear" id="srClear" aria-label="Clear search"></button>
+        <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="document.getElementById('srQ').focus()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <span>Search</span>
+        </button>
+      </div>
+      <div class="bx-chips sr-try" id="srTry"></div>
+    </div>
+  </header>
+
+  <div class="lv-bar dl-bar sr-bar-row">
+    <div class="lv-bar-l"><div class="pn-toggle sr-types" id="srTypes" role="radiogroup" aria-label="Show"></div></div>
+    <div class="lv-bar-r">
+      <button type="button" class="sf-icon-btn" id="srSort" onclick="MSSSearchPage.sortMenu(this)" aria-haspopup="menu"></button>
+      <button type="button" class="sf-icon-btn" id="srHide" onclick="MSSSearchPage.hideMenu(this)" aria-haspopup="menu" hidden></button>
+      <div class="view-toggle" id="srView"></div>
+    </div>
+  </div>
+  <p class="sr-status" id="srStatus" role="status" aria-live="polite"></p>
+  <div id="srBody"></div>
+</div>
+
+<script src="js/vendor/supabase-2.118.0.js"></script>
+<script src="js/config.js"></script>
+<script src="js/db.js"></script>
+<script src="js/msf-store.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/info-popup.js"></script>
+<script src="js/title-view.js"></script>
+<script src="js/discover-categories.js"></script>
+<script src="js/focus-view.js"></script>
+<script src="js/discover-results.js"></script>
+<script src="js/browse.js"></script>
+<script src="js/search-page.js"></script>
+<script>document.addEventListener('DOMContentLoaded', () => MSSSearchPage.init());</script>
+<script>
+if ('serviceWorker' in navigator) {
+  (window.mssWhenQuiet || (f => f()))(() => {
+    navigator.serviceWorker.register('sw.js')
+      .then(r => console.log('SW registered:', r.scope))
+      .catch(e => console.warn('SW failed:', e));
+  });
+}
+</script>
+</body>
+</html>

@@ -261,6 +261,7 @@ function _bxRemove(k) {
   else if (k === 'sn') { q.snmin = ''; q.snmax = ''; }
   else if (k === 'eps') { q.emin = ''; q.emax = ''; }
   else if (k === 'hide') q.hide = [];
+  else if (k.startsWith('kw:')) q.kw = q.kw.filter(x => x.id !== k.slice(3));
   _bxQ = q; _bxRun();
 }
 async function _bxSortMenu(btn) {
