@@ -208,6 +208,22 @@ const SF = (() => {
     // (completed_at, set by the database), falling back to when it was added.
     const t = e => new Date(e.completed_at || e.created_at || 0);
     const sc = e => scoreFn(s)(e) || 0;
+    // The same score? Then Overall Enjoyment, then the Core average, then the Bonus average decide (owner, 22 Dec 2026):
+    // the higher first, or on Lowest the lower first. A part a title doesn't have goes after the ones that do, either way;
+    // titles with no criteria of your own (an imported score, TMDB's) keep the order they had.
+    const parts = new Map(), part = (e, k) => {
+      if (!parts.has(e)) { const r = e?.ratings; parts.set(e, r ? mssScoreParts(r, e.cat, isMovie(e)) : {}); }
+      return parts.get(e)[k] ?? null;
+    };
+    const byParts = (x, y, up) => {
+      for (const k of ['enjoyment', 'core', 'bonus']) {
+        const a = part(x, k), b = part(y, k);
+        if (a === b) continue;
+        if (a == null || b == null) return a == null ? 1 : -1;
+        return up ? a - b : b - a;
+      }
+      return 0;
+    };
     const byCreated = (x, y) => new Date(y.created_at) - new Date(x.created_at);
     let out;
     switch (value) {
@@ -215,8 +231,8 @@ const SF = (() => {
       case 'oldest':        out = a.sort((x, y) => (d(x) - d(y)) || (t(x) - t(y))); break;
       case 'alpha':         out = a.sort((x, y) => (x.title || '').localeCompare(y.title || '')); break;
       case 'zalpha':        out = a.sort((x, y) => (y.title || '').localeCompare(x.title || '')); break;
-      case 'highest':       out = a.sort((x, y) => (sc(y) - sc(x)) || byCreated(x, y)); break;
-      case 'lowest':        out = a.sort((x, y) => (sc(x) - sc(y)) || byCreated(x, y)); break;
+      case 'highest':       out = a.sort((x, y) => (sc(y) - sc(x)) || byParts(x, y) || byCreated(x, y)); break;
+      case 'lowest':        out = a.sort((x, y) => (sc(x) - sc(y)) || byParts(x, y, true) || byCreated(x, y)); break;
       case 'releaseNewest': out = a.sort((x, y) => releaseValue(y) - releaseValue(x)); break;
       case 'releaseOldest': out = a.sort((x, y) => releaseValue(x) - releaseValue(y)); break;
       // Mixed pages: movies sorted by runtime (shows after, newest first),
@@ -248,7 +264,7 @@ const SF = (() => {
           const key = value.slice(7), rv = s.cfg.ratingSort.value;
           out = a.sort((x, y) => {
             const ex = rv(x, key), ey = rv(y, key);
-            return ((ey != null ? ey : sc(y)) - (ex != null ? ex : sc(x))) || (sc(y) - sc(x));
+            return ((ey != null ? ey : sc(y)) - (ex != null ? ex : sc(x))) || (sc(y) - sc(x)) || byParts(x, y);
           });
         } else out = a;
     }
