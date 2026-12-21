@@ -157,6 +157,7 @@
 :root[data-title-skin="dune"], [data-skin="dune"] {
   /* cut metal: lit from the top left, a dark groove, a second gleam — bronze into spice gold */
   --dd-metal: linear-gradient(135deg, #FFF1C8 0%, #F4C069 18%, #A3561E 42%, #FFE3A0 60%, #8C4A18 80%, #E9A94E 100%);
+  --dd-line: #B8662A;   /* the outline of its cards and frames: 3:1 or more on light and on dark surfaces */
   --dd-glint: #F4C069; --dd-plate: rgba(58,26,12,.82);
   --dd-ring: #E9A25A; --dd-ring-track: #2C5462; --dd-ring-in: #1D3B47; --dd-ring-num: #F9D49A; --dd-hi: #FFF1D2;
   --dd-score: #1D3B47; --dd-frame: #1D3B47; --dd-dark-veil: rgba(29,59,71,.8); --dd-rate: #9A3E14;
@@ -165,6 +166,7 @@
 :root[data-title-skin="doom"], [data-skin="doom"] {
   /* brushed steel with the lime seam of Doom's window */
   --dd-metal: linear-gradient(135deg, #E3E9E5 0%, #8A9690 20%, #2A322E 42%, #9BD45A 58%, #3A4440 78%, #C3CBC6 100%);
+  --dd-line: #5F8A46;
   --dd-glint: #B8E07A; --dd-plate: rgba(5,9,5,.84);
   --dd-ring: #B8E07A; --dd-ring-track: #1B2E1A; --dd-ring-in: #060A07; --dd-ring-num: #DDF2B8; --dd-hi: #F2FBD8;
   --dd-score: #9BD45A; --dd-frame: rgba(155,212,90,.45); --dd-dark-veil: rgba(6,10,7,.8); --dd-rate: #B8E07A;
@@ -188,23 +190,24 @@
 /* Cards and rows (board 12): the standard card, on the skin's surface — framed in its own cut metal (owner, 6 Dec 2026:
    “more premium … always, in a card, a list, the side panel, a phone sheet”). The frame is a masked ring, so it follows
    every corner (Safari: -webkit-mask-composite). */
-.msf-card[data-skin], .msf-row[data-skin], .lp-card[data-skin] { border-color: transparent; }
+/* Always a whole outline (owner, 21 Dec 2026): on a page of its own colour the card melted into the box behind it (Doom in dark, Dune in light),
+   and the metal's pale or dark stretches with it. --dd-line goes round a poster card, and is the outer edge of every metal frame. */
+.msf-row[data-skin], .lp-card[data-skin] { border-color: transparent; }
+.msf-card[data-skin], .msf-card[data-skin]:hover, .dm-hero[data-skin] { border-color: var(--dd-line, var(--border-default)); }
 :is(.msf-row[data-skin], .lp-card[data-skin], .mh-hero[data-skin], .msf-card[data-skin] .msf-card__poster,
     .lyr-card[data-skin] .tv-hero, :root[data-title-skin] :is(.tv-page, #tdContent) > .tv-hero)::after {
-  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; padding: var(--dd-ring-w, 2px);
-  background: var(--dd-metal);
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit; padding: var(--dd-ring-w, 2.5px);
+  background: var(--dd-metal); box-shadow: inset 0 0 0 1px var(--dd-line, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 /* a poster card: the frame round the poster, and its foot a plate in the skin's dusk with a lit seam */
-.msf-card[data-skin] .msf-card__poster { --dd-ring-w: 2px; }
 .msf-card[data-skin] .msf-card__poster::before { content: ""; position: absolute; inset: auto 0 0 0; height: 46%; z-index: 1; pointer-events: none;
   background: linear-gradient(180deg, transparent, var(--dd-plate)); }
 .msf-card[data-skin] .msf-card__poster::after { height: auto; }
 .msf-card[data-skin] .msf-card__title { color: var(--text-heading-2); }
-.msf-card[data-skin]:hover { border-color: transparent; }
 /* the big ones (Home's hero, a panel's and a page's top) wear a thicker frame */
-:is(.mh-hero[data-skin], .lyr-card[data-skin] .tv-hero, :root[data-title-skin] :is(.tv-page, #tdContent) > .tv-hero) { --dd-ring-w: 2.5px; }
+:is(.mh-hero[data-skin], .lyr-card[data-skin] .tv-hero, :root[data-title-skin] :is(.tv-page, #tdContent) > .tv-hero) { --dd-ring-w: 3px; }
 .lyr-card[data-skin] .tv-hero, :root[data-title-skin] :is(.tv-page, #tdContent) > .tv-hero { position: relative; isolation: isolate; }
 
 /* Half-backdrop cards (board 13): the plain half wears the skin's art — the backdrop half is never touched */
