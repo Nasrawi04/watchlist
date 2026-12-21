@@ -37,7 +37,7 @@ const MSSRateForm = (() => {
       </div>
       <button type="button" class="ep-step rf-step" data-delta="-0.5" aria-label="Lower ${escHTML(label)}">${icon('minus', 14)}</button>
       <div class="rf-bar" role="slider" tabindex="0" aria-labelledby="${id}-l" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${on ? Number(value) : 0}" aria-valuetext="${txt || 'Not rated'}"${o.hint ? ` aria-describedby="${id}-h"` : ''}>
-        <span class="rf-segs" aria-hidden="true">${segs(value)}</span><span class="rf-set" aria-hidden="true" hidden></span></div>
+        <span class="rf-segs" style="--v:${on ? Number(value) : 0}" aria-hidden="true">${segs(value)}</span><span class="rf-set" aria-hidden="true" hidden></span></div>
       <button type="button" class="ep-step rf-step" data-delta="0.5" aria-label="Raise ${escHTML(label)}">${icon('plus', 14)}</button>
       <input class="rf-val" type="text" inputmode="decimal" data-mask="rating" maxlength="4" value="${txt}" placeholder="—" aria-label="${escHTML(label)}, out of 10">
       ${o.hint ? `<p class="rf-tip" id="${id}-h" hidden>${escHTML(o.hint)}</p>` : ''}
@@ -49,6 +49,7 @@ const MSSRateForm = (() => {
     const on = v != null, val = rowEl.querySelector('.rf-val'), bar = rowEl.querySelector('.rf-bar');
     rowEl.classList.toggle('is-empty', !on); mssSetTier(rowEl, on ? v : null);   // the bar and number in its tier's colour
     if (document.activeElement !== val) val.value = on ? fmt(v) : '';
+    rowEl.querySelector('.rf-segs').style.setProperty('--v', on ? v : 0);      // the whole bar's value, for a title's own bar (title-skins.css)
     rowEl.querySelectorAll('.rf-segs i').forEach((s, i) => s.style.setProperty('--f', on ? Math.max(0, Math.min(1, v - i)) : 0));
     bar.setAttribute('aria-valuenow', on ? v : 0); bar.setAttribute('aria-valuetext', on ? fmt(v) : 'Not rated');
     rowEl.dataset.v = on ? v : '';

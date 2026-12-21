@@ -249,30 +249,22 @@
 :is([data-skin], :root[data-title-skin]) .rf-step.ep-step:hover { border-color: var(--border-strong); background: var(--selected-bg); }
 :is([data-skin], :root[data-title-skin]) .rf-val { font-family: var(--bebas); font-size: 24px; }
 
-/* Dune — the sandworm: one ringed body (rings every 10px straight across the ten click zones), rounded ends, a mouth at its tip */
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs { gap: 0; height: 14px; border-radius: 999px; background: #EFD3A6; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i {
-  position: relative; height: 14px; border-radius: 0;
+/* Dune — the sandworm: one body lying on the sand, as long as the score (--v, on the bar), a tapered tail, a mouth at its tip.
+   The ten pieces are only the click zones here. Everything is in --wm (its thickness), so it keeps its shape at any width. */
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs { --wm: 14px; position: relative; gap: 0; height: var(--wm); border-radius: 999px; background: #E9CB98; box-shadow: inset 0 1px 2px rgba(110,58,22,.28); }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i { height: var(--wm); border-radius: 0; background: none; }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: max(var(--wm), calc(var(--v, 0) * 10%));
+  border-start-start-radius: calc(var(--wm) * 2) 50%; border-end-start-radius: calc(var(--wm) * 2) 50%; border-start-end-radius: calc(var(--wm) / 2); border-end-end-radius: calc(var(--wm) / 2);
   background:
-    linear-gradient(90deg, transparent calc(var(--f, 0) * 100%), #EFD3A6 0) 0 0 / 100% 100%,
-    linear-gradient(180deg, rgba(255,232,196,.45), rgba(255,232,196,0) 45%, rgba(43,29,16,.25)) 0 0 / 100% 100%,
-    repeating-linear-gradient(90deg, #A0602C 0 10px, #6E3A16 10px 12px) var(--dd-ring-x, 0) 0 / 1000% 100%;
+    linear-gradient(180deg, rgba(255,232,196,.5), rgba(255,232,196,0) 46%, rgba(43,29,16,.3)),
+    repeating-linear-gradient(90deg, #A0602C 0 calc(var(--wm) * .56), #C07C40 calc(var(--wm) * .6) calc(var(--wm) * .68), #6E3A16 calc(var(--wm) * .7) calc(var(--wm) * .86));
 }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:first-child { border-radius: 999px 0 0 999px; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:last-child { border-radius: 0 999px 999px 0; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(2) { --dd-ring-x: 11.111%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(3) { --dd-ring-x: 22.222%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(4) { --dd-ring-x: 33.333%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(5) { --dd-ring-x: 44.444%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(6) { --dd-ring-x: 55.556%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(7) { --dd-ring-x: 66.667%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(8) { --dd-ring-x: 77.778%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(9) { --dd-ring-x: 88.889%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:nth-child(10) { --dd-ring-x: 100.0%; }
-:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs i:is(:not([style="--f:0"]):has(+ i[style="--f:0"]), :last-child:not([style="--f:0"]))::after {
-  content: ""; position: absolute; z-index: 1; top: 50%; left: calc(var(--f, 0) * 100% - 12px); width: 20px; height: 20px; margin-top: -10px; border-radius: 50%;
-  background: radial-gradient(circle, #1D2F36 0 30%, #EBCFA6 32% 46%, #7A4218 48%);
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-segs::after {
+  content: ""; position: absolute; top: 50%; inset-inline-start: max(0px, var(--v, 0) * 10% - var(--wm) * 1.3); width: calc(var(--wm) * 1.4); aspect-ratio: 1; translate: 0 -50%; border-radius: 50%;
+  background: radial-gradient(circle closest-side, #1D2F36 0 38%, #EBCFA6 42% 64%, #7A4218 68% 97%, transparent);
 }
+:is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-row.is-empty .rf-segs::before, :is([data-skin="dune"], :root[data-title-skin="dune"]) .rf-row.is-empty .rf-segs::after { content: none; }
 /* Doom — segmented lime glass, lit from inside */
 :is([data-skin="doom"], :root[data-title-skin="doom"]) .rf-segs { gap: 3px; }
 :is([data-skin="doom"], :root[data-title-skin="doom"]) .rf-segs i {

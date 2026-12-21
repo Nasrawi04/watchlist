@@ -8636,8 +8636,8 @@ a.tv-person:focus-visible { outline:2px solid var(--olive-light); outline-offset
 
 /* My Ratings: each group, its average, full-width bars */
 .tv-groups { display:flex; flex-direction:column; gap:12px; }
-.tv-groups.is-bonus { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
-.tv-group { padding:16px 18px; border-radius:var(--radius); border:1px solid var(--border); background:var(--raised); }
+.tv-groups.is-bonus { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, max(220px, 40%)), 1fr)); }   /* two to a row; one where they'd be too narrow (a phone's sheet) */
+.tv-group { container:tvg / inline-size; padding:16px 18px; border-radius:var(--radius); border:1px solid var(--border); background:var(--raised); }
 .tv-group-h { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; }
 .tv-group h4 { margin:0; font:800 10.5px/1.3 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--olive-light); }
 .tv-group-h b { font:400 28px/1 var(--bebas); color:var(--st, var(--score-mine)); }   /* the numbers: the bars' green */
@@ -8647,7 +8647,12 @@ a.tv-person:focus-visible { outline:2px solid var(--olive-light); outline-offset
 .tv-group li > b { font:400 19px/1 var(--bebas); color:var(--st, var(--score-mine)); text-align:end; }
 .tv-segs { min-width:0; }   /* the Edit page's rating line (.rf-segs, ten segments) — read-only here */
 .tv-group li > .tv-segs i { height:8px; }
-.tv-groups.is-bonus li { grid-template-columns:minmax(0, 1fr) minmax(40px, .8fr) 2.4rem; }
+/* a narrow card, wherever it is (a phone's page or sheet, the side panel's Bonus, two to a row on a tablet): the name and its number, the bar
+   full width under them — a bar squeezed in between ran into the name (owner, 21 Dec 2026) */
+@container tvg (max-width:400px) {
+  .tv-group li { grid-template-columns:minmax(0, 1fr) 2.6rem; row-gap:7px; }
+  .tv-group li > .tv-segs { grid-column:1 / -1; grid-row:2; }
+}
 .tv-bonus-h { margin:24px 0 12px; font:800 10.5px/1.3 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:var(--text-3); }
 .tv-review-pre { display:flex; flex-direction:column; align-items:flex-start; gap:8px; width:100%; margin-top:18px; padding:18px 20px; border-radius:var(--radius); border:1px solid var(--olive); background:var(--olive); color:var(--text-on-brand); text-align:start; }
 .tv-review-pre p { margin:0; font:italic 600 14.5px/1.55 'Manrope',var(--sans); }
@@ -8845,7 +8850,6 @@ a.tv-person:focus-visible { outline:2px solid var(--olive-light); outline-offset
 .tv-page:not(.is-phone) .tv-vis { padding:0; border:none; background:none; }
 .tv-page:not(.is-phone) .tv-main > .tv-groups > .tv-group, .tv-page:not(.is-phone) .tv-groups.is-bonus .tv-group { background:var(--panel); }
 .tv-page:not(.is-phone) .tv-groups.is-bonus { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* two to a row, laid out like the core cards */
-.tv-page:not(.is-phone) .tv-groups.is-bonus li { grid-template-columns:minmax(0, 11rem) minmax(0, 1fr) 2.6rem; gap:12px; }
 .tv-page:not(.is-phone) .tv-bonus-h { margin:4px 0 -8px; }
 .tv-page:not(.is-phone) .tv-review { max-width:none; padding:32px 40px; border-radius:var(--radius); border:1px solid var(--border); background:var(--panel); }
 .tv-page:not(.is-phone) .tv-review .tv-headline { font-size:28px; }
@@ -8987,9 +8991,6 @@ a.tv-favc:focus-visible { outline:2px solid var(--olive-light); outline-offset:2
 .tv-page.is-phone .tv-dock .tv-input, .tv-page.is-phone .tv-dock .tv-send { min-height:48px; height:48px; }
 .tv-page.is-phone .tv-dock .tv-send { width:48px; }
 .tv-page.is-phone .tv-glance { grid-template-columns:repeat(2, minmax(0, 1fr)); }
-.tv-page.is-phone .tv-groups.is-bonus { grid-template-columns:minmax(0, 1fr); }
-.tv-page.is-phone .tv-group li { grid-template-columns:minmax(0, 1fr) 2.6rem; row-gap:6px; }
-.tv-page.is-phone .tv-group li > .tv-segs { grid-column:1 / -1; grid-row:2; }
 .tv-page.is-phone .tv-people { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 
 body:has(.tv-page.is-phone:not(.de-page, .tp-rt-page)) :is(#mainNav, .bnav) { display:none; }   /* a real page of its own: no site header or bottom bar around it */
