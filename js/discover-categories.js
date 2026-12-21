@@ -866,6 +866,7 @@ const DISCOVER_CATEGORIES = [
      ranked (#1, #2… badges) · rotate (a list that changes all the time: its header rotates through the
      first five backdrops; the others wear their #1's) · minVotes (shown in the header) · more (under
      "More lists" on Discover) · mss (scores are MyScreenFolio's, not TMDB's) */
+// (a list's title and desc are also in worker/discover-lists.js, for search engines and link previews: change both)
 const DISCOVER_META = {
   trending_week:    { eyebrow: 'This week', tile: 'What everyone is watching', a: '#B0642A', b: '#331705', kind: 'mixed', ranked: true, rotate: true,
     desc: 'The movies and shows the whole world is watching most this week, refreshed every day.' },

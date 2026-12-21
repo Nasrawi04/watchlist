@@ -3,6 +3,29 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://myscreenfolio.com/</loc></url>
   <url><loc>https://myscreenfolio.com/discover.html</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=trending_week</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=popular</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=airing_today</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=out_now</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_rated_mss</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_rated_mss_movies</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_rated_mss_tv</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_rated_mss_anime</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_rated_mss_cartoons</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_seasons_mss</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_episodes_mss</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top250_movies</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top250_shows</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top250_anime</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top250_cartoons</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=niche_movies</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=niche_shows</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=upcoming_movies</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=upcoming_tv</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_seasons</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=top_episodes</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=upcoming_anime</loc></url>
+  <url><loc>https://myscreenfolio.com/discover-list.html?list=upcoming_cartoons</loc></url>
   <url><loc>https://myscreenfolio.com/releases.html</loc></url>
   <url><loc>https://myscreenfolio.com/episode-guide.html</loc></url>
   <url><loc>https://myscreenfolio.com/upcoming-seasons.html</loc></url>

@@ -18,8 +18,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Challenges — MyScreenFolio">
 <meta property="og:description" content="Watch challenges with friends and the whole MyScreenFolio community.">
-<meta property="og:image" content="https://myscreenfolio.com/icons/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MyScreenFolio: Track it. Rate it. Rank it. Share it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
@@ -79,7 +82,7 @@ MSSSocial.boot('challenges', { friends: true, start: (user, q) => MSSChallenges.
 </script>
 <script>
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  (window.mssWhenQuiet || (f => f()))(() => {
     navigator.serviceWorker.register('sw.js')
       .then(r => console.log('SW registered:', r.scope))
       .catch(e => console.warn('SW failed:', e));

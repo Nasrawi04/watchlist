@@ -15,10 +15,13 @@
 <meta name="description" content="Who rated this title on MyScreenFolio, their scores and how they are spread.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MyScreenFolio">
+<meta property="og:title" content="Ratings — MyScreenFolio">
 <meta property="og:description" content="Who rated this title on MyScreenFolio, their scores and how they are spread.">
-<meta property="og:image" content="https://myscreenfolio.com/icons/icon-512.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MyScreenFolio: Track it. Rate it. Rank it. Share it.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
@@ -125,7 +128,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
     { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band'), onData: x => { r = MSSRaters.stats(x); hero(); backdrop(); } });
 });
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });
+  (window.mssWhenQuiet || (f => f()))(() => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });
 }
 </script>
 </body>

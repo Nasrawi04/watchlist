@@ -134,6 +134,7 @@ function mssPageMeta({ desc, path, image } = {}) {
   set('meta[name="description"]', { tag: 'meta', at: { name: 'description' } }, 'content', d);
   set('meta[property="og:title"]', { tag: 'meta', at: { property: 'og:title' } }, 'content', document.title);
   set('meta[property="og:description"]', { tag: 'meta', at: { property: 'og:description' } }, 'content', d);
+  if (image) document.head.querySelectorAll('meta[property^="og:image:"]').forEach(m => m.remove());   // the share picture's size and words
   set('meta[property="og:image"]', { tag: 'meta', at: { property: 'og:image' } }, 'content', image);
   set('meta[property="og:url"]', { tag: 'meta', at: { property: 'og:url' } }, 'content', url);
   set('link[rel="canonical"]', { tag: 'link', at: { rel: 'canonical' } }, 'href', url);
@@ -148,6 +149,14 @@ function mssPageMeta({ desc, path, image } = {}) {
      no white flash for a plain "back".
    • While the page is being left, failed requests (cut off by the browser) don't show error screens. */
 window._mssPageAt = Date.now();
+/* The service worker's first install saves the whole site on the device (~2.5 MB). On a first visit that waits until the page is
+   there and settled (8 s after it loaded, then a quiet moment): at the load event it fought the page's own main picture for a
+   phone's connection (PageSpeed, 21 Dec 2026). Already installed → at once, as before: it only checks for a new version. */
+function mssWhenQuiet(fn) {
+  const quiet = () => typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 5000 }) : fn();
+  const later = () => navigator.serviceWorker.controller ? fn() : setTimeout(quiet, 8000);
+  if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+}
 let _mssLeaving = false;
 addEventListener('pagehide', () => { _mssLeaving = true; });
 addEventListener('beforeunload', () => { _mssLeaving = true; });

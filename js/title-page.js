@@ -324,7 +324,7 @@ function _tpHeroHTML(d, e) {
       <button type="button" class="tv-round is-wide tp-refresh" onclick="_tdRefresh(this)" title="Get this title's latest details from TMDB" aria-label="Refresh info — get the latest details from TMDB">${icon('refresh', 14)}<span class="tp-refresh-l">Refresh info</span></button>
     </div>
     <div class="tv-hero-main">
-      <div class="tv-poster">${poster ? `<img src="${esc(poster)}" alt="" onerror="mssImgError(this)" data-letter="${esc((title || '?')[0])}">` : `<span>${esc((title || '?')[0].toUpperCase())}</span>`}</div>
+      <div class="tv-poster">${poster ? `<img src="${esc(poster)}" alt="${esc(title ? mssT('{0} poster', title) : '')}" onerror="mssImgError(this)" data-letter="${esc((title || '?')[0])}">` : `<span>${esc((title || '?')[0].toUpperCase())}</span>`}</div>
       <div class="tv-hero-txt">
         ${tmdbTitleHTML(d, title, 'tv-title', 'h1', e)}
         ${d.tagline ? `<p class="tv-tagline" translate="no">${esc(d.tagline)}</p>` : ''}

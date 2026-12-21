@@ -314,7 +314,7 @@ const MSSNight = (() => {
     // Who's coming: the faces of everyone going, then Going / Can't make it
     const people = `<div class="mn-people">
         <div class="mn-coming"><span class="mn-label">Who’s coming · ${going.length} going${invited ? ` · ${invited} invited` : ''}</span>
-          <div class="mn-avs">${going.map(m => `<span class="mn-av going" title="${esc(nameOf(m))}${m.host ? ' — host' : ''}">${av(m, 32)}</span>`).join('') || '<span class="mn-nobody">Nobody yet</span>'}</div></div>
+          <div class="mn-avs">${going.map(m => { const nm = esc(nameOf(m)) + (m.host ? ' — host' : ''); return `<span class="mn-av going" role="img" aria-label="${nm}" title="${nm}">${av(m, 32)}</span>`; }).join('') || '<span class="mn-nobody">Nobody yet</span>'}</div></div>
         ${!host && n.status !== 'cancelled' && !n.past ? `<div class="fr-tabs mn-rsvp" role="group" aria-label="Are you going?">${[['going', 'Going'], ['declined', 'Can’t make it']].map(([k, l]) =>
           `<button type="button" class="fr-tab${n.my_status === k ? ' active' : ''}" aria-pressed="${n.my_status === k}" onclick="MSSNight.rsvp(${id}, '${k}')">${k === 'going' && n.my_status === k ? icon('check', 13) + ' ' : ''}${l}</button>`).join('')}</div>` : ''}
       </div>`;
@@ -329,9 +329,11 @@ const MSSNight = (() => {
         ${open && !lock && (o.mine || host) ? `<button type="button" class="mn-b-rm" onclick="event.stopPropagation();MSSNight.removeOption(${attrJSON(o.id)})" onkeydown="event.stopPropagation()" aria-label="Remove ${esc(o.title)}" title="Remove">${icon('x', 13)}</button>` : ''}`;
       const below = `<div class="mn-b-bar" aria-hidden="true"><span style="width:${pct}%"></span></div><div class="mn-b-pct">${mine ? `${icon('check', 12)} Your vote${total ? ` · ${pct}%` : ''}` : total ? `${pct}%` : open ? 'Tap to vote' : 'No votes'}</div>`;
       const cls = `mn-b${mine ? ' mine' : ''}${lead ? ' lead' : ''}${inLine || picked ? ' pick' : ''}${open ? '' : ' closed'}`;
-      const attrs = lock ? `onclick="MSSNight._lockPick(${id}, ${attrJSON(o.id)})" aria-pressed="${!!picked}" aria-label="${esc(o.title)} — ${picked ? 'locking in, tap to leave out' : 'tap to lock in'}"`
+      // the faces on the poster, in words (the card's own label hides what's inside it)
+      const votedBy = voters.length ? ` aria-description="${esc(mssT('Voted for by {0}', voters.map(nameOf).join(', ')))}"` : '';
+      const attrs = (lock ? `onclick="MSSNight._lockPick(${id}, ${attrJSON(o.id)})" aria-pressed="${!!picked}" aria-label="${esc(o.title)} — ${picked ? 'locking in, tap to leave out' : 'tap to lock in'}"`
         : open ? `onclick="MSSNight.vote(${id}, ${attrJSON(mine ? null : o.id)})" aria-pressed="${mine}" aria-label="${esc(o.title)}, ${o.votes || 0} ${o.votes === 1 ? 'vote' : 'votes'}${mine ? ' — your vote, tap to take it back' : ' — vote for this'}"`
-        : `onclick="MSSNight._details(${attrJSON(o.id)})" aria-label="${esc(o.title)}, ${o.votes || 0} ${o.votes === 1 ? 'vote' : 'votes'} — details"`;
+        : `onclick="MSSNight._details(${attrJSON(o.id)})" aria-label="${esc(o.title)}, ${o.votes || 0} ${o.votes === 1 ? 'vote' : 'votes'} — details"`) + votedBy;
       return MSSCard.poster({ cls, title: o.title, year: o.year, poster: img(o.poster_path, 'w342'), type: typeOf(o), over, below, age: [typeOf(o), o.tmdb_id],
         meta: `${o.votes || 0} ${o.votes === 1 ? 'vote' : 'votes'}`, attrs });
     };

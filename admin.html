@@ -1946,7 +1946,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <script>
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  (window.mssWhenQuiet || (f => f()))(() => {
     navigator.serviceWorker.register('sw.js')
       .then(r => console.log('SW registered:', r.scope))
       .catch(e => console.warn('SW failed:', e));

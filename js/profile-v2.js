@@ -72,7 +72,7 @@ const MSSProfile = (() => {
     const round = photoShape(p) === 'circle', u = round ? safeURL(p && p.avatar_url) : mssPhotoPoster(p);   // each shape its own framing
     // a photo framed as a poster, or a title's poster, is 2:3 already: no blurred copy behind it
     const tall = !round && (mssPhotoPic(p) || /image\.tmdb\.org/.test(u));
-    const inner = u ? `${round || tall ? '' : `<span class="pf-poster-fill" style="background-image:url('${u}')" aria-hidden="true"></span>`}<img src="${u}" alt="">`
+    const inner = u ? `${round || tall ? '' : `<span class="pf-poster-fill" style="background-image:url('${u}')" aria-hidden="true"></span>`}<img src="${u}" alt="${own ? '' : esc(mssT('Photo of {0}', nameOf(p)))}">`
       : `<span class="pf-poster-mono" aria-hidden="true"><b>${esc(initialOf(p))}</b>${round ? '' : '<i>MSF</i>'}</span>`;
     const cls = `tv-poster pf-poster${round ? ' is-circle' : ''}${tall && u ? ' is-tall' : ''}${u ? '' : ' is-default'}`;
     if (!own) return `<div class="${cls}">${inner}</div>`;

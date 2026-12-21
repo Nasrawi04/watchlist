@@ -335,7 +335,7 @@ function _ppHeroHTML(p, D) {
       <a class="pp-from" href="#" translate="no" title="The backdrop: their best-rated title" hidden>${icon('film', 13)}<span></span></a>
     </div>
     <div class="tv-hero-main">
-      <div class="tv-poster pp-photo">${photo ? `<img src="${photo}" alt="" onerror="mssImgError(this)" data-letter="${esc((p.name || '?')[0])}">` : `<span>${esc((p.name || '?')[0].toUpperCase())}</span>`}</div>
+      <div class="tv-poster pp-photo">${photo ? `<img src="${photo}" alt="${esc(p.name ? mssT('Photo of {0}', p.name) : '')}" onerror="mssImgError(this)" data-letter="${esc((p.name || '?')[0])}">` : `<span>${esc((p.name || '?')[0].toUpperCase())}</span>`}</div>
       <div class="tv-hero-txt">
         ${badge ? `<span class="tv-status pp-badge">${esc(badge)}</span>` : ''}
         <h1 class="tv-title" translate="no">${esc(p.name)}</h1>
@@ -659,6 +659,7 @@ function _ppView(i) {
 }
 function _ppViewPaint() {
   const imgs = _ppP.images?.profiles || [], ov = _ppEl('ppViewer');
+  ov.querySelector('.pp-vimg').alt = mssT('Photo of {0}', _ppP.name || '');
   ov.querySelector('.pp-vimg').src = _ppPoster(imgs[_ppVi]?.file_path, 'original');
   ov.querySelector('.pp-vn').textContent = `${_ppVi + 1} / ${imgs.length}`;
   ov.querySelector('.pp-vprev').hidden = ov.querySelector('.pp-vnext').hidden = imgs.length < 2;

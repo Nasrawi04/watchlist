@@ -165,6 +165,7 @@ html.msf-splash { overflow:hidden; }
   root.appendChild(el);
 
   // Every tile gets a poster. One that won't load takes the next on the list (then the built-in ones), so no tile stays empty.
+  const SRC = `https://image.tmdb.org/t/p/${innerWidth < 700 ? 'w185' : 'w342'}`;   // a phone's tile is under 90px wide, and dimmed: a third of the download
   let pending = 0, onWallReady = null;
   function fillWall(paths) {
     if (!paths.length) return;
@@ -173,17 +174,17 @@ html.msf-splash { overflow:hidden; }
       let k = (c * PER + i % PER) % paths.length, tries = 0, img = tile.querySelector('img');
       if (img?.dataset.p === paths[k]) return;
       const fresh = new Image();
-      fresh.alt = ''; fresh.decoding = 'async'; fresh.loading = 'eager'; fresh.fetchPriority = 'high';
+      fresh.alt = ''; fresh.decoding = 'async'; fresh.loading = 'eager';
       pending++;
       const settle = () => { if (fresh.dataset.done) return; fresh.dataset.done = '1'; if (--pending <= 0 && onWallReady) onWallReady(); };
       fresh.onload = () => { fresh.classList.add('in'); if (img && img !== fresh) img.remove(); settle(); };
       fresh.onerror = () => {
         if (++tries >= pool.length) { fresh.remove(); settle(); return; }
         const p = pool[(c * PER + i + tries * 7) % pool.length];   // each tile its own stand-in, so a broken poster doesn't repeat one title
-        fresh.dataset.p = p; fresh.src = `https://image.tmdb.org/t/p/w342${p}`;
+        fresh.dataset.p = p; fresh.src = SRC + p;
       };
       fresh.dataset.p = paths[k];
-      fresh.src = `https://image.tmdb.org/t/p/w342${paths[k]}`;
+      fresh.src = SRC + paths[k];
       tile.appendChild(fresh);
     }));
   }

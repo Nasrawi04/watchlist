@@ -3692,7 +3692,7 @@ function initTMDBSearch(inputId, getCat, onSelect, opts = {}) {
     drop.innerHTML = results.map((r, i) => `
       <div class="tmdb-item" role="option" aria-selected="false" id="${inputId}-opt-${i}" data-i="${i}"${r._type === 'tmdb' ? MSSAge.attr(r._raw.media_type, r._raw.id) : ''}>
         <div class="tmdb-thumb">
-          ${r.thumb ? `<img src="${r.thumb}" loading="lazy">` : '<div class="tmdb-thumb-ph"></div>'}
+          ${r.thumb ? `<img src="${r.thumb}" alt="" loading="lazy">` : '<div class="tmdb-thumb-ph"></div>'}
         </div>
         <div class="tmdb-info">
           <div class="tmdb-title" translate="no">${escHTML(r.title || '—')}</div>

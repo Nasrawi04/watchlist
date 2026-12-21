@@ -15,12 +15,17 @@
                             or backdrop, and a short line. A private account: name, @username, photo only. A list nobody
                             signed out can see (Friends, Only me, link-only) or a profile that isn't there → the plain
                             page, untouched. These pages stay out of search engines (their noindex is kept, no schema.org).
+     /discover-list.html?list=KEY
+                          → a Discover list (Top 250 Movies, Trending This Week…) with its own name and description (discover-lists.js);
+                            no KEY (the copy the service worker keeps for every list), one it doesn't know, or the personal "Recommended for You" → the plain page
      /sitemap-titles.xml  → popular and top-rated movies and shows, for search engines (refreshed daily)
 
    Data: public TMDB details through the site's own tmdb Edge Function (the TMDB key stays in Supabase), and for
    profiles / lists the public anon key's view of the database — the same for everyone, so safe to cache (briefly).
    Nothing is written. Settings (wrangler.jsonc › vars): SITE (the public address), SUPABASE_URL, SUPABASE_ANON_KEY.
 ══════════════════════════════════════════ */
+
+import DISCOVER_LISTS from './discover-lists.js';
 
 const DAY = 86400;
 const IMG = 'https://image.tmdb.org/t/p/';
@@ -35,6 +40,7 @@ export default {
       if (url.pathname === '/person.html') return await subjectPage(request, env, ctx, 'person');
       if (url.pathname === '/profile-view.html') return await profilePage(request, env, ctx);
       if (url.pathname === '/list-view.html') return await listPage(request, env, ctx);
+      if (url.pathname === '/discover-list.html') return await discoverListPage(request, env);
       if (url.pathname === '/sitemap-titles.xml') return await titlesSitemap(request, env, ctx);
     } catch (err) {
       console.error('worker', url.pathname, err && err.stack || err);   // anything unexpected: the plain page, never an error
@@ -157,6 +163,15 @@ async function listImage(env, ctx, l, items) {
   return poster;
 }
 
+/* ── A Discover list: its name and description (nothing is looked up) ── */
+async function discoverListPage(request, env) {
+  const url = new URL(request.url), key = url.searchParams.get('list') || '';
+  const page = await env.ASSETS.fetch(new Request(new URL(url.pathname, url), request));
+  if (!Object.hasOwn(DISCOVER_LISTS, key)) return page;
+  const [title, desc] = DISCOVER_LISTS[key];
+  return rewrite(page, { title: `${title} — MyScreenFolio`, desc, ogType: 'website', canonical: `${env.SITE.replace(/\/$/, '')}/discover-list.html?list=${key}` }, page.status);
+}
+
 /* ── A title's or a person's page ── */
 async function subjectPage(request, env, ctx, kind) {
   const url = new URL(request.url);
@@ -180,7 +195,7 @@ async function subjectPage(request, env, ctx, kind) {
     meta = {
       title: `${name}${year ? ` (${year})` : ''} — MyScreenFolio`,
       desc: short(d.overview) || `${name}: ${what.toLowerCase()} details, cast and what MyScreenFolio members think of it.`,
-      image, canonical, ogType: type === 'movie' ? 'video.movie' : 'video.tv_show',
+      image, canonical, preload: d.backdrop_path ? `${IMG}w1280${d.backdrop_path}` : '', ogType: type === 'movie' ? 'video.movie' : 'video.tv_show',
       ld: clean({
         '@context': 'https://schema.org', '@type': type === 'movie' ? 'Movie' : 'TVSeries',
         name, url: canonical, description: short(d.overview, 500) || undefined,
@@ -230,8 +245,11 @@ function rewrite(page, m, status) {
     .on('meta[property="og:title"]', mark('ogt', set(m.title)))
     .on('meta[property="og:description"]', mark('ogd', set(m.desc)))
     .on('meta[property="og:type"]', set(m.ogType))
-    .on('meta[name="twitter:card"]', set(m.image && !m.small ? 'summary_large_image' : 'summary'));
-  if (m.image) r.on('meta[property="og:image"]', mark('ogi', set(m.image)));
+    .on('meta[name="twitter:card"]', set(m.image && m.small ? 'summary' : 'summary_large_image'));   // no picture of its own: the site's share picture (in the page's HTML), a wide one
+  if (m.image) {
+    r.on('meta[property="og:image"]', mark('ogi', set(m.image)));
+    for (const k of ['width', 'height', 'alt']) r.on(`meta[property="og:image:${k}"]`, { element(el) { el.remove(); } });   // those describe the share picture
+  }
   r.on('head', {
     element(el) {
       el.onEndTag(end => {
@@ -239,6 +257,9 @@ function rewrite(page, m, status) {
         if (!seen.has('desc')) add.push(`<meta name="description" content="${attr(m.desc)}">`);
         if (m.image && !seen.has('ogi')) add.push(`<meta property="og:image" content="${attr(m.image)}">`);
         add.push(`<link rel="canonical" href="${attr(m.canonical)}">`, `<meta property="og:url" content="${attr(m.canonical)}">`);
+        // a phone's main picture, asked for at once instead of after the scripts and TMDB have answered: the very address the page
+        // uses there (MSSBackdrop.size, js/config.js: w1280 from 1.61× screens up to 767px wide)
+        if (m.preload) add.push(`<link rel="preload" as="image" href="${attr(m.preload)}" media="(max-width: 767px) and (min-resolution: 1.61dppx)">`);
         if (m.ld) add.push(`<script type="application/ld+json">${JSON.stringify(m.ld).replace(/</g, '\\u003c')}</script>`);
         end.before(add.join('\n'), { html: true });
       });
