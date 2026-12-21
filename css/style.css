@@ -10009,7 +10009,9 @@ html.mh-guest .mh-custom { display:none; }
 .mh-join { display:none; }
 html.mh-guest .mh-join { display:block; margin:clamp(28px, 3vw + 12px, 56px) auto 0; max-width:640px; padding:clamp(20px, 2vw + 10px, 32px); text-align:center;
   border:1px solid var(--border); border-radius:var(--mh-r); background:var(--surface-card); }
-.mh-grid:empty ~ .mh-join { display:none; }   /* only once the page above it is there: shown first, it jumped down a whole screen when that came in */
+/* until the widgets are in, their place is kept: the closing box and the footer started at the top and jumped down a whole screen (Core Web Vitals) */
+.mh-grid:empty { min-height:100vh; }
+.mh-grid:empty ~ .mh-join { display:none; }
 .mh-join-t { font:600 clamp(24px, 1vw + 18px, 32px)/1.1 var(--serif); color:var(--text-heading); }
 .mh-join-p { margin:8px auto 0; max-width:480px; font-size:14px; line-height:1.6; color:var(--text-2); }
 .mh-join .guest-cta { margin-top:18px; }
