@@ -448,7 +448,6 @@ const MSSMedal = (() => {
   // a night-dark face, and a scene; "SECRET" on the plate.
   const SECRET = {
     'perfect-corner': { name: 'Perfect Corner', about: 'The screensaver’s bouncing logo hit a corner of the screen — exactly. Some people wait years for that.' },
-    'both-sides':     { name: 'Both Sides of the Screen', about: 'You walked the desert and survived Doomsday — both Dunesday medals. Sand on one side, lit glass on the other.' },
     dunesday:         { name: 'Dunesday', about: 'Dune: Part Three and Avengers: Doomsday within 24 hours, and both challenges finished. That’s how you experience Dunesday properly.' },
   };
   const SCENE_S = {
@@ -462,11 +461,6 @@ const MSSMedal = (() => {
   };
   function secret(key, o = {}) {
     const size = o.size || 120, id = 'mds' + (++uid), H = METALS.holo, N = '#14121F', head = `<svg class="mss-medal" viewBox="0 0 120 124" width="${size}" height="${(size * 124 / 120).toFixed(1)}">`;
-    // Both Sides of the Screen: half of each Dunesday medal, split by a crack of light
-    if (key === 'both-sides') return wrap(`${head}<defs><clipPath id="${id}a"><path d="M0 0h68L50 112H0Z"/></clipPath><clipPath id="${id}b"><path d="M68 0h52v124H50Z"/></clipPath></defs>
-      <g transform="translate(5 -2) scale(.915)"><g clip-path="url(#${id}a)">${METAL.arrakis(id + 'x')}</g><g clip-path="url(#${id}b)">${METAL['doomsday-clock'](id + 'y')}</g>
-        <path d="m68 1-7 34 6 6-9 25 5 7-12 39" fill="none" stroke="#0B120D" stroke-width="6" stroke-linejoin="round"/><path d="m68 1-7 34 6 6-9 25 5 7-12 39" fill="none" stroke="#F4FFD2" stroke-width="2.6" stroke-linejoin="round"/></g>
-      <g>${body(id, 'coin', H, [N, N, N], -300, 0, '')}</g>${plate(id, H, N, 100, 37, 'SECRET', 16.5, 48)}</svg>`, o);
     // Dunesday (187): the two Dunesday medals as they are, cut corner to corner and put together — desert top left, Doomsday bottom
     // right, nothing between them (owner). hidden: not found yet (the Cabinet), so the plate doesn't tell
     if (key === 'dunesday') return wrap(`${head}<defs><clipPath id="${id}a"><path d="M-10-10H132L-10 132Z"/></clipPath><clipPath id="${id}b"><path d="M132-10V132H-10Z"/></clipPath></defs>
