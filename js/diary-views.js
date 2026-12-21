@@ -505,6 +505,50 @@ const MSSDiaryPage = (() => {
       </section>`;
   }
 
+  /* ── Week / Month / Year in numbers (owner, 22 Dec 2026): what you watched in the period, from its Diary watches ──
+     Watches follow the Filter, like the rest of the view. Three counts kept apart:
+       titles    each title once (a rewatch isn't a new title)
+       episodes  each episode watch (TV, anime and cartoons apart; an episode watched twice counts twice — you watched it twice)
+       sessions  a title on a day (six episodes of one show on Saturday = one session)
+     Time: a film's runtime (its Library entry) for every watch of it, rewatches too (as the Library's watch time);
+     an episode × the show's usual episode length (TMDB's, ratings._ep_runtime) — so "about". Titles without a length are named.
+     Genres: the share of the period's titles in each genre (a title can be in several, so they add up past 100%). */
+  const minsOf = r => {
+    const e = st.entries.get(r.entry_id);
+    if (!e) return null;
+    if (isMovie(r)) { const m = (Number(e.runtime_h) || 0) * 60 + (Number(e.runtime_m) || 0); return m || null; }
+    return r.season != null ? Number(e.ratings?._ep_runtime) || null : 0;   // a show logged without an episode: no time to add
+  };
+  const hm = m => { const h = Math.floor(m / 60); return h ? `${h.toLocaleString()}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`; };
+  function periodStatsHTML(rows, label, wide) {
+    const key = r => r.entry_id || r.title;
+    const titles = new Map();
+    rows.forEach(r => { if (!titles.has(key(r))) titles.set(key(r), r); });
+    const ep = c => rows.filter(r => r.season != null && !isMovie(r) && (c === 'tv' ? !['anime', 'cartoons'].includes(r.cat) : r.cat === c)).length;
+    const films = rows.filter(isMovie).length, eps = rows.filter(r => r.season != null && !isMovie(r)).length;
+    const sessions = new Set(rows.map(r => `${key(r)}|${r.watched_date}`)).size;
+    let movieMins = 0, epMins = 0; const noLen = new Set();
+    rows.forEach(r => { const m = minsOf(r); if (m == null) noLen.add(r.title); else if (isMovie(r)) movieMins += m; else epMins += m; });
+    const tile = (n, l) => `<div class="dy-stat"><b>${n.toLocaleString()}</b><span>${l}</span></div>`;
+    const time = (l, m, sub) => `<div class="dy-ps-time"><span>${l}</span><b>${m ? hm(m) : '—'}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    // genres: each title once
+    const per = new Map();
+    titles.forEach(r => (r.genres || []).forEach(g => per.set(g, (per.get(g) || 0) + 1)));
+    const genres = [...per.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6), n = titles.size;
+    const id = 'dyPs' + label.replace(/\W/g, '');
+    return `<section class="dy-card dy-ps${wide ? ' is-wide' : ''}" aria-labelledby="${id}">
+        <h2 class="dy-eyebrow" id="${id}">${esc(label)}</h2>
+        ${rows.length ? `<div class="dy-ps-cols"><div class="dy-ps-a"><p class="dy-ps-line">${[plural(n, 'title'), plural(eps, 'episode'), plural(sessions, 'session')].join(' · ')}</p>
+        <div class="dy-stats dy-ps-types">${tile(films, films === 1 ? 'Movie' : 'Movies')}${tile(ep('tv'), 'TV episodes')}${tile(ep('anime'), 'Anime episodes')}${tile(ep('cartoons'), 'Cartoon episodes')}</div>
+        <div class="dy-ps-times">${time('Movie time', movieMins)}${time('Episode time', epMins, epMins ? 'about' : '')}${time('Overall', movieMins + epMins, '')}</div>
+        ${noLen.size ? `<p class="dy-ps-note">${icon('info', 13)}<span>No length yet for ${esc([...noLen].slice(0, 2).join(', '))}${noLen.size > 2 ? ` and ${noLen.size - 2} more` : ''}, so ${noLen.size === 1 ? 'it isn’t' : 'they aren’t'} in the time.</span></p>` : ''}</div>
+        ${genres.length ? `<div class="dy-ps-b"><h3 class="dy-ps-h">Most watched genres</h3>
+          <ul class="lg-bands dy-ps-genres">${genres.map(([g, c], i) => `<li class="${i === 0 ? 'is-top' : ''}"><span translate="no">${esc(g)}</span><span class="lg-band-bar" aria-hidden="true"><i style="width:${Math.round(c / genres[0][1] * 100)}%"></i></span><b>${Math.round(c / n * 100)}%</b><small>${c} ${c === 1 ? 'title' : 'titles'}</small></li>`).join('')}</ul>
+          <p class="dy-ps-note">Share of the ${plural(n, 'title')} you watched; one title can have several genres.</p></div>` : ''}</div>`
+        : `<p class="dy-ps-line">Nothing logged in this ${esc(unitName())}.</p>`}
+      </section>`;
+  }
+
   /* ── Month ── */
   // the day square: 1–4 titles share it, more → the best-rated one and a count (9+)
   function cellArt(items) {
@@ -563,7 +607,7 @@ const MSSDiaryPage = (() => {
   }
 
   /* ── Year: a card per month ── */
-  function yearHTML(y) {
+  function yearHTML(y, stats = '') {
     const t = today(), nowM = t.slice(0, 7);
     const months = Array.from({ length: 12 }, (_, m) => {
       const first = `${y}-${pad(m + 1)}-01`, rows = rowsIn(first, monthEnd(first));
@@ -575,7 +619,7 @@ const MSSDiaryPage = (() => {
     const busiest = Math.max(1, ...months.map(x => x.rows.length));
     const chips = st.years ? [...st.years.entries()].sort((a, b) => split() ? a[0].localeCompare(b[0]) : b[0].localeCompare(a[0])) : [];
     return `${chips.length ? `<div class="dy-ychips" role="group" aria-label="Years">${chips.map(([yy, n]) => `<button type="button" class="dy-ychip" data-y="${yy}" aria-pressed="${yy === y}">${yy}<b>${n.toLocaleString()}</b></button>`).join('')}</div>` : ''}
-      <div class="dy-yr">${months.map(x => {
+      ${stats}<div class="dy-yr">${months.map(x => {
         const name = fmt(x.first, { month: 'long' });
         if (x.future) return `<div class="dy-ym is-future"><span class="dy-ym-h"><b>${esc(name)}</b></span><span class="dy-ym-soon">Still to come</span></div>`;
         const posters = x.top.slice(0, 4);
@@ -821,9 +865,9 @@ const MSSDiaryPage = (() => {
     if ($('dyToday')) $('dyToday').setAttribute('aria-label', st.view === 'timeline' ? 'Back to your newest watches' : `Go to ${here.toLowerCase()}`);
     let html;
     if (st.view === 'timeline') html = `<div class="dy-tlw"><div class="dy-tlw-main">${timelineHTML()}</div>${split() ? `<aside class="dy-tlw-side">${glanceHTML()}</aside>` : ''}</div>`;
-    else if (st.view === 'year') html = yearHTML(y);
-    else if (st.view === 'week') html = `<div class="dy-cal" id="dyCal">${weekHTML()}</div>`;
-    else if (st.view === 'month') html = `<div class="dy-body"><div class="dy-card dy-cal" id="dyCal">${monthHTML(st.day, false)}${legendHTML()}</div><div class="dy-side">${selHTML(st.day)}${numbersHTML(st.day)}</div></div>`;
+    else if (st.view === 'year') html = yearHTML(y, periodStatsHTML(rowsIn(`${y}-01-01`, `${y}-12-31`), `${y} in numbers`, true));
+    else if (st.view === 'week') html = `<div class="dy-cal" id="dyCal">${weekHTML()}</div>${periodStatsHTML(rowsIn(weekOf(st.day), addDays(weekOf(st.day), 6)), weekOf(st.day) === weekOf(today()) ? 'This week in numbers' : 'The week in numbers', true)}`;
+    else if (st.view === 'month') html = `<div class="dy-body"><div class="dy-card dy-cal" id="dyCal">${monthHTML(st.day, false)}${legendHTML()}</div><div class="dy-side">${selHTML(st.day)}${numbersHTML(st.day)}${periodStatsHTML(rowsIn(monthStart(st.day), monthEnd(st.day)), `${fmt(st.day, { month: 'long' })}: types, time and genres`)}</div></div>`;
     else html = `<div class="dy-body is-day"><div class="dy-side">${split() ? `<div class="dy-card dy-cal" id="dyCal">${monthHTML(st.day, true)}</div>` : ''}${numbersHTML(st.day)}</div>${selHTML(st.day)}</div>`;
     $('dyMain').innerHTML = html;
     fillEpisodes($('dyMain'));
