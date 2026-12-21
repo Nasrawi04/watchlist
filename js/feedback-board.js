@@ -85,7 +85,16 @@ const MSSBoard = (() => {
     } else list.innerHTML = S.rows.map(rowHTML).join('');
     $('#fbbMore').innerHTML = S.more ? '<button type="button" class="set-btn" id="fbbMoreBtn">Show more</button>' : '';
   }
+  // A post sent while the board's database step wasn't ready yet has no title: its title was put on the text's first line
+  // (feedback.js, send_feedback). The board then shows that first line as the title and the rest as the text.
+  function split(f) {
+    const msg = f.message || '', t = f.title || '';
+    if (!t || !msg.startsWith(t) || !/\n/.test(msg)) return { title: t, message: msg };
+    const [first, ...rest] = msg.split('\n');
+    return { title: first.trim(), message: rest.join('\n').trim() };
+  }
   function rowHTML(f) {
+    ({ title: f.title, message: f.message } = split(f));
     const [sl, si] = STATUS[f.status] || STATUS.new, who = f.by?.name || f.by?.username || 'A member', long = (f.message || '').length > 220 || (f.message || '').split('\n').length > 3;
     const voteBtn = (v, n, label, ic) => `<button type="button" class="fbb-vote${f.vote === v ? ' is-on' : ''}" data-vote="${f.vote === v ? 0 : v}" aria-pressed="${f.vote === v}"
       ${f.mine ? 'disabled title="You can’t vote on your own"' : ''} aria-label="${label}, ${n} ${n === 1 ? 'vote' : 'votes'}">${icon(ic, 15)}<b>${n}</b><span class="fbb-vote-l">${label}</span></button>`;
