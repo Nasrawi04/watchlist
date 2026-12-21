@@ -728,8 +728,8 @@ const MSS_GUIDE = [
   { id: 'account-settings', s: 'settings', t: 'Username, email and deleting your account',
     what: 'Change your username (every 14 days), change your email, or delete your account.',
     why: 'Keep your account details right, so you can always get back in.',
-    how: ['Open Settings › Account.', 'To change your email, choose Change, then type the new address and your password.', 'We email a link to your old address and one to the new one. Open both to finish; until then your old email keeps working.', 'No email? Look in the spam folder. A link that has expired can’t be used: change your email again to get a new one.', 'Lost your old inbox? Email us from the Contact page.', 'Deleting your account asks for your username and password, and can’t be undone. Download your data first if you want a copy.'],
-    where: [['Settings › Account', 'settings.html#account']], k: 'username change email new address confirm link delete account remove close', rel: ['password', 'my-data', 'privacy-policy'] },
+    how: ['Open Settings › Account.', 'To change your email, choose Change, type the new address twice and your password. It changes straight away.', 'Check it carefully: it’s the address you sign in with and where password resets go.', 'Can’t get into your email any more? Email us from the Contact page.', 'Deleting your account asks for your username and password, and can’t be undone. Download your data first if you want a copy.'],
+    where: [['Settings › Account', 'settings.html#account']], k: 'username change email new address delete account remove close', rel: ['password', 'my-data', 'privacy-policy'] },
 
   /* ── About & Legal (about.html, contact.html, guidelines.html, privacy.html, terms.html, cookies.html, copyright.html; js/consent.js) ── */
   { id: 'about-msf', s: 'legal', t: 'About MSF and contacting us',

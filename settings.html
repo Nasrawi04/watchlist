@@ -854,8 +854,9 @@ async function _usernamePaint() {
     : 'You can change your username once every 14 days.';
 }
 
-/* ── Email: your password, then the new address. Supabase emails a link to both addresses; the change happens once both are
-   opened (Authentication › "Secure email change", on), so nobody who only has your phone or password can take the account. ── */
+/* ── Email: the new address twice (a typo would lock you out: password resets go there) and your password.
+   Email confirmation is off in Supabase (owner, 22 Dec 2026), so the change happens at once. If it's ever turned on, Supabase
+   emails links instead and the row says it's waiting (new_email) — both are handled. ── */
 function _emailPaint() {
   document.getElementById('setEmail').textContent = _sUser.email || '—';
   const wait = document.getElementById('emailWait'), to = _sUser.new_email;
@@ -882,11 +883,12 @@ async function openEmailChange() {
   await mssLoadScript('js/panel.js');
   const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Change email',
     body: `<form class="set-pass-form" novalidate>
-        <p class="lyr-hint">We’ll email a link to your current address and one to the new one. Open both to finish. Until then, nothing changes.</p>
+        <p class="lyr-hint">Your new email is used to sign in and to reset your password, so check it carefully.</p>
         <div><label class="set-label" for="setNewEmail">New email</label><input class="field-input" id="setNewEmail" type="email" inputmode="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false"></div>
+        <div><label class="set-label" for="setNewEmail2">New email again</label><input class="field-input" id="setNewEmail2" type="email" inputmode="email" maxlength="254" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
         <div><label class="set-label" for="setEmailPass">Your password</label><input class="field-input" id="setEmailPass" type="password" maxlength="64" autocomplete="current-password"></div>
         <div class="rpt-err" id="setEmailErr" role="alert"></div></form>`,
-    footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Send the links', onClick: x => startEmailChange(x) } } });
+    footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Change email', onClick: x => startEmailChange(x) } } });
   h.body.querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); startEmailChange(h); });
   if (!h.isPage) h.body.querySelector('#setNewEmail').focus();
 }
@@ -897,6 +899,7 @@ async function startEmailChange(h) {
   if (_emailBusy) return;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return bad('That email doesn’t look right.', 'setNewEmail');
   if (to === (_sUser.email || '').toLowerCase()) return bad('That’s already your email.', 'setNewEmail');
+  if (document.getElementById('setNewEmail2').value.trim().toLowerCase() !== to) return bad('The two emails don’t match.', 'setNewEmail2');
   if (!pass) return bad('Enter your password.', 'setEmailPass');
   _emailBusy = true; err.textContent = ''; h.setPrimary({ disabled: true });
   try {
@@ -906,10 +909,10 @@ async function startEmailChange(h) {
     if (data?.user) _sUser = data.user;
     _emailPaint();
     h.closeNow();
-    showToast(_sUser.new_email ? 'Links sent. Check both inboxes, and the spam folders.' : 'Your email has been changed.');
+    showToast(_sUser.new_email ? 'Links sent. Check both inboxes, and the spam folders.' : `Your email is now ${_sUser.email}.`);
   } catch (e) {
     console.error('Change email:', e);
-    bad(e?.status === 429 || /rate limit/i.test(e?.message || '') ? 'Too many emails were asked for. Wait a while and try again.' : e?.status === 422 || e?.status === 400 ? 'That email can’t be used. Try another.' : 'Couldn’t send the links. Try again.');
+    bad(e?.status === 429 || /rate limit/i.test(e?.message || '') ? 'Too many emails were asked for. Wait a while and try again.' : e?.status === 422 || e?.status === 400 ? 'That email can’t be used. Try another.' : 'Couldn’t change your email. Try again.');
   } finally { _emailBusy = false; h.setPrimary({ disabled: false }); }
 }
 
