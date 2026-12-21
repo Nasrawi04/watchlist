@@ -168,13 +168,16 @@ const MSSNight = (() => {
       const quote = note ? `<blockquote class="mn-take-note" translate="no">“${esc(MSSRich.plain(note).trim().split(/\s+/).slice(0, 40).join(' '))}${MSSRich.plain(note).trim().split(/\s+/).length > 40 ? '…' : ''}”</blockquote>` : '';
       const tags = `${p.favourite ? `<span class="mn-tag fav">${icon('trophy', 11)} Favourite</span>` : ''}${(p.lists || []).length ? `<span class="mn-tag" title="${esc(p.lists.join(', '))}">${icon('layers', 11)} In ${p.lists.length === 1 ? esc(p.lists[0]) : p.lists.length + ' lists'}</span>` : ''}`;
       const open = e ? `MSSNight._take(${attrJSON(id)}, ${j}, ${i})` : (p.me ? `MSSNight._details(${attrJSON(r.pick.id || n.pick_id)})` : '');
-      return `<${open ? 'button type="button"' : 'div'} class="mn-take${p.me ? ' me' : ''}${e ? '' : ' empty'}" ${open ? `onclick="${open}"` : ''}>
-          <span class="mn-take-top">${av(p, 30)}<span class="mn-take-who"><b translate="no">${who(p)}</b><small>${status(e, MSSPeople.pro(p.id))}</small></span>
-            ${p.score != null ? `<span class="mn-take-score${p === hi && rated.length > 1 ? ' top' : ''}">${mssR1(p.score)}</span>` : `<span class="mn-take-score none">—</span>`}</span>
+      // the whole card opens the take; its button is the name row, never the card: a hidden note has its own button (Tap to reveal), and
+      // browsers throw a button inside a button out of the card
+      const top = open ? 'button' : 'span';
+      return `<div class="mn-take${open ? ' is-open' : ''}${p.me ? ' me' : ''}${e ? '' : ' empty'}"${open ? ` onclick="${open}"` : ''}>
+          <${top}${open ? ' type="button"' : ''} class="mn-take-top">${av(p, 30)}<span class="mn-take-who"><b translate="no">${who(p)}</b><small>${status(e, MSSPeople.pro(p.id))}</small></span>
+            ${p.score != null ? `<span class="mn-take-score${p === hi && rated.length > 1 ? ' top' : ''}">${mssR1(p.score)}</span>` : `<span class="mn-take-score none">—</span>`}</${top}>
           ${note ? (mssIsSpoiler(e) && !p.me ? mssSpoilerHTML(quote, { compact: true, id: e.id, e }) : quote) : ''}
           ${tags ? `<span class="mn-tags">${tags}</span>` : ''}
           ${p.me && (!e || p.score == null) ? `<span class="mn-take-cta">${icon('ratingStar', 12)} ${e ? 'Rate it & add a note' : 'Log it & rate it'}</span>` : ''}
-        </${open ? 'button' : 'div'}>`;
+        </div>`;
     };
     const table = cmpOpen[key] ? cmpTable(rated) : '';
     return `<div class="mn-after-movie">
