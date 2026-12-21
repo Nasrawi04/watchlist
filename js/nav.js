@@ -2335,6 +2335,12 @@ const SHELL_FOOTER = [
 const SHELL_FOOTER_QUICK = [['Discover', 'discover.html'], ['Library', 'library.html'], ['Friends', 'friends.html'], ['Profile', 'profile.html'], ['Settings', 'settings.html']];
 // Help & Guides (guide.js), Set up your folio and the welcome again (onboarding.js) — the footer's Help column and Settings › Help
 function mssHelp(what) {
+  // Report a bug / Suggest a feature (feedback.js, sql/190): signed in → the form; a guest → true, so a mailto link carries on
+  if (what === 'bug' || what === 'idea') {
+    if (!window._navUser?.id) return true;
+    mssLoadScript('js/feedback.js').then(() => MSSFeedback.open(what));
+    return false;
+  }
   if (what === 'guide') mssLoadScript('js/guide.js').then(() => typeof MSSGuide !== 'undefined' && MSSGuide.open());
   else if (!window._navUser) mssJoin('set up your folio');
   else mssLoadScript('js/onboarding.js').then(() => typeof MSSOnboarding !== 'undefined' && (what === 'welcome' ? MSSOnboarding.welcome() : MSSOnboarding.setup()));
@@ -2375,7 +2381,7 @@ function _shellFooterEl() {
       <div class="ft-cols" id="ftCols" role="navigation" aria-label="Footer">${SHELL_FOOTER.map(([h, links], i) => `<div class="ft-col">${_ftTog(h, i)}
         <ul class="ft-fold" id="ftL${i}" aria-labelledby="ftH${i}">${links.map(([l, href]) => `<li><a href="${href}">${l}${_navLockHTML(href, 'ft-lock')}</a></li>`).join('')}</ul></div>`).join('')}
         <div class="ft-col">${_ftTog('Help', 4)}
-          <ul class="ft-fold" id="ftL4" aria-labelledby="ftH4"><li><a href="#" onclick="return mssHelp('guide')">Help &amp; Guides</a></li><li class="nav-auth-only"><a href="#" onclick="return mssHelp('setup')">Set up your folio</a></li>
+          <ul class="ft-fold" id="ftL4" aria-labelledby="ftH4"><li><a href="#" onclick="return mssHelp('guide')">Help &amp; Guides</a></li><li><a href="mailto:myscreenfolio@gmail.com?subject=Bug%20report" onclick="return mssHelp('bug')">Report a bug</a></li><li><a href="mailto:myscreenfolio@gmail.com?subject=Feature%20idea" onclick="return mssHelp('idea')">Suggest a feature</a></li><li class="nav-auth-only"><a href="#" onclick="return mssHelp('setup')">Set up your folio</a></li>
             <li class="nav-auth-only"><a href="#" onclick="return mssHelp('welcome')">Watch the welcome again</a></li></ul></div>
         <div class="ft-col">${_ftTog('MyScreenFolio', 5)}
           <ul class="ft-fold" id="ftL5" aria-labelledby="ftH5"><li><a href="about.html">About us</a></li><li><a href="contact.html">Contact</a></li><li><a href="privacy.html">Privacy Policy</a></li>

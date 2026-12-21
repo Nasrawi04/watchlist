@@ -483,3 +483,55 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
 .set-legal { margin:10px 4px 0; font-size:12.5px; line-height:1.6; color:var(--text-muted); }
 .set-legal a { color:var(--text-link); font-weight:700; text-decoration:underline; text-underline-offset:2px; }
 .set-legal a:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; border-radius:3px; }
+
+/* ══ Ideas & bugs (js/feedback-board.js, sql/191) — Settings' own toggles, cards and buttons ══
+   A bar (Ideas | Bugs + Write one), a second (Most wanted | Newest, Open | Done), then one card of posts.
+   Each post: its status (icon + word), title, text (3 lines, More), who and when; the two vote buttons beside it on
+   wider screens, under it on phones. Votes: an icon, the number and a word — on, they take the selected look (never colour alone). */
+.fbb-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:14px 0 0; }
+.fbb-sub { margin-top:10px; justify-content:flex-start; }
+.fbb-seg .pn-toggle-btn { padding:0 16px; min-height:38px; }   /* Settings' tablet rule squeezes them otherwise */
+.fbb-list { margin-top:12px; }
+.fbb-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:10px 16px; align-items:start; padding:14px 16px; }
+.fbb-main { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.fbb-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.fbb-title { font:700 15px/1.35 'Manrope',var(--sans); color:var(--text-heading); overflow-wrap:anywhere; }
+.fbb-text { font-size:13.5px; line-height:1.55; color:var(--text-2); white-space:pre-line; overflow-wrap:anywhere; }
+.fbb-text.is-long { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+.fbb-row.is-open .fbb-text.is-long { display:block; -webkit-line-clamp:unset; line-clamp:unset; overflow:visible; }
+.fbb-more-t { align-self:flex-start; min-height:28px; }
+.fbb-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:12px; color:var(--text-2); }
+.fbb-meta .set-link { min-height:28px; font-size:12px; }
+.fbb-del { color:var(--danger); }
+.fbb-status { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:20px; border:1px solid var(--border-2); font:800 10.5px/1.4 'Manrope',var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); white-space:nowrap; }
+.fbb-status svg { width:12px; height:12px; }
+.fbb-status.is-planned { border-color:var(--info-border); background:var(--info-bg); color:var(--info-fg); }
+.fbb-status.is-done { border-color:var(--success-border, var(--border-selected)); background:var(--success-bg, var(--selected-bg)); color:var(--success-fg, var(--selected-fg)); }
+.fbb-status.is-declined { color:var(--text-3); }
+.fbb-votes { display:flex; flex-direction:column; gap:6px; }
+.fbb-vote { display:inline-flex; align-items:center; gap:6px; min-height:36px; min-width:128px; padding:0 12px; border-radius:var(--radius-sm); border:1px solid var(--border-2);
+  background:var(--card); color:var(--text); font:700 12.5px 'Manrope',var(--sans); cursor:pointer; transition:background-color .15s, border-color .15s, scale .15s var(--ease); }
+.fbb-vote b { font:400 17px/1 var(--bebas); letter-spacing:.3px; min-width:2ch; }
+.fbb-vote svg { width:15px; height:15px; flex:none; }
+.fbb-vote:hover:not(:disabled) { border-color:var(--border-olive); background:var(--olive-faint); }
+.fbb-vote:active:not(:disabled) { scale:.97; }
+.fbb-vote.is-on { border-color:var(--border-selected); background:var(--selected-bg); color:var(--selected-fg); }
+.fbb-vote:disabled { cursor:default; opacity:.6; }
+.fbb-vote:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
+.fbb-more { display:flex; justify-content:center; margin-top:12px; }
+.fbb-more:empty { display:none; }
+.fbb-state { padding:8px 16px 16px; }
+.fbb-state-acts { display:flex; justify-content:center; }
+.fbb-row.is-skel { pointer-events:none; }
+.fbb-skel-vote { grid-column:2; grid-row:1; width:128px; height:78px; border-radius:var(--radius-sm); }
+@media (max-width:640px) {
+  .fbb-bar { align-items:stretch; }
+  .fbb-bar > .fbb-seg, .fbb-sub > .fbb-seg { flex:1 1 100%; }
+  .fbb-seg .pn-toggle-btn { flex:1; padding:0 8px; min-height:44px; }
+  .fbb-write { flex:1 1 100%; min-height:44px; }
+  .fbb-row { grid-template-columns:minmax(0, 1fr); }
+  .fbb-votes { flex-direction:row; }
+  .fbb-vote { flex:1; min-width:0; min-height:44px; justify-content:center; }
+  .fbb-skel-vote { grid-column:1; grid-row:2; width:100%; height:44px; }
+}
+@media (prefers-reduced-motion:reduce) { .fbb-vote { transition:none; } .fbb-vote:active { scale:none; } }

@@ -193,6 +193,22 @@ button.adm-row:hover { border-color:var(--border-olive); }
 .adm-back { display:inline-flex; align-items:center; gap:6px; margin-bottom:14px; padding:0; background:none; border:none; color:var(--text-3); font:500 13px 'Manrope',var(--sans); cursor:pointer; }
 .adm-back:hover { color:var(--text); }
 .adm-empty { padding:3rem 1rem; text-align:center; color:var(--text-3); font-size:14px; }
+/* Feedback (190): what members sent from the site — the message in full, where and on what, Mark handled */
+.adm-fb { display:flex; flex-direction:column; gap:8px; }
+.adm-fb .adm-row { align-items:flex-start; }
+.adm-fb .adm-main { gap:6px; }
+.adm-fb-kind { display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:20px; font-size:11.5px; font-weight:700; background:var(--bg-3); color:var(--text-2); }
+.adm-fb-kind.is-bug { background:var(--warning-bg); color:var(--warning-fg); }
+.adm-fb-kind.is-idea { background:var(--info-bg); color:var(--info-fg); }
+.adm-fb-kind svg { width:12px; height:12px; }
+.adm-fb-title { white-space:normal; }
+.adm-fb-votes { display:inline-flex; align-items:center; gap:4px; font-weight:700; color:var(--text-2); }
+.adm-fb-votes svg { width:12px; height:12px; }
+.adm-fb-acts { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:4px; }
+.adm-fb-st { display:flex; flex-wrap:wrap; gap:6px; }
+.adm-fb-st .adm-btn { display:inline-flex; align-items:center; gap:5px; }
+.adm-fb-st .adm-btn svg { width:12px; height:12px; }
+@media (max-width:640px) { .adm-fb .adm-row { flex-wrap:wrap; } .adm-fb .adm-btn { min-height:40px; } }
 /* Site › Events */
 .adm-ev { display:flex; flex-direction:column; gap:14px; }
 .adm-ev + .adm-ev { margin-top:28px; }
@@ -463,7 +479,7 @@ const ADM_NAV = [
   ['People', [['members', 'Members', 'users']]],
   ['Safety', [['safety', 'Safety', 'shield']]],
   ['Content', [['titles', 'Titles', 'film'], ['activity', 'Activity', 'activity'], ['langs', 'Languages', 'globe']]],
-  ['Community', [['challenges', 'Official challenges', 'trophy'], ['social', 'Feature use', 'poll']]],
+  ['Community', [['feedback', 'Feedback', 'send'], ['challenges', 'Official challenges', 'trophy'], ['social', 'Feature use', 'poll']]],
   ['Site', [['showcase', 'Guest showcase', 'eye'], ['events', 'Events', 'calendar']]],
   ['System', [['health', 'Health', 'zap']]],
 ];
@@ -481,12 +497,13 @@ const _admAv = (p, cls = 'adm-av') => { const u = safeURL(p?.avatar_url); return
 const _admPoster = u => `<span class="adm-poster">${safeURL(u) ? `<img src="${safeURL(u)}" alt="" loading="lazy">` : ''}</span>`;
 const _admTitleHref = t => t.tmdb_id ? `title.html?id=${Number(t.tmdb_id)}&type=${t.tmdb_type === 'movie' ? 'movie' : 'tv'}` : null;
 const _admSpin = () => '<div class="page-loading"><div class="spinner"></div></div>';
-let _admTab = 'overview', _admQuery = '', _admUserQuery = '', _admTitles = [], _admTimer = null, _admLangOpen = 0, _admFlagOpen = 0, _admPicOpen = 0, _admReportOpen = 0;
+let _admTab = 'overview', _admQuery = '', _admUserQuery = '', _admTitles = [], _admTimer = null, _admLangOpen = 0, _admFlagOpen = 0, _admPicOpen = 0, _admReportOpen = 0, _admFbOpen = 0;
 
 function _admPaintTabs() {
   const safety = _admFlagOpen + _admPicOpen + _admReportOpen;
   const count = k => k === 'langs' && _admLangOpen ? `<span class="adm-tab-count" aria-label="${_admLangOpen} open">${_admLangOpen}</span>`
-    : k === 'safety' && safety ? `<span class="adm-tab-count warn" aria-label="${safety} to look at">${safety}</span>` : '';
+    : k === 'safety' && safety ? `<span class="adm-tab-count warn" aria-label="${safety} to look at">${safety}</span>`
+    : k === 'feedback' && _admFbOpen ? `<span class="adm-tab-count" aria-label="${_admFbOpen} new">${_admFbOpen}</span>` : '';
   document.getElementById('admTabs').innerHTML = ADM_NAV.map(([g, items]) => `<div class="adm-nav-g" role="group" aria-label="${g}"><span class="adm-eyebrow" aria-hidden="true">${g}</span>${items.map(([k, l, i]) =>
     `<button type="button" class="adm-nav-i" id="admTab-${k}"${k === _admTab ? ' aria-current="page"' : ''} onclick="admTab('${k}'); admSide(false)">${icon(i, 17)}<span class="adm-nav-l">${l}</span>${count(k)}</button>`).join('')}</div>`).join('');
   if (_admTab === 'overview') _admPaintNeeds();
@@ -517,7 +534,7 @@ function admTab(key, refresh) {
   document.getElementById('admGroup').textContent = group;
   document.title = `${label} · Admin — MyScreenFolio`;
   _admLoadedAt = Date.now(); _admStamp();
-  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth })[_admTab](refresh);
+  ({ overview: admOverview, members: admMembers, titles: admTitlesView, safety: admSafety, activity: admActivity, langs: admLoadLanguages, showcase: admShowcase, events: admEvents, challenges: admChallenges, social: admSocial, health: admHealth, feedback: admFeedback })[_admTab](refresh);
 }
 /* ── Site › Events — the Event Theme Manager (sql/151, sql/181; docs/event-themes.md) ──
    Every event in its order (priority: with several live, the first one's default look is what members get until
@@ -882,11 +899,11 @@ function _admArea(days, noun) {
     <div class="adm-axis"><span>${label(days[0])}</span><span>${label(days[days.length - 1])}</span></div>`;
 }
 // "Needs you": what's waiting, each with an icon + word (never colour alone); repainted as the counts arrive
-const ADM_NEEDS = [['report', 'Open reports', 'flag', 'safety'], ['flag', 'Flagged members', 'shield', 'safety'], ['pic', 'Pictures to check', 'image', 'safety'], ['lang', 'Language requests', 'globe', 'langs']];
+const ADM_NEEDS = [['report', 'Open reports', 'flag', 'safety'], ['flag', 'Flagged members', 'shield', 'safety'], ['pic', 'Pictures to check', 'image', 'safety'], ['lang', 'Language requests', 'globe', 'langs'], ['fb', 'New ideas & bugs', 'send', 'feedback']];
 function _admPaintNeeds() {
   const box = document.getElementById('admNeeds');
   if (!box) return;
-  const n = { report: _admReportOpen, flag: _admFlagOpen, pic: _admPicOpen, lang: _admLangOpen };
+  const n = { report: _admReportOpen, flag: _admFlagOpen, pic: _admPicOpen, lang: _admLangOpen, fb: _admFbOpen };
   box.innerHTML = ADM_NEEDS.map(([k, l, i, tab]) => `<button type="button" class="adm-need${n[k] ? ' todo' : ''}" onclick="admTab('${tab}')">
     <span class="adm-need-i">${icon(i, 18)}</span><span><span class="adm-need-n">${_admNum(n[k])}</span><span class="adm-need-l">${l}</span>
     <span class="adm-need-s">${n[k] ? `${icon('info', 12)} Needs a look` : `${icon('check', 12)} All clear`}</span></span></button>`).join('');
@@ -1035,6 +1052,7 @@ function _admCounts() {
   sb.rpc('admin_flagged_users').then(({ data: f }) => { if (f) { _admFlagOpen = f.filter(u => u.open > 0 && !u.banned).length; _admPaintTabs(); } });
   sb.rpc('admin_picture_queue').then(({ data: p }) => { if (p) { _admPicOpen = p.length; _admPaintTabs(); } });
   sb.rpc('admin_report_count').then(({ data: n }) => { if (n != null) { _admReportOpen = Number(n) || 0; _admPaintTabs(); } });
+  sb.rpc('admin_feedback', { p_status: 'new' }).then(({ data: f }) => { if (Array.isArray(f)) { _admFbOpen = f.filter(x => x.status === 'new').length; _admPaintTabs(); } });
 }
 
 /* ── Members ── */
@@ -1520,6 +1538,50 @@ async function admSetStatus(lang, status) {
   const { error } = await sb.rpc('admin_set_language_status', { p_language: lang, p_status: status });
   if (error) { console.error(error); showToast('Couldn’t save that. Try again.', 'err'); return; }
   admLoadLanguages();
+}
+
+/* ── Feedback (190 + 191): the Ideas & bugs board, most-voted first — with what members can't see (the page and device).
+   Set a status (members see it on the board: New · Planned · Done · Not planned) or remove a post. ── */
+let _admFbShow = 'open';
+const ADM_FB_STATUS = [['new', 'New', 'sparkles'], ['planned', 'Planned', 'calendar'], ['done', 'Done', 'check'], ['declined', 'Not planned', 'x']];
+async function admFeedback() {
+  const panel = document.getElementById('admPanel');
+  panel.innerHTML = _admSpin();
+  const { data, error } = await sb.rpc('admin_feedback', { p_status: _admFbShow === 'open' ? 'new' : 'closed' });
+  if (_admTab !== 'feedback') return;
+  if (error) return panel.innerHTML = `<div class="adm-card adm-note">${icon('info', 16)}<span>Run <b>sql/190_feedback.sql</b> and <b>sql/191_feedback_board.sql</b> in Supabase’s SQL editor, then refresh.</span></div>`;
+  const open = _admFbShow === 'open';
+  if (open) { _admFbOpen = data.filter(f => f.status === 'new').length; _admPaintTabs(); }
+  panel.innerHTML = `<div class="adm-card adm-filter"><div class="adm-card-h"><span class="adm-card-t">${open ? 'Open' : 'Done & not planned'}</span>
+      <span class="adm-card-s">${open ? 'most wanted first · members see these on Settings › Ideas &amp; bugs' : 'newest first · cleared a year after closing'}</span>
+      <button type="button" class="adm-btn" onclick="_admFbShow='${open ? 'closed' : 'open'}'; admFeedback()">${open ? 'Show closed' : 'Show open'}</button></div>
+    ${data.length ? `<div class="adm-fb">${data.map(f => `<div class="adm-row">
+      ${_admAv(f.by)}
+      <span class="adm-main">
+        <span class="adm-meta"><span class="adm-fb-kind is-${f.kind === 'idea' ? 'idea' : 'bug'}">${icon(f.kind === 'idea' ? 'sparkles' : 'zap', 12)}${f.kind === 'idea' ? 'Idea' : 'Bug'}</span>
+          <span class="adm-fb-votes" aria-label="${Number(f.up)} for, ${Number(f.down)} against">${icon('thumbsUp', 12)} ${_admNum(f.up)} · ${icon('thumbsDown', 12)} ${_admNum(f.down)}</span>
+          ${f.by?.username ? `<a class="adm-link" href="profile-view.html?u=${encodeURIComponent(f.by.username)}" target="_blank" rel="noopener" translate="no">@${esc(f.by.username)}</a>` : '<span>A deleted account</span>'}
+          <span>${_admAgo(f.created_at)}</span></span>
+        ${f.title ? `<span class="adm-name adm-fb-title">${esc(f.title)}</span>` : ''}
+        <span class="adm-quote">${esc(f.message)}</span>
+        ${f.page || f.device ? `<span class="adm-meta">${f.page ? `<span>${icon('link', 12)} ${esc(f.page)}</span>` : ''}${f.device ? `<span>${icon('phone', 12)} ${esc(f.device)}</span>` : ''}</span>` : ''}
+        <span class="adm-fb-acts"><span class="adm-fb-st" role="group" aria-label="Status">${ADM_FB_STATUS.map(([k, l, i]) =>
+          `<button type="button" class="adm-btn${f.status === k ? ' on' : ''}" aria-pressed="${f.status === k}" onclick="admFeedbackSet(${Number(f.id)}, '${k}')">${icon(i, 12)} ${l}</button>`).join('')}</span>
+          <button type="button" class="adm-btn danger" onclick="admFeedbackDel(${Number(f.id)})">Remove</button></span>
+      </span>
+    </div>`).join('')}</div>` : `<div class="adm-empty">${open ? 'Nothing open. Ideas and bugs members post show up here, most wanted first.' : 'Nothing closed yet.'}</div>`}</div>`;
+}
+async function admFeedbackSet(id, status) {
+  const { error } = await sb.rpc('admin_set_feedback', { p_id: id, p_status: status });
+  if (error) { console.error(error); showToast('Couldn’t save that. Try again.', 'err'); return; }
+  showToast(`Marked ${ADM_FB_STATUS.find(s => s[0] === status)?.[1] || status}. Members see it on the board.`);
+  admFeedback();
+}
+async function admFeedbackDel(id) {
+  if (!(await showConfirm({ title: 'Remove this post?', message: 'It comes off the board for everyone, with its votes. This can’t be undone.', confirmText: 'Remove', iconName: 'trash', danger: true }))) return;
+  const { error } = await sb.rpc('admin_delete_feedback', { p_id: id });
+  if (error) { console.error(error); showToast('Couldn’t remove it. Try again.', 'err'); return; }
+  showToast('Removed.'); admFeedback();
 }
 
 /* ── Who has a title ── */

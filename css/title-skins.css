@@ -160,7 +160,7 @@
   --dd-line: #B8662A;   /* the outline of its cards and frames: 3:1 or more on light and on dark surfaces */
   --dd-glint: #F4C069; --dd-plate: rgba(58,26,12,.82);
   --dd-ring: #E9A25A; --dd-ring-track: #2C5462; --dd-ring-in: #1D3B47; --dd-ring-num: #F9D49A; --dd-hi: #FFF1D2;
-  --dd-score: #1D3B47; --dd-frame: #1D3B47; --dd-dark-veil: rgba(29,59,71,.8); --dd-rate: #9A3E14;
+  --dd-score: #1D3B47; --dd-frame: #1D3B47; --dd-dark-veil: rgba(29,59,71,.8); --dd-rate: #9A3E14; --dd-top: #9A3E14;
   --skel-bg: #EFD3A6; --aw-sweep: linear-gradient(100deg, rgba(249,212,154,0) 40%, rgba(255,241,210,.75) 50%, rgba(249,212,154,0) 60%);
 }
 :root[data-title-skin="doom"], [data-skin="doom"] {
@@ -169,7 +169,7 @@
   --dd-line: #5F8A46;
   --dd-glint: #B8E07A; --dd-plate: rgba(5,9,5,.84);
   --dd-ring: #B8E07A; --dd-ring-track: #1B2E1A; --dd-ring-in: #060A07; --dd-ring-num: #DDF2B8; --dd-hi: #F2FBD8;
-  --dd-score: #9BD45A; --dd-frame: rgba(155,212,90,.45); --dd-dark-veil: rgba(6,10,7,.8); --dd-rate: #B8E07A;
+  --dd-score: #9BD45A; --dd-frame: rgba(155,212,90,.45); --dd-dark-veil: rgba(6,10,7,.8); --dd-rate: #B8E07A; --dd-top: #F2FBD8;
   --skel-bg: #16261A; --aw-sweep: linear-gradient(90deg, rgba(155,212,90,0) 46%, rgba(155,212,90,.28) 50%, rgba(155,212,90,0) 54%);
 }
 
@@ -185,7 +185,8 @@
 
 /* the score on cards and rows: Dune deep teal, Doom lime; 9.80+ a lit pill in the skin's glow */
 [data-skin] .msf-score:not(.is-tmdb):not(.is-off) { color: var(--dd-score); }
-[data-skin] .msf-score.is-hi:not(.is-tmdb):not(.is-off) { color: var(--dd-hi); background: var(--dd-ring-in); border: 1px solid var(--dd-ring); padding: 2px 6px; border-radius: 6px; }
+/* a 9.80+ score: no box (owner, 22 Dec 2026), just the card's top colour — Dune's spice rust on its cream (6:1), Doomsday's pale lime on its dark (17:1) */
+[data-skin] .msf-score.is-hi:not(.is-tmdb):not(.is-off) { color: var(--dd-top); }
 
 /* Cards and rows (board 12): the standard card, on the skin's surface — framed in its own cut metal (owner, 6 Dec 2026:
    “more premium … always, in a card, a list, the side panel, a phone sheet”). The frame is a masked ring, so it follows

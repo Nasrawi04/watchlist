@@ -732,10 +732,15 @@ const MSS_GUIDE = [
     where: [['Settings › Account', 'settings.html#account']], k: 'username change email new address delete account remove close', rel: ['password', 'my-data', 'privacy-policy'] },
 
   /* ── About & Legal (about.html, contact.html, guidelines.html, privacy.html, terms.html, cookies.html, copyright.html; js/consent.js) ── */
+  { id: 'feedback', s: 'legal', t: 'Ideas & bugs: post, vote and see what’s planned',
+    what: 'A board in Settings where members post ideas and bugs, and everyone shows what they want: I want this (or Me too for a bug), or Not for me.',
+    why: 'The most wanted ideas and the most annoying bugs rise to the top, so we know what to build and fix first — and you can see what’s planned.',
+    how: ['Open Settings › Ideas & bugs. Switch between Ideas and Bugs; sort by Most wanted or Newest; Open, or Done & not planned.', 'Tap I want this or Me too to vote for one, Not for me if you’d rather we didn’t. Tap it again to take your vote back. Nobody sees who voted, only the totals.', 'Post an idea or Report a bug: a short title and a few words. It goes on the board with your name. Include the page and device adds where you were and your device, like “iPhone · Safari” — only the team sees that.', 'Each post shows its status: New, Planned, Done or Not planned. You can delete your own posts.', 'The same form opens from Contact and the footer’s Help. Not signed in? Those buttons open your email app instead.'],
+    where: [['Settings › Ideas & bugs', 'settings.html#ideas'], ['Contact', 'contact.html'], ['Footer › Help', '']], k: 'ideas bugs feature request suggestion vote upvote like want me too roadmap planned report bug problem broken not working feedback', rel: ['about-msf', 'community-guidelines', 'privacy-policy'] },
   { id: 'about-msf', s: 'legal', t: 'About MSF and contacting us',
     what: 'Who makes MyScreenFolio, how it started, everything it can do, and how to reach us.',
     why: 'To know who’s behind MSF, and to tell us about a bug, an idea or a problem.',
-    how: ['Open About from the footer (or Settings › Help › About & contact).', 'Contact has one-tap emails for bugs, ideas, account help, privacy requests, appeals and security problems.', 'To report a person or post, use Report in its ⋯ menu instead.'],
+    how: ['Open About from the footer (or Settings › Help › About & contact).', 'Contact sends a bug or an idea straight to us (signed in), and has one-tap emails for account help, privacy requests, appeals and security problems.', 'To report a person or post, use Report in its ⋯ menu instead.'],
     where: [['About', 'about.html'], ['Contact', 'contact.html'], ['Footer › MyScreenFolio', '']], k: 'about us who made creators founders story contact email support help bug feedback idea suggestion', rel: ['what-is-msf', 'privacy-policy'] },
   { id: 'privacy-policy', s: 'legal', t: 'How MSF uses your data',
     what: 'The Privacy Policy: what MSF collects, why, who else handles it, how long it’s kept and your rights.',

@@ -2408,7 +2408,7 @@ body.notif-sheet-open { overflow:hidden; }
 .es-tile-t { min-width:0; display:flex; flex-direction:column; gap:2px; }
 .es-tile-t b { font:700 13.5px/1.2 'Manrope',var(--sans); }
 .es-tile-t small { font:500 11.5px/1.3 'Manrope',var(--sans); color:var(--text-muted); overflow-wrap:anywhere; }
-.es-tile.on { border-color:var(--border-selected); background:var(--selected-bg); box-shadow:inset 0 0 0 1px var(--border-selected); }
+.es-tile.on { border-color:var(--border-selected); background:var(--selected-bg); }
 .es-tile.on .es-tile-ic { background:var(--brand); color:var(--text-on-brand); }
 .es-tile.on .es-tile-t small { color:var(--text-supporting); }
 .es-tile[aria-disabled="true"] { cursor:not-allowed; background:transparent; border-style:dashed; translate:none; }
@@ -7223,7 +7223,7 @@ a.fl-count:focus-visible, button.fl-count:focus-visible { outline:2px solid var(
 .rpt-reasons { display:flex; flex-direction:column; gap:6px; }
 .rpt-reason { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid var(--border-2); border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; }
 .rpt-reason:hover { border-color:var(--border-olive); }
-.rpt-reason:has(input:checked) { border-color:var(--olive-light); background:var(--olive-faint); }
+.rpt-reason:has(input:checked) { border-color:var(--border-selected); background:var(--selected-bg); }   /* the site's selected look (Forest locates): readable in dark too (22 Dec 2026) */
 .rpt-reason input { margin:3px 0 0; accent-color:var(--toggle-track-on); flex-shrink:0; width:16px; height:16px; }
 .rpt-reason span { display:flex; flex-direction:column; gap:1px; min-width:0; }
 .rpt-reason b { font-size:13.5px; font-weight:600; color:var(--text); }
@@ -7231,6 +7231,13 @@ a.fl-count:focus-visible, button.fl-count:focus-visible { outline:2px solid var(
 .rpt-details { min-height:80px; padding:10px 14px; resize:vertical; }
 .rpt-err { font-size:12px; color:var(--danger); min-height:0; }
 .rpt-err:empty { display:none; }
+.rpt-err a { color:inherit; text-decoration:underline; text-underline-offset:2px; font-weight:700; }
+/* Report a bug / Suggest a feature (js/feedback.js): the report panel's pieces, a label over the box and a count under it */
+.fb-field { display:flex; flex-direction:column; }
+.fb-label { margin-bottom:6px; }
+.fb-title { min-height:44px; padding:10px 14px; }
+.fb-text { min-height:120px; max-height:min(40dvh, 320px); line-height:1.5; }
+.fb-count { align-self:flex-end; margin-top:4px; font-size:11.5px; font-variant-numeric:tabular-nums; color:var(--text-2); }
 /* the small "Report" links next to things */
 .mss-report-link { background:none; border:none; padding:4px 2px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; font:inherit; font-size:12px; color:var(--text-2); }   /* --text-2: --text-3 is under 4.5:1 on a reply card in dark */
 .mss-report-link:hover { color:var(--error-fg); }
