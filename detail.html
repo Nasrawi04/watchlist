@@ -2231,7 +2231,7 @@ async function _deSaveShow(quiet) {
     if (quiet) return before;
     const kind = _deSavedScore !== scoreBefore || JSON.stringify(mssWatchRatingMap(_detEntry)) !== wrBefore ? 'rating' : noteWs.length || (_detEntry.notes || '') !== (notesBefore || '') ? 'note' : 'entry';
     // Dune: Part Three / Avengers: Doomsday — a watch finished and rated for the first time sends a transmission
-    // (config.js mssTxCheck) in place of the toast: stay here for it; closing it takes you back (owner, 11 Dec 2026)
+    // (config.js mssTxCheck) in place of the toast: stay here while it plays; its end takes you back
     tx = mssTxCheck(_detEntry, before);
     stay = !!tx;
     // the toast (Undo) — here, or on the page you go back to when this one moves on
@@ -2245,9 +2245,10 @@ async function _deSaveShow(quiet) {
 
   // back to where you came from
   if (tx) {
-    // after the transmission: ✕ takes you back; Preserve This Moment keeps you here, with Create card open
+    // the save is done: when the moment is over — ✕, or Create card closed after Preserve This Moment — back to where you came from,
+    // never to this page (owner, 21 Dec 2026)
     const id = _detEntry.id;
-    document.addEventListener('mss:tx-closed', ev => { if (ev.detail.entry?.id === id && !ev.detail.kept) _deGo(_fromPage); }, { once: true });
+    document.addEventListener('mss:tx-over', ev => { if (ev.detail.entry?.id === id) _deGo(_fromPage); }, { once: true });
   } else if (isRewatchFinish) {
     // "Rewatch complete" in place of Rate it: the ratings / the note are right here
     mssRewatchDonePopup({ ..._detEntry, title, poster_url: payload.poster_url, status }, {

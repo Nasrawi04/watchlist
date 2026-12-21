@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- Content-Security-Policy (security audit, 25 Nov 2026): the same on every page. unsafe-eval is only for the photo safety check, whose library (tfjs) needs it; Login and Messages don't allow it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob: https://image.tmdb.org https://res.cloudinary.com https://yqbfjtkcsgyvnablmuzp.supabase.co https://s4.anilist.co https://wsrv.nl; connect-src 'self' https://yqbfjtkcsgyvnablmuzp.supabase.co wss://yqbfjtkcsgyvnablmuzp.supabase.co https://api.cloudinary.com https://graphql.anilist.co">
+<link rel="preconnect" href="https://yqbfjtkcsgyvnablmuzp.supabase.co" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#F3EEDC">
+<meta name="color-scheme" content="light dark">
 <script>
   // GitHub Pages shows this page for ANY missing path (even /watchlist/a/b/c), so every
   // link and file here is resolved from the site's folder, not the broken URL's.
@@ -11,16 +16,20 @@
     // Password-reset / sign-in links that land on a wrong path still finish signing in
     var h = location.hash;
     if (h && (h.indexOf('type=recovery') > -1 || h.indexOf('access_token') > -1)) { location.replace(base + 'login.html' + h); return; }
+    // The old Watched page lives in the Library now
+    if (/\/completed\.html$/.test(location.pathname)) { location.replace(base + 'library.html?sec=watched'); return; }
     document.write('<base href="' + base + '">');
   })();
 </script>
+<script src="js/consent.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
 <title>Page not found — MyScreenFolio</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/style.css">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="icons/favicon.svg">
 </head>
 <body>
 <div class="page-wrap"></div>
@@ -28,6 +37,7 @@
 <script src="js/vendor/supabase-2.118.0.js"></script>
 <script src="js/config.js"></script>
 <script src="js/db.js"></script>
+<script src="js/msf-store.js"></script>
 <script src="js/nav.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {

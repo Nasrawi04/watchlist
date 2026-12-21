@@ -1168,7 +1168,7 @@ function mssTxSend(e, tx) {
   const t = document.getElementById('toast');
   if (t?.classList.contains('visible') && t.dataset.saveOf === String(e.id)) { clearTimeout(_mssToast.t); _mssToast.t = null; t.classList.remove('visible'); }
   mssLoadScript('js/character-replies.js').then(() => typeof MSSReplies !== 'undefined' && MSSReplies.transmit({ skin: tx.skin, entry: e, watch: tx.watch, score: tx.score }))
-    .catch(err => { console.warn('Transmission:', err); showToast('Saved!'); document.dispatchEvent(new CustomEvent('mss:tx-closed', { detail: { entry: e, watch: tx.watch, kept: false } })); });
+    .catch(err => { console.warn('Transmission:', err); showToast('Saved!'); for (const ev of ['mss:tx-closed', 'mss:tx-over']) document.dispatchEvent(new CustomEvent(ev, { detail: { entry: e, watch: tx.watch, kept: false } })); });
 }
 
 // "Delete entry?" — and, when the title has watches in your Diary (110), whether they go too.

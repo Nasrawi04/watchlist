@@ -145,7 +145,7 @@ const _ccEl = id => _cardPanel?.body?.querySelector('#' + id) || null;
    PANEL
 ══════════════════════════════════════════════════════════════ */
 // id: an entry's id on this page — or the entry itself (export.html picks from your whole library)
-// startPage 4: the Transmission card (Dune / Doom); opts.watch: which watch's card (the transmission's own)
+// startPage 4: the Transmission card (Dune / Doom); opts.watch: which watch's card (the transmission's own); opts.onClose: once it's closed
 async function createShareCard(id, startPage, restrictToStartPage, opts = {}) {
   const e = typeof id === 'object' ? id : _resolveEntryForCard(id);
   if (!e) { showToast('Entry not found.', 'err'); return; }
@@ -159,7 +159,7 @@ async function createShareCard(id, startPage, restrictToStartPage, opts = {}) {
     backdrop: e.tmdb_id || MSSBackdrop.chosen(e) ? e : null,
     body: _ccBodyHTML(),
     footer: _ccFooter(),
-    onClose: () => { if (_cardPanel === h) { _cardPanel = null; _cardEntry = null; _cardRenderToken++; } } });
+    onClose: () => { if (_cardPanel === h) { _cardPanel = null; _cardEntry = null; _cardRenderToken++; } opts.onClose?.(); } });
   _cardPanel = h;
   h.body.addEventListener('click', _ccClick);
   _ccOptsHTML();

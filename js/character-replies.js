@@ -14,6 +14,7 @@
      3. the messages: one by one, as if being sent (Dune: they settle out of the sand; Doom: they decrypt), each
         staying, each with time to be read. It never closes itself: ✕ (or Esc) closes, "Preserve This Moment" opens
         Create card on its Transmission card for that watch.
+     Either way the moment ends once: 'mss:tx-over' { entry } — after ✕, or when that Create card closes (the Edit page leaves then).
    The lines and the moods are events/dunesday/lines.json (unchanged): low under 8.00 · mid · high 9.80 and up, the
    score being that watch's. pick(skin, score) is shared with Create card (create-card.js), which always works it
    out again from the watch's CURRENT score — the animation shows the score it was sent for.
@@ -48,7 +49,10 @@ const MSSReplies = (() => {
   /* ── the transmission ── */
   let live = null;
   async function transmit({ skin, entry, watch, score }) {
-    const done = kept => document.dispatchEvent(new CustomEvent('mss:tx-closed', { detail: { entry, watch, kept } }));
+    const done = kept => {
+      document.dispatchEvent(new CustomEvent('mss:tx-closed', { detail: { entry, watch, kept } }));
+      if (!kept) document.dispatchEvent(new CustomEvent('mss:tx-over', { detail: { entry } }));
+    };
     const r = await pick(skin, score);
     if (!r || live) { if (!live) showToast('Saved!'); done(false); return; }   // couldn't send it: the usual toast
     // its looks (css/title-skins.css) in place before anything shows — never a frame of it unstyled
@@ -96,10 +100,11 @@ const MSSReplies = (() => {
     el.querySelector('.tx-x').onclick = () => close();
     el.querySelector('.tx-keep').onclick = async () => {
       close(true);
+      const over = () => document.dispatchEvent(new CustomEvent('mss:tx-over', { detail: { entry } }));
       try {
         if (typeof createShareCard !== 'function') await mssLoadScript('js/create-card.js');
-        createShareCard(entry, 4, false, { watch });
-      } catch (err) { console.error('Create card:', err); showToast('Couldn’t open Create card — try again from the title.', 'err'); }
+        await createShareCard(entry, 4, false, { watch, onClose: over });
+      } catch (err) { if (typeof _cardPanel === 'undefined' || !_cardPanel) over(); console.error('Create card:', err); showToast('Couldn’t open Create card — try again from the title.', 'err'); }
     };
     live = el;
     mssLockScroll('tx');

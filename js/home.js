@@ -464,7 +464,7 @@ const MSSHome = (() => {
 
   /* ── This week: episodes of your shows airing in the next 7 days (MSSSchedule) ── */
   function wWeek() {
-    const h = head('week', '', more('discover.html#ysCal', 'Calendar'));
+    const h = head('week', '', more('releases.html', 'Calendar'));
     if (D.sched == null) return h + skel('week');
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const until = +today + 7 * 864e5;
