@@ -3,7 +3,7 @@
    Cache strategy: the site's own files from this version's cache (siteFirst); see each route below
 ══════════════════════════════════════════ */
 
-const CACHE_VERSION = 'msf-v367';     // MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
+const CACHE_VERSION = 'msf-v368';     // bump X-MSF-Version in _headers with it. MyScreenFolio — restarted at v1 for the redesign launch on 18 Nov 2026 (was msf-v520; before that mss-v787)
 const STATIC_CACHE  = `${CACHE_VERSION}-site`;   // a new suffix: an old "msf-v1-static" left on a device from the first v1 is never reused
 
 /* Long-lived caches — deliberately NOT tied to CACHE_VERSION. Every deploy
@@ -220,24 +220,44 @@ const STATIC_ASSETS = [
    Each version's files go into its own cache, all fetched before it takes over, so a version's pages and code always
    come together. Files that didn't change since the last version aren't downloaded again (perf audit, 23 Nov 2026):
    the server is asked "still this one?" (If-None-Match with the saved copy's ETag) and a 304 keeps the saved copy —
-   a deploy that changes three files costs a device three files, not the whole site (~7 MB). */
+   a deploy that changes three files costs a device three files, not the whole site (~7 MB).
+
+   For a minute or two after a deploy Cloudflare's servers answer with the old and the new version side by side (owner,
+   22 Dec 2026). Every answer says which version it came from (X-MSF-Version, _headers — bumped with CACHE_VERSION), so
+   files from another version are asked for again (RETRY_S). Still a mix after that → this install is given up: the device
+   keeps the version it has, whole, and the browser tries again on a later visit. */
+const RETRY_S = [4, 8, 15, 25, 40];
+const SAYS = /(^|\.)myscreenfolio\.com$/.test(self.location.hostname);   // here every answer has the header: none = from before it existed. Another host has no header to go by
+const fromAnother = res => { const v = res.headers.get('X-MSF-Version'); return v ? v !== CACHE_VERSION : SAYS; };
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(STATIC_CACHE);
     const oldName = (await caches.keys()).filter(k => /^msf-v\d+-site$/.test(k) && k !== STATIC_CACHE).sort((a, b) => parseInt(b.slice(5)) - parseInt(a.slice(5)))[0];
     const old = oldName ? await caches.open(oldName) : null;
-    // One by one (not cache.addAll, which is all-or-nothing: one missing file would leave NOTHING precached).
-    // 'no-store' skips the browser's HTTP cache — GitHub Pages keeps files there for 10 minutes, so right after a
-    // deploy the new version could otherwise be precached with OLD copies of some files.
-    await Promise.allSettled(STATIC_ASSETS.map(async asset => {
+    // Saves one file. true when it came from another version (saved all the same: see below)
+    const save = async asset => {
       try {
         const prev = old && await old.match(asset), tag = prev?.headers.get('etag');
+        // 'no-store' skips the browser's HTTP cache, which may still hold the last version's copy
         const res = await fetch(new Request(asset, { cache: 'no-store', headers: tag ? { 'If-None-Match': tag } : {} }));
-        if (res.status === 304 && prev) return cache.put(asset, prev);
-        if (res.ok) return cache.put(asset, res);
-        throw new Error(res.status);
-      } catch (err) { console.warn('SW: failed to cache', asset, err); }
-    }));
+        if (res.status === 304 && prev) await cache.put(asset, prev);
+        else if (res.ok) await cache.put(asset, res);
+        else throw new Error(res.status);
+        return fromAnother(res);
+      } catch (err) { console.warn('SW: failed to cache', asset, err); return false; }   // one missing file never stops the rest; siteFirst asks for it when it's needed
+    };
+    let late = STATIC_ASSETS;
+    for (const wait of [0, ...RETRY_S]) {
+      if (wait) await new Promise(r => setTimeout(r, wait * 1000));
+      const stale = await Promise.all(late.map(save));
+      late = late.filter((_, i) => stale[i]);
+      if (!late.length) return;
+    }
+    // Every single file from "another" version isn't a mix: _headers wasn't bumped with this file. They belong together, so they're used
+    if (late.length === STATIC_ASSETS.length) return;
+    await caches.delete(STATIC_CACHE);
+    throw new Error(`SW: ${late.length} files still from another version`);
   })());
   self.skipWaiting();
 });
@@ -387,7 +407,7 @@ async function siteFirst(request) {
   if (hit) return hit;
   try {
     const res = page ? await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }) : await fetch(request, { cache: 'no-cache' });
-    if (res.ok) { const u = new URL(request.url); if (page) u.search = ''; cache.put(page ? u.href : request, res.clone()); }
+    if (res.ok && !fromAnother(res)) { const u = new URL(request.url); if (page) u.search = ''; cache.put(page ? u.href : request, res.clone()); }
     return res;
   } catch {
     return page ? (await caches.match('offline.html')) || Response.error() : Response.error();
