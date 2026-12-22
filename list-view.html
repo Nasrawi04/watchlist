@@ -370,7 +370,7 @@ let _bp = null;   // { h, item, pics, groups, lang, closed, sel, used }
 const _bpLang = key => { if (key === 'none') return 'No language / Textless'; try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(key) || key.toUpperCase(); } catch { return key.toUpperCase(); } };
 async function _lvPickBackdrop() {
   await mssLoadScript('js/panel.js');
-  const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Edit backdrop', subtitle: _lvList.title, body: '<div id="bpBody"></div>',
+  const h = MSSPanel.open({ size: 'L', kind: 'generic', sheet: false, title: 'Edit backdrop', subtitle: _lvList.title, body: '<div id="bpBody"></div>',
     footer: _bpFooter(false),
     onClose: () => { if (_bp?.h === h) { if (!_bp.used) _lvPaintBackdrop(); _bp = null; } } });
   _bp = { h, item: null, pics: [], groups: [], lang: '', closed: new Set(), sel: null, used: false };

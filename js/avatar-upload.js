@@ -84,7 +84,7 @@ const MSSAvatarUpload = (() => {
     const src = s.img.src;
     const prev = (shape, size, label) => `<button type="button" class="pe-pv" data-shape="${shape}" aria-label="${label}">
         <span class="pe-pv-pic is-${shape}" style="--w:${size[0]}px;--h:${size[1]}px"><img alt="" src="${src}"></span></button>`;
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Adjust photo',
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', sheet: false, title: 'Adjust photo',
       body: `<div class="pe">
         <div class="pn-toggle pe-tabs" role="tablist" aria-label="Framing">
           <button type="button" role="tab" class="pn-toggle-btn active" id="peTab-poster" data-shape="poster" aria-selected="true" aria-controls="peStage">Poster</button>

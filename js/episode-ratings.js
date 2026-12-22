@@ -8,7 +8,7 @@
        then opens the quick-rate popup.
    • MSSEp.rate(entry, season, episode, { onSaved, note })   note: start in the note box
        Opens Rate episodes directly (info popup "Rate Episodes", Episodes page): a side panel L,
-       or a full page on phones (js/panel.js), with Prev / Next to move between episodes.
+       or a sheet on phones (js/panel.js), with Prev / Next to move between episodes.
    • MSSEp.seasonEpisodes(tmdbId, season) — TMDB episode details (cached).
    • MSSEp.warm(entries) — the episode pictures of the in-progress shows on screen, loaded ahead (see warm()).
    • episode 0 = the whole season: MSSEp.rate(entry, season, 0) rates a

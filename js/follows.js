@@ -83,7 +83,7 @@ const MSSFollow = (() => {
 
   /* ── The list popup ── */
   let L = null;   // { userId, kind, name, own, items, offset, more, busy }
-  // a side panel S (full page on phones): the tabs, then the people
+  // a side panel S (sheet on phones): the tabs, then the people
   let flPanel = null;
   async function open(userId, kind, name, own, reqCount) {
     L = { userId, kind, name, own: !!own, items: [], offset: 0, more: false, busy: false, req: reqCount || 0 };

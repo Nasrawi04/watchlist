@@ -431,7 +431,7 @@ const MSSImport = (() => {
   async function edit(i) {
     const r = S.rows[i];
     await mssLoadScript('js/panel.js');
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Check this title', body: `<div class="imp-edit">
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', sheet: false, title: 'Check this title', body: `<div class="imp-edit">
       <p class="imp-was" translate="no">${escHTML(mssT('Your file said: {0}', r.name + (r.year ? ` (${r.year})` : '')))}${original(r) ? ` · ${escHTML(original(r))}` : ''}</p>
       <label class="field-label" for="impQ">Title</label>
       <div class="imp-q"><input class="field-input" id="impQ" type="search" value="${escHTML(r.match?.title || r.name)}" autocomplete="off" spellcheck="false"><button type="button" class="set-btn" id="impQGo">Search</button></div>

@@ -23,7 +23,7 @@
 .tp-hero .td-wall-nudge { margin:6px 0 0; background:rgba(0,0,0,.6); border-color:rgba(255,255,255,.2); color:#fff; }
 .tp-hero .td-wall-nudge-tx small { color:rgba(255,255,255,.75); }
 
-/* the scores: your ring (or Will you like it?) over MSF · TMDB · Friends */
+/* the scores: the MSF ring over You · TMDB · Friends, then Will you like it? when you haven't rated it */
 .tp-scores { flex:none; display:flex; flex-direction:column; align-items:center; gap:14px; align-self:flex-end; }
 .tp-mine { display:flex; flex-direction:column; align-items:center; gap:8px; }
 .tp-mine small { font:800 10.5px/1 'Manrope',var(--sans); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.85); }
@@ -37,14 +37,16 @@
 .tp-like.is-loading b { color:rgba(255,255,255,.4); }
 
 /* phones: your score where every page shows it — beside the title, at the bottom of the header — not up in the corner over
-   the backdrop (owner, 19 Nov 2026); "Will you like it?" takes its own row under the poster and title */
+   the backdrop (owner, 19 Nov 2026); "Will you like it?" takes its own row under the poster and title: the score box steps
+   aside (display:contents), so the ring stays beside the title with or without it (owner's screenshot, 22 Dec 2026) */
 .tp-page.is-phone .tp-hero .tv-hero-main { flex-wrap:wrap; }
 .tp-page.is-phone .tp-scores { position:static; align-self:flex-end; gap:6px; }
-.tp-page.is-phone .tp-scores:has(.tp-like) { flex-basis:100%; align-items:stretch; }
+.tp-page.is-phone .tp-scores:has(.tp-like) { display:contents; }
+.tp-page.is-phone .tp-scores:has(.tp-like) > .tp-mine { flex:none; align-self:flex-end; margin-inline-start:auto; gap:6px; }
 .tp-page.is-phone .tp-scores .tv-ring { width:68px; }
 .tp-page.is-phone .tp-scores .tv-ring b { font-size:24px; }
 .tp-page.is-phone .tp-mine small { font-size:8.5px; letter-spacing:.12em; }
-.tp-page.is-phone .tp-like { width:auto; padding:10px 12px; }
+.tp-page.is-phone .tp-like { flex:0 0 100%; box-sizing:border-box; width:auto; padding:10px 12px; }
 .tp-page.is-phone .tp-like b { font-size:20px; margin:3px 0 2px; }
 .tp-page.is-phone .tp-like p { font-size:10.5px; }
 .tp-page.is-phone .tp-refresh-l { display:none; }

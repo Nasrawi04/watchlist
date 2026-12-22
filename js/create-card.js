@@ -155,7 +155,7 @@ async function createShareCard(id, startPage, restrictToStartPage, opts = {}) {
   const first = _ccRated(e) ? 'ratings' : _ccHasNote(e) ? 'notes' : 'discover';
   _cc = { card: want === 'ratings' && !_ccRated(e) ? first : want === 'notes' && !_ccHasNote(e) ? first : want === 'transmission' && !_ccTxOK(e) ? first : want || first,
     only: !!restrictToStartPage, showPrivate: false, cards: [], idx: 0, assets: null, watch: opts.watch ?? null, notes: {}, dates: {} };
-  const h = MSSPanel.open({ size: 'L', kind: 'title', title: 'Create card', subtitle: e.title, label: `Create card, ${e.title}`,
+  const h = MSSPanel.open({ size: 'L', kind: 'title', sheet: false, title: 'Create card', subtitle: e.title, label: `Create card, ${e.title}`,
     backdrop: e.tmdb_id || MSSBackdrop.chosen(e) ? e : null,
     body: _ccBodyHTML(),
     footer: _ccFooter(),
@@ -1330,7 +1330,7 @@ async function _fetchDiscoverData(e) {
 let _cardLinkResults = [];
 let _cardLinkSearchTimer = null;
 
-// a side panel S (full page on phones); opened from Create card it replaces it, and Back returns to it
+// a side panel S (sheet on phones); opened from Create card it replaces it, and Back returns to it
 let _cardLinkPanel = null;
 async function _linkCardEntryToTMDB() {
   _cardLinkResults = [];

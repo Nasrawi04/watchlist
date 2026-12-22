@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════
    guide.js — Help & Guides ("Discover MSF"): how every feature works
    Opened from the footer's Help column and Settings › Help (mssHelp('guide'), nav.js). A side panel L on a
-   computer (MSSPanel), a full page on phones. Search first; popular questions; the 16 sections; one article
+   computer (MSSPanel), a sheet on phones. Search first; popular questions; the 16 sections; one article
    per feature (What is it? · Why use it? · How does it work? · Where is it? · a real screenshot on a laptop and
    a phone). The articles are data: js/guide-content.js — every new feature is added there (CLAUDE.md).
    Styles: css/guide.css (loaded here); device frames: §73 in css/style.css.
@@ -17,7 +17,6 @@ const MSSGuide = (() => {
   const art = id => MSS_GUIDE.find(a => a.id === id);
   const dark = () => document.documentElement.getAttribute('data-theme') === 'dark';
   const shot = (n, d) => `${A}${n}-${d}-${dark() ? 'dark' : 'light'}.jpg`;
-  const page = () => h ? h.isPage : !mssLayerFits(600);   // a full page (phones): Back closes it — no ✕
 
   async function open(id) {
     await Promise.all([mssLoadScript('js/panel.js'), mssLoadScript('js/guide-content.js'), mssLoadStyle('css/guide.css')]);
@@ -33,7 +32,7 @@ const MSSGuide = (() => {
   function headHTML(back) {
     return `<div class="gd-head">
       <div class="gd-top">${back ? `<button type="button" class="gd-back" data-g="back">${icon('chevleft', 16)} ${esc(back)}</button>`
-        : `<div class="gd-home-t">${page() ? `<button type="button" class="lyr-back gd-back gd-close" aria-label="Close Help & Guides">${icon('chevleft', 18)}</button>` : ''}<div><span class="gd-eyebrow">Discover MSF</span><h2 class="gd-title">Help &amp; Guides</h2></div></div>`}
+        : `<div class="gd-home-t"><div><span class="gd-eyebrow">Discover MSF</span><h2 class="gd-title">Help &amp; Guides</h2></div></div>`}
         <button type="button" class="lyr-x gd-x" aria-label="Close Help & Guides">${icon('x', 16)}</button></div>
       <div class="sf-search" role="search"><span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" class="sf-search-input" id="gdQ" data-recents="help" placeholder="Search any feature…" aria-label="Search Help & Guides" autocomplete="off" spellcheck="false" enterkeyhint="search">
@@ -82,7 +81,7 @@ const MSSGuide = (() => {
   }
   function articleHTML(id) {
     const a = art(id); if (!a) return homeHTML();
-    const s = sec(a.s), phoneView = page();
+    const s = sec(a.s), phoneView = h.isPage;
     const fig = a.shot ? `<figure class="gd-fig" aria-label="${esc(a.t)} on a laptop and a phone">
         <div class="dvf dvf-lap"><div class="dvf-scr"><div><img src="${shot(a.shot, 'desktop')}" alt="" loading="lazy" decoding="async"></div></div><div class="dvf-base"></div></div>
         <div class="dvf dvf-ph"><div>${mssPhoneBar()}<img src="${shot(a.shot, 'phone')}" alt="" loading="lazy" decoding="async"></div></div></figure>` : '';

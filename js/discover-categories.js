@@ -251,7 +251,7 @@ function _discClickAttr(it, lock) {
   return `onclick='_discOpenLinkPopup(${_discAttrJSON(it.title || '')}, ${_discAttrJSON(it.derived_type || 'tv')})'`;
 }
 
-/* ── Link to TMDB for unlinked MyScreenFolio titles: a side panel S (full page on phones),
+/* ── Link to TMDB for unlinked MyScreenFolio titles: a side panel S (sheet on phones),
    the same search field and result rows as Create card's (mssRowHTML) ── */
 let _discLinkSearchTimer = null;
 let _discLinkContext = null; // { title, derivedType }

@@ -243,7 +243,7 @@ const MSSEpHome = (() => {
     root.querySelectorAll('[data-still]').forEach(el => { const x = ep(el.dataset.still); if (x?.still && !el.firstChild) el.innerHTML = `<img src="https://image.tmdb.org/t/p/w300${x.still}" alt="" loading="lazy">`; });
   }
 
-  /* ── All rated episodes, best first: a side panel L (full page on phones), 20 + Read more ── */
+  /* ── All rated episodes, best first: a side panel L (sheet on phones), 20 + Read more ── */
   let allPanel = null, allShown = PAGE;
   const allBody = () => {
     const list = bestList();

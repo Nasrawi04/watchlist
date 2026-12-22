@@ -8,7 +8,7 @@
      MSSPick.open({ pool: () => [entries on the watchlist], all: () => [your whole library],
                     user, onStarted(entry) })
      MSSPick.buttonHTML(onclick, disabled) → the trigger (same height as the list / grid switch)
-   Opens in a side panel L (a full page on phones — js/panel.js); its own look lives inside.
+   Opens in a side panel L (a sheet on phones — js/panel.js); its own look lives inside.
    Styles: "§28 Pick for me" in css/style.css.
    ════════════════════════════════════════════════════════════ */
 const MSSPick = (() => {

@@ -19,7 +19,7 @@
 
    Uses social-core.js's friends (_frAccepted, _frProfiles, _frEntries, _cmpLoad / _cmpMine),
    the date + time picker (MSSDateRange.when), the standard card (MSSCard.poster), the shared
-   side panel (_socDialog → MSSPanel; a full page on phones) and the ⋯ menu (MSSPopover).
+   side panel (_socDialog → MSSPanel; a sheet on phones) and the ⋯ menu (MSSPopover).
 ═══════════════════════════════════════════════════════════════ */
 const MSSNight = (() => {
   const esc = s => escHTML(s == null ? '' : String(s));
@@ -488,7 +488,7 @@ const MSSNight = (() => {
   /* ── New / edit: the shared side panel (a full page on phones) ── */
   let form = null;
   async function popup(title, body, foot) {
-    const h = await _socDialog('mnForm', title, () => { form = null; }, 'L', () => !!form?.dirty);
+    const h = await _socDialog('mnForm', title, () => { form = null; }, 'L', () => !!form?.dirty, false);
     document.getElementById('mnFormBody').innerHTML = body;
     document.getElementById('mnFormFoot').innerHTML = foot;
     if (!h.isPage) document.getElementById('mnT')?.focus();

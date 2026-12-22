@@ -780,7 +780,7 @@ async function _ppShare() {
   if (navigator.share) { try { await navigator.share({ title: _ppP.name, url }); } catch {} return; }
   try { await navigator.clipboard.writeText(url); showToast('Link copied.'); } catch { showToast('Couldn’t copy the link.', 'err'); }
 }
-// a TMDB score → the title's MSF breakdown (side panel / full page on phones), as on the title page
+// a TMDB score → the title's MSF breakdown (side panel / sheet on phones), as on the title page
 function _ppScore(k) {
   const it = _ppD.all.find(x => x.k === k) || Object.values(_ppD.list).flat().find(x => x.k === k);
   if (!it) return;

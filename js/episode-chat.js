@@ -48,7 +48,7 @@ const MSSEpChat = (() => {
     return `<button type="button" class="epc-chip${c.new ? ' is-new' : ''}${c.unlocked ? '' : ' locked'}" onclick="event.stopPropagation();${onclick}" aria-label="${label}" title="${label}">${icon(c.unlocked ? 'comment' : 'lock', 12)}<b>${c.count}</b></button>`;
   }
 
-  /* ── The chat: a side panel S (full page on phones) with the show's backdrop + poster. Opened from
+  /* ── The chat: a side panel S (sheet on phones) with the show's backdrop + poster. Opened from
      another panel (the title page's episode) it replaces it, and Back goes back to it. ── */
   let panel = null;
   function close() { panel?.close(); }

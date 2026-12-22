@@ -315,7 +315,7 @@ const MSSInfo = (() => {
     }
   }
 
-  // "Which one is it?" — a side panel L (full page on phones) with the TMDB matches as result rows
+  // "Which one is it?" — a side panel L (sheet on phones) with the TMDB matches as result rows
   let pickPanel = null;
   async function openPicker(results, entryTitle) {
     await mssLoadScript('js/panel.js');

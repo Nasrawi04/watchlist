@@ -308,7 +308,7 @@ const MSSNotifSettings = (() => {
     showToast(on ? 'Pop-up alerts on.' : 'Pop-up alerts off — new notifications just show on the bell.');
   }
 
-  /* the friend picker: a side panel S (full page on phones) — search, tick people, Clear / Done */
+  /* the friend picker: a side panel S (sheet on phones) — search, tick people, Clear / Done */
   let panel = null;
   async function pick(k) {
     const s = st(k);

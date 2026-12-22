@@ -123,7 +123,7 @@ const MSSDiary = (() => {
   }
 
   /* ── The picker ── */
-  // a side panel S (full page on phones): Today / Yesterday / a date, the time, Save
+  // a side panel S (sheet on phones): Today / Yesterday / a date, the time, Save
   async function pick(o) {
     const st = { date: o.date === undefined ? todayISO() : o.date, time: o.time === undefined ? hhmm(Date.now()) : o.time, release: o.release || null };
     await mssLoadScript('js/panel.js');
@@ -299,7 +299,7 @@ const MSSDiary = (() => {
       keepUnknown(ids, !!p.unknown && !col);
     }
   }
-  // Right after a show is logged across seasons: the same choice in a side panel S (full page on phones)
+  // Right after a show is logged across seasons: the same choice in a side panel S (sheet on phones)
   async function seasonsPanel(rows) {
     await mssLoadScript('js/panel.js');
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: `When did you watch ${rows[0].title}?`, subtitle: `${what(rows)} · ${rows.length} episodes`,

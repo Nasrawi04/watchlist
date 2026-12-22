@@ -805,7 +805,7 @@ function egTie(kind) {
   S.tie = list.length > 1 ? { kind, list, i: 0 } : null;
   egOpen(list[0].s, list[0].ep.n, true);
 }
-// One episode: a side panel L (full page on phones) with its still; ‹ Prev / Next › (and ← →) step through
+// One episode: a side panel L (sheet on phones) with its still; ‹ Prev / Next › (and ← →) step through
 let egPanel = null, egAt = null;
 async function egOpen(sn, n, inTie) {
   if (!inTie) S.tie = null;

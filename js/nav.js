@@ -119,7 +119,7 @@ document.addEventListener('mss:watched', async ev => {
   _navPickAsk(e, opts);
 });
 // "Does this count?" after marking a title Watched: one challenge → the shared confirm; several → a side panel S
-// (full page on phones) with a box to tick for each
+// (a sheet on phones) with a box to tick for each
 let _navPickPanel = null;
 async function _navPickAsk(e, opts) {
   if (opts.length === 1) {

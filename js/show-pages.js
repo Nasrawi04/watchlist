@@ -640,7 +640,7 @@ const MSSShowPage = (() => {
     } catch (err) { console.error('Note reaction:', err); showToast(isRateLimitError?.(err) ? RATE_LIMIT_MESSAGE : 'Couldn’t save that — try again.', 'err'); }
   }
 
-  /* ── Replies: a side panel S (full page on phones) with the note's replies (likes / dislikes on each,
+  /* ── Replies: a side panel S (sheet on phones) with the note's replies (likes / dislikes on each,
      remove your own) and the reply box pinned at the bottom ── */
   let RP = null;   // { id, list }
   let rpPanel = null;

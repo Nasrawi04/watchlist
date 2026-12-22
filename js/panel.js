@@ -5,14 +5,14 @@
    MSSPanel.open(o) → a handle
      o.size      'S' (440px) | 'L' (600px) — a side panel from the right, full height, while it leaves
                  at least 320px of the page beside it; otherwise (phones, small tablets, short
-                 landscape screens) a full page with a back arrow and a bottom bar — except an 'S'
-                 panel, which is a bottom sheet there (owner, 25 Nov 2026: small things don't need a
-                 whole page): a grab handle, as tall as what's in it (up to ~64% of the screen); drag
-                 it up for the full height (its content scrolls then), down to make it smaller or close
-                 it; tap outside or ✕ to close; it sits on top of the keyboard. o.sheet: false → a full
-                 page instead; 'tall' → a sheet for any size or kind, at its full height from the start (someone's rating
-                 on a title's page: title-view.js), pulled down from its header or top to close (kind 'title' and o.head panels are always full pages); o.fit: true → it opens at its own
-                 height whenever that fits the screen, not at half (a calendar should show every week)
+                 landscape screens) a bottom sheet over the page you were on (small panels since 25 Nov 2026,
+                 every panel since 22 Dec 2026, owner: a full page only for the thing you came for): a grab
+                 handle, drag it down, tap outside, ✕ or Back to close; it sits on top of the keyboard.
+                   S          as tall as what's in it, up to about half the screen; drag it up for the full height
+                   S, 'title' or o.fit: true → its own height at once, up to the full height
+                   L          (or o.sheet: 'tall') the full height from the start
+     o.sheet     false → a full page on phones instead, with a back arrow and a bottom bar: for work a swipe
+                 down shouldn't end — pictures you drag into place, long forms, Create card
      o.kind      'title'   → the header shows the title's backdrop behind the title (o.backdrop = an entry → its
                                owner's backdrop, or { type: 'tv' | 'movie', id } → yours — MSSBackdrop; o.tallHero → a taller picture; o.heroImg = an image URL to use instead (an episode's still); o.poster = an image URL → the poster beside the title); no backdrop → a plain title row
                  'generic' → no header bar on a side panel: the title sits at the top of the body
@@ -34,7 +34,6 @@
      o.route, o.id   the address shows ?panel=route&pid=id (pid, so the page's own ?id= stays), so links and Back work (see route())
      o.dirty     () => true while there are unsaved changes → closing asks "Discard changes?"
      o.create    true → as a full page it slides up (a new thing, like + Add) instead of in from the right
-     o.as        'page' → always a full page (the ⋯ menu's action page)
      o.onClose   called once it has closed
      o.head      Node | HTML — a header of the panel's own instead of the title row (its ✕ / Back are
                  buttons with class lyr-x / lyr-back); o.label names the panel then
@@ -43,7 +42,7 @@
 
    handle.body   the scrolling content element      handle.setTitle(title, subtitle)
    handle.setBody(nodeOrHtml, morph)   handle.setHead(nodeOrHtml, morph)  (morph: update in place — mssMorph — instead of rebuilding)   handle.setRoute(id) (a new ?id=, same history entry)   handle.setFooter(footer)   handle.busy(on)   handle.setMedia(url | null)
-   handle.setPrimary({ label, disabled })   handle.setHero(url | null)   handle.setPoster(url | null)   handle.isPage (a full page right now)
+   handle.setPrimary({ label, disabled })   handle.setHero(url | null)   handle.setPoster(url | null)   handle.isPage (a phone layout right now: a sheet or a full page)
    handle.fieldError(input, message | '')   handle.banner(message | '', retryFn)
    handle.close()  (asks first when dirty)   handle.closeNow()
 
@@ -77,9 +76,9 @@ const MSSPanel = (() => {
   let n = 0, hist = 0;       // history entries this page pushed for panels
   let closing = false;
 
-  const sideFor = o => o.as !== 'page' && mssLayerFits(WIDTH[o.size] || WIDTH.S);
-  // not beside the page: a small panel is a bottom sheet, anything else a full page
-  const sheetFor = o => o.as !== 'page' && (o.sheet === 'tall' || o.sheet !== false && (o.size || 'S') === 'S' && o.kind !== 'title' && o.head == null);
+  const sideFor = o => mssLayerFits(WIDTH[o.size] || WIDTH.S);
+  // not beside the page: a bottom sheet — 'tall' (full height), 'fit' (its own height), 'half' (opens at half) — or '' = a full page
+  const sheetFor = o => o.sheet === false ? '' : o.sheet === 'tall' || o.size === 'L' ? 'tall' : o.fit || o.kind === 'title' ? 'fit' : 'half';
   const html = x => typeof x === 'string' ? x : '';
 
   function header(P) {
@@ -94,7 +93,7 @@ const MSSPanel = (() => {
   function build(P) {
     const o = P.o, ov = document.createElement('div');
     ov.className = 'lyr' + (o.kind === 'title' ? ' is-title' : ' is-generic') + (o.create ? ' is-create' : '') + (o.tallHero ? ' is-tall-hero' : '');
-    if (o.sheet === 'tall') ov.classList.add('is-tall');
+    if (sheetFor(o) === 'tall') ov.classList.add('is-tall');
     ov.style.setProperty('--lyr-w', (WIDTH[o.size] || WIDTH.S) + 'px');
     ov.innerHTML = `<section class="lyr-card" role="dialog" aria-modal="true" aria-labelledby="${P.id}-t" tabindex="-1">
         <span class="lyr-grab" aria-hidden="true"></span>
@@ -121,7 +120,7 @@ const MSSPanel = (() => {
     return ov;
   }
   function paintMode(P) {
-    const side = sideFor(P.o), sheet = !side && sheetFor(P.o), was = P.ov.classList.contains('is-sheet');
+    const side = sideFor(P.o), sheet = !side && !!sheetFor(P.o), was = P.ov.classList.contains('is-sheet');
     P.ov.classList.toggle('is-side', side);
     // a sheet is "a phone layout" too (is-page: the phone sizes, no field focused on open), drawn as a sheet (is-sheet)
     P.ov.classList.toggle('is-page', !side);
@@ -389,8 +388,9 @@ const MSSPanel = (() => {
   const SETTLE = 'transform .38s cubic-bezier(.2,.9,.25,1), height .38s cubic-bezier(.2,.9,.25,1)';
   function sheetMeasure(P) {
     const card = P.ov.firstElementChild, S = P.sh;
-    if (P.o.sheet === 'tall') { S.H = vh(P) - SHEET_GAP; S.stops = { full: 0, closed: S.H }; S.at = 'full'; card.style.height = S.H + 'px'; return; }
-    const room = vh(P) - SHEET_GAP, cap = P.o.fit ? room : Math.round(vh(P) * SHEET_HALF);   // fit: opens whole when it fits the screen (a calendar)
+    const mode = sheetFor(P.o);
+    if (mode === 'tall') { S.H = vh(P) - SHEET_GAP; S.stops = { full: 0, closed: S.H }; S.at = 'full'; card.style.height = S.H + 'px'; return; }
+    const room = vh(P) - SHEET_GAP, cap = mode === 'fit' ? room : Math.round(vh(P) * SHEET_HALF);   // fit: opens whole (a calendar), or at the full height and scrolls
     card.style.height = 'auto';
     // everything in it, at its natural height (less the colour that hangs below the screen — CSS --sheet-ext). The body is
     // flex:1 (min-height 0) so it can scroll; Safari counts a flex:1 body as 0 tall inside a card of auto height, so the
@@ -402,8 +402,9 @@ const MSSPanel = (() => {
     if (body) body.style.flex = '';
     const tall = nat > cap;
     S.H = tall ? room : Math.min(nat, room);
-    S.stops = tall ? { full: 0, half: S.H - cap, closed: S.H } : { open: 0, closed: S.H };
-    if (!(S.at in S.stops) || S.at === 'closed') S.at = tall ? 'half' : 'open';
+    S.stops = !tall ? { open: 0, closed: S.H } : cap < room ? { full: 0, half: S.H - cap, closed: S.H } : { full: 0, closed: S.H };
+    if (!(S.at in S.stops) || S.at === 'closed') S.at = !tall ? 'open' : cap < room ? 'half' : 'full';
+    P.ov.classList.toggle('is-full', S.at === 'full');   // it grew past the screen (or shrank back): its content scrolls (or needn't)
     card.style.height = S.H + 'px';
   }
   function sheetPlace(P, off, animate) {
@@ -468,7 +469,7 @@ const MSSPanel = (() => {
     const begin = (x, y, target) => {
       if (!ov.classList.contains('is-sheet') || !P.sh || P.sh.closing) return;
       if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;   // fields keep their touches
-      const inBody = !target.closest('.lyr-top, .lyr-head, .lyr-grab, .lyr-foot');
+      const inBody = !target.closest('.lyr-top, .lyr-head, .lyr-hero, .lyr-grab, .lyr-foot');
       g = { x0: x, y0: y, off0: P.sh.off, own: null, inBody, sc: inBody ? scroller(target) : null, pts: [] };
     };
     const move = (x, y, ev) => {

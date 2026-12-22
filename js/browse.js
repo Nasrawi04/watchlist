@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    browse.js — Browse (MSSBrowse): the panel and the Browse Results page (Discover redesign)
 
-   The panel: a side panel on a computer, a full page on a phone (MSSPanel, panel.js). Every choice
+   The panel: a side panel on a computer, a sheet on a phone (MSSPanel, panel.js). Every choice
    can be combined, and nothing changes until you press Show results:
      Type · Release year (from / to, or Upcoming) · Genres (several: all of them or any) · Country ·
      Where to watch (Watch in + one or more services, or cinemas) · Sort by ·

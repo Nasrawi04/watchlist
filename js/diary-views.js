@@ -1042,7 +1042,7 @@ const MSSDiaryPage = (() => {
   }
 
   /* ── Log a watch (on a day, or any day from the Timeline) ── */
-  // a side panel S (full page on phones) in two steps: find the title, then what you watched and when
+  // a side panel S (sheet on phones) in two steps: find the title, then what you watched and when
   async function add(s) {
     let when = s || today();
     await mssLoadScript('js/panel.js');

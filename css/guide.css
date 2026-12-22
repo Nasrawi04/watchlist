@@ -9,7 +9,7 @@
 .gd-title { font:600 28px/1.1 var(--serif); color:var(--text-heading); margin:4px 0 0; }
 .gd-x, .gd-back { display:inline-flex; align-items:center; gap:6px; min-height:40px; border-radius:var(--radius-sm); border:1px solid var(--border-default); background:var(--surface-card);
   color:var(--text-heading-2); cursor:pointer; font:600 13.5px var(--sans); }
-.gd-home-t { display:flex; align-items:center; gap:12px; } .gd-close { width:40px; padding:0; justify-content:center; }
+.gd-home-t { display:flex; align-items:center; gap:12px; }
 .gd-x { width:40px; justify-content:center; padding:0; flex:none; } .gd-back { padding:0 12px 0 8px; }
 .gd-x:hover, .gd-back:hover { border-color:var(--border-brand); }
 .gd { padding:16px 22px 28px; }

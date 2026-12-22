@@ -179,7 +179,7 @@ const MSSList = (() => {
   const tmdbKey = e => e._season ? `tmdb:tv:${e.tmdb_id}~s${e._season}` : e.tmdb_id && e.tmdb_type ? `tmdb:${e.tmdb_type}:${e.tmdb_id}` : null;
   const holds = (l, e) => (l.items || []).some(id => id === e.id || (tmdbKey(e) && id === tmdbKey(e)));
   const addResolve = id => isTmdbId(id) ? tmdb(id) : add?.map[id] || null;
-  // a side panel S (full page on phones) with the title's backdrop: your lists to tick, New list, Done
+  // a side panel S (sheet on phones) with the title's backdrop: your lists to tick, New list, Done
   let addPanel = null;
   function addClose() { addPanel?.close(); }
   async function addTo(entry) {

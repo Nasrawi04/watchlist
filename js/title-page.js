@@ -1088,7 +1088,7 @@ function _tpEpsPaint() {
     + (eps.length ? `<div class="tp-eps">${eps.map((ep, i) => _tpEpRowHTML(ep, s, i + 1)).join('')}</div>` : '<p class="tv-muted">No episode data for this season yet.</p>');
 }
 
-/* ── A season or an episode opens in a side panel first (a full page on phones); View full page → its page.
+/* ── A season or an episode opens in a side panel first (a sheet on phones); View full page → its page.
    Ctrl / ⌘-click or a middle click still opens the page in a new tab. ── */
 const _tpNewTab = ev => !!ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1);
 async function _tpSeasonEps(s) {

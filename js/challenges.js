@@ -469,7 +469,7 @@ const MSSChallenges = (() => {
   /* ── New challenge / invite popups (same shell as New Poll) ── */
   let form = null;
   async function popup(title, body, foot) {
-    const h = await _socDialog('chForm', title, closeForm, 'L');
+    const h = await _socDialog('chForm', title, closeForm, 'L', undefined, false);
     document.getElementById('chFormBody').innerHTML = body;
     document.getElementById('chFormFoot').innerHTML = foot;
     if (!h.isPage) document.getElementById('chT')?.focus();

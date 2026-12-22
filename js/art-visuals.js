@@ -5,7 +5,7 @@
      "New rating: Art & Visuals" — Rate them now · Later · Don't show again (the shared confirm, showConfirm).
      Later (or Esc / tapping outside) → asked again next visit (sessionStorage), only within the week.
      Rate them now or Don't show again → never asked again on this device (localStorage msf_artvis_<id>).
-   Rate them now opens the quick rater: a side panel on desktop, a full page on phones (MSSPanel, panel.js).
+   Rate them now opens the quick rater: a side panel on desktop, a sheet on phones (MSSPanel, panel.js).
    One title at a time — poster, title, only the new rating — Save & next / Skip, "3 of 24", then All done.
    Back / ✕ / Esc / the phone's Back gesture close it; what was saved stays saved. Only titles you've already
    rated (a core rating) and that don't have Art & Visuals yet are listed — a title with no ratings, or only an

@@ -1081,7 +1081,7 @@ async function _msgOnlineTap(btn) {
   showToast('Saved');
 }
 // Set, change or remove, in the site's small popup: one keypad that asks one thing at a time
-// Passcode: a side panel S (full page on phones) with the keypad, one question at a time
+// Passcode: a side panel S (sheet on phones) with the keypad, one question at a time
 async function _lockDialog(mode) {
   const title = { set: 'Set a passcode', change: 'Change your passcode', remove: 'Remove your passcode' }[mode];
   await mssLoadScript('js/panel.js');
@@ -1120,7 +1120,7 @@ async function _lockDialog(mode) {
   if (!h.isPage) pad.focusTarget()?.focus?.();
   window._lockClose = done;
 }
-// Asks for one secret (a side panel S, full page on phones). submit() → a message to show, or nothing when it's done.
+// Asks for one secret (a side panel S, sheet on phones). submit() → a message to show, or nothing when it's done.
 async function _askSecret({ title, message, label, ok, autocomplete, safe, submit }) {
   await mssLoadScript('js/panel.js');
   let h = null;

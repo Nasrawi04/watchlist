@@ -6,9 +6,8 @@
      · desktop (a side panel L fits beside the page): a side panel on the right over the dimmed,
        slightly blurred page (it can't scroll; a click outside closes the panel). ‹ › step through
        the list the card was in ("3 of 102 · Watchlist"), "Open full page ↗" goes to item.html.
-     · narrower screens (where panels are full pages — phones, small tablets): tapping a title, yours or
-       someone else's, slides it up over the page as a tall sheet (panel.js o.sheet 'tall'), with Open full page on it.
-       A title that's in nobody's library (a recommendation) opens item.html; Back returns to where you were.
+     · narrower screens (phones, small tablets): tapping any title — yours, someone else's, one on Discover — slides it up
+       over the page as a tall sheet (panel.js), with Open full page on it.
      · item.html: the full page — two columns on desktop, one on phones with a sticky tab bar and a
        bottom bar that changes with the tab.
 
@@ -30,7 +29,7 @@
      MSSViews.openItem(item)   a TMDB title ({ tmdb_id, media_type, title, year, poster_url, … })
      MSSViews.open(entry, { own, otd: { years, date, rewatchNo, i, n, step(dir), diary(), rewatch(button) } })
                                On This Day: the panel's header and Title Info, no tabs; ‹ › between the day's
-                               anniversaries; the bar: View in Diary + Rewatch only (a full page on phones too)
+                               anniversaries; the bar: View in Diary + Rewatch only (a sheet on phones too)
      MSSViews.resume()         Back from a page left from inside the panel → { id, view } to reopen
      MSSViews.close() · MSSViews.has(view)
      MSSViews.mountPage(root, { entryId | item, tab })   item.html
@@ -351,7 +350,6 @@ const MSSViews = (() => {
     const otd = t.o?.otd;
     if (m === 'panel' && otd) {
       top = `<div class="tv-top">
-        <button type="button" class="tv-round lyr-back tv-otd-back" aria-label="Back">${icon('back', 16)}</button>
         ${otd.n > 1 ? `<button type="button" class="tv-round" data-a="otdPrev" aria-label="Previous anniversary"${otd.i > 0 ? '' : ' disabled'}>${icon('chevleft', 16)}</button>
           <button type="button" class="tv-round" data-a="otdNext" aria-label="Next anniversary"${otd.i < otd.n - 1 ? '' : ' disabled'}>${icon('chevright', 16)}</button>
           <span class="tv-count" aria-live="polite">${otd.i + 1} of ${otd.n} · On This Day</span>` : ''}
@@ -376,7 +374,7 @@ const MSSViews = (() => {
       crumb = `<div class="tv-crumb" role="navigation" aria-label="Breadcrumb"><a href="${esc(from.url)}" data-a="back">${icon('back', 14)}<span>${esc(from.label)}</span></a>
         ${t.e ? `<span aria-hidden="true">/</span><span>${esc(SECTION[shown(t).status] || '')}</span>` : ''}<span aria-hidden="true">/</span><span aria-current="page" translate="no">${esc(t.it.title)}</span></div>`;
     }
-    const chips = m === 'page' || (m === 'panel' && !(t.sheet && !sideFits()))   // the phone's tall sheet: the phone page's one line of facts
+    const chips = m === 'page' || (m === 'panel' && sideFits())   // the phone's sheet: the phone page's one line of facts
       ? `<div class="tv-chips">${[years(t), ageRating(t), runtime(t), genres(t)[0]].filter(Boolean).map(x => `<span class="tv-chip">${esc(x)}</span>`).join('')}${tmdb ? `<span class="tv-chip">${mssR1(Number(tmdb))} TMDB</span>` : ''}</div>`
       : `<p class="tv-facts">${facts.map(esc).join('<span class="tv-sep" aria-hidden="true">·</span>')}</p>`;
     const favChip = fav ? `<span class="tv-fav">${icon('heart', 13)}<span>Fav character</span><b translate="no"${fav !== favFull ? ` title="${esc(favFull)}"` : ''}>${esc(fav)}</b></span>` : '';
@@ -455,7 +453,8 @@ const MSSViews = (() => {
   const tmCast = t => (t.d?.credits?.cast || []).map(p => ({ actor: p.name, character: mssCharName(p.character), photo: p.profile_path ? `https://image.tmdb.org/t/p/w185${p.profile_path}` : null, personId: p.id }));
   function castRowHTML(t, n) {
     if (!t.it.tmdb_id) return '';
-    const dir = directors(t);
+    if (!page && !sideFits()) n = Math.min(n, 5);   // the phone sheet: five across, so a long surname isn't cut in two
+    const dir = directors(t).slice(0, n);
     const cast = (t.cast?.length ? t.cast : t.cast ? tmCast(t) : []).slice(0, n - dir.length);
     const h = isMovie(t) ? (dir.length > 1 ? 'Directors & cast' : 'Director & cast') : 'Creators & cast';
     if (!t.cast && t.loading !== false) return sec(h, `<div class="tv-people is-loading" style="--n:${n}">${'<div class="tv-person"><span class="tv-face"></span><b></b></div>'.repeat(n)}</div>`);
@@ -1303,11 +1302,9 @@ const MSSViews = (() => {
     const t = { e, it: itemOf(e || entry), own, profile: o.profile || null, o, mine: own ? e : undefined, noteView: !!o.note && !o.season && hasReview(e), season: Number(o.season) || 0 };
     start(t, o.start || (o.note ? 'note' : undefined));
     if (o.edit && own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }   // straight into writing the review
-    // yours or someone else's, wherever it's tapped (Library, Home, a title's Community, profiles, lists, notes): phones keep the page and
-    // slide it up as a tall sheet, the side panel's content with Open full page (owner, 19–20 Dec 2026). A title nobody's entry is behind
-    // (openItem) still goes to its full page; On This Day keeps its own full page
-    t.sheet = !!e && !page && !o.otd;
-    if (!sideFits() && !o.otd && !t.sheet) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
+    // wherever it's tapped, phones keep the page and slide it up as a tall sheet (panel.js), the side panel's content with Open full page
+    // (owner, 19–22 Dec 2026: Discover's titles and On This Day too). On a title's own full page (item.html) the next one is a page as well
+    if (page && !sideFits()) { goPage(pageURL(t) + (t.editing ? '&edit=1' : '')); return; }
     show(t);
   }
   async function openItem(item) {
@@ -1315,7 +1312,7 @@ const MSSViews = (() => {
     if (!it.tmdb_id) return;
     if (!(await MSSAge.guard(it.media_type, it.tmdb_id))) return;
     const t = { e: null, it, own: false, o: {}, mine: undefined, tab: null, season: Number(it._season) || 0, rec: item.why || lastCard?.matches?.('.dz-rec') ? { seed: item.seed || null } : null };   // a recommendation's card (seed: the title behind its reason)
-    if (!sideFits()) { goPage(pageURL(t) + (t.season ? `&s=${t.season}` : '')); return; }
+    if (page && !sideFits()) { goPage(pageURL(t) + (t.season ? `&s=${t.season}` : '')); return; }
     show(t);
   }
   async function show(t) {
@@ -1331,7 +1328,7 @@ const MSSViews = (() => {
     await mssLoadScript('js/panel.js');
     if (T !== t) return;
     if (!panel) {
-      panel = MSSPanel.open({ size: 'L', kind: 'title', head: '', sheet: t.sheet ? 'tall' : undefined, label: t.it.title || 'Title', route: 'title', id: routeId(t), dirty: noteDirty,
+      panel = MSSPanel.open({ size: 'L', kind: 'title', head: '', label: t.it.title || 'Title', route: 'title', id: routeId(t), dirty: noteDirty,
         onClose: () => { panel = null; if (!page) T = null; } });
       bind(panelCard());
     } else { panel.setRoute(routeId(t)); panel.body.scrollTop = 0; }

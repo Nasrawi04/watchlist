@@ -851,7 +851,7 @@ const MSSHome = (() => {
     barState();
   }
 
-  /* ── Widgets panel: every widget with a switch (the site's side panel; a full page on phones) ── */
+  /* ── Widgets panel: every widget with a switch (the site's side panel; a sheet on phones) ── */
   let panel = null;
   function panelBody() {
     return `<p class="mh-pn-lede">Turn sections on or off. Your layout is saved to your account, so it follows you to your other devices.</p>
@@ -862,7 +862,7 @@ const MSSHome = (() => {
   function panelSync() { document.querySelectorAll('[data-pn]').forEach(b => b.setAttribute('aria-checked', !L.hidden.includes(b.dataset.pn))); }
   async function widgets() {
     await mssLoadScript('js/panel.js');
-    // a side panel where it fits; a full page on phones
+    // a side panel where it fits; a sheet on phones
     panel = MSSPanel.open({ kind: 'generic', size: 'S', title: 'Widgets', subtitle: 'Your home page', label: 'Widgets', body: panelBody(), onClose: () => { panel = null; } });
   }
 

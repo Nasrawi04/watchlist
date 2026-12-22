@@ -932,7 +932,7 @@ const MSSChat = (() => {
     try { await blockUser(c.other.id); showToast('Blocked'); leaveRoom(); await loadThread(); await loadChats(); }
     catch (err) { showToast(err?.hint || `Couldn’t block ${MSSPeople.pro(c.other).them} — try again.`, 'err'); }
   }
-  // New chat: a side panel S (full page on phones) — search your friends, tap one
+  // New chat: a side panel S (sheet on phones) — search your friends, tap one
   async function newChat() {
     await mssLoadScript('js/panel.js');
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'New chat',

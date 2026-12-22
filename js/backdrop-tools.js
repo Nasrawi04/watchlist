@@ -183,7 +183,7 @@ const MSSBdTools = (() => {
           ? devs.map(d => `<div class="fr-nav-grp" role="group" aria-label="${DEV[d] || d}"><span class="fr-nav-dev">${DEV[d] || d}</span><div class="fr-nav-row">${order.filter(t => devOf(t) === d).map(chip).join('')}</div></div>`).join('')
           : `<div class="fr-nav-grp"><div class="fr-nav-row">${order.map(chip).join('')}</div></div>`}</div>
       </div>`;
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Adjust framing', subtitle: o.title || '', label: 'Adjust the backdrop framing',
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', sheet: false, title: 'Adjust framing', subtitle: o.title || '', label: 'Adjust the backdrop framing',
       body: `${navHTML}
         <div class="fr-now">
           <div class="fr-now-t"><span class="fr-now-k">Now framing</span><b id="frNowL"></b><small id="frNowD"></small></div>

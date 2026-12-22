@@ -3185,10 +3185,13 @@ html:has(.lyr.is-sheet.open), html:has(.lyr.is-sheet.open) body { overscroll-beh
 .lyr.is-page .lyr-bar .lyr-title { font-size:18px; }
 .lyr.is-page .lyr-bar .lyr-sub { font-size:11.5px; margin-top:2px; }
 .lyr-bar-txt { min-width:0; }
-/* a tall sheet (o.sheet 'tall'): a title's header runs to its top edge, the handle on the picture */
-.lyr.is-sheet.is-tall .lyr-card { border-color:transparent; }
-.lyr.is-sheet.is-tall .lyr-grab { position:absolute; z-index:2; top:0; inset-inline:0; background:rgba(255,255,255,.62); }
-.lyr.is-sheet.is-tall .lyr-head { cursor:grab; }
+/* a title's sheet: its header runs to the top edge, the handle on the picture */
+.lyr.is-sheet.is-title .lyr-card { border-color:transparent; }
+.lyr.is-sheet.is-title .lyr-grab { position:absolute; z-index:2; top:0; inset-inline:0; background:rgba(255,255,255,.62); }
+.lyr.is-sheet.is-title:has(> .lyr-card > .lyr-hero:not(.has-img)) .lyr-grab { background:var(--border-2); }   /* no picture (yet): the panel's own colours */
+.lyr.is-sheet :is(.lyr-head, .lyr-hero) { cursor:grab; }
+.lyr.is-page.is-sheet .lyr-hero { padding-top:20px; }   /* it starts below the notch: no room kept for it */
+.lyr.is-page.is-sheet .lyr-hero + .lyr-body { padding-top:16px; }
 .lyr.is-sheet.is-tall .tv-hero { min-height:0; padding:22px 14px 16px; gap:10px; } .lyr.is-sheet.is-tall .tv-top { inset:22px 14px auto; }   /* the phone page's header, shorter: more of the screen for the ratings */
 .lyr.is-sheet.is-tall .tv-hero-main { gap:14px; margin-top:52px; } .lyr.is-sheet.is-tall .tv-poster { width:88px; } .lyr.is-sheet.is-tall .tv-hero:has(> .tv-top > .tv-count) > .tv-hero-main { margin-top:74px; }   /* from a list: ‹ › and "3 of 12" on its own line */
 
@@ -3196,7 +3199,7 @@ html:has(.lyr.is-sheet.open), html:has(.lyr.is-sheet.open) body { overscroll-beh
 .lyr.is-sheet.is-tall .tv-title { font-size:26px; } .lyr.is-sheet.is-tall .tv-title .mss-logo { max-width:min(100%, 200px); max-height:60px; }
 .lyr.is-sheet.is-tall .tv-fav { min-height:26px; padding:0 9px; gap:5px; font-size:11.5px; } .lyr.is-sheet.is-tall .tv-ring { width:68px; }
 .lyr.is-sheet.is-tall .tv-tabs { padding:0 10px; gap:0; overflow:visible; } .lyr.is-sheet.is-tall .tv-tab { flex:1 1 auto; justify-content:center; min-width:0; min-height:48px; padding:0 4px; gap:4px; font-size:13px; }   /* the phone page's tabs: they fill the width */
-.lyr.is-page.is-sheet.is-tall .lyr-head + .lyr-body { padding:0; }
+.lyr.is-page.is-sheet .lyr-head + .lyr-body { padding:0; }
 .lyr-top { display:flex; align-items:flex-start; gap:12px; margin-bottom:22px; }
 .lyr-top-txt { flex:1; min-width:0; padding-top:5px; }
 .lyr.is-page .lyr-top { display:none; }
@@ -3273,6 +3276,7 @@ html:has(.lyr.is-sheet.open), html:has(.lyr.is-sheet.open) body { overscroll-beh
 .lyr-media img { display:block; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s ease-out; }
 .lyr-media.is-loaded img { opacity:1; }
 .lyr.is-page .lyr-media { margin:-16px -16px 16px; }
+.lyr.is-page.is-sheet .lyr-media { margin-top:0; }
 @media (prefers-reduced-motion:reduce) { .lyr-media img { transition:none; } }
 
 /* A search field in a panel (Add new entry, Update details, the pickers): magnifier inside the field */
@@ -3900,6 +3904,7 @@ button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offs
 /* Inside its side panel / full page: the hero runs edge to edge, the panel's footer holds the buttons */
 .lyr .qp { margin:-20px -20px 0; }
 .lyr.is-page .qp { margin:-16px -16px 0; }
+.lyr.is-page.is-sheet .qp { margin-top:0; }   /* under the sheet's title row, not over it */
 .qp-hero { position:relative; isolation:isolate; overflow:hidden; padding:18px 20px 22px; color:#EDEDED; background:#090D0A; flex-shrink:0; }
 .qp-backdrop { position:absolute; inset:-30px; z-index:-2; background:#131815 center/cover no-repeat; filter:blur(5px) saturate(1.1); opacity:.7; transform:scale(1.08); transition:background-image .3s; }
 .qp-hero::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(4,19,10,.35), rgba(4,19,10,.82) 70%, rgba(4,19,10,.95)); }
@@ -8066,8 +8071,6 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .tv-otd svg { width:13px; height:13px; flex:none; }
 .tv-otd > span { display:inline-flex; align-items:center; gap:6px; }
 /* On This Day on phones: the panel is a full page — Back instead of ✕, and the title page's phone header sizes */
-.tv-otd-back { display:none; }
-.lyr.is-page .tv-otd-back { display:inline-grid; }
 .lyr.is-page .tv-hero { padding:14px 16px 18px; }
 .lyr.is-page .tv-top { inset:calc(12px + env(safe-area-inset-top)) 16px auto; }
 .lyr.is-page .tv-hero-main { gap:14px; margin-top:132px; }
@@ -8075,7 +8078,6 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .lyr.is-page .tv-title { font-size:28px; }
 .lyr.is-page .tv-ring { width:74px; align-self:flex-end; } .lyr.is-page .tv-ring circle { stroke-width:8; } .lyr.is-page .tv-ring b { font-size:26px; }
 .lyr.is-page .tv-otd { font-size:11.5px; padding:4px 10px; }
-.lyr.is-page .tv-otd-back ~ .is-wide { display:none; }
 .lyr.is-page .tv-status.is-otd { letter-spacing:.06em; white-space:nowrap; }
 
 /* The Diary's strip */
@@ -8581,6 +8583,7 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .tv-ring circle { fill:none; stroke-width:7; }
 .tv-ring-track { stroke:rgba(255,255,255,.18); }
 .tv-ring-fill { stroke:var(--ring); stroke-linecap:round; }
+.tv-ring.is-empty .tv-ring-fill { display:none; }   /* no score: no dot (a round cap at zero length) */
 .tv-ring b { position:relative; font:400 40px/1 var(--bebas); color:var(--ring); letter-spacing:.01em; padding-top:.08em; }   /* Bebas sits a touch high: nudged to the optical centre */
 .tv-ring.is-s { width:74px; } .tv-ring.is-s circle { stroke-width:8; } .tv-ring.is-s b { font-size:26px; }
 .tv-ring.is-l { width:156px; } .tv-ring.is-l b { font-size:54px; }

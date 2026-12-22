@@ -40,14 +40,14 @@ async function _socRpc(fn, args) {
   return data;
 }
 // The social forms (New Poll, Recommend, Movie Night, Challenges, Blend's surprise pick): a side panel
-// (S, or L for the big ones; a full page on phones) with #<id>Body and the buttons in #<id>Foot, pinned at the bottom.
+// (S, or L for the big ones; a sheet on phones — sheet: false → a full page, for the long forms) with #<id>Body and the buttons in #<id>Foot, pinned at the bottom.
 // Asking for one that's open just retitles it. onClose runs once it has closed (however it closed);
 // dirty() → true while something was typed: closing it (✕, Back, Cancel → _socDialogCancel) asks first.
 const _socPanels = {};
-async function _socDialog(id, title, onClose, size = 'S', dirty) {
+async function _socDialog(id, title, onClose, size = 'S', dirty, sheet) {
   if (_socPanels[id]) { _socPanels[id].setTitle(title); return _socPanels[id]; }
   await mssLoadScript('js/panel.js');
-  const h = MSSPanel.open({ size, kind: 'generic', title, dirty, body: `<div id="${id}Body"></div>`, footer: { dock: `<div class="soc-foot" id="${id}Foot"></div>` },
+  const h = MSSPanel.open({ size, sheet, kind: 'generic', title, dirty, body: `<div id="${id}Body"></div>`, footer: { dock: `<div class="soc-foot" id="${id}Foot"></div>` },
     onClose: () => { if (_socPanels[id] !== h) return; delete _socPanels[id]; onClose?.(); } });
   _socPanels[id] = h;
   return h;

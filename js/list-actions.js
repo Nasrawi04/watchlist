@@ -109,7 +109,7 @@ const MSSListActions = (() => {
     }
   }
 
-  /* ── Collaborators: a side panel S (full page on phones) — the invite link, then your friends ── */
+  /* ── Collaborators: a side panel S (sheet on phones) — the invite link, then your friends ── */
   let C = null;   // { list, people: [{ user_id, status, profile }], friends, panel, then }
   async function collab(list, then) {
     if (!me() || list.user_id !== me()) return;

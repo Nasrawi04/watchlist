@@ -2,7 +2,7 @@
    sort-filter.js — Shared Sort & Filter system (v640)
 
    One implementation of the Sort / Filter panels for every page (side panel S on
-   wide screens, a full page on phones — js/panel.js, loaded on first open).
+   wide screens, a sheet on phones — js/panel.js, loaded on first open).
    Each page registers a "scope" describing what's different about it
    (which sorts, which filters, where its entries come from, how to
    re-render), and gets the exact same popups, behavior and fixes.

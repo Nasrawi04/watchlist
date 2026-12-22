@@ -43,7 +43,7 @@ const MSSBackdropPicker = (() => {
     B = { o, cur, sel: cur ? (cur.up ? { up: cur.up, title: cur.title } : { type: cur.type, id: cur.id, title: cur.title || '' }) : null, path: pathOf(cur),
       pos: cur?.pos ? JSON.parse(JSON.stringify(cur.pos)) : null, hits: [], st: null };
     const me = B;
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: o.title || 'Backdrop', subtitle: o.subtitle || 'Any movie or show’s backdrop',
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', sheet: false, title: o.title || 'Backdrop', subtitle: o.subtitle || 'Any movie or show’s backdrop',
       body: `<div class="pf-bn${o.kind === 'poster' ? ' is-poster' : ''}"><div class="pf-bn-pv" id="bpPv"></div>
         <div class="pf-bn-tools" id="bpTools"></div>
         <div class="pf-bn-find"><div class="lyr-search"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>

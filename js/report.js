@@ -25,7 +25,7 @@ const MSSReport = (() => {
     ep_note: 'this note', ep_note_reply: 'this reply' };
   let cur = null;   // { kind, id }
 
-  // a side panel S (full page on phones): the reasons, a note, Send report (on until a reason is picked)
+  // a side panel S (sheet on phones): the reasons, a note, Send report (on until a reason is picked)
   let panel = null;
   function close() { panel?.close(); }
 
