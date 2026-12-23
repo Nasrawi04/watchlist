@@ -2,7 +2,7 @@
    events/dunesday/dunesday.css — the Dunesday event (sql/151; first window Dec 17–24, 2026)
    Loaded only while the event is live (or an admin previews it): js/events.js, config.js mssEventPaint.
 
-   The event's own parts: the wipe, the countdown chip, the choice pop-up and Settings block, the history box,
+   The event's own parts: the wipe, the countdown chip, the choice pop-up, the history box,
    the countdown, character replies, the secret's reveal and the Home banner. The two looks themselves (Arrakis /
    Doom: palettes, art behind the page, top bar, footer, the two titles' skins) are permanent: css/title-skins.css,
    which config.js loads with this file. The picker, the chip and the Home banner sit on the event's own dark stage,
@@ -26,8 +26,7 @@
 
 /* ── The Dunesday wipe: switching light / dark repaints the art layer only (never the content) —
    the old art is cut away on a diagonal, a sand front one way, a lime crack the other (700ms) ── */
-.dd-wipe { position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app); }
+.dd-wipe { position: fixed; inset: 0; z-index: -1; pointer-events: none; }   /* its picture: css/title-skins.css (the art's addresses are relative to that file) */
 .dd-wipe.to-dark { animation: ddWipeToDark 700ms cubic-bezier(.6,0,.2,1) both; }
 .dd-wipe.to-light { animation: ddWipeToLight 700ms cubic-bezier(.6,0,.2,1) both; }
 .dd-edge { position: fixed; top: -10%; height: 120%; width: 26px; z-index: -1; pointer-events: none; transform: rotate(18deg);
@@ -39,13 +38,13 @@
 @keyframes ddEdgeToDark { from { left: 120%; } to { left: -60%; } }
 @keyframes ddEdgeToLight { from { left: -60%; } to { left: 120%; } }
 
-/* ── The choice pop-up (Home, once per window) and Settings › Appearance › Event theme ──
+/* ── The choice pop-up (Home, once per window) ──
    Its own dark world, like the Dunesday challenges (docs/official-challenges-design.md), the same in light and dark:
    the two scenes with their medals and DUNESDAY on top, then four tiles, each a picture of its look. Text on the stage
    is ivory (titles --p-ivory-50, text -100 / -200: 12:1 or more on the stage's near-black); the accent caps 9:1. */
 .dd-pick-ov { position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); }
 .dd-pick-ov.open { display: flex; animation: fadeIn .2s var(--ease); }
-.dd-pick, .dd-stage { --dd-st-line: color-mix(in srgb, var(--p-ivory-100) 24%, transparent); --dd-st-acc: #F4C069;
+.dd-pick { --dd-st-line: color-mix(in srgb, var(--p-ivory-100) 24%, transparent); --dd-st-acc: #F4C069;
   color: var(--p-ivory-100); background: linear-gradient(165deg, #2A1208, #110703 38%, #050905 64%, #0D1D0B); border: 1px solid var(--dd-st-line); color-scheme: dark; }
 .dd-pick { position: relative; width: 100%; max-width: 540px; max-height: calc(100dvh - 40px); overflow: auto; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 18px; border-radius: 24px; }
@@ -75,7 +74,7 @@
 }
 @keyframes ddSheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* the four options — a radiogroup of tiles (the pop-up and Settings share it): the look's picture, its name, a tick */
+/* the four options — a radiogroup of tiles (the pop-up): the look's picture, its name, a tick */
 .dd-opt { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; min-width: 0; padding: 0; box-sizing: border-box; text-align: start; cursor: pointer; overflow: hidden;
   border-radius: 14px; border: 1px solid var(--dd-st-line); background: color-mix(in srgb, var(--p-ivory-100) 5%, transparent); color: var(--p-ivory-100); font: inherit; }
 .dd-opt:hover { border-color: color-mix(in srgb, var(--p-ivory-100) 55%, transparent); }
@@ -98,15 +97,6 @@
   border: 2px solid var(--p-ivory-50); background: color-mix(in srgb, #050905 55%, transparent); color: transparent; }
 .dd-opt[aria-checked="true"] .dd-radio { border-color: var(--dd-st-acc); background: var(--dd-st-acc); color: #241003; }
 
-/* Settings › Appearance › Event theme: the same stage, a little smaller; the tiles in a row of four on computers */
-.dd-set { display: flex; flex-direction: column; gap: 10px; }
-.dd-stage { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 14px; border-radius: 20px; }
-.dd-stage .dd-hero { height: 168px; margin: 0; } .dd-stage .dd-hero svg { width: 96px; } .dd-stage .dd-hero .cxd-name { font-size: 54px; }
-.dd-until { margin: 0 4px -2px; font: 600 12px/1.3 'Oswald', var(--sans); letter-spacing: 2.4px; text-transform: uppercase; color: var(--dd-st-acc); }
-.dd-stage .dd-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.dd-note { margin: 0 4px; font: 500 12.5px/1.5 'Manrope', var(--sans); color: var(--p-ivory-200); }
-@media (max-width: 1099px) { .dd-stage .dd-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 767px) { .dd-stage .dd-hero { height: 150px; } .dd-stage .dd-hero svg { width: 84px; } .dd-stage .dd-hero .cxd-name { font-size: 46px; } }
 
 /* ── Reduced motion: no drift, dust, breathing or wipe — the change is a 120ms fade ── */
 @media (prefers-reduced-motion: reduce) {

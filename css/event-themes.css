@@ -1,12 +1,13 @@
 /* ════════════════════════════════════════════════════════════════
    css/event-themes.css — the parts every event theme shares (js/events.js; how to add an event: docs/event-themes.md).
-   Loaded by js/events.js while any event is live (or an admin previews one); gone again when none is.
+   Loaded by js/events.js while any event is live (or an admin previews one), a theme is kept, or Settings shows the themes.
 
    An event's LOOK is not here: each look swaps the VALUES of the site's own tokens (css/theme.css) under
    :root[data-event-theme="<skin>"], so the nav, side menu, buttons, cards, pop-ups, toasts, profiles, Library
    and the phone bars follow it with no extra rules (Dunesday's two: css/title-skins.css). What's here:
      • the footer's "Event theme" button (every page, phones too — guests have no Settings)
-     • the shared picker and Settings block, used when SEVERAL events are live: each event's looks, then Normal
+     • the theme tiles in Settings › Appearance › Theme (.mss-lib): MyScreenFolio, then every event's looks, to keep
+     • the shared picker, used when SEVERAL events are live: each event's looks, then Normal
        (one event alone keeps its own branded picker, e.g. Dunesday's dark stage)
    Only theme tokens, so it reads in Light, Dark and inside any event look. Borders, not shadows.
    ════════════════════════════════════════════════════════════════ */
@@ -54,16 +55,20 @@
   border: 1px solid var(--action-primary-bg); background: var(--action-primary-bg); color: var(--text-on-primary); font: 700 15px/1.2 'Manrope', var(--sans); }
 .mss-evt-go:hover { background: var(--action-primary-hover); }
 .mss-evt-go:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
-/* Settings › Appearance › Event theme, when several are live */
+/* Settings › Appearance › Theme: every theme there is, to keep */
 .mss-evt-set { display: flex; flex-direction: column; gap: 10px; }
-.mss-evt-set .mss-evt-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 1099px) { .mss-evt-set .mss-evt-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mss-lib .mss-evt-g { margin-top: 12px; }
+.mss-lib .mss-evt-sw { height: 88px; }
+/* a look with no others beside it (Christmas, Normal, MyScreenFolio) lies along its row */
+.mss-evt-opt:only-child { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.mss-evt-opt:only-child .mss-evt-sw { flex: 0 0 calc((100% - 20px) / 3); height: 76px; border-bottom: 0; border-inline-end: 1px solid var(--border-default); }
 @media (max-width: 767px) {
   .mss-evt-ov { align-items: flex-end; padding: 0 12px calc(14px + env(safe-area-inset-bottom)); }
   .mss-evt-pick { max-height: calc(100dvh - 24px); padding: 10px 16px 18px; border-radius: 22px; animation: mssEvtUp 320ms cubic-bezier(.2,.8,.2,1) both; }
   .mss-evt-grab { display: block; }
   .mss-evt-t { font-size: 21px; }
-  .mss-evt-row, .mss-evt-set .mss-evt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mss-evt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mss-evt-opt:first-child { grid-column: 1 / -1; }
 }
 @keyframes mssEvtUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mss-evt-pick { animation: none; } }

@@ -1972,7 +1972,8 @@ function shellAccountHTML() {
       <li><a class="acct-row" href="settings.html">${ic('settings')}<span class="acct-l">Settings</span>${go}</a></li>
       <li class="acct-phone"><a class="acct-row" href="export.html">${ic('download')}<span class="acct-l">Export</span>${go}</a></li>${/* phones: You's tabs have no room for it (desktop: the You menu) */ ''}
       <li class="nav-admin-link"${admin ? '' : ' hidden'}><a class="acct-row" href="admin.html">${ic('lock')}<span class="acct-l">Admin</span><span class="acct-owner">Owner</span>${go}</a></li>
-      <li><div class="acct-row acct-theme">${ic('sun')}<span class="acct-l" id="acctThemeL">Theme</span>${mssThemeSwitch('acctThemeL')}</div></li>
+      <li><div class="acct-row acct-theme">${ic('sun')}<span class="acct-l" id="acctThemeL">Mode</span>${mssThemeSwitch('acctThemeL')}</div></li>
+      <li><a class="acct-row" href="settings.html#appearance/setThemes" onclick="_acctHide();MSSDialog.close(document.getElementById('shellAcctPage'))">${ic('brush')}<span class="acct-l">Theme</span><span class="acct-meta" data-theme-name>${escHTML(window.mssEventPaint?.name || 'MyScreenFolio')}</span>${go}</a></li>
       <li><button type="button" class="acct-row" onclick="_acctHide();_navAccounts()">${ic('users')}<span class="acct-l">Switch account</span><span class="acct-meta">${n} on this device</span>${go}</button></li>
       <li class="acct-sep"><button type="button" class="acct-row is-out" onclick="handleLogout()">${ic('logout', ' is-out')}<span class="acct-l">Sign out</span></button></li>
     </ul>`;

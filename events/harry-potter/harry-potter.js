@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════
    events/harry-potter/harry-potter.js — the Harry Potter event (sql/183; 25–31 December 2026, the HBO series' premiere
-   week): the choice pop-up, the change between Great Hall and Castle at Night, the countdown chip in the top bar, its
-   block in Settings › Appearance and the Home banner for the Harry Potter Challenge. Loaded only while it's live
+   week): the choice pop-up, the change between Great Hall and Castle at Night, the countdown chip in the top bar and
+   the Home banner for the Harry Potter Challenge. Loaded only while it's live
    (js/events.js). Looks: harry-potter.css. How events work: docs/event-themes.md (built like events/christmas/).
 
-   Site theme — your choice, until the window ends (then everyone is back on Normal). The looks are in events/registry.json;
+   Site theme — your choice, until the window ends (to keep a look for good: Settings › Appearance › Theme, js/events.js). The looks are in events/registry.json; The looks are in events/registry.json;
    Admin › Events turns each on / off, picks the default and the order:
      Harry Potter     Great Hall in light mode, Castle at Night in dark (follows the Light / Dark switch) — the default
      Great Hall       always the light parchment look          Castle at Night  always the dark look
@@ -30,7 +30,7 @@
   const runStart = () => run()?.[0] || new Date().toLocaleDateString('en-CA');
   const home = () => /\/(index\.html)?$/.test(location.pathname);
 
-  /* ── The looks: a radiogroup of picture tiles (the pop-up and Settings) ── */
+  /* ── The looks: a radiogroup of picture tiles (the pop-up) ── */
   function optsHTML(cur, labelledBy) {
     return `<div class="hp-opts" role="radiogroup" aria-labelledby="${labelledBy}">${opts().map(({ key: v, name, sub }) =>
       `<button type="button" class="hp-opt" role="radio" data-v="${esc(v)}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}">
@@ -130,21 +130,6 @@
     setTimeout(() => old.remove(), 700);
   }
 
-  /* ── Settings › Appearance › Event theme (only while it's live, and the only event live) ── */
-  async function settings(el) {
-    await mssLoadScript('js/medals.js');
-    const end = run()?.[1];
-    el.innerHTML = `<div class="hp-set">
-        <h2 class="set-sub" id="hpSetT">Event theme</h2>
-        <div class="hp-stage">${heroHTML(96)}
-          <span class="hp-until">${end ? `Until ${short(end)}` : 'Preview'}</span>
-          ${optsHTML(themeOf(), 'hpSetT')}
-          <p class="hp-note">Great Hall keeps MSF light and Castle at Night keeps it dark; Harry Potter follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
-        </div>
-      </div>`;
-    wireOpts(el.querySelector('.hp-opts'), v => MSSEvents.choose(SLUG, { theme: v }));
-  }
-
   /* ── Home: the Harry Potter Challenge — "Harry Potter · 6 days left — All eight films watched and the series in your library · 7/9".
      On every look (Normal too). Gone once the medal is yours. ── */
   async function banner() {
@@ -184,7 +169,6 @@
     },
     mode: change,
     ask,
-    settings,
     skinModes: { 'hp-night': 'dark' },
   });
 })();

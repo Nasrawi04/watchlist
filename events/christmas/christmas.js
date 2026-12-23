@@ -1,14 +1,13 @@
 /* ══════════════════════════════════════════════════════════════════════
    events/christmas/christmas.js — the Christmas event (sql/182; 24–26 December 2026): the choice pop-up, the change
-   between Morning and Night, the countdown chip in the top bar, its block in Settings › Appearance and the Home banner
+   between Morning and Night, the countdown chip in the top bar and the Home banner
    for the Christmas Movie Challenge. Loaded only while it's live (js/events.js). Looks: christmas.css. How events work:
    docs/event-themes.md.
 
-   Site theme — your choice, until the window ends (then everyone is back on Normal). The looks and how each paints the
+   Site theme — your choice, until the window ends (to keep a look for good: Settings › Appearance › Theme, js/events.js). The looks and how each paints the
    page are in events/registry.json; Admin › Events turns each on / off, picks the default and the order:
-     Christmas          Morning in light mode, Night in dark (follows the Light / Dark switch) — the default
-     Christmas Morning  always the light look           Christmas Night  always the dark look
-     Normal             the usual MSF
+     Christmas  one look: morning in light mode, night in dark (follows the Light / Dark switch)
+     Normal     the usual MSF
    The challenge (sql/171: watch one of ten Christmas classics, 24–26 Dec, the Christmas 2026 medal) is its own thing:
    it counts and gives the medal whatever look you picked, Normal too. Here only the Home banner points to it
    (the event's "medals" switch), on every look.
@@ -28,7 +27,7 @@
   const runStart = () => run()?.[0] || new Date().toLocaleDateString('en-CA');
   const home = () => /\/(index\.html)?$/.test(location.pathname);
 
-  /* ── The looks: a radiogroup of picture tiles (the pop-up and Settings) ── */
+  /* ── The looks: a radiogroup of picture tiles (the pop-up) ── */
   function optsHTML(cur, labelledBy) {
     return `<div class="xm-opts" role="radiogroup" aria-labelledby="${labelledBy}">${opts().map(({ key: v, name, sub }) =>
       `<button type="button" class="xm-opt" role="radio" data-v="${esc(v)}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}">
@@ -77,7 +76,7 @@
         <button type="button" class="dp-close xm-pick-x" aria-label="Close">${icon('x', 18)}</button>
         ${heroHTML(130)}
         <span class="xm-pick-k">Event theme${end ? ` · until ${short(end)}` : ''}</span>
-        <h2 class="xm-pick-t" id="xmPickT">${mode === 'back' ? 'Christmas is back. The same look?' : mode === 'change' ? 'Event theme' : 'Merry Christmas. Morning or night?'}</h2>
+        <h2 class="xm-pick-t" id="xmPickT">${mode === 'back' ? 'Christmas is back. The same look?' : mode === 'change' ? 'Event theme' : 'Merry Christmas. Want the Christmas look?'}</h2>
         <p class="xm-pick-m" id="xmPickM">Changes MSF’s look for Christmas. The Christmas Movie Challenge counts whichever you pick, Normal too. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'xmPickT')}
         <button type="button" class="xm-go">Use ${esc(nameOf(picked))}</button>
@@ -128,21 +127,6 @@
     setTimeout(() => old.remove(), 700);
   }
 
-  /* ── Settings › Appearance › Event theme (only while it's live, and the only event live) ── */
-  async function settings(el) {
-    await mssLoadScript('js/medals.js');
-    const end = run()?.[1];
-    el.innerHTML = `<div class="xm-set">
-        <h2 class="set-sub" id="xmSetT">Event theme</h2>
-        <div class="xm-stage">${heroHTML(96)}
-          <span class="xm-until">${end ? `Until ${short(end)}` : 'Preview'}</span>
-          ${optsHTML(themeOf(), 'xmSetT')}
-          <p class="xm-note">Christmas Morning keeps MSF light and Christmas Night keeps it dark; Christmas follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
-        </div>
-      </div>`;
-    wireOpts(el.querySelector('.xm-opts'), v => MSSEvents.choose(SLUG, { theme: v }));
-  }
-
   /* ── Home: the Christmas Movie Challenge — "Christmas · 2 days left — Watch one Christmas classic for the medal · 0/1".
      On every look (Normal too). Gone once the medal is yours. ── */
   async function banner() {
@@ -182,6 +166,5 @@
     },
     mode: change,
     ask,
-    settings,
   });
 })();

@@ -354,7 +354,7 @@
           <div><h1 class="set-title" id="pgT-look" tabindex="-1" data-title="Appearance &amp; Preferences">Appearance &amp; Preferences</h1><p class="set-lede">How MSF looks and behaves on your devices.</p></div>
         </header>
         <section class="set-pane" id="pane-appearance" aria-labelledby="paneT-appearance">
-          <h2 class="set-sub" id="paneT-appearance">Theme</h2>
+          <h2 class="set-sub" id="paneT-appearance">Mode</h2>
           <div class="set-themes" id="setTheme" role="radiogroup" aria-labelledby="paneT-appearance">
             <button type="button" role="radio" class="set-theme" data-theme-v="light" onclick="setTheme('light')">
               <span class="set-theme-pic is-light" aria-hidden="true"><i></i><span><b></b><b></b><b></b></span><i></i></span><span class="set-theme-name">Light</span><span class="set-theme-tick" data-ic="check" aria-hidden="true"></span></button>
@@ -363,7 +363,13 @@
             <button type="button" role="radio" class="set-theme" data-theme-v="system" onclick="setTheme('system')">
               <span class="set-theme-pic is-system" aria-hidden="true"><span class="is-light"><i></i><span><b></b><b></b></span><i></i></span><span class="is-dark"><i></i><span><b></b><b></b></span><i></i></span></span><span class="set-theme-name">System</span><span class="set-theme-tick" data-ic="check" aria-hidden="true"></span></button>
           </div>
-          <div id="setEventTheme" class="set-event" hidden></div>
+          <p class="set-pane-lede" id="setModeNote" aria-live="polite" hidden></p>
+          <!-- every theme (js/events.js settings()): MyScreenFolio and each event's looks, on or off the calendar -->
+          <div class="set-event" id="setThemes" aria-labelledby="setThemesT">
+            <h2 class="set-sub" id="setThemesT">Theme</h2>
+            <p class="set-pane-lede" id="setThemesNote" aria-live="polite">For all of MSF. It stays until you change it, even when an event is on.</p>
+            <div id="setThemeLib"></div>
+          </div>
         </section>
         <section class="set-pane" id="pane-preferences" aria-labelledby="paneT-preferences">
           <h2 class="set-sub" id="paneT-preferences">Preferences</h2>
@@ -705,9 +711,9 @@ function checkUsernameLive() {
   }, 400);
 }
 
-// Event theme (js/events.js, events/<slug>/): its block under Theme, only while an event is live
-function _setEventTheme() { const el = document.getElementById('setEventTheme'); if (el && typeof MSSEvents !== 'undefined') MSSEvents.settings(el); _setCharReplies(); }
-document.addEventListener('mss:events', _setEventTheme);
+// Theme (js/events.js, events/<slug>/): every theme, to keep. Drawn again when what's on changes
+function _setThemes() { const el = document.getElementById('setThemeLib'); if (el && typeof MSSEvents !== 'undefined') MSSEvents.settings(el); _setCharReplies(); }
+document.addEventListener('mss:events', _setThemes);
 // Character replies (js/character-replies.js, msf-v270): for good, so the switch lives here, not in the event's block.
 // Kept as the Dunesday event choice 'replies' (your account, or this device for a guest); hidden if the admin turned them off
 function _setCharReplies() {
@@ -717,7 +723,14 @@ function _setCharReplies() {
   document.getElementById('crSwitch').setAttribute('aria-checked', MSSEvents.choice('dunesday').replies !== false);
 }
 document.addEventListener('mss:event-choice', _setCharReplies);
-if (typeof sb !== 'undefined' && sb) mssLoadScript('js/events.js').then(() => typeof MSSEvents !== 'undefined' && MSSEvents.ready).then(_setCharReplies, () => {});
+if (typeof sb !== 'undefined' && sb) mssLoadScript('js/events.js').then(() => { _setThemes(); return typeof MSSEvents !== 'undefined' && MSSEvents.ready; }).then(_setThemes, () => {}).then(_landOnThemes);
+// Theme in the account menu: the page was still filling in when it first scrolled there, so land again once it's ready, unless you've moved
+let _moved = false;
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(t => addEventListener(t, () => { _moved = true; }, { once: true, passive: true }));
+function _landOnThemes() {
+  const go = () => { if (!_moved && location.hash === '#appearance/setThemes') document.getElementById('setThemes').scrollIntoView({ block: 'start', behavior: 'instant' }); };
+  document.readyState === 'complete' ? setTimeout(go, 60) : addEventListener('load', () => setTimeout(go, 60), { once: true });
+}
 function toggleCharReplies() {
   const sw = document.getElementById('crSwitch'), on = sw.getAttribute('aria-checked') !== 'true';
   sw.setAttribute('aria-checked', on);

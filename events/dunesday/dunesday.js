@@ -1,12 +1,12 @@
 /* ══════════════════════════════════════════════════════════════════════
    events/dunesday/dunesday.js — the Dunesday event (sql/151): the choice pop-up, the wipe, the countdown chip in
-   the top bar, and its block in Settings › Appearance. Loaded only while it's live (js/events.js). Looks: dunesday.css.
+   the top bar. Loaded only while it's live (js/events.js). Looks: dunesday.css.
 
-   Site theme — your choice, until the window ends (then everyone is back on Normal). Its looks, and how each one
+   Site theme — your choice, until the window ends (to keep a look for good: Settings › Appearance › Theme, js/events.js). Its looks, and how each one Its looks, and how each one
    paints the page, are in events/registry.json; js/events.js paints them and Admin › Events turns each one on / off
    and picks the default (sql/181). Only the looks that are on show here:
      Dunesday  Arrakis in light mode, Doom in dark (follows the Light / Dark switch, with the wipe) — the default
-     Doomsday  always the Doom look (the page stays dark)      Dune  always Arrakis (the page stays light)
+     Doomsday  always the Doom look (the page stays dark)      Dune: Part Three  always Arrakis (the page stays light)
      Normal    the usual MSF
    The footer's "Event theme" button is js/events.js's (it opens this picker while Dunesday is the only event on);
    the countdown chip shows while Dunesday is the event painting the site.
@@ -35,7 +35,7 @@
   const run = () => MSSEvents.state(SLUG).run;                 // [from, to] while live; null in a preview
   const runStart = () => run()?.[0] || new Date().toLocaleDateString('en-CA');
 
-  /* ── The four options: a radiogroup (the pop-up and Settings) — each a tile with a picture of its world ── */
+  /* ── The four options: a radiogroup (the pop-up) — each a tile with a picture of its world ── */
   function optsHTML(cur, labelledBy) {
     return `<div class="dd-opts" role="radiogroup" aria-labelledby="${labelledBy}">${opts().map(({ key: v, name, sub }) =>
       `<button type="button" class="dd-opt" role="radio" data-v="${v}" aria-checked="${v === cur}" tabindex="${v === cur ? 0 : -1}">
@@ -146,21 +146,6 @@
     old.setAttribute('aria-hidden', 'true'); edge.setAttribute('aria-hidden', 'true');
     document.body.append(old, edge);
     setTimeout(() => { old.remove(); edge.remove(); }, 760);
-  }
-
-  /* ── Settings › Appearance › Event theme (only while it's live) ── */
-  async function settings(el) {
-    await mssLoadScript('js/medals.js');
-    const end = run()?.[1];
-    el.innerHTML = `<div class="dd-set">
-        <h2 class="set-sub" id="ddSetT">Event theme</h2>
-        <div class="dd-stage">${heroHTML(96)}
-          <span class="dd-until">${end ? `Until ${short(end)}` : 'Preview'}</span>
-          ${optsHTML(themeOf(), 'ddSetT')}
-          <p class="dd-note">Doomsday and Dune keep MSF on dark or light; Dunesday follows your Light / Dark choice. ${end ? `After ${short(end)}` : 'When the event ends'} this section hides and everyone is back on Normal.${MSSEvents.signedIn() ? '' : ' Saved on this device.'}</p>
-        </div>
-      </div>`;
-    wireOpts(el.querySelector('.dd-opts'), v => MSSEvents.choose(SLUG, { theme: v }));
   }
 
 
@@ -294,7 +279,6 @@
     },
     mode: wipe,
     ask,
-    settings,
     savedLine,
   });
 })();

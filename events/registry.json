@@ -1,5 +1,5 @@
 {
-  "_about": "The event themes MSF can run (docs/event-themes.md). One entry per events/<slug>/ folder: its name, its looks (each paints <html data-event-theme=\"<skin>\"> in light and dark, force keeps the page on one mode) and the skins its titles can wear. Admin › Events reads it to list the looks and to add a new event; js/events.js reads it while an event is live. Which looks are on, the default look and the order are set in Admin › Events (events.themes / default_theme / priority, sql/181). A skin name must be unique across all events.",
+  "_about": "The event themes MSF can run (docs/event-themes.md). One entry per events/<slug>/ folder: its name, its looks (each paints <html data-event-theme=\"<skin>\"> in light and dark, force keeps the page on one mode) and the skins its titles can wear. Admin › Events reads it to list the looks and to add a new event; js/events.js reads it while an event is live. Which looks are on, the default look and the order are set in Admin › Events (events.themes / default_theme / priority, sql/181). A skin name must be unique across all events. Every look here is also a theme anyone can keep in Settings › Appearance › Theme, from the day its event first starts and for good after; give an event \"library\": false to leave it out altogether.",
   "events": {
     "dunesday": {
       "name": "Dunesday",
@@ -10,7 +10,7 @@
         {
           "key": "dunesday",
           "name": "Dunesday",
-          "sub": "Arrakis in light mode, Doom in dark",
+          "sub": "Both films in one: Arrakis in light mode, Doom in dark",
           "force": null,
           "light": "dune",
           "dark": "doom"
@@ -18,15 +18,15 @@
         {
           "key": "doom",
           "name": "Doomsday",
-          "sub": "Always the dark Doom look",
+          "sub": "Avengers: Doomsday, always dark",
           "force": "dark",
           "light": "doom",
           "dark": "doom"
         },
         {
           "key": "dune",
-          "name": "Dune",
-          "sub": "Always the light Arrakis look",
+          "name": "Dune: Part Three",
+          "sub": "Arrakis, always light",
           "force": "light",
           "light": "dune",
           "dark": "dune"
@@ -58,25 +58,9 @@
         {
           "key": "christmas",
           "name": "Christmas",
-          "sub": "Morning in light mode, Night in dark",
+          "sub": "Snowy morning in light mode, starry night in dark",
           "force": null,
           "light": "xmas-morning",
-          "dark": "xmas-night"
-        },
-        {
-          "key": "morning",
-          "name": "Christmas Morning",
-          "sub": "Always the light, snowy morning",
-          "force": "light",
-          "light": "xmas-morning",
-          "dark": "xmas-morning"
-        },
-        {
-          "key": "night",
-          "name": "Christmas Night",
-          "sub": "Always the starry, dark night",
-          "force": "dark",
-          "light": "xmas-night",
           "dark": "xmas-night"
         },
         {

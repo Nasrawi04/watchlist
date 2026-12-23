@@ -65,6 +65,7 @@
   content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app);
 }
+.dd-wipe { background: linear-gradient(var(--dd-veil), var(--dd-veil)), var(--dd-page), var(--bg-app); }   /* Dunesday's light / dark sweep (events/dunesday/dunesday.css) */
 /* Arrakis: the same sharp desert as Walked the Desert (assets/dunesday/desert-card.svg, drawn by docs/event-art/desert-card.py) —
    at least its own 1600px wide, its sun centred at the top, melting into the sand below the dunes on every width */
 :root[data-event-theme="dune"], [data-skin="dune"], .dd-wipe[data-skin="dune"] {

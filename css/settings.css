@@ -244,6 +244,12 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
 .set-theme-pic.is-system { flex-direction:row; padding:0; gap:0; }
 .set-theme-pic.is-system > span { flex-direction:column; justify-content:space-between; gap:8px; padding:10px; }
 .set-theme-pic.is-system i { width:46%; }
+/* Theme (every theme to keep; the tiles: css/event-themes.css, js/events.js). The height is held while they load, so a link to
+   Preferences below lands in the right place */
+.set-event { display:flex; flex-direction:column; gap:12px; border-radius:var(--radius); scroll-margin-top:calc(var(--nav-h) + 16px); }
+.set-event.set-flash { animation:none; background:none; box-shadow:none; }   /* landing on its heading is enough: a ring would cut through the tiles */
+#setThemeLib { min-height:621px; }
+@media (max-width:767px) { #setThemeLib { min-height:937px; } }
 
 /* Segmented: the site's pn-toggle, on the row */
 .set-seg { margin:0; }

@@ -21,7 +21,7 @@ const MSSSettingsNav = (() => {
     ['security', 'Security', 'Password, devices, message lock', 'lock', 'safety'],
     ['notifications', 'Notifications', 'What you get and what you share', 'bell', 'notifications'],
     ['preferences', 'Preferences', 'Language, episodes, region, recommendations', 'settings', 'look'],
-    ['appearance', 'Appearance', 'Light, Dark or System', 'brush', 'look'],
+    ['appearance', 'Appearance', 'Light or Dark, and your theme', 'brush', 'look'],
     ['ideas', 'Ideas & bugs', 'Vote on ideas, report bugs', 'sparkles', 'ideas'],
   ];
   const GROUPS = [['You', ['profile', 'account', 'data']], ['Safety', ['privacy', 'security']], ['App', ['notifications', 'preferences', 'appearance']], ['Community', ['ideas']]];
@@ -41,7 +41,7 @@ const MSSSettingsNav = (() => {
     setBlocked: 'block unblock users', setPassword: 'change new reset', setSessions: 'devices sessions logins sign out log out everywhere others',
     setMessages: 'passcode pin chats messages recovery code', setLang: 'translate english', setEpisodes: 'rate prompt ask always never',
     setWeekStart: 'diary calendar monday sunday saturday first day', setRegion: 'country where to watch streaming release dates',
-    setScreensaver: 'bouncing logo idle preview', setFocusRings: 'focus ring rings outline keyboard tab arrow keys accessibility highlight', setNotInt: 'not interested hidden hide recommend recommendations discover picked for your taste show again', setTheme: 'dark mode light mode system colour color night', nsAlerts: 'pop-up alerts bell sound',
+    setScreensaver: 'bouncing logo idle preview', setFocusRings: 'focus ring rings outline keyboard tab arrow keys accessibility highlight', setNotInt: 'not interested hidden hide recommend recommendations discover picked for your taste show again', setTheme: 'theme dark mode light mode system colour color night', setThemes: 'theme themes look skin event colour color default normal', nsAlerts: 'pop-up alerts bell sound',
   };
 
   let shell, shown = null;
@@ -86,7 +86,7 @@ const MSSSettingsNav = (() => {
     const row = r.row && $(r.row);
     const half = !r.door && page && page.querySelector('.set-pane') !== $('pane-' + s) ? $('pane-' + s) : null;
     requestAnimationFrame(() => {
-      if (row && !row.closest('[hidden]')) { row.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' }); flash(row); }
+      if (row && !row.closest('[hidden]')) { row.scrollIntoView({ block: row.offsetHeight > innerHeight * .7 ? 'start' : 'center', behavior: reduced() ? 'auto' : 'smooth' }); flash(row); }
       else if (half) half.scrollIntoView({ block: 'start' });
       else if (changed) window.scrollTo(0, 0);
       if (changed && moveFocus && r.sec) (row || title)?.focus?.({ preventScroll: true });
@@ -158,7 +158,7 @@ const MSSSettingsNav = (() => {
     const out = [];
     document.querySelectorAll('#setMain .set-pane').forEach(pane => {
       const s = pane.id.replace('pane-', ''); if (!sec(s)) return;
-      pane.querySelectorAll('.set-row[id], .set-card[id], .set-themes[id], .set-devices[id]').forEach(el => {
+      pane.querySelectorAll('.set-row[id], .set-card[id], .set-themes[id], .set-event[id], .set-devices[id]').forEach(el => {
         if (el.hidden || el.parentElement.closest('.set-row[hidden]')) return;   // not on this account
         const name = el.querySelector('.set-name')?.textContent.trim() || el.getAttribute('aria-label') || $(el.getAttribute('aria-labelledby'))?.textContent.trim();
         if (!name) return;
@@ -170,6 +170,7 @@ const MSSSettingsNav = (() => {
     [['Display name', 'setDisplayName', 'name'], ['Location', 'setLocation', 'place city where from'], ['Bio', 'setBio', 'about'], ['Profile photo', 'pfNew', 'avatar picture poster circle'], ['Backdrop', 'setBackdrop', 'banner header']]
       .forEach(([name, id, more]) => out.push({ name, desc: '', more, href: `#profile/${id}`, where: pathOf('profile') }));
     [['Light', 'light'], ['Dark', 'dark'], ['System', 'system']].forEach(([name]) => out.push({ name: name + ' theme', desc: '', more: 'theme mode', href: '#appearance/setTheme', where: pathOf('appearance') }));
+    if (typeof MSSEvents !== 'undefined') MSSEvents.library().forEach(({ look }) => out.push({ name: look.name, desc: look.sub || '', more: 'theme look', href: '#appearance/setThemes', where: pathOf('appearance', 'Theme') }));
     out.push({ name: 'Pop-up alerts', desc: 'A banner when something new arrives while MSF is open.', more: WORDS.nsAlerts, href: '#notifications/get/nsAlerts', where: pathOf('notifications') });
     NS_RECEIVE.forEach(([k, name, desc]) => out.push({ name, desc, more: 'notify notification', href: `#notifications/get/nsG-${k}`, where: pathOf('notifications', 'What you get') }));
     out.push({ name: 'Who gets notified', desc: 'Friends & followers, friends only, or no one.', more: 'audience activity sharing', href: '#notifications/who', where: pathOf('notifications') });
@@ -303,6 +304,8 @@ const MSSSettingsNav = (() => {
       if (phoneMQ.matches && shell.classList.contains('is-open')) return;
       ev.preventDefault(); $('setSearch').focus();
     });
+    // the account menu's Theme, when you're already there: no new address, so scroll to it here (the menu keeps its clicks to itself)
+    document.addEventListener('click', ev => { const a = ev.target.closest?.('.acct-row[href*="#"]'); if (a && a.hash === location.hash) paint(true); }, true);
     window.addEventListener('hashchange', onHash);
     window.addEventListener('beforeunload', ev => { if (isDirty()) ev.preventDefault(); });
     phoneMQ.addEventListener('change', () => paint(false));

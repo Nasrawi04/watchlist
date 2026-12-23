@@ -17,18 +17,23 @@
    the first live event (priority) whose default isn't Normal. Picking Normal sets every live event to Normal.
    Each event's stylesheet keys on its own skins, so one never changes another's look.
 
-   Only a live event's own folder is loaded: events/<slug>/<slug>.css and .js, plus css/event-themes.css (the shared
-   parts: the footer's Event theme button, the picker when several events are live). Outside a window
-   nothing from events/ is downloaded. The module registers itself:
+   KEPT THEMES — every look in the registry is also a theme anyone can keep for good, event or no event: Settings ›
+   Appearance › Theme (settings()), plus MyScreenFolio (the default, id 'normal'). A kept theme (event_choices.kept_theme /
+   kept_at, sql/197) paints whether or not its event is on, and an event's automatic look never replaces it. Only a look
+   you pick yourself in an event's picker, later, does — until that event ends, then the kept one is back. Nobody who
+   hasn't kept a theme sees any difference: events come and go by themselves. Admin's look switches are for the event only.
+
+   Only a live event's own folder is loaded (or the kept theme's): events/<slug>/<slug>.css and .js, plus css/event-themes.css
+   (the shared parts: the footer's Event theme button, the picker when several events are live, the theme tiles). Otherwise
+   nothing from events/ is downloaded, except by Settings › Appearance (every event's CSS, for the tiles' pictures). The module registers itself:
      MSSEvents.register(slug, {
-       start()   it's live (again) — draw what it adds        stop()   it isn't any more
+       start()   it's live (again) — draw what it adds        stop()   it isn't any more   (never called for a kept theme)
        mode(theme, from)   the page's light / dark just changed (the Light / Dark switch)
        ask(mode)           its own picker ('change': from the footer, when it's the only event live)
        skinModes           { skin: 'light' | 'dark' } — the mode a dressed-up title's page keeps
        savedLine(skin, kind)  the save toast's words for one of its titles (or null)
        answers(skin, kind)    true when it will reply to this save (Dunesday's character replies are for good now:
                               js/character-replies.js, loaded by config.js — the one bit of events/ fetched outside a window is its lines.json)
-       settings(el)        Settings › Appearance: its block (only while live, and the only event live)
      })
 
    The config (events + windows + titles) is read in one GET, kept on this device ('msf_events') and
@@ -46,13 +51,15 @@
      MSSEvents.registry()           → (promise) events/registry.json's events: { slug: { name, themes, skins, … } }
      MSSEvents.looks(slug)          → its looks [{ key, name, sub, normal, on }]   (on: not turned off in Admin)
      MSSEvents.themeOf(slug)        → the look key in use for it (your pick if it's on, else its default)
-     MSSEvents.current()            → { slug, look } — the event painting the site, or null (Normal)
-     MSSEvents.choice(slug)         → { theme, theme_at, popup_seen_on, replies }
+     MSSEvents.current()            → { slug, look, kept } — the theme painting the site, or null (Normal); kept: for good
+     MSSEvents.choice(slug)         → { theme, theme_at, popup_seen_on, replies, keep, keep_at }
+     MSSEvents.keep(id)             → keep a theme for good: 'normal' or '<slug>:<look key>'
+     MSSEvents.library()            → every theme to keep so far, once the registry is in: [{ slug, look }], MyScreenFolio first
      MSSEvents.choose(slug, patch)  → saves your choice (account or device) and repaints
      MSSEvents.ask()                → the picker: the event's own when it's the only one live, else the shared one
      MSSEvents.preview(slug|null, look?)  → admins: preview on this device / stop
      MSSEvents.refresh()            → asks again (Admin › Events after a change)
-     MSSEvents.settings(el)         → Settings › Appearance: the live event's block (hidden when none)
+     MSSEvents.settings(el)         → Settings › Appearance › Theme: every theme, to keep
      MSSEvents.hasManager()         → sql/181 has been run (priority, default look, looks on / off)
    A title's skin: mssSkin(type, tmdbId) / mssSkinAttr(type, tmdbId) in config.js (MSS_TITLE_SKINS for good, plus 'msf_event_skins').
    Fires mss:events on document whenever what's live changes, and mss:event-choice when a pick changes.
@@ -69,7 +76,7 @@ const MSSEvents = (() => {
   const write = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
   let cfg = Array.isArray(read(CFG)) ? read(CFG) : [];
-  let has181 = cfg.some(e => 'priority' in e);
+  let has181 = cfg.some(e => 'priority' in e), has197 = false;
   let mine = read(MINE) || { uid: null, ev: {} };
   let uid = null;
   const mods = {}, started = new Set();
@@ -120,25 +127,52 @@ const MSSEvents = (() => {
     const c = choice(slug).theme;
     return all.find(t => t.on && t.key === c) || defaultLook(slug);
   };
-  const themeOf = slug => lookOf(slug)?.key || null;
+  const themeOf = slug => {
+    const k = keptNow();                                            // a kept theme is what's in use, whatever the event's default
+    if (k && !k.look) return (looks(slug).find(t => t.normal && t.on) || lookOf(slug))?.key || null;
+    return (k?.slug === slug ? k.look : lookOf(slug))?.key || null;
+  };
   // the live events with a site theme to choose, in their order (priority)
   const themed = () => cfg.filter(ev => started.has(ev.slug) && on(ev.slug, 'site_theme') && looks(ev.slug).some(t => t.on && !t.normal)).sort(byPriority);
-  // the event painting the site: a preview, then your latest pick, then the first one whose default isn't Normal
+  const picked = ev => { const c = choice(ev.slug); return !!c.theme && looks(ev.slug).some(t => t.on && t.key === c.theme); };
+  const at = ev => picked(ev) ? Date.parse(choice(ev.slug).theme_at || '') || 0 : 0;   // only a real pick's time counts
+
+  /* ── The theme you keep (Settings › Appearance › Theme) ── */
+  // the last one you kept: { id: 'normal' | 'slug:look', slug, at } or null. Kept on an event_choices row; the newest counts
+  function kept() {
+    let k = null;
+    Object.values(mine.ev || {}).forEach(c => { const t = c.keep ? Date.parse(c.keep_at || '') || 1 : 0; if (t > (k?.at || 0)) k = { id: c.keep, slug: c.keep === 'normal' ? null : c.keep.split(':')[0], at: t }; });
+    return k;
+  }
+  const libLook = id => { const [slug, key] = id.split(':'); return (reg[slug]?.themes || []).find(t => t.key === key && !t.normal) || null; };
+  // …when it's the one painting: not during an admin's preview, nor after a later pick in a live event's own picker
+  function keptNow() {
+    const k = kept(), pv = previewing();
+    if (!k) return null;
+    const evs = themed();
+    if (evs.some(ev => ev.slug === pv?.slug || at(ev) > k.at)) return null;
+    if (!k.slug) return { slug: null, look: null, kept: true };
+    const look = libLook(k.id);
+    return look ? { slug: k.slug, look, kept: true } : null;
+  }
+
+  // the theme painting the site: a preview, then your latest pick (kept, or in a live event's picker), then the first
+  // live event whose default isn't Normal
   function current() {
+    const k = keptNow();
+    if (k) return k.look ? k : null;
     const pv = previewing();
-    const picked = ev => { const c = choice(ev.slug); return !!c.theme && looks(ev.slug).some(t => t.on && t.key === c.theme); };
-    const at = ev => picked(ev) ? Date.parse(choice(ev.slug).theme_at || '') || 0 : 0;   // only a real pick's time counts
     const list = themed().map(ev => ({ ev, look: lookOf(ev.slug) })).filter(x => x.look && !x.look.normal);
     list.sort((a, b) => (b.ev.slug === pv?.slug) - (a.ev.slug === pv?.slug) || picked(b.ev) - picked(a.ev) || at(b.ev) - at(a.ev) || byPriority(a.ev, b.ev));
     return list[0] ? { slug: list[0].ev.slug, look: list[0].look } : null;
   }
 
   /* ── Your choices ── */
-  const choice = slug => ({ theme: null, theme_at: null, popup_seen_on: null, replies: true, ...(mine.ev?.[slug] || {}) });
+  const choice = slug => ({ theme: null, theme_at: null, popup_seen_on: null, replies: true, keep: null, keep_at: null, ...(mine.ev?.[slug] || {}) });
   async function save(slug) {
     const ev = find(slug), c = mine.ev[slug];
     if (!uid || !ev) return;
-    const row = { user_id: uid, event_id: ev.id, theme: c.theme, popup_seen_on: c.popup_seen_on, replies: c.replies, ...(has181 ? { theme_at: c.theme_at } : {}) };
+    const row = { user_id: uid, event_id: ev.id, theme: c.theme, popup_seen_on: c.popup_seen_on, replies: c.replies, ...(has181 ? { theme_at: c.theme_at } : {}), ...(has197 ? { kept_theme: c.keep || null, kept_at: c.keep_at || null } : {}) };
     const { error } = await sb.from('event_choices').upsert(row);
     if (error) console.warn('Event choice:', error.message);
   }
@@ -157,20 +191,42 @@ const MSSEvents = (() => {
     document.dispatchEvent(new CustomEvent('mss:event-choice', { detail: { slug } }));
     await Promise.all([slug, ...also.map(([s]) => s)].map(save));
   }
+  // keep a theme for good. It lives on its event's row (MyScreenFolio: the first event's); the newest one counts
+  async function keep(id) {
+    const slug = id === 'normal' ? null : id.split(':')[0];
+    if (slug) { await registry(); if (!libLook(id)) return; await css(slug); }
+    const row = slug && find(slug) ? slug : cfg[0]?.slug || slug || 'normal';
+    mine.ev = mine.ev || {};
+    mine.ev[row] = { ...choice(row), keep: id, keep_at: new Date(Math.max(Date.now(), (kept()?.at || 0) + 1)).toISOString() };   // newest, even after a device whose clock runs ahead
+    write(MINE, mine);
+    const root = document.documentElement;
+    root.classList.add('theme-transitioning');                       // the same soft change as Light / Dark
+    paint();
+    setTimeout(() => root.classList.remove('theme-transitioning'), 320);
+    document.dispatchEvent(new CustomEvent('mss:event-choice', { detail: { slug: row } }));
+    if (slug) load(slug);                                            // its change between light and dark
+    if (has197) await save(row);                                     // before 197: on this device, sent up later (syncMine)
+  }
   // signed in: your account's choices; a guest choice on this device goes to an account that has none yet
   async function syncMine() {
     try { const { data: { session } } = await sb.auth.getSession(); uid = session?.user?.id || null; } catch { uid = null; }
     if (!uid) { if (mine.uid) { mine = { uid: null, ev: {} }; write(MINE, mine); } return; }
     if (!cfg.length) return;
     const cols = 'event_id,theme,popup_seen_on,replies';
-    let { data, error } = await sb.from('event_choices').select(cols + (has181 ? ',theme_at' : ''));
+    let { data, error } = await sb.from('event_choices').select(cols + ',theme_at,kept_theme,kept_at');
+    has197 = !error;
+    if (noColumn(error)) ({ data, error } = await sb.from('event_choices').select(cols + (has181 ? ',theme_at' : '')));   // 197 not run yet: a kept theme stays on this device
     if (has181 && noColumn(error)) { has181 = false; ({ data, error } = await sb.from('event_choices').select(cols)); }   // this device's copy was ahead of the database
     if (error) return;
     const bySlug = {};
-    (data || []).forEach(r => { const ev = cfg.find(e => e.id === r.event_id); if (ev) bySlug[ev.slug] = { theme: r.theme, theme_at: r.theme_at || null, popup_seen_on: r.popup_seen_on, replies: r.replies }; });
+    (data || []).forEach(r => { const ev = cfg.find(e => e.id === r.event_id); if (ev) bySlug[ev.slug] = { theme: r.theme, theme_at: r.theme_at || null, popup_seen_on: r.popup_seen_on, replies: r.replies, keep: r.kept_theme || null, keep_at: r.kept_at || null }; });
     const guest = mine.uid ? {} : (mine.ev || {});
+    // a theme kept on this device that the account doesn't have yet (you left the page as it saved, or 197 wasn't run) goes up now
+    const late = mine.uid !== uid ? [] : Object.entries(mine.ev || {}).filter(([slug, c]) => c.keep && Date.parse(c.keep_at || '') > (Date.parse(bySlug[slug]?.keep_at || '') || 0));
     mine = { uid, ev: bySlug };
+    late.forEach(([slug, c]) => { mine.ev[slug] = { ...choice(slug), keep: c.keep, keep_at: c.keep_at }; });
     write(MINE, mine);
+    if (has197) for (const [slug] of late) await save(slug);
     for (const slug of Object.keys(guest)) if (!bySlug[slug] && find(slug)) { mine.ev[slug] = { ...choice(slug), ...guest[slug] }; write(MINE, mine); await save(slug); }
   }
 
@@ -180,9 +236,9 @@ const MSSEvents = (() => {
     let p = null;
     const cur = current();
     if (cur) {
-      const s = state(cur.slug), run = s.state === 'live' ? s.run : [d, d], t = cur.look;
-      p = { slug: cur.slug, look: t.key, css: `events/${cur.slug}/${cur.slug}.css`, from: run[0], until: run[1], force: t.force || null, light: t.light || null, dark: t.dark || null };
-    } else if (window.mssEventPaint && started.has(window.mssEventPaint.slug) && !reg[window.mssEventPaint.slug]) p = window.mssEventPaint;   // the registry didn't load (offline): keep the look you had
+      const s = state(cur.slug), run = cur.kept ? ['0001-01-01', '9999-12-31'] : s.state === 'live' ? s.run : [d, d], t = cur.look;
+      p = { slug: cur.slug, look: t.key, name: t.name, css: `events/${cur.slug}/${cur.slug}.css`, from: run[0], until: run[1], force: t.force || null, light: t.light || null, dark: t.dark || null };
+    } else if (window.mssEventPaint && (started.has(window.mssEventPaint.slug) || kept()?.slug === window.mssEventPaint.slug) && !reg[window.mssEventPaint.slug]) p = window.mssEventPaint;   // the registry didn't load (offline): keep the look you had
 
     if (p) mssSkinCss();                 // the looks' shared layer (palettes, art behind the page): css/title-skins.css
     write(PAINT, p);
@@ -212,12 +268,14 @@ const MSSEvents = (() => {
     mssSyncThemeSwitches();
     if (typeof syncThemeButtons === 'function') syncThemeButtons();
     foot();
-    // the shared Settings block follows a pick made anywhere else (the footer, a pop-up)
+    // the theme's name in the account menu, and Settings' tiles: they follow a pick made anywhere (the footer, a pop-up)
+    document.querySelectorAll('[data-theme-name]').forEach(x => { x.textContent = p?.name || 'MyScreenFolio'; });
+    libNotes();
     const id = nowId();
     document.querySelectorAll('.mss-evt-set .mss-evt-opt').forEach(b => { const sel = b.dataset.v === id; b.setAttribute('aria-checked', sel); b.tabIndex = sel ? 0 : -1; });
   }
   // the page's light / dark changed (the switch, or System following the device)
-  function modeChanged(theme, from) { for (const slug of started) mods[slug]?.mode?.(theme, from); }
+  function modeChanged(theme, from) { for (const slug of new Set([...started, kept()?.slug])) mods[slug]?.mode?.(theme, from); }
 
   /* ── Loading a live event's folder; letting go of one that ended ── */
   function sharedCss() {
@@ -226,15 +284,23 @@ const MSSEvents = (() => {
     l.rel = 'stylesheet'; l.id = 'mssEventShared'; l.href = 'css/event-themes.css';
     document.head.appendChild(l);
   }
+  // an event's stylesheet → resolves once it's in (or couldn't be had)
+  function css(slug) {
+    const id = 'mssEventCss-' + slug;
+    if (document.getElementById(id)) return Promise.resolve();
+    return new Promise(res => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.id = id; l.href = `events/${slug}/${slug}.css`;
+      l.onload = l.onerror = res;
+      document.head.appendChild(l);
+    });
+  }
+  // needed though its event isn't on: the kept theme's, and all of them while Settings shows the tiles
+  const wanted = slug => (!!slug && kept()?.slug === slug) || !!document.querySelector('.mss-lib');
   function load(slug) {
     if (!loading[slug]) loading[slug] = new Promise(res => {
       sharedCss();
-      const id = 'mssEventCss-' + slug;
-      if (!document.getElementById(id)) {
-        const l = document.createElement('link');
-        l.rel = 'stylesheet'; l.id = id; l.href = `events/${slug}/${slug}.css`;
-        document.head.appendChild(l);
-      }
+      css(slug);
       Promise.all([registry(), mssLoadScript(`events/${slug}/${slug}.js`)]).then(res, res);
     });
     return loading[slug];
@@ -243,11 +309,13 @@ const MSSEvents = (() => {
   async function apply() {
     for (const slug of [...started]) if (!live(slug)) { mods[slug]?.stop?.(); started.delete(slug); }
     for (const ev of [...cfg].sort(byPriority)) {
-      if (!live(ev.slug)) { if (!started.has(ev.slug)) { document.getElementById('mssEventCss-' + ev.slug)?.remove(); delete loading[ev.slug]; } continue; }
+      if (!live(ev.slug)) { if (!started.has(ev.slug) && !wanted(ev.slug)) { document.getElementById('mssEventCss-' + ev.slug)?.remove(); delete loading[ev.slug]; } continue; }
       await load(ev.slug);
       if (!started.has(ev.slug) && mods[ev.slug]) { started.add(ev.slug); mods[ev.slug].start?.(); }
     }
-    if (!started.size) document.getElementById('mssEventShared')?.remove();
+    const k = kept()?.slug;
+    if (k) { await Promise.all([registry(), css(k)]); load(k); }
+    if (!started.size && !k && !wanted()) document.getElementById('mssEventShared')?.remove();
     paint();
     // tell the page when what's on changed — an event starting / ending, or a switch, window, look or title changing
     const sig = [...started].join() + JSON.stringify(cfg) + (localStorage.getItem(PREVIEW) || '');
@@ -263,7 +331,7 @@ const MSSEvents = (() => {
     : [...started].some(slug => mods[slug]?.answers?.(skin, kind));
 
   /* ── Choosing a look: the event's own picker when it's the only one live, else the shared one (every look of
-     every live event, then Normal). Settings › Appearance and the footer's Event theme button use the same rule. ── */
+     every live event, then Normal), from the footer's Event theme button. The pick is for the event. ── */
   const esc = v => escHTML(v == null ? '' : String(v));
   const shortDay = s => new Date(s + 'T12:00:00').toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric' });
   // every look you can pick now: [{ slug, look }] — one Normal at the end (when any live event offers it)
@@ -276,15 +344,15 @@ const MSSEvents = (() => {
   }
   const optId = o => o.look.normal ? 'normal' : `${o.slug}:${o.look.key}`;
   const nowId = () => { const c = current(); return c ? `${c.slug}:${c.look.key}` : 'normal'; };
-  const nowName = () => { const c = current(); return c ? (themed().length > 1 ? `${find(c.slug).name} · ${c.look.name}` : c.look.name) : 'Normal'; };
-  function sharedHTML(cur, labelledBy) {
-    const opts = options(), groups = [];
+  const nowName = () => { const c = current(); return c ? (themed().length > 1 && !c.kept ? `${find(c.slug).name} · ${c.look.name}` : c.look.name) : 'Normal'; };
+  function sharedHTML(opts, cur, labelledBy) {
+    const groups = [], first = opts.some(o => optId(o) === cur) ? cur : opts[0] && optId(opts[0]);   // where Tab lands
     opts.forEach(o => { const g = o.look.normal ? '' : o.slug; let x = groups.find(y => y.g === g); if (!x) groups.push(x = { g, opts: [] }); x.opts.push(o); });
     return `<div class="mss-evt-opts" role="radiogroup" aria-labelledby="${labelledBy}">${groups.map(({ g, opts }) => {
-      const ev = g && find(g), end = g && state(g).run?.[1];
-      return `${g ? `<span class="mss-evt-g" translate="no">${esc(ev.name)}${end ? ` <span>· until ${shortDay(end)}</span>` : ''}</span>` : ''}
+      const end = g && live(g) && state(g).run?.[1];
+      return `${g ? `<span class="mss-evt-g"><bdi translate="no">${esc(reg[g]?.name || find(g)?.name)}</bdi>${end ? ` <span>On now, until ${shortDay(end)}</span>` : ''}</span>` : ''}
         <div class="mss-evt-row">${opts.map(o => { const id = optId(o), sel = id === cur;
-          return `<button type="button" class="mss-evt-opt" role="radio" data-v="${esc(id)}" aria-checked="${sel}" tabindex="${sel ? 0 : -1}">
+          return `<button type="button" class="mss-evt-opt" role="radio" data-v="${esc(id)}" aria-checked="${sel}" tabindex="${id === first ? 0 : -1}">
             <span class="mss-evt-sw ${o.look.normal ? '' : esc(reg[o.slug]?.swatch || '')}" data-o="${esc(o.look.normal ? 'normal' : o.look.key)}" aria-hidden="true"></span>
             <span class="mss-evt-txt"><b>${esc(o.look.name)}</b><small>${esc(o.look.sub || '')}</small></span><span class="mss-evt-tick" aria-hidden="true">${icon('check', 12)}</span></button>`; }).join('')}</div>`;
     }).join('')}</div>`;
@@ -315,7 +383,7 @@ const MSSEvents = (() => {
     if (!evs.length) return;
     if (evs.length === 1 && mods[evs[0].slug]?.ask) return mods[evs[0].slug].ask('change');
     if (document.getElementById('mssEvtPick')) return;
-    let picked = nowId();
+    let picked = options().some(o => optId(o) === nowId()) ? nowId() : optId(options()[0]);   // a kept theme may not be one of them
     const ov = document.createElement('div');
     ov.className = 'mss-evt-ov'; ov.id = 'mssEvtPick';
     ov.innerHTML = `<div class="mss-evt-pick" role="dialog" aria-labelledby="mssEvtPickT" aria-describedby="mssEvtPickM">
@@ -324,7 +392,7 @@ const MSSEvents = (() => {
           <h2 class="mss-evt-t" id="mssEvtPickT">${evs.length} events are on. Pick your look.</h2></div>
           <button type="button" class="dp-close" aria-label="Close">${icon('x', 18)}</button></div>
         <p class="mss-evt-m" id="mssEvtPickM">One look at a time, for the whole site. Change it any time ${signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
-        ${sharedHTML(picked, 'mssEvtPickT')}
+        ${sharedHTML(options(), picked, 'mssEvtPickT')}
         <button type="button" class="mss-evt-go">Use ${esc(optName(picked))}</button>
       </div>`;
     const go = ov.querySelector('.mss-evt-go');
@@ -338,16 +406,33 @@ const MSSEvents = (() => {
     document.body.appendChild(ov);
     MSSDialog.open(ov, { focus: '.mss-evt-opt[aria-checked="true"]' });
   }
-  // Settings › Appearance: the live event's own block, the shared one when several are live, or nothing
-  function settings(el) {
-    const evs = themed();
-    el.hidden = !evs.length;
-    if (!evs.length) { el.innerHTML = ''; return; }
-    if (evs.length === 1 && mods[evs[0].slug]?.settings) return mods[evs[0].slug].settings(el);
-    el.innerHTML = `<div class="mss-evt-set"><h2 class="set-sub" id="mssEvtSetT">Event theme</h2>
-        <p class="mss-evt-m">${evs.length} events are on. Pick one look for the whole site; when an event ends, its look goes by itself.${signedIn() ? '' : ' Saved on this device.'}</p>
-        ${sharedHTML(nowId(), 'mssEvtSetT')}</div>`;
-    wire(el.querySelector('.mss-evt-opts'), pickId);
+  /* ── Settings › Appearance › Theme: MyScreenFolio, then each event's looks (registry order), from the day the event first
+     starts (its earliest window in Admin › Events, your own local date) and for good after that. A tap keeps it. An admin
+     previewing an event sees its looks early; "library": false in the registry keeps an event's looks out altogether. ── */
+  const arrived = slug => previewing()?.slug === slug || kept()?.slug === slug || (find(slug)?.windows || []).some(w => w.starts_on <= today());
+  const library = () => [{ slug: null, look: { key: 'normal', name: 'MyScreenFolio', sub: 'The default look, in light and dark', normal: true } },
+    ...Object.entries(reg).filter(([slug, e]) => e.library !== false && arrived(slug)).flatMap(([slug, e]) => (e.themes || []).filter(t => !t.normal).map(look => ({ slug, look })))];
+  async function settings(el) {
+    await registry();
+    sharedCss();
+    const html = `<div class="mss-evt-set mss-lib">${sharedHTML(library(), nowId(), 'setThemesT')}</div>`;
+    if (el._html !== html) {
+      el._html = html; el.innerHTML = html; el.style.minHeight = 0;     // the room it kept while loading (css/settings.css)
+      wire(el.querySelector('.mss-evt-opts'), keep);
+      Object.keys(reg).forEach(css);                                 // the tiles' pictures (each file only styles its own look)
+    }
+    libNotes();
+  }
+  // the two lines under Settings' headings: what the theme does to Light / Dark, and how long the one you see lasts
+  function libNotes() {
+    const mode = document.getElementById('setModeNote'), note = document.getElementById('setThemesNote');
+    if (!note) return;
+    const c = current(), k = kept(), force = c?.look.force, end = c && !c.kept && state(c.slug).run?.[1];
+    mode.hidden = !force;
+    mode.textContent = force ? (force === 'dark' ? `${c.look.name} is always dark. Your choice here comes back with another theme.` : `${c.look.name} is always light. Your choice here comes back with another theme.`) : '';
+    note.textContent = k && !keptNow() ? `Your event look shows until the event ends, then ${k.slug ? libLook(k.id)?.name || 'your theme' : 'MyScreenFolio'} is back.`
+      : end ? `${c.look.name} is on for the event, until ${shortDay(end)}. Pick a theme to keep it for good.`
+      : 'For all of MSF. It stays until you change it, even when an event is on.';
   }
   /* The footer's Appearance column, every page (phones too — guests have no Settings): "Event theme: Dune" */
   let waiting = null;
@@ -380,10 +465,10 @@ const MSSEvents = (() => {
   // one question at a time: calls that arrive while one is out share it, and coming back to the tab asks at most every 5 minutes
   let asking = null, askedAt = 0;
   function refresh() {
-    if (!asking) asking = ask().finally(() => { asking = null; askedAt = Date.now(); });
+    if (!asking) asking = fetchConfig().finally(() => { asking = null; askedAt = Date.now(); });
     return asking;
   }
-  async function ask() {
+  async function fetchConfig() {
     let { data, error } = await sb.from('events').select(SELECT);
     has181 = !error;
     if (noColumn(error)) ({ data, error } = await sb.from('events').select(BASE));
@@ -451,11 +536,11 @@ const MSSEvents = (() => {
     try { await syncMine(); await refresh(); await checkPreview(); } catch (err) { console.warn('Events:', err); }
     (window._mssTitlesShown || []).forEach(t => countdown(t.root, t.type, t.id));   // titles drawn before this loaded
     // nothing live: the event files the service worker kept (sw.js EVENT_CACHE) go
-    if (!started.size && 'caches' in window) caches.keys().then(ks => ks.filter(k => /^msf-v\d+-event$/.test(k)).forEach(k => caches.delete(k))).catch(() => {});
+    if (!started.size && !kept()?.slug && 'caches' in window) caches.keys().then(ks => ks.filter(k => /^msf-v\d+-event$/.test(k)).forEach(k => caches.delete(k))).catch(() => {});
     atMidnight();
   })();
 
   return { ready, live, on, state, event: find, titles: slug => find(slug)?.titles || [], runs: slug => runs(find(slug) || {}),
     registry, looks, themeOf, current, defaultLook, ask,
-    choice, choose, preview, refresh, register, modeChanged, settings, stateOf, today, savedLine, answers, signedIn, hasManager: () => has181 };
+    choice, choose, keep, library, preview, refresh, register, modeChanged, settings, stateOf, today, savedLine, answers, signedIn, hasManager: () => has181 };
 })();

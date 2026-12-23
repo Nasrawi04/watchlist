@@ -15,7 +15,8 @@ function mssSkinCss() {
   document.head.appendChild(l);
 }
 /* An event's site theme (js/events.js): this device's note of the one that's on, applied before the page paints so
-   it never shows the usual look first. { slug, css, from, until, force, light, dark } — only between its dates.
+   it never shows the usual look first. { slug, name, css, from, until, force, light, dark } — only between its dates
+   (a theme you keep in Settings has no end).
    Its looks are the title skins' (css/title-skins.css), so that file comes first. */
 window.mssEventPaint = (() => {
   try {
@@ -5572,7 +5573,7 @@ function mssThemeOf(choice) {
   if (choice !== 'system') return choice;
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
-function setTheme(choice) {
+function setTheme(choice, quiet) {
   try { localStorage.setItem('wl-theme', choice); } catch {}
   const from = document.documentElement.getAttribute('data-theme'), theme = mssPageTheme();
   document.documentElement.classList.add('theme-transitioning');
@@ -5583,10 +5584,16 @@ function setTheme(choice) {
   mssSyncThemeSwitches();
   if (typeof syncThemeButtons === 'function') syncThemeButtons();   // Settings
   setTimeout(() => document.documentElement.classList.remove('theme-transitioning'), 320);
+  // a theme that's always light or always dark doesn't follow the switch: say so, with the way to another one (Settings has its own line)
+  const p = window.mssEventPaint;
+  if (!quiet && p?.force && p.name && !window.mssPageSkin && !document.getElementById('setModeNote') && mssThemeOf(choice) !== p.force) {
+    const msg = p.force === 'dark' ? `${p.name} is always dark.` : `${p.name} is always light.`;
+    if (window._navUser) showActionToast(msg, 'Change theme', () => { location.href = 'settings.html#appearance/setThemes'; }); else showToast(msg);
+  }
 }
 // On System, the site changes with the device, even while it's open
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  if (mssThemeChoice() === 'system') setTheme('system');
+  if (mssThemeChoice() === 'system') setTheme('system', true);
 });
 
 /* The Light / Dark switch — one component for the account menu, the phone Account page and the
