@@ -30,7 +30,7 @@
    Signing in, settings and the installed app belong to an address, so members sign in once more on the new one. */
 if (location.hostname === 'nasrawi04.github.io')
   location.replace('https://myscreenfolio.com/' + location.pathname.replace(/^\/watchlist\/?/, '') + location.search + location.hash);
-const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-22', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com',
+const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-23', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com',
   notice: { on: '2026-12-21', page: 'guidelines.html', title: 'Our policies, made clearer',
     text: 'New pages for our Community Guidelines and Copyright, and our Terms now say that ratings are members’ opinions. The rules themselves haven’t changed.' } };
 
@@ -47,7 +47,7 @@ const MSSConsent = (() => {
     [/^msf_watch_priority_/, 'necessary'] /* Watchlist priority, until sql/144 runs */,
     // necessary — one-time messages you've already seen, and checks that run at most every few minutes / once a day
     ['msf_guest_intro', 'necessary'], [/^mss_welcomed_/, 'necessary'], [/^mss_member_seen_/, 'necessary'], [/^msf_year_seen_/, 'necessary'], [/^msf_artvis_/, 'necessary'] /* Art & Visuals' one-week popup: answered */, ['mss_pick_asked', 'necessary'],
-    [/^msf_otd_n:/, 'necessary'], ['mss_notif_popped', 'necessary'], ['msf_msg_tip_hidden', 'necessary'], [/^msf_pf_make_/, 'necessary'],
+    [/^msf_otd_n:/, 'necessary'], [/^msf_rewind_(n|hide)_/, 'necessary'] /* the Rewind: told once, closed on Home */, ['mss_notif_popped', 'necessary'], ['msf_msg_tip_hidden', 'necessary'], [/^msf_pf_make_/, 'necessary'],
     [/^mss_ava_tidy_/, 'necessary'], ['mss_tmdb_tidy', 'necessary'], ['mss_fin_chk', 'necessary'], ['mss_ach_sync', 'necessary'], ['mss_mn_rem', 'necessary'],
     // prefs — remembered to save you time
     [/^mss_recent_search:/, 'prefs'], ['mss_create_recent', 'prefs'], ['mss_emoji_use', 'prefs'], [/^msf_note_draft_/, 'prefs'],

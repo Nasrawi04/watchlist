@@ -1022,6 +1022,7 @@ const MSSHome = (() => {
 
     const entries = await getEntries(user.id);
     D.entries = entries;
+    if (typeof MSSRewindDoor !== 'undefined') MSSRewindDoor.fill($('mhRewind'), { uid: user.id, entries, home: true });   // 1 to 7 January
     window._homeEntries = entries;
     MSSMine.set(entries);
     drawEntryWidgets();

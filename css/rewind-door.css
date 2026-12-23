@@ -1,0 +1,36 @@
+/* rewind-door.css — the line that opens the Rewind (js/rewind/door.js), across the top of your own profile's Overview */
+.rwd-box:empty { display:none; }
+.rwd-box { position:relative; margin-bottom:1.75rem; container-type:inline-size; }
+.rwd { position:relative; display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; column-gap:28px; min-height:116px; padding:16px 26px; overflow:hidden; border-radius:var(--radius); border:1px solid #2F6B4A;
+  background:radial-gradient(circle at 78% 50%, #2C6B47, #0E3A22 48%, #04150C); color:#F4EEDC; text-decoration:none; transition:border-color .2s; }
+.rwd:hover { border-color:#C9A45C; }
+.rwd:focus-visible { outline:2px solid #E2BE74; outline-offset:3px; }
+.rwd-t { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.rwd-k { font-size:13px; font-weight:600; color:#E2BE74; }
+.rwd-t b { margin:4px 0 2px; font:400 clamp(32px, 4vw, 44px)/1 'Bebas Neue', sans-serif; letter-spacing:.01em; }
+.rwd-s { font-size:14px; line-height:1.45; color:rgba(244, 238, 220, .86); }
+.rwd-go { display:inline-flex; align-items:center; gap:8px; min-height:40px; white-space:nowrap; padding:0 20px; border-radius:999px; background:#F4EEDC; color:#0B2416; font-size:14px; font-weight:700; }
+.rwd-fan { position:relative; flex:none; width:230px; height:84px; }
+.rwd-fan img { position:absolute; top:-10px; left:50%; width:88px; aspect-ratio:2/3; margin-left:-44px; object-fit:cover; border-radius:7px; border:1px solid #C9A45C; box-shadow:0 8px 22px rgba(0, 12, 6, .5); transition:transform .35s cubic-bezier(.2, .8, .3, 1); }
+.rwd-fan img:nth-child(1) { z-index:2; }
+.rwd-fan img:nth-child(2) { transform:translateX(-62px) rotate(-9deg) scale(.92); }
+.rwd-fan img:nth-child(3) { transform:translateX(62px) rotate(9deg) scale(.92); }
+.rwd:hover .rwd-fan img:nth-child(2) { transform:translateX(-72px) rotate(-12deg) scale(.92); }
+.rwd:hover .rwd-fan img:nth-child(3) { transform:translateX(72px) rotate(12deg) scale(.92); }
+/* on Home it can be closed */
+.rwd-x { position:absolute; top:4px; right:4px; z-index:3; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:#F4EEDC; cursor:pointer; }
+.rwd-x:hover { color:#E2BE74; }
+.rwd-x:focus-visible { outline:2px solid #E2BE74; outline-offset:-4px; }
+.rwd:has(+ .rwd-x) { padding-right:60px; }
+/* a narrow one, by its own width: phones */
+@container (max-width:600px) {
+  .rwd { grid-template-columns:minmax(0, 1fr) auto; padding:16px; column-gap:8px; }
+  .rwd-fan { grid-row:1 / span 2; grid-column:2; }
+  .rwd-go { min-height:44px; margin-top:12px; justify-self:start; }
+  .rwd-fan { width:126px; height:118px; }
+  .rwd-fan img { width:72px; margin-left:-36px; top:10px; }
+  .rwd-fan img:nth-child(2) { transform:translateX(-30px) rotate(-9deg) scale(.92); }
+  .rwd-fan img:nth-child(3) { transform:translateX(30px) rotate(9deg) scale(.92); }
+  .rwd:has(+ .rwd-x) { padding-right:46px; }
+}
+@media (prefers-reduced-motion:reduce) { .rwd-fan img { transition:none; } }

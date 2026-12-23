@@ -389,6 +389,13 @@ function _navOnThisDay(user, profile) {
   });
 }
 
+// The yearly Rewind (js/rewind/ahead.js): from 29 December it's got ready in the background, from 1 to 7 January you're told once
+function _navRewind(user) {
+  const d = new Date(), m = d.getMonth(), n = d.getDate(); if (!(m === 11 && n >= 29) && !(m === 0 && n <= 7)) return;
+  const run = () => setTimeout(() => mssLoadScript('js/rewind/ahead.js').then(() => MSSRewindAhead.run(user)).catch(err => console.warn('Rewind:', err)), 5000);
+  ('requestIdleCallback' in window) ? requestIdleCallback(run, { timeout: 6000 }) : run();
+}
+
 // Your device's time zone on your profile, so the Diary logs a watch on YOUR day (112)
 function _navTimeZone(uid, profile) {
   let tz; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return; }
@@ -423,6 +430,7 @@ async function _fillNavUser(user) {
   _navFinishCheck(2500);
   _navTimeZone(user.id, profile);
   _navOnThisDay(user, profile);
+  _navRewind(user);
   _shellUserPaint(profile);
   // the menus' counts and cards (and the Friends chip), ready before the first hover
   ('requestIdleCallback' in window) ? requestIdleCallback(() => _shellSummary(), { timeout: 3000 }) : setTimeout(_shellSummary, 1500);

@@ -24,6 +24,7 @@ Your screen portfolio. Track everything you watch, rate it properly, curate it, 
 - **Events**: the whole site takes on a look for a few days or weeks (Dunesday, Christmas, Harry Potter), and members pick which one
 - **Help & Guides**: an article for every feature, inside the site
 - Live notifications with filters and per-type sharing switches
+- **Download my data** (`js/my-data.js`, `sql/189`): everything kept about you, in one file. **Change email** in Settings › Account.
 - **Export Studio** (PDF, images, AI-ready Markdown, CSV, Letterboxd CSV, full backup) and **Import** from Letterboxd, IMDb, MyAnimeList, AniList and more
 - One colour system (`css/theme.css`) for light and dark, checked for contrast and colour blindness, the same in Safari, Chrome and Edge
 - 15 languages, right-to-left support, offline page, installable on phones and desktops
@@ -46,7 +47,7 @@ Your screen portfolio. Track everything you watch, rate it properly, curate it, 
 - An **At a glance** band (average score, episodes, watch time, score breakdown, Recently finished and Recently added) and a **Rating fingerprint** of your averages per category.
 - Status tabs: **Watching** · **Watched** · **Watchlist** · **Dropped**, with search, Sort, Filter and a saved default sort per tab. Three views: grid, list and **Focus** (one big poster at a time, `js/focus-view.js`).
   - **Up Next** and **Taking a Break** inside Watching.
-  - **To Be Continued:** a show you're caught up on that's still airing. When a new episode airs it shows in Up next with **Start** — nothing is saved until you press it, so friends aren't told you "started watching".
+  - **To Be Continued:** a show you're caught up on that's still airing. When a new episode airs it shows in Up next with **Start** — nothing is saved until you press it, so friends aren't told you "started watching". A **Watched** show comes back the same way when a new season is out after you finished (or added) it; its status stays Watched until you press Start, and ⋯ › "I've seen the new season" keeps it there (`mssBack`, js/config.js).
   - **Dropped:** where you stopped ("Dropped at S2 · E4"), the score is greyed and never counts toward averages or rankings, and **Pick Back Up** returns it to Watching.
 - **Watchlist priority:** Must Watch, Want to Watch or Eventually.
 - On someone else's Library, Filter can **compare it with yours** (in my library, not in my library, I've watched it…).
@@ -93,9 +94,10 @@ Your screen portfolio. Track everything you watch, rate it properly, curate it, 
 - **Diary tab on profiles:** the same Timeline, view-only, with only the watches that visitor may see.
 - **On this day:** what you finished on this date in earlier years.
 
-### Discover (`discover.html`, `browse.html`, `discover-list.html`)
+### Discover (`discover.html`, `browse.html`, `discover-list.html`, `releases.html`, `episode-guide.html`, `upcoming-seasons.html`)
+- **Release Calendar** (`releases.html`): popular movies, seasons and episodes by day, your own titles first, with type, genre and score filters. **Episode Guide** (`episode-guide.html`: your next episode in every show, how far behind you are) and **Upcoming Seasons** (`upcoming-seasons.html`: yours and popular ones).
 
-- A **featured hero** (the top of Trending This Week, rotating the top five), Also trending, **For your taste** (from your 9.0+ ratings), Browse by list, Top rated on MSF and **Your TV** (a release schedule for what you watch).
+- A **featured hero** (the top of Trending This Week, rotating the top five), Also trending, **For your taste** (from your 9.0+ ratings), Browse by list, Top rated on MSF and **Your TV** (a preview of the Episode Guide and Upcoming Seasons).
 - **Browse**: filter all of TMDB and see results as standard cards or Filmography-style rows.
 - Discover lists with a cinematic header, grid / list view and infinite scroll.
 - **Tune your recommendations:** more or less like a title, which categories they come from, and Not interested.
@@ -172,7 +174,7 @@ One Social tab bar — **People** · **Together** · **Messages** — on desktop
 
 - **Export** (`export.html`) and its **Export Studio** (`export-studio.html`, `js/export-studio.js`) — What (everything watched, watchlist, currently watching, picked titles, any list, a single title, your **Taste Profile**, a **Year in Review**, one show's episode ratings) → Format (PDF with the site's fonts and colours, Image, **For an AI** Markdown, CSV, **Letterboxd CSV**, full JSON backup) → Options, with a live preview, recent setups and ready-made exports. Images (`js/export-image.js`) share Create Card's design — Dark, Light or Cinematic, the lead title's backdrop, score rings and footer: your top 10 (story or square), your taste (Entertainment identity, averages, highest rated, genres, spread) and three Year in Review slides.
 - **Import** (Settings → Data, `js/settings-import.js`): Letterboxd (ZIP or CSV), IMDb (CSV), MyAnimeList (XML), AniList (username), Word, text, pasted lists or any CSV with titles — matched to TMDB, previewed, and saved only when you confirm. The file never leaves your device.
-- **Create Card:** Ratings, Notes and Discover cards for a title, as a phone Wallpaper (1080 × 1920) or an A4 page (PNG or PDF), in Dark, Light or Backdrop. Uses the score ring, the backdrop picked on the Edit page and the note exactly as written; notes always fit on one card (smaller text, shortened at a sentence only if needed); the Discover card has no score and shows the director / creator and cast with photos; spoiler cover; Friends-only / Private notes stay off unless turned on. Copy, Share and Save.
+- **Create Card:** Ratings, Notes and Discover cards for a title, as a phone Wallpaper (1080 × 1920) or an A4 page (PNG), in Dark (black), Light (white) or Cinematic (the whole card in the picture's colour); every look takes its accents from the title's backdrop. Uses the score ring, the backdrop picked on the Edit page and the note exactly as written; notes always fit on one card (smaller text, never shortened); the Discover card has no score and shows the director / creator and cast with photos; spoiler cover; Friends-only / Private notes stay off unless turned on. Copy image and Save image.
 
 ### Settings (`settings.html`)
 
@@ -185,7 +187,7 @@ One Social tab bar — **People** · **Together** · **Messages** — on desktop
 
 - **Welcome & setup** (`js/onboarding.js`): eight slides for a new account, then a skippable setup — photo, Top 5, ratings, favourite people, friends.
 - **Help & Guides** (`js/guide.js`, articles in `js/guide-content.js`): searchable, one article per feature, opened from Settings and the footer.
-- **About · Contact · Privacy Policy · Terms of Service · Cookie Policy** (`about.html`, `contact.html`, `privacy.html`, `terms.html`, `cookies.html`).
+- **About · Contact · Community Guidelines · Privacy Policy · Terms of Service · Cookie Policy · Copyright** (`about.html`, `contact.html`, `guidelines.html`, `privacy.html`, `terms.html`, `cookies.html`, `copyright.html`).
 
 ### Admin & safety (`admin.html`)
 
@@ -239,7 +241,7 @@ One Social tab bar — **People** · **Together** · **Messages** — on desktop
 ├── title.html · season.html · episode.html   Any TMDB title · season · episode
 ├── person.html               Cast / crew page
 ├── episodes.html · diary.html · ratings.html   Episodes hub · Diary · titles in one score range
-├── discover.html · browse.html · discover-list.html   Discover
+├── discover.html · browse.html · discover-list.html · releases.html · episode-guide.html · upcoming-seasons.html   Discover
 ├── title-ratings.html        Everyone's ratings for a title
 ├── lists.html · list-view.html · notes.html   Lists · one list · Notes
 ├── friends.html · activity.html · compare.html · blend.html   Social: People
@@ -248,7 +250,7 @@ One Social tab bar — **People** · **Together** · **Messages** — on desktop
 ├── notifications.html · cabinet.html · export.html · export-studio.html   Notifications · Achievement Cabinet · Export
 ├── profile.html · profile-view.html · user.html   Your profile · anyone's profile · old link (redirects)
 ├── settings.html · admin.html · login.html · offline.html · 404.html
-├── about.html · contact.html · privacy.html · terms.html · cookies.html   About and legal pages
+├── about.html · contact.html · privacy.html · terms.html · cookies.html · guidelines.html · copyright.html   About and legal pages
 ├── manifest.json · manifest-dark.json · sw.js · icons/
 ├── css/
 │   ├── theme.css             Colours — the source of truth (palette + tokens, light / dark)

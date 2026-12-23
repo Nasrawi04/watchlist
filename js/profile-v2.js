@@ -372,7 +372,7 @@ const MSSProfile = (() => {
     const fav = favHTML(), keys = t5Keys(), t5 = top5HTML(keys.filter(k => !SECTIONS[k].people && !SECTIONS[k].moment), 'pfT5Rail', 'Top 5', 'Favorite Titles'),
       t5p = top5HTML(keys.filter(k => SECTIONS[k].people), 'pfT5PRail', 'Top 5', 'Favorite People'),
       t5m = top5HTML(keys.filter(k => SECTIONS[k].moment), 'pfT5MRail', 'Top 5', 'Seasons, Episodes & Characters');
-    o.el.innerHTML = `<div class="pf-ov">
+    o.el.innerHTML = `${o.editable ? '<div class="rwd-box" id="pfRewind"></div>' : ''}<div class="pf-ov">
       <div class="pf-main">${fav || (t5 || o.editable ? '' : mssEmpty({ compact: true, art: 'watched', title: 'Nothing picked yet', text: 'No favourites on show here. Yet.' }))}</div>
       <aside class="pf-side" aria-label="Library and ratings">${libraryHTML()}${MSSCurve.html(o.entries, { user: o.editable ? null : o.user })}${identityHTML()}</aside>
       ${t5 ? `<div class="pf-t5-wrap">${t5}</div>` : ''}
@@ -380,6 +380,7 @@ const MSSProfile = (() => {
       ${t5p ? `<div class="pf-t5-wrap pf-t5p-wrap">${t5p}</div>` : ''}
       <div class="pf-goal-wrap">${goalHTML()}</div>
     </div>`;
+    if (o.editable && typeof MSSRewindDoor !== 'undefined') MSSRewindDoor.fill(document.getElementById('pfRewind'), { uid: o.profile?.id, entries: o.entries });   // the yearly Rewind, while it's open
     paintFavArt();
     if (typeof mssPaintLogo === 'function') o.el.querySelectorAll('.pf-fav[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.pf-fav-title'), byId(t.dataset.fav)));   // the titles' name artwork
     t5Wire('pfT5Rail'); t5Wire('pfT5PRail'); t5Wire('pfT5MRail');
