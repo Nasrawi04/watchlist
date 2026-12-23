@@ -2,7 +2,7 @@
    events/harry-potter/harry-potter.css — the Harry Potter event (sql/183; 25–31 December 2026, the HBO series' premiere week)
    How events work: docs/event-themes.md. Loaded only while the event is live (or an admin previews it).
 
-   Two looks, each its own world (events/registry.json):
+   One look, two worlds: light and dark (events/registry.json):
      hp-hall   Great Hall (light) — parchment pages and paper cards, midnight-blue brand, burgundy actions, antique gold
                filigree; the castle valley at dawn in sepia (assets/harry-potter/hall-card.svg); candles flicker along the top bar
      hp-night  Castle at Night (dark) — midnight blue, emerald fills, burgundy for where you are, antique-gold actions,
@@ -177,8 +177,6 @@ html:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) body::
 .hp-opt[aria-checked="true"] .hp-radio { border-color: var(--hp-acc); background: var(--hp-acc); color: #1A0D06; }
 /* each look's picture (also the shared picker's and Admin › Events': registry swatch "hp-sw") */
 .hp-sw { position: relative; display: block; height: 74px; overflow: hidden; border-bottom: 1px solid var(--hp-line, rgba(216,178,94,.32)); background-color: #070A1A; }
-.hp-sw[data-o="hall"] { background: url(../../assets/harry-potter/hall-card.svg) center -10px / 520px auto no-repeat, #F1E6CC; }
-.hp-sw[data-o="night"] { background: url(../../assets/harry-potter/castle-card.svg) center -10px / 520px auto no-repeat, #070A1A; }
 .hp-sw[data-o="harry-potter"] { background: url(../../assets/harry-potter/castle-card.svg) center -10px / 520px auto no-repeat, #070A1A; }
 .hp-sw[data-o="harry-potter"]::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
   background: url(../../assets/harry-potter/hall-card.svg) center -10px / 520px auto no-repeat, #F1E6CC; }

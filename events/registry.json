@@ -87,22 +87,6 @@
           "dark": "hp-night"
         },
         {
-          "key": "hall",
-          "name": "Great Hall",
-          "sub": "Always the light parchment look",
-          "force": "light",
-          "light": "hp-hall",
-          "dark": "hp-hall"
-        },
-        {
-          "key": "night",
-          "name": "Castle at Night",
-          "sub": "Always the dark midnight look",
-          "force": "dark",
-          "light": "hp-night",
-          "dark": "hp-night"
-        },
-        {
           "key": "normal",
           "name": "Normal",
           "sub": "The usual MyScreenFolio",

@@ -176,8 +176,17 @@ const MSSEvents = (() => {
     const { error } = await sb.from('event_choices').upsert(row);
     if (error) console.warn('Event choice:', error.message);
   }
+  // an admin's own pick beats their preview: it ends, or (another look of the same event) goes on without its fixed look.
+  // → the preview there was, when that changed something
+  function yieldPreview(slug) {
+    const pv = previewing();
+    if (!pv || (slug && pv.slug === slug && !pv.look)) return null;
+    try { slug && pv.slug === slug ? localStorage.setItem(PREVIEW, slug) : localStorage.removeItem(PREVIEW); } catch {}
+    return pv;
+  }
   async function choose(slug, patch) {
     if (!find(slug)) return;
+    const pv = 'theme' in patch ? yieldPreview(slug) : null;
     mine.ev = mine.ev || {};
     const now = new Date().toISOString();
     const set = (s, p) => { mine.ev[s] = { ...choice(s), ...p, ...('theme' in p ? { theme_at: now } : {}) }; };
@@ -189,6 +198,7 @@ const MSSEvents = (() => {
     write(MINE, mine);
     paint();
     document.dispatchEvent(new CustomEvent('mss:event-choice', { detail: { slug } }));
+    if (pv) await apply();
     await Promise.all([slug, ...also.map(([s]) => s)].map(save));
   }
   // keep a theme for good. It lives on its event's row (MyScreenFolio: the first event's); the newest one counts
@@ -199,12 +209,14 @@ const MSSEvents = (() => {
     mine.ev = mine.ev || {};
     mine.ev[row] = { ...choice(row), keep: id, keep_at: new Date(Math.max(Date.now(), (kept()?.at || 0) + 1)).toISOString() };   // newest, even after a device whose clock runs ahead
     write(MINE, mine);
+    const pv = yieldPreview();                                       // the theme you tap is the one you get, an admin's preview or not
     const root = document.documentElement;
     root.classList.add('theme-transitioning');                       // the same soft change as Light / Dark
     paint();
     setTimeout(() => root.classList.remove('theme-transitioning'), 320);
     document.dispatchEvent(new CustomEvent('mss:event-choice', { detail: { slug: row } }));
     if (slug) load(slug);                                            // its change between light and dark
+    if (pv) { await apply(); showToast(`${find(pv.slug)?.name || 'Event'} preview ended.`); }
     if (has197) await save(row);                                     // before 197: on this device, sent up later (syncMine)
   }
   // signed in: your account's choices; a guest choice on this device goes to an account that has none yet

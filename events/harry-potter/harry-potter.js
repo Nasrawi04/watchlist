@@ -4,11 +4,10 @@
    the Home banner for the Harry Potter Challenge. Loaded only while it's live
    (js/events.js). Looks: harry-potter.css. How events work: docs/event-themes.md (built like events/christmas/).
 
-   Site theme — your choice, until the window ends (to keep a look for good: Settings › Appearance › Theme, js/events.js). The looks are in events/registry.json; The looks are in events/registry.json;
+   Site theme — your choice, until the window ends (to keep a look for good: Settings › Appearance › Theme, js/events.js). The looks are in events/registry.json;
    Admin › Events turns each on / off, picks the default and the order:
-     Harry Potter     Great Hall in light mode, Castle at Night in dark (follows the Light / Dark switch) — the default
-     Great Hall       always the light parchment look          Castle at Night  always the dark look
-     Normal           the usual MSF
+     Harry Potter  one look: Great Hall in light mode, Castle at Night in dark (follows the Light / Dark switch)
+     Normal        the usual MSF
    Title skins (the event's switch): the eight films and the series wear Castle at Night on their pages, panels and cards
    during the window (event_titles, skin hp-night, kept dark: skinModes).
    The challenge (sql/183: all eight films Watched + the series in your library, 25–31 Dec, the Harry Potter 2026 medal)
@@ -79,7 +78,7 @@
         <button type="button" class="dp-close hp-pick-x" aria-label="Close">${icon('x', 18)}</button>
         ${heroHTML(130)}
         <span class="hp-pick-k">Event theme${end ? ` · until ${short(end)}` : ''}</span>
-        <h2 class="hp-pick-t" id="hpPickT">${mode === 'back' ? 'Harry Potter is back. The same look?' : mode === 'change' ? 'Event theme' : 'The new series is here. Candlelight or midnight?'}</h2>
+        <h2 class="hp-pick-t" id="hpPickT">${mode === 'back' ? 'Harry Potter is back. The same look?' : mode === 'change' ? 'Event theme' : 'The new series is here. Want the Harry Potter look?'}</h2>
         <p class="hp-pick-m" id="hpPickM">Changes MSF’s look for the premiere week. The Harry Potter Challenge counts whichever you pick, Normal too. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'hpPickT')}
         <button type="button" class="hp-go">Use ${esc(nameOf(picked))}</button>
