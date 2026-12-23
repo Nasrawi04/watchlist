@@ -396,7 +396,23 @@
       return far;
     }
     const settled = 4.9;                                     // by now every card has landed: the section before it can be let go
-    return { SHELF, lands, ride, sun, move, moved, tunnel, haze, echoes: (Math.ceil(DEEP / TLEN) + 1) * N, C, N, MM, ONE, TOP, CATS, BARS, BX, BW, TOPV, LOV, DN, meta, faces, day, begin, places, fly, steer, enter, state, camera, set room(r) { room = r; }, slots, board, curt: CURT, px: [wx, wy], order, facing, shape, touch, covers, nearer, ratio, held, settled, RY, QUICK };
+    /* the bookcases, board by board: put up around the cards once they stand. When you leave each one stays whole: it slides back until it's
+       clear of the cards, then leans and sinks out of sight, the lowest first. (Also when you've already pressed on to the section after.) */
+    function boards(lv, now, put) {
+      let a = lv, x = 0, far = 15; const xs = []; while (a && a.n !== 'cats') { x = now - a.t0; far = a.n === 'count' ? 26 : 15; xs.unshift(a.x); a = a.prev; } if (!a || x > 2.6) return;
+      const out = a !== lv, u = out ? Math.min(now - a.t0, a.end ?? 1e9) : now - a.t0, k = a.prev || a.k ? S(K(u, 2.9, 4.3)) : 1; if (k < .004) return;
+      const id = [0, 0, 0, 1], C = SHELF.cases, tier = [...new Set(C.map(c => c.top))].sort((p, q) => p - q);
+      C.forEach(({ x: cx, w, top, ys }, c) => {
+        const e = cl(k * 1.4 - c * .12), lo = ys[ys.length - 1] - .1, h = top - lo, g = w * S(cl(e * 2.6)); if (e < .004) return;       // coming in: from behind, so the boards slide in between the rows, never through a card
+        const d = tier.indexOf(top) * .05, o = out ? S(K(x, d, d + 1.35)) : 0, v = out ? K(x, d + .5, d + 2.1) : 0, fall = v * v * (3 - 2 * v) * v, back = -9 * (1 - e) - far * o, drop = -24 * fall, lean = -.6 * fall, cy = top - h / 2, sn = Math.sin(lean), co = Math.cos(lean), q = lean ? qx(lean) : id, dim = 1 - .55 * fall;
+        const one = (p, size, b, m) => { const y = p[1] - cy, z = p[2]; let t = { p: [p[0], cy + y * co - z * sn + drop, y * sn + z * co + back], q }; for (const X of xs) t = moved(X, t); put(t.p, t.q, size, b * dim, m); };
+        one([cx, cy, -.63], [g, h, .04], .34, 1);                                                                           // its back
+        one([cx, top - SHELF.SIGN / 2, .02], [g, SHELF.SIGN, 1.24], .5, 1); [top, top - SHELF.SIGN].forEach(y => one([cx, y, .65], [g, .03, .04], 1, 2));      // the sign
+        ys.forEach(y => { one([cx, y - .03, 0], [g, .09, 1.24], .8, 1); one([cx, y, .63], [g, .024, .05], .9, 2); });
+        [-1, 1].forEach(n => { one([cx + n * (g / 2 - .05), cy, 0], [.1, h, 1.27], .7, 1); one([cx + n * (g / 2 - .05), cy, .65], [.03, h, .03], .9, 2); });
+      });
+    }
+    return { boards, SHELF, lands, ride, sun, move, moved, tunnel, haze, echoes: (Math.ceil(DEEP / TLEN) + 1) * N, C, N, MM, ONE, TOP, CATS, BARS, BX, BW, TOPV, LOV, DN, meta, faces, day, begin, places, fly, steer, enter, state, camera, set room(r) { room = r; }, slots, board, curt: CURT, px: [wx, wy], order, facing, shape, touch, covers, nearer, ratio, held, settled, RY, QUICK };
   }
 
   /* ══ where the tall picture sits in the window: [scale, left, top], for the section (scene) and for the headline ══ */
@@ -544,7 +560,7 @@ void main(){vec2 p=u-.5,d=1./vec2(textureSize(uX,0));vec3 c=min(texture(uX,u).rg
       /* the tunnel goes on behind everything, so what's really on stage is drawn over it */
       let ne = 0; const E = R.echoes; M.tunnel(lv, now, (i, c, p, r, o, w) => { if (ne >= M.echoes) return; E.set([p[0], p[1], p[2], c.b, r[0], r[1], r[2], r[3], c.s * w, c.s * w, c.s * w, c.g, (G.cards[i].same ?? i) + 1, 0, o - 1, 1], ne++ * 16); });
       if (ne) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(R.echo.vao); gl.bindBuffer(gl.ARRAY_BUFFER, R.echo.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, E, 0, ne * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, R.echo.n, ne); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); }
-      [[R.card, I, n], [R.block, R.bars, nb], [R.plank, R.planks, planks(lv, x)]].forEach(([mesh, data, k]) => { if (!k) return; gl.bindVertexArray(mesh.vao); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, k * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.n, k); });
+      [[R.card, I, n], [R.block, R.bars, nb], [R.plank, R.planks, planks(lv)]].forEach(([mesh, data, k]) => { if (!k) return; gl.bindVertexArray(mesh.vao); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, k * 16); gl.drawArraysInstanced(gl.TRIANGLES, 0, mesh.n, k); });
       gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); { const o = { a: 0, d: [0, 0, 0], ...lv.w }, T0 = { a: o.a, d: [0, 0, 0] }, e = M.move(o, C.e), [a, b, c] = [C.rt, C.up, C.fw].map(v => M.move(T0, v)); use('dust', { ...V, uR: [a[0], b[0], -c[0], a[1], b[1], -c[1], a[2], b[2], -c[2]], uE: e, uC: [e[0] + c[0] * 12, e[1] + c[1] * 12, e[2] + c[2] * 12] }); } gl.bindVertexArray(R.empty); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 150);
       gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use('shade', { uK: Math.min(1.1, C.sd * (lv.k ? 1 : K(x, .6, 2)) * (lay.wide && M.curt(lv.n) ? 1.6 : 1)), uWide: V.uWide }); tri();
       [oldBig, big].forEach(b => b && headline(b)); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
@@ -561,18 +577,7 @@ void main(){vec2 p=u-.5,d=1./vec2(textureSize(uX,0));vec3 c=min(texture(uX,u).rg
       if (f > .01) for (let i = 0; i < 90 && n < 200; i++) { const v = 1 + (i % 2), y = 9 - ((hash(i + 3) + now * v / P * .45) % 1) * 18, px = (hash(i + 31) - .5) * 10 + Math.sin(now * W1 * .8 + i) * .4, z = -3 + hash(i + 57) * 7; if (Math.hypot(px, y + 1) < 2.4 && z > 0) continue; put([px, y, z], qm(qy(i + now * W1 * (1 + i % 3 * .5)), qx(i * 2 + now * W1 * (1.5 + i % 4 * .5))), [.085 * f, .15 * f, .012], .85, i % 4 ? 2 : 1); }
       return n;
     }
-    /* the bookcase: it's put up around the cards once they stand, and taken away before they leave */
-    function planks(lv, x) {
-      const on = lv.n === 'cats', a = on ? lv : lv.prev?.n === 'cats' ? lv.prev : null; if (!a) return 0; const u = now - a.t0, k = (a.prev || a.k ? S(K(u, 2.9, 4.3)) : 1) * (on ? 1 : 1 - S(K(x, 0, .5))); if (k < .004) return 0;
-      const H = M.SHELF, X = on ? null : lv.x, id = [0, 0, 0, 1]; let n = 0, back = 0; const put = (p, s, b, m) => { p[2] += back; const o = X ? M.moved(X, { p, q: id }) : { p, q: id }; R.planks.set([...o.p, b, ...o.q, ...s, 0, 0, 0, m, 1], n * 16); n++; };
-      H.cases.forEach(({ x, w, top, ys }, c) => {
-        const e = cl(k * 1.4 - c * .12), lo = ys[ys.length - 1] - .1, h = top - lo, g = w * S(cl(e * 2.6)); if (e < .004) return; back = -9 * (1 - e);       // from behind: the boards slide in between the rows, never through a card
-        put([x, top - h / 2, -.63], [g, h, .04], .34, 1);                                                                           // its back
-        put([x, top - H.SIGN / 2, .02], [g, H.SIGN, 1.24], .5, 1); [top, top - H.SIGN].forEach(y => put([x, y, .65], [g, .03, .04], 1, 2));      // the sign
-        ys.forEach(y => { put([x, y - .03, 0], [g, .09, 1.24], .8, 1); put([x, y, .63], [g, .024, .05], .9, 2); });
-        [-1, 1].forEach(d => { put([x + d * (g / 2 - .05), top - h / 2, 0], [.1, h, 1.27], .7, 1); put([x + d * (g / 2 - .05), top - h / 2, .65], [.03, h, .03], .9, 2); });
-      }); return n;
-    }
+    function planks(lv) { let n = 0; M.boards(lv, now, (p, q, s, b, m) => { if (n < 90) R.planks.set([...p, b, ...q, ...s, 0, 0, 0, m, 1], n++ * 16); }); return n; }
     /* the big number (or word), turning into place */
     function headline(b) {
       const e = O(K(now, b.a, b.a + 1.8)), o = S(K(now, b.b, b.b + .75)), s = b.text(now - b.a); if (e <= 0 || o >= 1 || !s) return; const CAP = 310, X = 84;

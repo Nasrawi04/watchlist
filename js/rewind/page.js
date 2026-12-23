@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════
    rewind/page.js — opens rewind.html: when it's open, whose it is, what's shown when it isn't
-   Every year, open from 1 January to 7 January on your own calendar (door.js, when); admins can look earlier (the server says who is one).
+   Every year, open from 1 January to 7 January on your own calendar (door.js, when); admins from 1 December (the server says who is one).
    The site's own scripts (sign-in, your titles, TMDB) are fetched here, only when the year has to be read.
 ══════════════════════════════════════════ */
 (async () => {
-  const { year: YEAR, live, last } = MSSRewindDoor.when(), root = document.getElementById('rewind');
+  const { year: YEAR, live, early, last } = MSSRewindDoor.when(), root = document.getElementById('rewind');
   document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';      // in English for everyone (owner, 23 Dec 2026)
   document.title = `${YEAR} Rewind — MyScreenFolio`; root.querySelector('h1').textContent = `${YEAR} Rewind`;
   const step = v => { const p = root.querySelector('progress'); if (p) p.value = Math.max(p.value, v); };
@@ -22,7 +22,7 @@
     const user = await requireAuth(); if (!user) return; step(.08);
     let admin = false; try { admin = (await sb.rpc('is_app_admin')).data === true; } catch {}
     if (!live) {
-      if (!admin) return last < 2026 || new Date().getMonth() > 5 ? note('Not open yet', 'There’s nothing here just now.') : note(`The ${last} Rewind has ended`, 'It was open for the first week of January. Everything you logged is still in your Diary.', ['Open your Diary', 'diary.html']);
+      if (!early || !admin) return last < 2026 || new Date().getMonth() > 5 ? note('Not open yet', 'There’s nothing here just now.') : note(`The ${last} Rewind has ended`, 'It was open for the first week of January. Everything you logged is still in your Diary.', ['Open your Diary', 'diary.html']);
     }
     window.theRewind = await MSSRewind.open(root, await MSSRewindData.read({ year: YEAR, user, step }), { step, awards: MSSRewindAwards.store({ sb, uid: user.id, year: YEAR, preview: !live, from: live && admin ? new Date(YEAR + 1, 0, 1) : null }) });
   } catch (err) {
