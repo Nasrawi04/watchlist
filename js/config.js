@@ -2336,8 +2336,10 @@ const mssBannerURL = (p, b, size) => !b ? '' : typeof b.path === 'string' && /^\
 
 /* ── Navigation helpers ── */
 // tab: the Edit page's tab to open on ('ratings' | 'progress' | 'review'; Info otherwise)
-function goToDetail(id, fromFile, tab) {
-  sessionStorage.setItem('detailId', id);
+// frame: open Adjust framing on this place straight away ('favsp', 'fav'… — detail.html _deFrameAsked)
+const _detFrame = f => { if (f) sessionStorage.setItem('detailFrame', f); else sessionStorage.removeItem('detailFrame'); };
+function goToDetail(id, fromFile, tab, frame) {
+  sessionStorage.setItem('detailId', id); _detFrame(frame);
   if (tab) sessionStorage.setItem('detailScrollTo', tab); else sessionStorage.removeItem('detailScrollTo');
   try { sessionStorage.setItem('mssScrollBack', JSON.stringify({ page: _mssHere(), t: Date.now(), ...mssScrollSnap(document.body) })); } catch {}
   // Coming from this very page → keep its ?query too, so Back returns to the
@@ -2349,9 +2351,9 @@ function goToDetail(id, fromFile, tab) {
 }
 
 // One season of an anthology on the Edit page ("True Detective S1"). tab as above; Save and Cancel come back here.
-async function goToSeason(show, n, tab) {
+async function goToSeason(show, n, tab, frame) {
   if (window.mssOpenSeason) return window.mssOpenSeason(Number(n), tab);      // (already on the Edit page: its tab)
-  sessionStorage.setItem('detailId', show.id);
+  sessionStorage.setItem('detailId', show.id); _detFrame(frame);
   if (tab) sessionStorage.setItem('detailScrollTo', tab); else sessionStorage.removeItem('detailScrollTo');
   try { sessionStorage.setItem('mssScrollBack', JSON.stringify({ page: _mssHere(), t: Date.now(), ...mssScrollSnap(document.body) })); } catch {}
   sessionStorage.setItem('detailSeasonFrom', (location.pathname.split('/').pop() || 'index.html') + location.search);
@@ -3618,6 +3620,7 @@ const MSSBackdrop = (() => {
   //    · 'card' (Library cards: Watching, the list view) · 'top' (the Watched top 3 — follows 'card' until framed on its own)
   //    · 'bigph' / 'cardph' / 'topph' (those three on a phone — owner, 19 Dec 2026; style() picks them, they follow the computer's until framed)
   //    · 'list' (list rows: Home, Ratings…) · 'fav' (its Top Favorites tile on the profile) · 'favph' (that tile on a phone — another shape)
+  //    · 'favsp' / 'favcd' (Top Favorites as Spotlight / One card, profile-v2.js FAV_LOOKS; favspph / favcdph on a phone)
   //    · 'banner' (the profile banner, when it's the #1 favourite and no banner was chosen)
   //    · 'ccwall' / 'cca4' (Create Card's backdrop band: Wallpaper / A4). Unframed places follow a close one (FOLLOW).
   function pos(e, t = 'desk') {
@@ -3626,8 +3629,8 @@ const MSSBackdrop = (() => {
     // framed for each place, or (older) one for all. Places with no framing of their own follow a close one:
     // the big card → the card · a Top Favorites tile (profiles) → the card · its phone tile → the tile · the profile banner (your #1 favourite's) → the desktop header
     // · Create Card's Wallpaper → the desktop header · its A4 → the Wallpaper (then the desktop header)
-    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', banner: 'desk', ccwall: 'desk', cca4: 'ccwall', bigph: 'big', cardph: 'card', topph: 'top' };
-    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'banner', 'ccwall', 'cca4', 'bigph', 'cardph', 'topph'].some(k => raw[k]);
+    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', favsp: 'fav', favspph: 'favsp', favcd: 'fav', favcdph: 'favcd', banner: 'desk', ccwall: 'desk', cca4: 'ccwall', bigph: 'big', cardph: 'card', topph: 'top' };
+    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'favsp', 'favspph', 'favcd', 'favcdph', 'banner', 'ccwall', 'cca4', 'bigph', 'cardph', 'topph'].some(k => raw[k]);
     let p = keyed ? raw[t] : raw;
     for (let f = t; keyed && !p && FOLLOW[f]; ) { f = FOLLOW[f]; p = raw[f]; }
     if (!p || typeof p !== 'object') return null;

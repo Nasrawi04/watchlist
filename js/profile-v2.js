@@ -16,7 +16,7 @@
               the sticky tab bar, the slim bar. MSSProfile.tabsHTML(tabs, active, aria), .setTab(key, byPerson),
               .tabCount(key, n). Your own Overview: "Make it yours" in #pfPrompts (what's left to personalise).
    Overview   MSSProfile.overview(el, ctx)   ctx = { profile, entries, editable, openEntry(id), save(key, value), user (theirs) }
-              Top Favorites (#1 widest, #2 beside it, #3–#5 under), Top 5 by category (Movies, TV Shows, Anime,
+              Top Favorites (#1 widest, #2 beside it, #3–#5 under — or another look: Design, profile_layout.fav), Top 5 by category (Movies, TV Shows, Anime,
               Cartoons), Seasons, Episodes & Characters, and Favorite People (Actors, Actresses, Directors): four side by side,
               slide for the rest; one per screen on phones) and the side column: Library, Ratings (MSSCurve), Entertainment identity.
    Editing    MSSProfile.editPhoto()  (your own; tap your photo) — Photo · shape · Backdrop → · Stats →. Edit profile opens Settings › My Profile
@@ -381,8 +381,8 @@ const MSSProfile = (() => {
       <div class="pf-goal-wrap">${goalHTML()}</div>
     </div>`;
     if (o.editable && typeof MSSRewindDoor !== 'undefined') MSSRewindDoor.fill(document.getElementById('pfRewind'), { uid: o.profile?.id, entries: o.entries });   // the yearly Rewind, while it's open
-    paintFavArt();
-    if (typeof mssPaintLogo === 'function') o.el.querySelectorAll('.pf-fav[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.pf-fav-title'), byId(t.dataset.fav)));   // the titles' name artwork
+    favWire(); paintFavArt();
+    if (typeof mssPaintLogo === 'function') o.el.querySelectorAll('[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.pf-fav-title'), byId(t.dataset.fav)));   // the titles' name artwork
     t5Wire('pfT5Rail'); t5Wire('pfT5PRail'); t5Wire('pfT5MRail');
     paintChars(document.querySelector('#pfT5MRail [data-t5="fav_characters"]'), el => itemsOf('fav_characters')[+el.dataset.cpk]);
     requestAnimationFrame(balance);
@@ -391,12 +391,16 @@ const MSSProfile = (() => {
   // and Top 5 by category starts under both without a gap
   function balance() {
     const o = O(); if (!o) return;
-    const favs = o.el.querySelector('.pf-favs'), main = o.el.querySelector('.pf-main'), side = o.el.querySelector('.pf-side');
+    const favs = o.el.querySelector('.pf-favs, .pf-fx'), main = o.el.querySelector('.pf-main'), side = o.el.querySelector('.pf-side');
     if (!favs || !main || !side) return;
     favs.style.removeProperty('--pf-grow');
     if (getComputedStyle(o.el.querySelector('.pf-ov')).gridTemplateColumns.split(' ').length < 2) return;
-    const gap = side.getBoundingClientRect().height - main.getBoundingClientRect().height;
-    if (gap > 0) favs.style.setProperty('--pf-grow', Math.min(160, Math.round(gap)) + 'px');
+    // (One card: its list can be taller than the picture at first, so what grew is measured and topped up)
+    const fx = favs.matches('.pf-fx'), max = fx ? 280 : 160; let grow = 0;
+    for (let i = 0; i < (fx ? 3 : 1); i++) {
+      const gap = Math.round(side.getBoundingClientRect().height - main.getBoundingClientRect().height); if (gap <= 0) break;
+      grow = Math.min(max, grow + gap); favs.style.setProperty('--pf-grow', grow + 'px');
+    }
   }
   let balT = null;
   addEventListener('resize', () => { clearTimeout(balT); balT = setTimeout(balance, 150); });
@@ -412,9 +416,112 @@ const MSSProfile = (() => {
         <button type="button" class="pf-empty-row" onclick="MSSProfile.rank('top_picks')"><span class="pf-empty-plus">${icon('plus', 16)}</span>
           <span><b>Pick your Top 5 favourites</b><small>Any movie, show, anime or cartoon you’ve watched — #1 gets the biggest spot</small></span></button></section>`;
     }
-    const n = list.length;
-    const tiles = list.map((e, i) => favTile(e, i, n)).join('');
-    return `<section class="pf-sec">${secHead('Handpicked', 'Top Favorites', 'top_picks')}<div class="pf-favs is-n${n}">${tiles}</div></section>`;
+    const n = list.length, d = favDesign(o);
+    const body = d === 'tiles' ? `<div class="pf-favs is-n${n}">${list.map((e, i) => favTile(e, i, n)).join('')}</div>` : FAV_HTML[d](list, n);
+    const look = o.editable ? `<button type="button" class="pf-link pf-link-look" onclick="MSSProfile.favLook()">${icon('layers', 13)} Design</button>` : '';
+    return `<section class="pf-sec">${secHead('Handpicked', 'Top Favorites', 'top_picks', look)}${body}</section>`;
+  }
+  /* How their Top Favorites look (owner, 24 Dec 2026): profile_layout.fav, chosen with Design next to Edit; none → the tiles.
+     Everyone who opens the profile sees the owner's choice; Home keeps the tiles.
+       spotlight  one big backdrop at a time, the posters pick which     (framed on its own: favsp / favspph)
+       posters    a poster card each, #1 in gold
+       hand       the posters fanned out like playing cards, over #1's blurred backdrop
+       card       one card: #1's backdrop, the others a ranked list      (framed on its own: favcd / favcdph) */
+  const FAV_LOOKS = [['tiles', 'Tiles', 'A backdrop each, #1 the biggest'], ['spotlight', 'Spotlight', 'One big backdrop at a time — tap a poster to switch'],
+    ['posters', 'Poster cards', 'A poster card each, #1 in gold'], ['hand', 'Hand of cards', 'Your posters fanned out like playing cards'], ['card', 'One card', '#1’s backdrop, then the rest as a list']];
+  const FAV_FRAME = { tiles: 'fav', spotlight: 'favsp', card: 'favcd', hand: 'fav' };   // which framing its backdrops use (MSSBackdrop.pos)
+  const favDesign = o => { const d = o?.design || layoutOf(o?.profile).fav; return FAV_LOOKS.some(x => x[0] === d) ? d : 'tiles'; };
+  const favOpen = (e, r) => { const sv = liveScore(e); return `onclick="MSSProfile._open(${attrJSON(e.id)})" aria-label="#${r} ${esc(e.title)}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}"`; };
+  const favRank = r => rankBadge(r).replace('cg-rank-badge', 'cg-rank-badge pf-fav-rank');
+  const favSub = e => `<span class="pf-fx-sub">${esc([mssTypeOf(e.cat, isMovie(e)).label, yearOf(e)].filter(Boolean).join(' · '))}</span>`;
+  const favChips = e => mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs');
+  // a backdrop with the title's name, details and score on it (Spotlight's pictures, One card's #1)
+  const favHero = (e, r, cls, attrs = '') => { const sv = liveScore(e);
+    return `<button type="button" class="pf-fx-hero st-dark ${cls}" data-fav="${esc(e.id)}" ${attrs} ${favOpen(e, r)}>
+      <span class="pf-fav-bg" aria-hidden="true"></span><span class="pf-fx-shade" aria-hidden="true"></span>${favRank(r)}
+      <span class="pf-fx-tx"><span class="pf-fav-title" translate="no">${esc(e.title)}</span>${favSub(e)}${favChips(e)}</span>
+      ${sv != null ? `<span class="pf-fx-ring" aria-hidden="true">${MSSViews.ring(sv, '', e.status === 'dropped')}</span>` : ''}</button>`; };
+  // Hand of cards: where each card sits, in card widths from the middle (computer, phone) and how far it's turned
+  const HAND = { 1: [[0, 0, 0]], 2: [[-.56, -.56, -4], [.56, .56, 4]], 3: [[0, 0, 0], [-.98, -.72, -7], [.98, .72, 7]],
+    4: [[-.5, -.4, -3], [-1.42, -1.02, -10], [.5, .4, 3], [1.42, 1.02, 10]], 5: [[0, 0, 0], [-.98, -.68, -7], [.98, .68, 7], [-1.84, -1.18, -14], [1.84, 1.18, 14]] };
+  const FAV_HTML = {
+    spotlight: (list, n) => { const at = Math.max(0, list.findIndex(e => e.id === O().on));
+      return `<div class="pf-fx pf-sp is-n${n}" data-pv-box><div class="pf-sp-main">${list.map((e, i) => favHero(e, i + 1, `pf-sp-s${i === at ? ' is-on' : ''}`, i === at ? '' : 'inert')).join('')}</div>
+        ${n > 1 ? `<div class="pf-sp-row" role="group" aria-label="Show another favourite">${list.map((e, i) => `<button type="button" class="pf-sp-p" data-sp="${i}" aria-pressed="${i === at}" aria-label="#${i + 1} ${esc(e.title)}">${posterHTML(e, '', '92px')}<span class="pf-sp-n" aria-hidden="true">${i + 1}</span></button>`).join('')}</div>` : ''}</div>`; },
+    posters: (list, n) => `<div class="pf-fx pf-pc is-n${n}">${list.map((e, i) => { const sv = liveScore(e);
+      return `<button type="button" class="pf-pc-c is-r${i + 1}" ${favOpen(e, i + 1)}><span class="pf-pc-p"><span class="pf-pc-img">${posterHTML(e, 'big', '(max-width:700px) 45vw, 260px')}</span>${favRank(i + 1)}${sv != null ? mssScoreRing(sv, 'pf-pc-ring') : ''}</span>
+        <span class="pf-pc-in"><b translate="no">${esc(e.title)}</b>${favSub(e)}${favChips(e)}</span></button>`; }).join('')}</div>`,
+    hand: (list, n) => `<div class="pf-fx pf-hc is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span>${list.map((e, i) => { const sv = liveScore(e), [x, p, t] = HAND[n][i];
+      return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : ''}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${favOpen(e, i + 1)}>
+        <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}</span>
+        <span class="pf-hc-f"><span class="pf-rk is-${i + 1}" aria-hidden="true">${i + 1}</span><span class="pf-hc-t"><b translate="no">${esc(e.title)}</b>${sv != null ? `<span class="pf-hc-s${mssTierCls(sv, { dropped: e.status === 'dropped' })}">★ ${Number(sv).toFixed(2)}</span>` : ''}</span></span></button>`; }).join('')}</div>`,
+    card: (list, n) => `<div class="pf-fx pf-oc is-n${n}">${favHero(list[0], 1, 'pf-oc-1')}${n > 1 ? `<div class="pf-oc-l">${list.slice(1).map((e, i) => { const sv = liveScore(e), r = i + 2;
+      return `<button type="button" class="pf-oc-r" ${favOpen(e, r)}><span class="pf-rk is-${r}" aria-hidden="true">${r}</span><span class="pf-oc-p">${posterHTML(e, '', '70px')}</span>
+        <span class="pf-oc-tx"><b translate="no">${esc(e.title)}</b>${favSub(e)}${favChips(e)}</span>${sv != null ? mssScoreRing(sv, 'pf-oc-ring') : ''}</button>`; }).join('')}</div>` : ''}</div>`,
+  };
+  // Spotlight: a poster (or a swipe on the picture) brings its title up
+  function favWire() {
+    const box = O().el.querySelector('.pf-sp'); if (!box) return;
+    const all = [...box.querySelectorAll('.pf-sp-s')], btns = [...box.querySelectorAll('.pf-sp-p')], main = box.querySelector('.pf-sp-main');
+    const show = i => {
+      all.forEach((s, k) => { s.classList.toggle('is-on', k === i); s.inert = k !== i; });
+      btns.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+      if (O()) O().on = all[i].dataset.fav;                              // it stays up if the Overview is drawn again
+    };
+    btns.forEach((b, i) => b.addEventListener('click', () => show(i)));
+    let x0 = null, y0 = 0;
+    main.addEventListener('touchstart', ev => { x0 = ev.touches.length === 1 ? ev.touches[0].clientX : null; y0 = ev.touches[0].clientY; }, { passive: true });
+    main.addEventListener('touchend', ev => {
+      if (x0 == null || all.length < 2) return;
+      const dx = ev.changedTouches[0].clientX - x0, dy = ev.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      if (ev.cancelable) ev.preventDefault();                            // a swipe isn't a tap on the title
+      const fwd = (dx < 0) !== (document.documentElement.dir === 'rtl'), at = all.findIndex(s => s.classList.contains('is-on'));
+      show((at + (fwd ? 1 : -1) + all.length) % all.length);
+    });
+  }
+  /* Design: pick a look (saved at once, the page behind follows); under it, for a look with backdrops, each picture's own framing —
+     the title's Edit page opens straight on it (goToDetail's frame) */
+  let lookQ = Promise.resolve();
+  async function favLook() {
+    if (!O()?.editable) return;
+    await mssLoadScript('js/panel.js');
+    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Top Favorites design', subtitle: 'How they look on your profile, for everyone', body: '<div id="pfLook"></div>' });
+    lookDraw();
+    h.body.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-look]'); if (b) return lookSet(b.dataset.look);
+      const f = ev.target.closest('[data-frame]'); if (!f) return;
+      const e = itemsOf('top_picks')[+f.dataset.frame], key = FAV_FRAME[favDesign(O())] + (FAV_PH.matches && favDesign(O()) !== 'tiles' ? 'ph' : ''); if (!e) return;
+      if (e._season) goToSeason(e._show, e._season, '', key === 'fav' && FAV_PH.matches ? 'favph' : key); else goToDetail(e.id, 'profile.html', '', key === 'fav' && FAV_PH.matches ? 'favph' : key);
+    });
+    h.body.addEventListener('keydown', ev => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key], b = step && ev.target.closest('[data-look]'); if (!b) return;
+      ev.preventDefault();
+      const i = FAV_LOOKS.findIndex(x => x[0] === b.dataset.look); lookSet(FAV_LOOKS[(i + step + FAV_LOOKS.length) % FAV_LOOKS.length][0]);
+    });
+  }
+  const LOOK_PIC = { tiles: '<rect x="1" y="1" width="41" height="25" rx="3"/><rect x="45" y="1" width="20" height="25" rx="3"/><rect x="1" y="29" width="20" height="14" rx="3"/><rect x="23" y="29" width="20" height="14" rx="3"/><rect x="45" y="29" width="20" height="14" rx="3"/>',
+    spotlight: '<rect x="1" y="1" width="64" height="42" rx="4" opacity=".45"/><rect x="25" y="26" width="8" height="13" rx="1.5"/><rect x="35" y="28" width="7" height="11" rx="1.5"/><rect x="44" y="28" width="7" height="11" rx="1.5"/><rect x="53" y="28" width="7" height="11" rx="1.5"/>',
+    posters: [1, 14, 27, 40, 53].map((x, i) => `<rect x="${x}" y="6" width="11.5" height="20" rx="2"/><rect x="${x}" y="28" width="11.5" height="9" rx="2" opacity=".45"/>`).join(''),
+    hand: '<g opacity=".45"><rect x="7" y="13" width="17" height="26" rx="2.5" transform="rotate(-16 15 26)"/><rect x="42" y="13" width="17" height="26" rx="2.5" transform="rotate(16 51 26)"/></g><g opacity=".7"><rect x="15" y="9" width="17" height="28" rx="2.5" transform="rotate(-8 23 23)"/><rect x="34" y="9" width="17" height="28" rx="2.5" transform="rotate(8 43 23)"/></g><rect x="23" y="4" width="20" height="34" rx="3"/>',
+    card: '<rect x="1" y="1" width="36" height="42" rx="4"/>' + [1, 12, 23, 34].map(y => `<rect x="41" y="${y}" width="6" height="9" rx="1.5"/><rect x="50" y="${y + 3}" width="15" height="3" rx="1.5" opacity=".45"/>`).join('') };
+  function lookDraw(focus) {
+    const box = document.getElementById('pfLook'); if (!box || !O()) return;
+    const now = favDesign(O()), list = itemsOf('top_picks'), framed = now === 'card' ? list.slice(0, 1) : now === 'posters' || now === 'hand' ? [] : list;
+    box.innerHTML = `<div class="pf-look" role="radiogroup" aria-label="Design">${FAV_LOOKS.map(([k, l, d]) => `<button type="button" role="radio" class="mss-choice" data-look="${k}" aria-checked="${k === now}" tabindex="${k === now ? 0 : -1}">
+        <svg class="pf-look-pic" viewBox="0 0 66 44" fill="currentColor" aria-hidden="true">${LOOK_PIC[k]}</svg><span class="mss-choice-t"><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
+      ${framed.length ? `<h3 class="pf-ph-h">Adjust the backdrops</h3><div class="pf-ph-list">${framed.map((e, i) => `<button type="button" class="pf-go" data-frame="${i}"><span class="pf-look-po">${posterHTML(e, '', '40px')}</span>
+        <span><b translate="no">${esc(e.title)}</b><small>Move or zoom its backdrop</small></span>${icon('chevright', 16)}</button>`).join('')}</div>` : '<p class="pf-muted pf-rk-note">This design shows posters, so there’s no backdrop to adjust.</p>'}`;
+    if (focus) box.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+  }
+  function lookSet(k) {
+    const prof = O()?.profile; if (!prof || k === favDesign(O())) return;
+    lookQ = lookQ.then(async () => {
+      const before = layoutOf(prof), lay = { ...before }; if (k === 'tiles') delete lay.fav; else lay.fav = k;
+      const saving = save('profile_layout', lay);
+      draw(); lookDraw(true);                                            // at once, not after the save
+      try { await saving; if (window._navUserProfile && window._navUserProfile !== prof) window._navUserProfile.profile_layout = lay; } catch { lookDraw(true); }
+    });
   }
   function favTile(e, i, n) {
     const r = i + 1, sv = liveScore(e);      // the title and its favourites only: no type, year or genres (owner, 13 Dec 2026)
@@ -430,29 +537,31 @@ const MSSProfile = (() => {
   }
   // your Overview in a preview's own window (Adjust framing on the Edit page), so a tile has the size it has on your profile
   // (the two columns are evened out there too: balance) — only where no profile is on the page
-  async function favPreview(doc, p, entries, id) {
+  // design: which look to draw (the tile's own framing is the tiles', whatever the profile shows — Home uses it too)
+  async function favPreview(doc, p, entries, id, design = 'tiles') {
     if (P.ov) return;
-    P.ov = { el: doc.querySelector('[data-ov]'), profile: p, entries, editable: true };   // (drawn only: nothing is checked or saved)
+    P.ov = { el: doc.querySelector('[data-ov]'), profile: p, entries, editable: true, design, on: id };   // (drawn only: nothing is checked or saved)
     draw();
     await doc.fonts?.ready; balance();
-    P.ov.el.querySelectorAll('.pf-fav').forEach(t => { if (t.dataset.fav !== id) return; t.dataset.pv = ''; const bg = t.querySelector('.pf-fav-bg'); bg.replaceWith(bg.cloneNode()); });   // (a copy: its saved framing arrives late and mustn't land on the one being framed)
+    P.ov.el.querySelectorAll('[data-fav]').forEach(t => { if (t.dataset.fav !== id) return; (t.closest('[data-pv-box]') || t).dataset.pv = ''; const bg = t.querySelector('.pf-fav-bg'); bg.replaceWith(bg.cloneNode()); });   // (a copy: its saved framing arrives late and mustn't land on the one being framed)
     P.ov = null;
   }
   // the backdrop on every tile, phones too (owner, 27 Nov 2026); framed for the tile's shape: a phone's tiles have their own
   // framing ('favph' — Edit page › Adjust framing › Top Favorites on a phone), the desktop tile's until framed
-  const FAV_PH = matchMedia('(max-width:700px)'), favT = () => FAV_PH.matches ? 'favph' : 'fav';
-  FAV_PH.addEventListener?.('change', () => O()?.el?.querySelectorAll('.pf-fav').forEach(tile => {
+  const FAV_PH = matchMedia('(max-width:700px)'), favT = () => (FAV_FRAME[favDesign(O())] || 'fav') + (FAV_PH.matches ? 'ph' : '');
+  FAV_PH.addEventListener?.('change', () => O()?.el?.querySelectorAll('[data-fav]').forEach(tile => {
     const e = byId(tile.dataset.fav), bg = tile.querySelector('.pf-fav-bg.in:not(.is-poster)'); if (!e || !bg) return;
     bg.style.backgroundPosition = ''; bg.style.transform = ''; bg.style.transformOrigin = '';
     const st = MSSBackdrop.style(e, false, favT()); if (st) bg.style.cssText += ';' + st;
   }));
   function paintFavArt() {
-    O().el.querySelectorAll('.pf-fav').forEach(tile => {
+    const t = favT();
+    O().el.querySelectorAll('[data-fav]').forEach(tile => {
       const e = byId(tile.dataset.fav), bg = tile.querySelector('.pf-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, tile).then(u => {
+      MSSBackdrop.url(e, tile.matches('.pf-hc') ? 'w780' : tile).then(u => {
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
         const im = new Image(); im.onload = () => { bg.style.backgroundImage = `url('${u}')`; bg.classList.add('in'); }; im.src = u;
-        const st = MSSBackdrop.style(e, false, favT()); if (st) bg.setAttribute('style', st);   // its Top Favorites framing (Edit page → Adjust framing)
+        const st = MSSBackdrop.style(e, false, t); if (st) bg.setAttribute('style', st);   // its Top Favorites framing (Edit page → Adjust framing)
       }).catch(() => {});
     });
   }
@@ -1230,7 +1339,7 @@ const MSSProfile = (() => {
       <div class="pf-t5-rail">${['Movies', 'TV Shows', 'Anime', 'Cartoons'].map(panel).join('')}</div></section></div></div>`;
   });
 
-  return { header, favPreview, headView, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, statValues, statKeys, STATS, goalEdit, goalSave,
+  return { header, favPreview, headView, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, favLook, statValues, statKeys, STATS, goalEdit, goalSave,
     statLabel: label, bannerURL, timeOf,
     _open: id => O()?.openEntry && O().openEntry(id) };
 })();
