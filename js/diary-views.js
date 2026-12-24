@@ -19,6 +19,7 @@
    Filters (the site's Filter popup): Type · First watch / Rewatch · Rated / Unrated · Genre ·
    "Only dates with watches" (‹ › jump between watch days). Search lists every watch of a title.
    Times show only when one was saved (an exact midnight is a day without a time).
+   ⋯ on a show's watch › Seasons: every season of it, tick the ones to take out of the Diary (seasonsPanel).
 
    The profile's Diary tab (26 Nov 2026, owner: Timeline only): MSSDiaryPage.mount(el, { userId, own, name })
    draws the Timeline inside a tab, view-only — no other views, logging, ⋯, search, filters, No date
@@ -1020,6 +1021,7 @@ const MSSDiaryPage = (() => {
         MSSDiary.pick({ label, row: r, date: r.watched_date, time: hhmm, noDate: true,
           onSave: async (d, t) => { await saveDay(rows, d, t); await changed(d); } });
       } },
+      ...(isMovie(r) ? [] : [{ label: 'Seasons', icon: 'layers', onSelect: () => seasonsPanel(r) }]),
       { divider: true },
       { label: 'Remove from Diary', icon: 'trash', danger: true, onSelect: async () => {
         const ok = await showConfirm({ title: 'Remove from your Diary?', message: `${label} — ${rows.length > 1 ? plural(rows.length, 'watch', 'watches') : 'this watch'}. Your library, ratings and notes stay as they are.`, confirmText: 'Remove' });
@@ -1030,6 +1032,91 @@ const MSSDiaryPage = (() => {
         await changed(null);
       } },
     ] });
+  }
+  /* ── ⋯ › Seasons (owner, 24 Dec 2026): take whole seasons of a show out of the Diary in one go ──
+     A side panel S (sheet on phones) with every season of the show: how many of its episodes are in the Diary and when.
+     Tick the ones to remove (All but Season 9 = one tap for 1–8). Watched more than once → a section per watch.
+     Only diary_watches rows go, so the show keeps its status, progress, ratings and notes; whatever reads the Diary
+     (Rewind, the numbers here, challenges, the profile's count) follows by itself. */
+  // the seasons as text: "Seasons 1–8", or "5 seasons" when they aren't in a row
+  function seasonsText(list) {
+    const runs = [];
+    [...new Set(list)].sort((a, b) => a - b).forEach(n => { const x = runs[runs.length - 1]; if (x && n > 1 && x[1] === n - 1) x[1] = n; else runs.push([n, n]); });
+    return runs.length > 1 ? plural(new Set(list).size, 'season') : runs[0][0] === runs[0][1] ? mssSeasonLabel(runs[0][0]) : `Seasons ${runs[0][0]}–${runs[0][1]}`;
+  }
+  async function seasonsPanel(r) {
+    // the show's watches: of its Library entry, or (no longer in the Library) the same show's kept ones
+    const ofShow = q => r.entry_id ? q.eq('entry_id', r.entry_id) : (r.tmdb_id ? (r.tmdb_type ? q.eq('tmdb_type', r.tmdb_type) : q.is('tmdb_type', null)).eq('tmdb_id', r.tmdb_id) : q.is('tmdb_id', null).eq('title', r.title)).eq('cat', r.cat).is('entry_id', null);
+    const picked = new Set();
+    let groups = [];
+    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Seasons', subtitle: r.title, body: '',
+      footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Remove', danger: true, disabled: true, onClick: remove } } });
+    const key = x => `${x.rewatch_no}|${x.season ?? ''}`;
+    const daysText = rows => {
+      const d = rows.map(x => x.watched_date).filter(Boolean).sort(), none = rows.length - d.length;
+      return [d.length ? (d[0] === d[d.length - 1] ? shortDate(d[0]) : `${shortDate(d[0])} – ${shortDate(d[d.length - 1])}`) : '', none ? (d.length ? `${none} without a day` : 'No date') : ''].filter(Boolean);
+    };
+    function rowHTML(g) {
+      const whole = g.season == null, name = whole ? 'The whole show' : mssSeasonLabel(g.season);
+      const sub = [...(whole ? ['Logged without episodes'] : [plural(g.rows.length, 'episode')]), ...daysText(g.rows), ...(g.rows.some(x => x.completes_title) ? ['Finished'] : [])].join(' · ');
+      return `<li><button type="button" class="dy-sd-row dy-sr" role="checkbox" aria-checked="false" data-k="${g.k}">
+          <span class="dy-sd-badge" aria-hidden="true">${whole ? '•' : `S${g.season}`}</span>
+          <span class="dy-sd-text"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
+          <span class="dy-sr-box" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></button></li>`;
+    }
+    const offHTML = n => `<li class="dy-sd-row dy-sr is-off"><span class="dy-sd-badge" aria-hidden="true">S${n}</span><span class="dy-sd-text"><b>${esc(mssSeasonLabel(n))}</b><small>Not in your Diary</small></span></li>`;
+    function paint() {
+      h.body.querySelectorAll('.dy-sr[data-k]').forEach(b => { const on = picked.has(b.dataset.k); b.setAttribute('aria-checked', String(on)); b.classList.toggle('is-set', on); });
+      const on = groups.filter(g => picked.has(g.k)), ns = new Set(on.filter(g => g.season != null).map(g => g.season)).size;
+      h.body.querySelectorAll('[data-pick]').forEach(b => { const want = quick(b.dataset.pick); b.setAttribute('aria-pressed', String(want.length === on.length && want.every(g => picked.has(g.k)))); });
+      h.setPrimary({ label: !on.length ? 'Remove' : ns && ns === on.length ? `Remove ${plural(ns, 'season')}` : 'Remove from Diary', disabled: !on.length });
+    }
+    const last = () => Math.max(...groups.filter(g => g.season != null).map(g => g.season));
+    const quick = k => k === 'all' ? groups : groups.filter(g => g.season != null && g.season !== last());
+    async function load() {
+      h.setBody('<div class="page-loading"><div class="spinner"></div></div>');
+      let rows;
+      try { rows = await mssAllRows(() => ofShow(sb.from('diary_watches').select('id,season,episode,watched_date,rewatch_no,completes_title').eq('user_id', st.user.id)).order('id')); }
+      catch (err) { console.error(err); h.setBody(''); return h.banner('Couldn’t load the seasons — check your connection and try again.', load); }
+      const by = new Map();
+      rows.forEach(x => { const k = key(x); if (!by.has(k)) by.set(k, { k, no: x.rewatch_no, season: x.season, rows: [] }); by.get(k).rows.push(x); });
+      groups = [...by.values()].sort((a, b) => a.no - b.no || (a.season ?? -1) - (b.season ?? -1));
+      const nos = [...new Set(groups.map(g => g.no))], logged = new Set(groups.map(g => g.season));
+      const sizes = st.entries.get(r.entry_id)?.ratings?._season_breakdown;
+      const off = (Array.isArray(sizes) ? sizes : []).map((n, i) => Number(n) > 0 ? i + 1 : 0).filter(n => n && !logged.has(n));
+      const list = (gs, more) => `<ul class="dy-sd-list">${[...gs.map(g => [g.season ?? -1, rowHTML(g)]), ...more.map(n => [n, offHTML(n)])].sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
+      const many = new Set(groups.filter(g => g.season != null).map(g => g.season)).size > 1;
+      h.setBody(`<p class="dy-sd-intro">Tick the seasons to take out of your Diary. Their episodes go with them; the show stays in your library.</p>
+        ${groups.length > 1 ? `<div class="dy-days dy-sr-quick" role="group" aria-label="Choose several">${many ? `<button type="button" class="dy-chip" data-pick="but" aria-pressed="false">All but ${esc(mssSeasonLabel(last()))}</button>` : ''}<button type="button" class="dy-chip" data-pick="all" aria-pressed="false">Select all</button></div>` : ''}
+        ${nos.length > 1 ? nos.map(n => `<section class="lyr-sec" aria-labelledby="dySr${n}"><h3 class="lyr-sec-h" id="dySr${n}">${esc(mssWatchLabel(n))}</h3>${list(groups.filter(g => g.no === n), [])}</section>`).join('')
+          + (off.length ? `<div class="lyr-sec">${list([], off)}</div>` : '') : list(groups, off)}`);
+      paint();
+    }
+    h.body.addEventListener('click', ev => {
+      const b = ev.target.closest('.dy-sr[data-k], [data-pick]'); if (!b) return;
+      if (b.dataset.k) { if (!picked.delete(b.dataset.k)) picked.add(b.dataset.k); }
+      else { const off = b.getAttribute('aria-pressed') === 'true'; picked.clear(); if (!off) quick(b.dataset.pick).forEach(g => picked.add(g.k)); }   // tapped again: none
+      paint();
+    });
+    async function remove() {
+      const on = groups.filter(g => picked.has(g.k)); if (!on.length) return;
+      const seasons = on.filter(g => g.season != null).map(g => g.season), n = on.reduce((a, g) => a + g.rows.length, 0), whole = on.some(g => g.season == null);
+      // which watch (when it's been watched more than once) · the seasons · how many (the words are translated with the sentence: i18n.js)
+      const nos = new Set(on.map(g => g.no)), lead = whole ? 'The whole show' : new Set(groups.map(g => g.no)).size > 1 && nos.size === 1 ? mssWatchLabel(on[0].no) : '';
+      const what = [lead, seasons.length ? seasonsText(seasons) : '', whole ? plural(n, 'watch', 'watches') : plural(n, 'episode')].filter(Boolean).join(' · ');
+      if (!await showConfirm({ title: 'Remove from your Diary?', message: `“${r.title}” — ${what}. They stop counting in your Rewind and Diary stats. The show stays in your library: its status, progress, ratings and notes don’t change. This can’t be undone.`, confirmText: 'Remove', iconName: 'trash' })) return;
+      // one request, so it's all of them or none
+      const runs = [...new Set(on.map(g => g.no))].flatMap(no => {
+        const mine = on.filter(g => g.no === no), s = mine.filter(g => g.season != null).map(g => g.season);
+        return [s.length ? `and(rewatch_no.eq.${no},season.in.(${s.join(',')}))` : '', mine.some(g => g.season == null) ? `and(rewatch_no.eq.${no},season.is.null)` : ''].filter(Boolean);
+      });
+      const { error } = await ofShow(sb.from('diary_watches').delete().eq('user_id', st.user.id)).or(runs.join(','));
+      if (error) { console.error(error); showToast('Couldn’t remove them — try again.', 'err'); return; }
+      h.closeNow();
+      showToast('Removed from your Diary');
+      await changed(null);
+    }
+    await load();
   }
   async function saveDay(rows, d, t) {
     const at = d && t ? new Date(`${d}T${t}:00`).toISOString() : null;

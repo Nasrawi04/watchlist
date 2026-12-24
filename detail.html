@@ -723,7 +723,7 @@ function _detCheckYear(el, hintId) {
    A saved title you've finished gets one row per finished watch (First Watch, Second Watch …) in place of the single
    "Watched on" field: the Diary's own date fields and time list (MSSDiary.timeField). Each row is that watch's finishing
    watch in the Diary (diary_watches, completes_title, rewatch_no = the watch) — Save moves it there, or adds it when
-   the Diary has none for that watch. The latest row is the title's "Watched on" (dC follows it, and the Diary's own
+   the Diary has none for that watch and you changed its row here (a finish removed from the Diary stays removed). The latest row is the title's "Watched on" (dC follows it, and the Diary's own
    sync keeps the title on its latest watch). Watches must go in order; a day can be left empty (No date). */
 let _deWD = { saved: {}, ids: {}, on: false, n: 0 };
 const _deWDPad = n => String(n).padStart(2, '0');
@@ -766,7 +766,7 @@ async function _deWDLoad(e) {
   if (_deWD !== W) return;
   await _deWDRender(true);
   if (_deWD !== W) return;
-  W.ok = true;
+  W.ok = true; W.shown = _deWDRead();                          // the rows as first shown: _deWDSave adds only a watch you changed
   if (_deSaved) { _deSaved.wd = _deWDState(); _deChanged(); }    // read from the Diary — not your changes
 }
 // draw the rows (keeps what you've typed); fresh: from what's saved
@@ -831,7 +831,9 @@ async function _deWDSave(e) {
   const ids = await _deWDFetch(e.id).catch(() => ({}));          // as the Diary has them now (the save may have just logged one, 112)
   // an empty time keeps the Diary's own (a watch logged just now keeps its time) — unless you cleared one that was saved
   const now = _deWDRead(), want = k => ({ date: now[k].date || null, time: now[k].time || (_deWD.saved[k]?.time ? null : ids[k]?.time || null) });
-  const changed = Object.keys(now).map(Number).filter(k => want(k).date !== (ids[k]?.date || null) || want(k).time !== (ids[k]?.time || null));
+  // a watch the Diary doesn't have, and you left as it was, stays out of it (you may have removed it there; its day here is only the title's Watched on)
+  const left = k => !ids[k] && !!_deWD.shown?.[k] && JSON.stringify(_deWD.shown[k]) === JSON.stringify(now[k]);
+  const changed = Object.keys(now).map(Number).filter(k => !left(k)).filter(k => want(k).date !== (ids[k]?.date || null) || want(k).time !== (ids[k]?.time || null));
   for (const k of changed) {
     const { date, time } = want(k), at = date && time ? new Date(`${date}T${time}:00`).toISOString() : null, id = ids[k]?.id;
     if (id) {

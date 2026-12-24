@@ -8006,6 +8006,16 @@ a.nc-author:hover span:last-child { color:var(--text); text-decoration:underline
 .dy-sd-ok.is-off { visibility:hidden; }
 .dy-sd-note { display:flex; gap:8px; align-items:flex-start; margin:0; padding:10px 12px; border-radius:12px; background:var(--dy-raise); border:1px solid var(--dy-line); font-size:12.5px; line-height:1.5; color:var(--text-2); }
 .dy-sd-note svg { flex-shrink:0; margin-top:2px; color:var(--dy-green); }
+/* ⋯ › Seasons: the same rows as tick boxes */
+.dy-sr { width:100%; color:var(--text); font:inherit; text-align:start; }
+button.dy-sr { cursor:pointer; }
+button.dy-sr:hover { border-color:var(--mc-bdh); }
+.dy-sr.is-set, button.dy-sr.is-set:hover { border-color:var(--border-olive); background:var(--olive-faint); }
+.dy-sr:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
+.dy-sr.is-off { opacity:.55; box-sizing:border-box; }
+.dy-sr-box { flex-shrink:0; width:22px; height:22px; display:grid; place-items:center; border-radius:6px; border:1.5px solid var(--border-input); color:transparent; }
+.dy-sr.is-set .dy-sr-box { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
+.dy-sr-quick { margin-bottom:14px; }
 .dy-sum .dy-eyebrow { margin-bottom:10px; }
 .dy-sum-for { margin:0 0 4px; font:600 15px var(--serif); color:var(--text-heading); }
 .dy-sum-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; border-bottom:1px solid var(--dy-line); font:600 13px var(--sans); color:var(--text); }
