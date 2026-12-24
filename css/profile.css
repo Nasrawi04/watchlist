@@ -592,12 +592,6 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-sp-p[aria-pressed="true"] { opacity:1; translate:0 -7px; box-shadow:0 0 0 3px #E7C873, 0 10px 22px rgba(0,0,0,.5); }
 .pf-sp-n { position:absolute; top:0; inset-inline-start:0; min-width:22px; padding:4px 0 2px; border-end-end-radius:7px; background:rgba(4,12,10,.85); color:#fff; font:400 16px/1 var(--bebas); text-align:center; }
 
-/* Poster cards and Hand of cards go wide: the full width, Library / Ratings / identity in a row under them (their height can't grow to match a side column) */
-@media (min-width:1101px) {
-  .pf-ov:has(.pf-pc, .pf-hc) { grid-template-columns:minmax(0, 1fr); grid-template-areas:"main" "side" "t5" "t5m" "t5p" "goal"; }
-  .pf-ov:has(.pf-pc, .pf-hc) .pf-side { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); align-items:stretch; }
-}
-
 /* Poster cards */
 .pf-pc { display:grid; grid-template-columns:repeat(var(--n, 5), minmax(0, 300px)); justify-content:center; gap:14px; align-items:stretch; }
 .pf-pc.is-n3 { --n:3; } .pf-pc.is-n4 { --n:4; }
@@ -629,7 +623,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-hc-art::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 40%, rgba(6,14,12,.4), rgba(6,14,12,.9) 76%); }
 .pf-hc-art .pf-fav-bg { z-index:0; }
 .pf-hc .pf-hc-c { position:absolute; left:50%; top:47%; width:var(--w); padding:calc(var(--w) * .04); border:1px solid var(--border-2); border-radius:calc(var(--w) * .07); background:var(--panel); color:var(--text); box-shadow:0 18px 38px rgba(0,0,0,.5);
-  transform:translate(calc(-50% + var(--w) * var(--hx)), calc(-50% + 1px * var(--hy))) rotate(var(--ht)) scale(var(--hs, 1)); transition:translate .25s var(--ease); }
+  transform:translate(calc(-50% + var(--w) * var(--hx) * var(--sp, 1)), calc(-50% + 1px * var(--hy))) rotate(var(--ht)) scale(var(--hs, 1)); transition:translate .25s var(--ease); }
 .pf-hc .pf-hc-c.is-r1 { --hs:1.12; border-color:#E0B955; background:linear-gradient(170deg, color-mix(in srgb, #D9B44A 46%, var(--panel)), color-mix(in srgb, #D9B44A 14%, var(--panel))); }
 .pf-hc:is(.is-n2, .is-n4) .pf-hc-c.is-r1 { --hs:1.04; }
 .pf-hc .pf-hc-c.is-r2 { border-color:#C5CBD3; } .pf-hc .pf-hc-c.is-r3 { border-color:#D29A70; }
@@ -643,6 +637,39 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-hc-t { flex:1; min-width:0; }
 .pf-hc-t b { display:block; font-size:15px; color:var(--text-heading); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .pf-hc-s { display:block; font:400 19px/1.1 var(--bebas); letter-spacing:.02em; color:var(--st, var(--text-2)); white-space:nowrap; }
+
+/* On a computer Library / Ratings / identity stay on the right (owner, 24 Dec 2026), so these two grow to the same height (--pf-grow, balance()) */
+@media (min-width:1101px) {
+  .pf-hc { --w:min(21cqw, 264px); --sp:.82; height:calc(var(--w) * 2.02 + 92px + var(--pf-grow, 0px)); }
+  .pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:min(25cqw, 264px); --sp:1; }
+  .pf-hc.is-n4 { --w:min(23cqw, 264px); --sp:.9; }
+  .pf-hc:is(.is-n4, .is-n5) .pf-hc-c:not(.is-r1) .pf-hc-f { padding-right:calc(var(--w) * .27); }
+  .pf-hc:is(.is-n4, .is-n5) .pf-hc-c.is-end:not(.is-r1) .pf-hc-f { padding:6px 4px 0 calc(var(--w) * .27); }
+  /* a wide screen: the cards in one row; the posters take some of the extra height, the details the rest */
+  .pf-pc { --cw:min(calc((100cqw - (var(--n, 5) - 1) * 14px) / var(--n, 5)), 340px); --up:min(var(--pf-grow, 0px), calc(var(--cw) * .25)); grid-template-columns:repeat(var(--n, 5), var(--cw)); }
+  .pf-pc-img { aspect-ratio:auto; height:calc(var(--cw) * 1.5 + var(--up)); }
+  .pf-pc-in { min-height:calc(128px + var(--pf-grow, 0px) - var(--up)); gap:5px; padding-top:18px; }
+  .pf-pc-in > b { font-size:20px; min-height:0; }
+  /* poster beside its details, both the card’s full height (--h): one or two favourites */
+  .pf-pc:is(.is-n1, .is-n2) { --h:calc(380px + var(--pf-grow, 0px)); grid-template-columns:repeat(var(--n), minmax(0, 1fr)); }
+  .pf-pc:is(.is-n1, .is-n2) .pf-pc-p { width:calc(var(--h) * 2 / 3); }
+  .pf-pc:is(.is-n1, .is-n2) .pf-pc-img { height:var(--h); }
+  .pf-pc:is(.is-n1, .is-n2) .pf-pc-in { min-height:0; }
+  /* a laptop: the same, in two rows (five: two, then three) */
+  @container (max-width:1199px) {
+    .pf-pc.is-n2 { --h:calc(190px + var(--pf-grow, 0px) / 2); grid-template-columns:minmax(0, 1fr); }
+    .pf-pc:is(.is-n4, .is-n5) { grid-template-columns:repeat(6, minmax(0, 1fr)); }
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-c { --h:calc(210px + var(--pf-grow, 0px) * .55); grid-column:span 3; flex-direction:row; }
+    .pf-pc.is-n5 .pf-pc-c:nth-child(n+3) { --h:calc(180px + var(--pf-grow, 0px) * .45); grid-column:span 2; }
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-p { width:min(calc(var(--h) * 2 / 3), 57%); }   /* the name always has room */
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-img { height:var(--h); }
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-ring.tv-ring { inset-inline-end:-26px; bottom:14px; width:56px; }
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-in { flex:1; min-height:0; padding:16px 12px; }
+    .pf-pc:is(.is-n4, .is-n5) .pf-pc-in > b { padding:0; font-size:21px; -webkit-line-clamp:3; }
+    .pf-pc.is-n5 .pf-pc-c:nth-child(n+3) .pf-pc-in > b { font-size:17px; }
+    .pf-pc.is-n5 .pf-pc-c:nth-child(n+3) .pf-pc-in { padding:16px 8px 16px 10px; }
+  }
+}
 
 /* One card: #1's backdrop beside the others as a ranked list */
 .pf-oc { display:grid; grid-template-columns:minmax(0, 1.22fr) minmax(0, 1fr); gap:0 16px; padding:14px; border:1px solid var(--border-2); border-radius:18px; background:var(--panel); }

@@ -396,10 +396,10 @@ const MSSProfile = (() => {
     favs.style.removeProperty('--pf-grow');
     if (getComputedStyle(o.el.querySelector('.pf-ov')).gridTemplateColumns.split(' ').length < 2) return;
     // (One card: its list can be taller than the picture at first, so what grew is measured and topped up)
-    const fx = favs.matches('.pf-fx'), max = fx ? 280 : 160; let grow = 0;
-    for (let i = 0; i < (fx ? 3 : 1); i++) {
-      const gap = Math.round(side.getBoundingClientRect().height - main.getBoundingClientRect().height); if (gap <= 0) break;
-      grow = Math.min(max, grow + gap); favs.style.setProperty('--pf-grow', grow + 'px');
+    const fx = favs.matches('.pf-fx'), max = fx ? (favs.matches('.pf-pc, .pf-hc') ? 560 : 360) : 160; let grow = 0;
+    for (let i = 0; i < (fx ? 4 : 1); i++) {
+      const S = side.getBoundingClientRect(), gap = Math.round(fx ? S.bottom - favs.getBoundingClientRect().bottom : S.height - main.getBoundingClientRect().height); if (!gap || (gap < 0 && !grow)) break;
+      grow = Math.max(0, Math.min(max, grow + gap)); favs.style.setProperty('--pf-grow', grow + 'px');
     }
   }
   let balT = null;
