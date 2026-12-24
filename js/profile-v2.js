@@ -395,8 +395,8 @@ const MSSProfile = (() => {
     if (!favs || !main || !side) return;
     favs.style.removeProperty('--pf-grow');
     if (getComputedStyle(o.el.querySelector('.pf-ov')).gridTemplateColumns.split(' ').length < 2) return;
-    // (One card: its list can be taller than the picture at first, so what grew is measured and topped up)
-    const fx = favs.matches('.pf-fx'), max = fx ? (favs.matches('.pf-pc, .pf-hc') ? 560 : 360) : 160; let grow = 0;
+    // (what grew is measured again and topped up)
+    const fx = favs.matches('.pf-fx'), max = fx ? (favs.matches('.pf-hc') ? 560 : 360) : 160; let grow = 0;
     for (let i = 0; i < (fx ? 4 : 1); i++) {
       const S = side.getBoundingClientRect(), gap = Math.round(fx ? S.bottom - favs.getBoundingClientRect().bottom : S.height - main.getBoundingClientRect().height); if (!gap || (gap < 0 && !grow)) break;
       grow = Math.max(0, Math.min(max, grow + gap)); favs.style.setProperty('--pf-grow', grow + 'px');
@@ -424,18 +424,17 @@ const MSSProfile = (() => {
   /* How their Top Favorites look (owner, 24 Dec 2026): profile_layout.fav, chosen with Design next to Edit; none → the tiles.
      Everyone who opens the profile sees the owner's choice; Home keeps the tiles.
        spotlight  one big backdrop at a time, the posters pick which     (framed on its own: favsp / favspph)
-       posters    a poster card each, #1 in gold
        hand       the posters fanned out like playing cards, over #1's blurred backdrop
-       card       one card: #1's backdrop, the others a ranked list      (framed on its own: favcd / favcdph) */
+     (Poster cards and One card were here for a day: the owner took them out, 24 Dec 2026; a profile that chose one shows the tiles) */
   const FAV_LOOKS = [['tiles', 'Tiles', 'A backdrop each, #1 the biggest'], ['spotlight', 'Spotlight', 'One big backdrop at a time — tap a poster to switch'],
-    ['posters', 'Poster cards', 'A poster card each, #1 in gold'], ['hand', 'Hand of cards', 'Your posters fanned out like playing cards'], ['card', 'One card', '#1’s backdrop, then the rest as a list']];
-  const FAV_FRAME = { tiles: 'fav', spotlight: 'favsp', card: 'favcd', hand: 'fav' };   // which framing its backdrops use (MSSBackdrop.pos)
+    ['hand', 'Hand of cards', 'Your posters fanned out like playing cards']];
+  const FAV_FRAME = { tiles: 'fav', spotlight: 'favsp', hand: 'fav' };   // which framing its backdrops use (MSSBackdrop.pos)
   const favDesign = o => { const d = o?.design || layoutOf(o?.profile).fav; return FAV_LOOKS.some(x => x[0] === d) ? d : 'tiles'; };
   const favOpen = (e, r) => { const sv = liveScore(e); return `onclick="MSSProfile._open(${attrJSON(e.id)})" aria-label="#${r} ${esc(e.title)}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}"`; };
   const favRank = r => rankBadge(r).replace('cg-rank-badge', 'cg-rank-badge pf-fav-rank');
   const favSub = e => `<span class="pf-fx-sub">${esc([mssTypeOf(e.cat, isMovie(e)).label, yearOf(e)].filter(Boolean).join(' · '))}</span>`;
   const favChips = e => mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs');
-  // a backdrop with the title's name, details and score on it (Spotlight's pictures, One card's #1)
+  // a backdrop with the title's name, details and score on it (Spotlight's pictures)
   const favHero = (e, r, cls, attrs = '') => { const sv = liveScore(e);
     return `<button type="button" class="pf-fx-hero st-dark ${cls}" data-fav="${esc(e.id)}" ${attrs} ${favOpen(e, r)}>
       <span class="pf-fav-bg" aria-hidden="true"></span><span class="pf-fx-shade" aria-hidden="true"></span>${favRank(r)}
@@ -448,16 +447,10 @@ const MSSProfile = (() => {
     spotlight: (list, n) => { const at = Math.max(0, list.findIndex(e => e.id === O().on));
       return `<div class="pf-fx pf-sp is-n${n}" data-pv-box><div class="pf-sp-main">${list.map((e, i) => favHero(e, i + 1, `pf-sp-s${i === at ? ' is-on' : ''}`, i === at ? '' : 'inert')).join('')}</div>
         ${n > 1 ? `<div class="pf-sp-row" role="group" aria-label="Show another favourite">${list.map((e, i) => `<button type="button" class="pf-sp-p" data-sp="${i}" aria-pressed="${i === at}" aria-label="#${i + 1} ${esc(e.title)}">${posterHTML(e, '', '92px')}<span class="pf-sp-n" aria-hidden="true">${i + 1}</span></button>`).join('')}</div>` : ''}</div>`; },
-    posters: (list, n) => `<div class="pf-fx pf-pc is-n${n}">${list.map((e, i) => { const sv = liveScore(e);
-      return `<button type="button" class="pf-pc-c is-r${i + 1}" ${favOpen(e, i + 1)}><span class="pf-pc-p"><span class="pf-pc-img">${posterHTML(e, 'big', '(max-width:700px) 45vw, 260px')}</span>${favRank(i + 1)}${sv != null ? mssScoreRing(sv, 'pf-pc-ring') : ''}</span>
-        <span class="pf-pc-in"><b translate="no">${esc(e.title)}</b>${favSub(e)}${favChips(e)}</span></button>`; }).join('')}</div>`,
     hand: (list, n) => `<div class="pf-fx pf-hc is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span>${list.map((e, i) => { const sv = liveScore(e), [x, p, t] = HAND[n][i];
-      return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : ''}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${favOpen(e, i + 1)}>
-        <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}</span>
-        <span class="pf-hc-f"><span class="pf-rk is-${i + 1}" aria-hidden="true">${i + 1}</span><span class="pf-hc-t"><b translate="no">${esc(e.title)}</b>${sv != null ? `<span class="pf-hc-s${mssTierCls(sv, { dropped: e.status === 'dropped' })}">★ ${Number(sv).toFixed(2)}</span>` : ''}</span></span></button>`; }).join('')}</div>`,
-    card: (list, n) => `<div class="pf-fx pf-oc is-n${n}">${favHero(list[0], 1, 'pf-oc-1')}${n > 1 ? `<div class="pf-oc-l">${list.slice(1).map((e, i) => { const sv = liveScore(e), r = i + 2;
-      return `<button type="button" class="pf-oc-r" ${favOpen(e, r)}><span class="pf-rk is-${r}" aria-hidden="true">${r}</span><span class="pf-oc-p">${posterHTML(e, '', '70px')}</span>
-        <span class="pf-oc-tx"><b translate="no">${esc(e.title)}</b>${favSub(e)}${favChips(e)}</span>${sv != null ? mssScoreRing(sv, 'pf-oc-ring') : ''}</button>`; }).join('')}</div>` : ''}</div>`,
+      return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : x ? '' : ' is-mid'}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${favOpen(e, i + 1)}>
+        <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}${favRank(i + 1)}</span>
+        <span class="pf-hc-f">${sv != null ? `<span class="pf-hc-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<span class="pf-hc-t"><b translate="no">${esc(e.title)}</b></span></span></button>`; }).join('')}</div>`,
   };
   // Spotlight: a poster (or a swipe on the picture) brings its title up
   function favWire() {
@@ -502,12 +495,10 @@ const MSSProfile = (() => {
   }
   const LOOK_PIC = { tiles: '<rect x="1" y="1" width="41" height="25" rx="3"/><rect x="45" y="1" width="20" height="25" rx="3"/><rect x="1" y="29" width="20" height="14" rx="3"/><rect x="23" y="29" width="20" height="14" rx="3"/><rect x="45" y="29" width="20" height="14" rx="3"/>',
     spotlight: '<rect x="1" y="1" width="64" height="42" rx="4" opacity=".45"/><rect x="25" y="26" width="8" height="13" rx="1.5"/><rect x="35" y="28" width="7" height="11" rx="1.5"/><rect x="44" y="28" width="7" height="11" rx="1.5"/><rect x="53" y="28" width="7" height="11" rx="1.5"/>',
-    posters: [1, 14, 27, 40, 53].map((x, i) => `<rect x="${x}" y="6" width="11.5" height="20" rx="2"/><rect x="${x}" y="28" width="11.5" height="9" rx="2" opacity=".45"/>`).join(''),
-    hand: '<g opacity=".45"><rect x="7" y="13" width="17" height="26" rx="2.5" transform="rotate(-16 15 26)"/><rect x="42" y="13" width="17" height="26" rx="2.5" transform="rotate(16 51 26)"/></g><g opacity=".7"><rect x="15" y="9" width="17" height="28" rx="2.5" transform="rotate(-8 23 23)"/><rect x="34" y="9" width="17" height="28" rx="2.5" transform="rotate(8 43 23)"/></g><rect x="23" y="4" width="20" height="34" rx="3"/>',
-    card: '<rect x="1" y="1" width="36" height="42" rx="4"/>' + [1, 12, 23, 34].map(y => `<rect x="41" y="${y}" width="6" height="9" rx="1.5"/><rect x="50" y="${y + 3}" width="15" height="3" rx="1.5" opacity=".45"/>`).join('') };
+    hand: '<g opacity=".45"><rect x="7" y="13" width="17" height="26" rx="2.5" transform="rotate(-16 15 26)"/><rect x="42" y="13" width="17" height="26" rx="2.5" transform="rotate(16 51 26)"/></g><g opacity=".7"><rect x="15" y="9" width="17" height="28" rx="2.5" transform="rotate(-8 23 23)"/><rect x="34" y="9" width="17" height="28" rx="2.5" transform="rotate(8 43 23)"/></g><rect x="23" y="4" width="20" height="34" rx="3"/>' };
   function lookDraw(focus) {
     const box = document.getElementById('pfLook'); if (!box || !O()) return;
-    const now = favDesign(O()), list = itemsOf('top_picks'), framed = now === 'card' ? list.slice(0, 1) : now === 'posters' || now === 'hand' ? [] : list;
+    const now = favDesign(O()), list = itemsOf('top_picks'), framed = now === 'hand' ? [] : list;
     box.innerHTML = `<div class="pf-look" role="radiogroup" aria-label="Design">${FAV_LOOKS.map(([k, l, d]) => `<button type="button" role="radio" class="mss-choice" data-look="${k}" aria-checked="${k === now}" tabindex="${k === now ? 0 : -1}">
         <svg class="pf-look-pic" viewBox="0 0 66 44" fill="currentColor" aria-hidden="true">${LOOK_PIC[k]}</svg><span class="mss-choice-t"><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
       ${framed.length ? `<h3 class="pf-ph-h">Adjust the backdrops</h3><div class="pf-ph-list">${framed.map((e, i) => `<button type="button" class="pf-go" data-frame="${i}"><span class="pf-look-po">${posterHTML(e, '', '40px')}</span>

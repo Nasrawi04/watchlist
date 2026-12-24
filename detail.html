@@ -2680,12 +2680,12 @@ async function _deFrameOpen(first) {
   const prof = window._navUserProfile || {}, picks = Array.isArray(prof.top_picks) ? prof.top_picks : [];
   const rank = _detId ? picks.findIndex(x => mssShowId(x) === _detId) + 1 : 0;
   if (rank) {
-    // the look of your Top Favorites (profile-v2.js FAV_LOOKS): Spotlight and One card have a picture of their own shape; Home always has the tiles
-    const look = prof.profile_layout?.fav, tiles = !['spotlight', 'posters', 'hand', 'card'].includes(look);
+    // the look of your Top Favorites (profile-v2.js FAV_LOOKS): Spotlight has a picture of its own shape; Home always has the tiles
+    const look = prof.profile_layout?.fav, tiles = !['spotlight', 'hand'].includes(look);
     const tile = (k, design = 'tiles', art = ".pf-fav-bg") => async () => { await _frProf(); const id = picks[rank - 1], all = (await getEntries(_detEntry.user_id)).map(x => x.id === e.id ? e : x);
       return [{ ..._frView(k, '<div class="page-wrap pf-page"><div class="tv-page de-page tp-page pf-tp"><div class="prof-panel active"><div data-ov></div></div></div></div>', art, ["css/profile.css"]),
         fill: d => MSSProfile.favPreview(d, prof, all, id, design), ready: null }]; };
-    const own = look === 'spotlight' ? ['favsp', 'Spotlight', '.pf-sp-s.is-on .pf-fav-bg', 1000 / 480, 366 / 300] : look === 'card' && rank === 1 ? ['favcd', 'One card', '.pf-fav-bg', 560 / 470, 350 / 226] : null;
+    const own = look === 'spotlight' ? ['favsp', 'Spotlight', '.pf-sp-s.is-on .pf-fav-bg', 1000 / 480, 366 / 300] : null;
     if (own) ['desk', 'phone'].forEach(k => { const ph = k === 'phone', name = `Profile: Top Favorites #${rank}`;
       targets[own[0] + (ph ? 'ph' : '')] = { label: name, short: name, where: `Your profile › Top Favorites — this title's picture in your ${own[1]} design, on a ${ph ? 'phone' : 'computer or tablet'}`, aspect: own[ph ? 4 : 3], views: tile(k, look, own[2]), device: k }; });
     const tName = `${tiles ? 'Profile' : 'Home'}: Top Favorites #${rank}`;
@@ -2694,7 +2694,7 @@ async function _deFrameOpen(first) {
     targets.favph = { label: tName, short: tName, where: tiles ? `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)` : `Home › Top Favorites — this title's tile (#${rank}), on a phone or when it's narrow (S)`, aspect: rank === 1 ? 375 / 196 : 184 / 153, views: tile("phone"), device: 'phone' };
     if (rank === 1 && !mssBannerURL(prof, prof.profile_layout?.banner)) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1334 / 694,
       views: async () => { await _frProf(); return [MSSProfile.headView(prof, "desk")]; } };
-    ['fav', 'favph', 'favsp', 'favspph', 'favcd', 'favcdph', 'banner'].forEach(t => { if (targets[t]) { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; } });
+    ['fav', 'favph', 'favsp', 'favspph', 'banner'].forEach(t => { if (targets[t]) { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; } });
   }
   _frOn = true;
   MSSBdTools.frame({ url: _deBdUrl, title: _deEl("dTitle").value || "", targets, ps, target: targets[first] ? first : _deBdWhere(),
@@ -2714,7 +2714,7 @@ const _frView = (kind, html, art, css) => ({ label: kind === "phone" ? "On phone
   ready: d => { const x = d.querySelector(".pf-fav-title, .lib-pod-title"); if (x) mssPaintLogo(x, _frEntry()); if (typeof _libEpNames === "function") _libEpNames(d); } });
 function _frApply(all) {
   const out = {};
-  const FOLLOW = { big: "card", top: "card", fav: "card", favph: "fav", favsp: "fav", favspph: "favsp", favcd: "fav", favcdph: "favcd", banner: "desk", ccwall: "desk", cca4: "ccwall", bigph: "big", cardph: "card", topph: "top" };   // places that follow another until framed on their own
+  const FOLLOW = { big: "card", top: "card", fav: "card", favph: "fav", favsp: "fav", favspph: "favsp", banner: "desk", ccwall: "desk", cca4: "ccwall", bigph: "big", cardph: "card", topph: "top" };   // places that follow another until framed on their own
   Object.entries(all).forEach(([t, p]) => {
     const c = FOLLOW[t] && all[FOLLOW[t]];
     if (MSSBdTools.isDef(p) && !(t.endsWith("ph") && c && !MSSBdTools.isDef(c))) return;   // the default: nothing to keep (a phone's is kept when its computer's was moved: each stays as its preview shows)
@@ -2723,7 +2723,7 @@ function _frApply(all) {
   });
   const kept = draftRatings._backdrop_pos; if (kept?.list) out.list = kept.list;        // (the list rows' framing: no page shows it now, so it isn't offered, but it's kept)
   // your other Top Favorites designs' framings: not offered while you use another, but kept for when you switch back
-  ['fav', 'favph', 'favsp', 'favspph', 'favcd', 'favcdph'].forEach(k => { if (kept?.[k] && !all[k]) out[k] = kept[k]; });
+  ['fav', 'favph', 'favsp', 'favspph'].forEach(k => { if (kept?.[k] && !all[k]) out[k] = kept[k]; });
   if (Object.keys(out).length) draftRatings._backdrop_pos = out; else delete draftRatings._backdrop_pos;
   _deBdApply(); _deChanged();
   showToast("Framing updated — Save changes to keep it.");

@@ -3620,7 +3620,7 @@ const MSSBackdrop = (() => {
   //    · 'card' (Library cards: Watching, the list view) · 'top' (the Watched top 3 — follows 'card' until framed on its own)
   //    · 'bigph' / 'cardph' / 'topph' (those three on a phone — owner, 19 Dec 2026; style() picks them, they follow the computer's until framed)
   //    · 'list' (list rows: Home, Ratings…) · 'fav' (its Top Favorites tile on the profile) · 'favph' (that tile on a phone — another shape)
-  //    · 'favsp' / 'favcd' (Top Favorites as Spotlight / One card, profile-v2.js FAV_LOOKS; favspph / favcdph on a phone)
+  //    · 'favsp' (Top Favorites as Spotlight, profile-v2.js FAV_LOOKS; favspph on a phone)
   //    · 'banner' (the profile banner, when it's the #1 favourite and no banner was chosen)
   //    · 'ccwall' / 'cca4' (Create Card's backdrop band: Wallpaper / A4). Unframed places follow a close one (FOLLOW).
   function pos(e, t = 'desk') {
@@ -3629,8 +3629,8 @@ const MSSBackdrop = (() => {
     // framed for each place, or (older) one for all. Places with no framing of their own follow a close one:
     // the big card → the card · a Top Favorites tile (profiles) → the card · its phone tile → the tile · the profile banner (your #1 favourite's) → the desktop header
     // · Create Card's Wallpaper → the desktop header · its A4 → the Wallpaper (then the desktop header)
-    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', favsp: 'fav', favspph: 'favsp', favcd: 'fav', favcdph: 'favcd', banner: 'desk', ccwall: 'desk', cca4: 'ccwall', bigph: 'big', cardph: 'card', topph: 'top' };
-    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'favsp', 'favspph', 'favcd', 'favcdph', 'banner', 'ccwall', 'cca4', 'bigph', 'cardph', 'topph'].some(k => raw[k]);
+    const FOLLOW = { big: 'card', top: 'card', fav: 'card', favph: 'fav', favsp: 'fav', favspph: 'favsp', banner: 'desk', ccwall: 'desk', cca4: 'ccwall', bigph: 'big', cardph: 'card', topph: 'top' };
+    const keyed = ['desk', 'phone', 'big', 'card', 'top', 'list', 'fav', 'favph', 'favsp', 'favspph', 'banner', 'ccwall', 'cca4', 'bigph', 'cardph', 'topph'].some(k => raw[k]);
     let p = keyed ? raw[t] : raw;
     for (let f = t; keyed && !p && FOLLOW[f]; ) { f = FOLLOW[f]; p = raw[f]; }
     if (!p || typeof p !== 'object') return null;
