@@ -373,7 +373,7 @@ const MSSHome = (() => {
   }
   function again() { rollPick(); draw('pick'); const b = document.querySelector('#mhw-pick .mh-pick-acts .lc-btn:last-child'); b?.focus(); }
   async function pickPanel() {
-    MSSPick.open({ pool: queued, all, user: window._navUser, onStarted: () => refresh() });
+    MSSPick.open({ pool: queued, upNext: () => cards().filter(e => e.status === 'up_next'), all, user: window._navUser, onStarted: () => refresh() });
   }
 
 

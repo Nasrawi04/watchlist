@@ -5,14 +5,15 @@
    how much you like the genre, how long it's been waiting. Narrow it down first
    (any mix of priorities · Quick ones · any mix of types · any mix of genres), skip one ("Not tonight"), roll again,
    or start watching it right there.
-     MSSPick.open({ pool: () => [entries on the watchlist], all: () => [your whole library],
-                    user, onStarted(entry) })
+     MSSPick.open({ pool: () => [entries on the watchlist], upNext: () => [entries in Up Next] (optional),
+                    all: () => [your whole library], user, onStarted(entry) })
+   With titles in Up Next, "Pick from" chooses Watchlist · Both lists · Up Next; without any there's no such row.
      MSSPick.buttonHTML(onclick, disabled) → the trigger (same height as the list / grid switch)
    Opens in a side panel L (a sheet on phones — js/panel.js); its own look lives inside.
    Styles: "§28 Pick for me" in css/style.css.
    ════════════════════════════════════════════════════════════ */
 const MSSPick = (() => {
-  const blankMood = () => ({ len: 'any', types: new Set(), genres: new Set(), prios: new Set() });
+  const blankMood = () => ({ src: 'list', len: 'any', types: new Set(), genres: new Set(), prios: new Set() });
   // Each title's type. A title matches when it's any ticked type AND any ticked genre.
   const TYPES = [['tv', 'TV Show'], ['movies', 'Movie'], ['cartoons:movie', 'Cartoon: Movie'], ['cartoons:show', 'Cartoon: TV Show'], ['anime:movie', 'Anime: Movie'], ['anime:show', 'Anime: Show']];
   let o = null, cur = null, skip = new Set(), mood = blankMood(), rolling = 0, detailsFor = null;
@@ -30,18 +31,24 @@ const MSSPick = (() => {
       ${DICE}<span class="qp-label">Pick<span class="qp-more"> for me</span></span></button>`;
   }
 
+  // Where it picks from (mood.src): your watchlist, your Up Next titles, or both. An empty watchlist → Up Next
+  const upNext = () => (o.upNext ? o.upNext() : []);
+  const srcOf = () => !upNext().length ? 'list' : !o.pool().length ? 'next' : mood.src;
+  const pool = () => ({ list: () => o.pool(), next: upNext, both: () => [...upNext(), ...o.pool()] })[srcOf()]();
+  const srcTitle = () => ({ list: 'From your watchlist', next: 'From Up Next', both: 'From your watchlist and Up Next' })[srcOf()];
+
   // What's left to pick from, after the mood filters and "Not tonight"
   function candidates() {
-    return o.pool().filter(e => !skip.has(e.id)
+    return pool().filter(e => !skip.has(e.id)
       && (mood.len !== 'quick' || quick(e))
       && (!mood.types.size || mood.types.has(typeOf(e)))
       && (!mood.genres.size || (e.genres || []).some(g => mood.genres.has(g)))
       && (!mood.prios.size || mood.prios.has(MSSPriority.of(e) || 'none')));
   }
-  // The genres on this watchlist, most common first (for the chips)
+  // The genres on these titles, most common first (for the chips)
   function genres() {
     const n = {};
-    o.pool().forEach(e => (e.genres || []).forEach(g => { n[g] = (n[g] || 0) + 1; }));
+    pool().forEach(e => (e.genres || []).forEach(g => { n[g] = (n[g] || 0) + 1; }));
     return Object.entries(n).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   }
   // Why this one — a few honest reasons, from your own library
@@ -49,7 +56,8 @@ const MSSPick = (() => {
   function reasons(e, list) {
     const out = [], all = list || (o && o.all ? o.all() : []);
     if (e.status === 'queue' && MSSPriority.of(e) === 'must') out.push(['flame', 'You marked it Must Watch — it’s been waiting for this.']);
-    if (e.created_at) {
+    if (e.status === 'up_next') out.push(['skipForward', 'You put it in Up Next. This is its turn.']);
+    else if (e.created_at) {
       const d = Math.floor((Date.now() - new Date(e.created_at)) / 864e5);
       out.push(['clock', d < 1 ? 'You only just added it — strike while you’re curious.'
         : d < 14 ? `On your watchlist for ${d} ${d === 1 ? 'day' : 'days'}.`
@@ -90,7 +98,7 @@ const MSSPick = (() => {
         </div>
         <div class="qp-body" id="qpBody"></div>
         <div class="qp-moods" id="qpMoods"></div>`;
-    box.addEventListener('click', ev => { const b = ev.target.closest('[data-qplen]'); if (b) setMood('len', mssSegPick(b)); });
+    box.addEventListener('click', ev => { const b = ev.target.closest('[data-qplen], [data-qpsrc]'); if (b) setMood(b.dataset.qpsrc ? 'src' : 'len', mssSegPick(b)); });
     box.addEventListener('mss:dd-closed', () => { const inp = document.getElementById('qpGenreIn'); if (inp) inp.value = genreLabel(); gRollIfChanged(); });   // Esc (MSSDialog)
     new ResizeObserver(gFollow).observe(box.querySelector('#qpBody'));
     window.visualViewport?.addEventListener('resize', gFollow);
@@ -108,9 +116,9 @@ const MSSPick = (() => {
 
   async function open(opts) {
     o = opts; skip = new Set(); mood = blankMood();
-    if (!o.pool().length) { showToast('Your watchlist is empty — add something first.', 'err'); return; }
+    if (!pool().length) { showToast('Your watchlist is empty — add something first.', 'err'); return; }
     await mssLoadScript('js/panel.js');
-    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Pick for me', subtitle: 'From your watchlist', body: shell(),
+    const h = MSSPanel.open({ size: 'L', kind: 'generic', title: 'Pick for me', subtitle: srcTitle(), body: shell(),
       onClose: () => { if (ph === h) { ph = null; gChanged = false; gClose(); clearTimeout(rolling); rolling = 0; } } });
     ph = h;
     h.body.closest('.lyr-body').addEventListener('scroll', gFollow, { passive: true });
@@ -119,16 +127,19 @@ const MSSPick = (() => {
   }
   function close() { ph?.closeNow(); }
 
-  // In the mood for, one row each: Length (any · something quick) · Type (the types on this watchlist,
+  // In the mood for, one row each: Pick from (only with titles in Up Next) · Length (any · something quick) · Type (the types on this watchlist,
   // any mix — only when there's more than one) · Genre (any mix); Reset when something's set
   function drawMoods() {
     const box = document.getElementById('qpMoods'); if (!box) return;
-    const inPool = new Set(o.pool().map(typeOf)), types = TYPES.filter(([k]) => inPool.has(k));
+    const src = srcOf(), nNext = upNext().length, choose = nNext > 0 && o.pool().length > 0;
+    const inPool = new Set(pool().map(typeOf)), types = TYPES.filter(([k]) => inPool.has(k));
     const chip = (on, label, fn) => `<button type="button" class="qp-chip${on ? ' on' : ''}" aria-pressed="${on}" onclick="${fn}">${label}</button>`;
-    const gs = genres(), any = mood.genres.size > 0, label = genreLabel(), set = mood.len !== 'any' || mood.types.size || any || mood.prios.size;
+    const gs = genres(), any = mood.genres.size > 0, label = genreLabel(), set = (choose && src !== 'list') || mood.len !== 'any' || mood.types.size || any || mood.prios.size;
     // Priority (Watchlist priority, MSSPriority): any mix, No priority included; none ticked = any. Your own watchlist only (not the example library)
-    const prios = o.user ? [...MSSPriority.LEVELS, { ...MSSPriority.NONE, key: 'none' }].map(l => [l, o.pool().filter(e => (MSSPriority.of(e) || 'none') === l.key).length]) : [];
+    // (Up Next titles have no priority of their own: no such row when it picks only from them)
+    const prios = o.user && src !== 'next' ? [...MSSPriority.LEVELS, { ...MSSPriority.NONE, key: 'none' }].map(l => [l, pool().filter(e => (MSSPriority.of(e) || 'none') === l.key).length]) : [];
     box.innerHTML = `<div class="qp-moods-top"><h3 class="lyr-sec-h">In the mood for</h3>${set ? `<button type="button" class="qp-link qp-reset" onclick="MSSPick.mood('reset')">Reset</button>` : ''}</div>
+      ${choose ? `<div class="qp-row"><span class="qp-row-h" id="qpSrcH">Pick from</span>${mssSegHTML({ labelledby: 'qpSrcH', value: src, options: [['list', 'Watchlist'], ['both', 'Both lists'], ['next', `Up Next (${nNext})`]], data: { qpsrc: '1' } })}</div>` : ''}
       <div class="qp-row"><span class="qp-row-h" id="qpLenH">Length</span>${mssSegHTML({ labelledby: 'qpLenH', value: mood.len, options: [['any', 'Any length'], ['quick', 'Something quick']], data: { qplen: '1' } })}</div>
       ${types.length > 1 ? `<div class="qp-row"><span class="qp-row-h" id="qpTypeH">Type</span><div class="qp-chips" role="group" aria-labelledby="qpTypeH">${types.map(([k, l]) => chip(mood.types.has(k), l, `MSSPick.mood('type','${k}')`)).join('')}</div></div>` : ''}
       ${prios.length ? `<div class="qp-row"><span class="qp-row-h" id="qpPrioH">Priority</span><div class="qp-chips" role="group" aria-labelledby="qpPrioH">${prios.map(([l, n]) => chip(mood.prios.has(l.key), `${icon(l.icon, 14)}<span>${esc(l.label)}</span><small class="qp-chip-n">${n}</small>`, `MSSPick.mood('prio','${l.key}')`)).join('')}</div></div>` : ''}
@@ -173,7 +184,7 @@ const MSSPick = (() => {
     gi = typed && q && list.length ? 0 : -1;
     dd.querySelector('.td-dd-menu').innerHTML = (q ? '' : `<div class="td-dd-opt${!mood.genres.size ? ' active' : ''}" role="option" aria-selected="${!mood.genres.size}" onmousedown="event.preventDefault()" onclick="MSSPick._gPick('')">Any genre</div>`)
       + (list.length ? list.map((g, i) => `<div class="td-dd-opt${mood.genres.has(g) ? ' active' : ''}${i === gi ? ' hl' : ''}" role="option" aria-selected="${mood.genres.has(g)}" onmousedown="event.preventDefault()" onclick="event.stopPropagation();MSSPick._gPick(${attrJSON(g)})">${q ? esc(g).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'), '<b>$1</b>') : esc(g)}</div>`).join('')
-        : `<div class="sf-empty" style="padding:10px 14px">No genre like “${esc(inp.value.trim())}” on your watchlist.</div>`);
+        : `<div class="sf-empty" style="padding:10px 14px">${srcOf() === 'list' ? `No genre like “${esc(inp.value.trim())}” on your watchlist.` : `No genre like “${esc(inp.value.trim())}” here.`}</div>`);
     dd.classList.add('open'); inp.setAttribute('aria-expanded', 'true');
     inp.scrollIntoView({ block: 'nearest' });
     gPlace(dd);
@@ -220,9 +231,21 @@ const MSSPick = (() => {
   function setMood(k, v) {
     if (k === 'reset') mood = blankMood();
     else if (k === 'len') mood.len = v;
+    // another set of titles: types, genres and priorities it doesn't have can't stay ticked (nothing would fit)
+    else if (k === 'src') {
+      mood.src = v;
+      const has = new Set(pool().map(typeOf)), gs = new Set(genres());
+      mood.types.forEach(x => { if (!has.has(x)) mood.types.delete(x); });
+      mood.genres.forEach(x => { if (!gs.has(x)) mood.genres.delete(x); });
+      if (v === 'next') mood.prios.clear();
+    }
     else if (k === 'type' && !mood.types.delete(v)) mood.types.add(v);
     else if (k === 'prio' && !mood.prios.delete(v)) mood.prios.add(v);
+    ph?.setTitle('Pick for me', srcTitle());
+    // redrawn: the choice just made keeps the focus (← → go on from it)
+    const at = document.activeElement?.closest?.('[data-qpsrc], [data-qplen]'), sel = at && (at.dataset.qpsrc ? '[data-qpsrc]' : '[data-qplen]');
     drawMoods();
+    if (sel) document.querySelector(`#qpMoods ${sel}[aria-checked="true"]`)?.focus({ preventScroll: true });
     roll();
   }
 
@@ -256,14 +279,16 @@ const MSSPick = (() => {
   const posterImg = e => { const u = safeURL(mssSharpPoster(e.poster_url)); return u ? `<img src="${u}" alt="">` : `<span class="qp-poster-ph" aria-hidden="true">${esc((e.title || '?')[0])}</span>`; };
 
   function draw(e) {
-    const list = candidates(), n = o.pool().length;
+    const list = candidates(), n = pool().length, src = srcOf();
+    const all = { list: `1 of ${n} on your watchlist`, next: `1 of ${n} in Up Next`, both: `1 of ${n} on your watchlist and in Up Next` }[src];
+    const some = { list: `1 of ${list.length} that fit · ${n} on your watchlist`, next: `1 of ${list.length} that fit · ${n} in Up Next`, both: `1 of ${list.length} that fit · ${n} on your watchlist and in Up Next` }[src];
     const href = e.tmdb_id ? `title.html?type=${isMovie(e) ? 'movie' : 'tv'}&id=${e.tmdb_id}` : `detail.html?id=${encodeURIComponent(e.id)}`;
     const p = document.getElementById('qpPoster');
     p.innerHTML = posterImg(e); p.href = href; p.classList.remove('land'); void p.offsetWidth; p.classList.add('land');
     const bits = [e.year, isMovie(e) ? 'Movie' : (CAT_META[e.cat]?.singular || 'Show'),
       isMovie(e) ? (mins(e) ? dur(mins(e)) : '') : e.total_seasons ? `${e.total_seasons} ${e.total_seasons === 1 ? 'season' : 'seasons'}` : ''].filter(Boolean);
     document.getElementById('qpInfo').innerHTML = `
-      <div class="qp-count">${list.length === n ? `1 of ${n} on your watchlist` : `1 of ${list.length} that fit · ${n} on your watchlist`}</div>
+      <div class="qp-count">${list.length === n ? all : some}</div>
       <h2 class="qp-title" id="qpTitle" translate="no">${esc(e.title)}</h2>
       <div class="qp-meta">${bits.map(esc).join(' · ')}<span id="qpVote"></span></div>
       ${(e.genres || []).length ? `<div class="qp-genres">${mssGenreList(e.genres).slice(0, 4).map(g => `<span class="w-ep-badge">${esc(g)}</span>`).join('')}</div>` : ''}`;
@@ -301,7 +326,7 @@ const MSSPick = (() => {
   function drawNone() {
     document.getElementById('qpPoster').innerHTML = '<span class="qp-poster-ph" aria-hidden="true">?</span>';
     document.getElementById('qpInfo').innerHTML = `<div class="qp-count">Nothing fits</div><h2 class="qp-title" id="qpTitle">No match for that mood</h2>
-      <div class="qp-meta">${skip.size ? 'You’ve skipped everything else. Picky tonight!' : 'Nothing on your watchlist fits all of those.'}</div>`;
+      <div class="qp-meta">${skip.size ? 'You’ve skipped everything else. Picky tonight!' : srcOf() === 'list' ? 'Nothing on your watchlist fits all of those.' : 'Nothing here fits all of those.'}</div>`;
     document.getElementById('qpBody').innerHTML = `<div class="qp-none">Try a different mood${skip.size ? ', or bring back the ones you skipped' : ''}.
       ${skip.size ? `<button type="button" class="qp-link" onclick="MSSPick.unskip()">Bring them back</button>` : ''}</div>`;
     document.getElementById('qpBackdrop').style.backgroundImage = '';

@@ -469,6 +469,9 @@ const MSSPanel = (() => {
     const begin = (x, y, target) => {
       if (!ov.classList.contains('is-sheet') || !P.sh || P.sh.closing) return;
       if (target.closest('input, textarea, select, [contenteditable="true"], [role="slider"]')) return;   // fields keep their touches
+      // so does anything that handles its own drags (touch-action:none): a row's handle in Top 5, the profile stats… Without
+      // this the whole sheet went up and down with the row (owner, 24 Dec 2026)
+      for (let el = target; el && el !== card; el = el.parentElement) if (getComputedStyle(el).touchAction === 'none') return;
       const inBody = !target.closest('.lyr-top, .lyr-head, .lyr-hero, .lyr-grab, .lyr-foot');
       g = { x0: x, y0: y, off0: P.sh.off, own: null, inBody, sc: inBody ? scroller(target) : null, pts: [] };
     };

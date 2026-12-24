@@ -717,35 +717,55 @@ const MSSProfile = (() => {
     : SECTIONS[key].moment ? list.map(CLEAN[SECTIONS[key].moment]) : list.map(x => x.id);
   async function commit(list) {
     const key = R?.key || pk?.key; if (!key) return;
-    try { await save(key, valueOf(key, list.slice(0, MAX))); } catch {}
+    const saving = save(key, valueOf(key, list.slice(0, MAX)));
+    rankDraw();                                        // the new order at once, not after the save (the row jumped back meanwhile)
+    try { await saving; } catch {}
     rankDraw();
   }
   // drag a row by its handle to re-rank
-  let drag = null;
   function dragStart(ev) {
-    const hd = ev.target.closest('[data-drag]'); if (!hd || (ev.button !== undefined && ev.button !== 0)) return;
-    const li = hd.closest('.pf-rk-row'), list = li.parentElement;
+    const hd = ev.target.closest('[data-drag]'); if (!hd) return;
+    const li = hd.closest('.pf-rk-row'), from = +hd.dataset.drag;
+    rowDrag(ev, li, [...li.parentElement.children], from, to => { const cur = itemsOf(R.key), [m] = cur.splice(from, 1); cur.splice(to, 0, m); commit(cur); });
+  }
+  /* One row of a list follows the finger (or mouse); the others make room, and nothing else moves: the handle is touch-action:none,
+     so neither the panel's scrolling nor the phone sheet (panel.js sheetDrag) takes the touch. Held near the top or bottom edge
+     of a long list, the panel scrolls. done(to) on letting go somewhere new. rows: the ones it can go between; from: its place. */
+  function rowDrag(ev, li, rows, from, done) {
+    if (ev.button > 0 || ev.isPrimary === false || li.classList.contains('is-drag')) return;
     ev.preventDefault();
-    drag = { li, list, from: +hd.dataset.drag, y: ev.clientY, to: +hd.dataset.drag };
+    const id = ev.pointerId, box = li.closest('.lyr-body'), at = rows.map(r => ({ y: r.offsetTop, h: r.offsetHeight })), me = at[from], last = at[at.length - 1];
+    const step = me.h + (at.length > 1 ? at[1].y - at[0].y - at[0].h : 0), y0 = ev.clientY, s0 = box?.scrollTop || 0;
+    let y = y0, to = from, raf = 0;
     li.classList.add('is-drag');
-    const move = e => {
-      if (!drag) return;
-      li.style.transform = `translateY(${e.clientY - drag.y}px)`;
-      const rows = [...list.children];
-      let to = rows.length - 1;
-      for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { to = i; break; } }
-      drag.to = to;
-      rows.forEach((r, i) => r.classList.toggle('is-over', i === to && i !== drag.from));
+    const place = () => {
+      const dy = Math.max(at[0].y - me.y, Math.min(last.y + last.h - me.y - me.h, y - y0 + (box?.scrollTop || 0) - s0));
+      li.style.transform = `translateY(${dy}px)`;
+      // it takes a row's place once its edge is past that row's middle
+      to = from;
+      at.forEach((r, i) => { const mid = r.y + r.h / 2; if (i > from && me.y + dy + me.h > mid) to = Math.max(to, i); if (i < from && me.y + dy < mid) to = Math.min(to, i); });
+      rows.forEach((r, i) => { if (r !== li) r.style.transform = i > from && i <= to ? `translateY(${-step}px)` : i < from && i >= to ? `translateY(${step}px)` : ''; });
     };
-    const up = () => {
+    const edge = () => {
+      raf = requestAnimationFrame(edge);
+      if (!box) return;
+      const b = box.getBoundingClientRect(), v = y < b.top + 40 ? -7 : y > b.bottom - 40 ? 7 : 0, was = box.scrollTop;
+      if (!v || y === y0) return;
+      box.scrollTop += v;
+      if (box.scrollTop !== was) place();
+    };
+    const move = e => { if (e.pointerId === id) { y = e.clientY; place(); } };
+    const up = e => {
+      if (e.pointerId !== id) return;
+      cancelAnimationFrame(raf);
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      const d = drag; drag = null; if (!d) return;
-      d.li.classList.remove('is-drag'); d.li.style.transform = '';
-      if (d.to === d.from) return rankDraw();
-      const cur = itemsOf(R.key), [m] = cur.splice(d.from, 1); cur.splice(d.to, 0, m);
-      commit(cur);
+      li.classList.remove('is-drag');
+      rows.forEach(r => { r.style.transition = 'none'; r.style.transform = ''; });
+      requestAnimationFrame(() => rows.forEach(r => { r.style.transition = ''; }));
+      if (e.type === 'pointerup' && to !== from && li.isConnected) done(to);
     };
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    raf = requestAnimationFrame(edge);
   }
 
   /* ── Pickers: a title from your library, a person from TMDB, or a season / episode / character (a panel over the editor;
@@ -1182,24 +1202,12 @@ const MSSProfile = (() => {
   }
   function statsDrag(ev) {
     const hd = ev.target.closest('[data-sdrag]'); if (!hd) return;
-    ev.preventDefault();
-    const li = hd.closest('.pf-st-row'), list = li.parentElement, y0 = ev.clientY, from = S.order.indexOf(li.dataset.k);
-    let to = from; li.classList.add('is-drag');
-    const n = chosenNow().length;
-    const move = e => {
-      li.style.transform = `translateY(${e.clientY - y0}px)`;
-      const rows = [...list.children].slice(0, n);
-      to = n - 1;
-      for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { to = i; break; } }
-      rows.forEach((r, i) => r.classList.toggle('is-over', i === to && i !== from));
-    };
-    const up = () => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const li = hd.closest('.pf-st-row'), from = S.order.indexOf(li.dataset.k);
+    rowDrag(ev, li, [...li.parentElement.children].slice(0, chosenNow().length), from, to => {
       if (!S) return;
       const [k] = S.order.splice(from, 1); S.order.splice(to, 0, k);
       statsDraw();
-    };
-    addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
   }
   async function statsSave(h) {
     const lay = { ...layoutOf(P.head.profile), stats: chosenNow() };

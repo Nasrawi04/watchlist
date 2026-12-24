@@ -59,6 +59,17 @@ const MSSViews = (() => {
   let page = null;         // item.html's root
   let lastCard = null;     // the card that was clicked last — its list is what ‹ › step through
 
+  // the note on the season showing isn't in its card (only that there is one): read it → true when it's there
+  async function loadSeasonNote(t) {
+    const row = seasonE(t) && t.e.ratings?._seasons?.[t.season];
+    if (!row?.has_note || row.note) return false;
+    try {
+      const { data } = await sb.from('season_entries').select('notes').eq('entry_id', t.e.id).eq('season', t.season).maybeSingle();
+      if (data?.notes) t.seasonNote = { n: t.season, notes: data.notes };
+      return !!data?.notes;
+    } catch { return false; }
+  }
+
   /* ── which design ── */
   const rated = e => !!e && liveScore(e) != null;
   // opened on one season of an anthology (True Detective S1's card): that season alone — its score, categories, note, status,
@@ -135,7 +146,9 @@ const MSSViews = (() => {
   }
   // a note opened as a note (Notes page, profile Notes tabs, a title page's notes — o.note / item.html?note=1):
   // Title Info · Review · Comments, opening on the Review (owner, 14 Nov 2026)
-  const tabsOf = t => !t.e || t.o?.otd ? [] : !ratingDesign(t) ? ['info', 'comments'] : t.noteView ? ['info', 'review', 'comments'] : TABS.filter(x => x !== 'review' || t.own || hasReview(shown(t)));
+  // A title that's neither rated nor watched has no Review of its own, but a friend's note on it is there to read, and so is
+  // yours when a like on it brought you here (owner, 24 Dec 2026)
+  const tabsOf = t => !t.e || t.o?.otd ? [] : !ratingDesign(t) ? (hasReview(shown(t)) && (!t.own || t.toReview) ? ['info', 'review', 'comments'] : ['info', 'comments']) : t.noteView ? ['info', 'review', 'comments'] : TABS.filter(x => x !== 'review' || t.own || hasReview(shown(t)));
   const tabLabel = (t, x, short) => ({ info: short ? 'Info' : 'Title Info', ratings: short ? 'Ratings' : t.own ? 'My Ratings' : `${who(t)} Ratings`, review: 'Review', comments: 'Comments' })[x];
 
   // your profile (photo, username): the nav's, or the one load() fetched before the nav had it
@@ -872,7 +885,7 @@ const MSSViews = (() => {
     const x = t.tab;
     if (x === 'comments') return `<div class="tv-box tv-cm-box"><div class="tv-cm-scroll" tabindex="0" aria-label="Comments">${commentsHTML(t)}</div><div class="tv-cm-dock">${composerHTML(t)}</div></div>`;
     const full = html => html.trim() ? `<div class="tp-full">${html}</div>` : '';   // the rows of posters: the full width, under both columns
-    if (!ratingDesign(t)) return `<div class="tv-cols is-fit">
+    if (!ratingDesign(t) && x !== 'review') return `<div class="tv-cols is-fit">
         <div class="tv-main">${seasonsHTML(t)}${overviewHTML(t)}${glanceHTML(t)}${likeHTML(t, true)}${castRowHTML(t, 8)}${crewHTML(t)}</div>
         <aside class="tv-side">${detailsHTML(t)}${visHTML(t)}${listsBoxHTML(t)}</aside></div>${full(collectionHTML(t, true) + recsHTML(t) + moreDirHTML(t, true))}`;
     if (x === 'ratings') return `<div class="tv-cols"><div class="tv-main">${ratingsHTML(t, 'page')}</div><aside class="tv-side">${reviewBoxHTML(t)}${favsHTML(t)}${castRowHTML(t, 5)}</aside></div>`;
@@ -1168,9 +1181,7 @@ const MSSViews = (() => {
     if (t.e) loadComments(t);
     if (t.e && !t.own) MSSPeople.load([t.e.user_id]).then(() => repaint(t));
     if (t.e && ratingDesign(t)) loadStats(t);
-    const row = seasonE(t) && t.e.ratings?._seasons?.[t.season];
-    if (row?.has_note && !row.note) sb.from('season_entries').select('notes').eq('entry_id', t.e.id).eq('season', t.season).maybeSingle()
-      .then(({ data }) => { if (data?.notes) { t.seasonNote = { n: t.season, notes: data.notes }; repaint(t); } }, () => {});
+    if (t.seasonNote?.n !== t.season) loadSeasonNote(t).then(got => { if (got) repaint(t); });
     if (t.e && hasReview(t.e)) {
       loadWatches(t);
       if (t.own && typeof MSSNote !== 'undefined') MSSNote.pinInfo(uid).then(p => { t.pinned = p.id === t.e.id; t.pinW = p.watch; repaint(t); });
@@ -1365,6 +1376,9 @@ const MSSViews = (() => {
     } else return false;
     t.noteView = !!q.note && !Number(q.season) && !!t.e && hasReview(t.e);
     t.season = Number(q.season) || 0;                          // opened from one season's card
+    // straight to one season's note (a notification): read first, or there'd be no Review tab yet to open on
+    if (q.tab === 'review' && t.season && !t.own) await loadSeasonNote(t);
+    t.toReview = q.tab === 'review';
     start(t, q.tab === 'review' || (t.noteView && !q.tab) ? 'note' : q.tab);
     if (q.edit && t.own && !t.season && ratingDesign(t)) { t.editing = true; t.editFocus = true; t.tab = 'review'; }
     T = t;
@@ -1573,7 +1587,7 @@ const MSSViews = (() => {
         return;
       }
       case 'editReview': {
-        if (!ratingDesign(t)) return;                              // only a rated title has a review
+        if (!tabsOf(t).includes('review')) return;                 // only a title with a Review tab
         t.editing = true; t.editFocus = true; t.draft = t.draftSpoiler = t.draftVis = undefined; t.restored = null;
         t.editW = editWatchOf(t);                                  // the watch showing (msf-v262)
         const kept = readDraft(e);

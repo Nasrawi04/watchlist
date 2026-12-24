@@ -2088,6 +2088,32 @@ function _bnavInit(bar) {
     ev.preventDefault();
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   });
+  _kbWatch();
+}
+/* html.kb-up while the on-screen keyboard is up (owner, 24 Dec 2026): the bottom bar and the bars above it go — iPhone doesn't
+   shrink the page for its keyboard, it slides it, which left them floating over what you were typing (css "never in the way").
+   Two signs, as neither is enough alone: a field you just tapped has the focus (at once, before the keyboard has risen), and
+   the visible part of the screen is much shorter than the page's (a keyboard, not Safari's toolbar coming and going).
+   Put away with the field still focused (Android's Back) → it's down. A mouse and a real keyboard never set it. */
+const _KB_FIELD = 'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="color"]), textarea, [contenteditable]:not([contenteditable="false"])';
+function _kbWatch() {
+  const root = document.documentElement, vv = window.visualViewport;
+  let tapped = 0, trust = false, seen = false, timer = 0;
+  const field = () => { const el = document.activeElement; return !!el?.matches?.(_KB_FIELD) && !el.readOnly && !el.disabled; };
+  const short = () => !!vv && root.clientHeight - vv.height * (vv.scale || 1) > 150;
+  const sync = () => {
+    const f = field(), s = short();
+    if (s) seen = true; else if (f && seen) { trust = false; seen = false; }   // it was up and went away
+    if (!f) { trust = false; seen = false; }
+    clearTimeout(timer);
+    if (s || (f && trust)) root.classList.add('kb-up');
+    else timer = setTimeout(() => root.classList.remove('kb-up'), 250);        // from one field to the next, or a tap on Save: no flicker
+  };
+  addEventListener('touchstart', () => { tapped = Date.now(); }, { passive: true, capture: true });
+  addEventListener('touchend', () => { tapped = Date.now(); }, { passive: true, capture: true });
+  document.addEventListener('focusin', () => { if (field() && Date.now() - tapped < 1000) trust = true; sync(); });   // focused by a page by itself: no keyboard comes up
+  document.addEventListener('focusout', () => setTimeout(sync, 0));
+  vv?.addEventListener('resize', sync);
 }
 /* Red dot on Social (bar + desktop tab) and a count on Friends while follow requests or messages wait */
 let _bnavReq = 0, _bnavMsg = 0;
@@ -2177,8 +2203,8 @@ function _ntopInit() {
 }
 
 /* ═════════ Phones / tablets: the drag sheet for Create (Mobile nav v2) ═════════
-   The round + opens Create in a sheet that sits flush on the bar (same surface, rounded top only); while it's
-   open the bar's circle sinks away. Swipe down, tap the dim page or Esc → closed. (Library, Social and You used
+   The round + opens Create in a sheet from the bottom of the screen; the bar is away while it's open, as under any
+   other sheet (owner, 24 Dec 2026). Swipe down, tap the dim page or Esc → closed. (Library, Social and You used
    to open sheets here too — they're area tabs now, 25 Nov 2026.) */
 let _nsh = null;          // { opener } while open
 function _nshEl() {
@@ -2199,7 +2225,6 @@ function shellCreateSheet(opener) {
   _nsh = { opener: opener || null };
   document.getElementById('nshBody').innerHTML = _nshCreateHTML();
   ov.querySelector('.nsh-card').scrollTop = 0;
-  document.getElementById('bnav')?.classList.add('has-sheet', 'sheet-anim');
   _nshKbFollow(true);
   MSSDialog.open(ov, { focus: ov.querySelector('#nshQ') });
   _nshCreateInit();
@@ -2230,7 +2255,6 @@ function shellSheetClose() {
   _nshKbFollow(false);
   ov.classList.remove('is-tall');
   MSSDialog.close(ov);
-  document.getElementById('bnav')?.classList.remove('has-sheet');
   if (opener?.isConnected && !ov.contains(document.activeElement) && document.activeElement === document.body) { try { opener.focus({ preventScroll: true }); } catch {} }
 }
 // ↑ ↓ (and ← →) move between rows, Home / End to the ends; Enter opens (a link)
@@ -4086,6 +4110,14 @@ const _nfPoster = (url, title) => { const t = _nfThumb(url); return `<span class
 // News from MSF: only one of the site's own pages (a plain file name, with an optional ?query / #part) — never another site
 const _nfNewsHref = h => typeof h === 'string' && /^[a-z0-9-]+\.html(?:[?#][\w=&%.#-]*)?$/i.test(h) ? h : 'index.html';
 
+/* Where a notification about someone's title goes (owner, 24 Dec 2026): that person's own entry, on the part it's about —
+   tab 'review' (their note), 'ratings' (their score), 'comments', or '' (the entry as it opens by itself). One season of an
+   anthology (meta.sz) opens on that season. or=…: the title itself, offered there if the entry is gone or hidden from you. */
+function _nfEntryHref(n, tab) {
+  const m = n.meta || {}, type = m.tmdb_type === 'movie' ? 'movie' : m.tmdb_type === 'tv' ? 'tv' : '', id = n.entry_id || m.entry_id;
+  if (!id) return type && m.tmdb_id ? `title.html?type=${type}&id=${encodeURIComponent(m.tmdb_id)}` : '';
+  return `item.html?id=${encodeURIComponent(id)}${Number(m.sz) > 0 ? `&s=${Number(m.sz)}` : ''}${tab ? `&tab=${tab}` : ''}${type && Number(m.tmdb_id) ? `&or=${type}:${Number(m.tmdb_id)}` : ''}`;
+}
 // The pieces of one notification's row: photo, badge icon, sentence, quote, buttons, link, posters
 function _nfParts(n) {
   const name = n.actor ? escHTML(n.actor.display_name || n.actor.username) : 'Someone';
@@ -4139,7 +4171,9 @@ function _nfParts(n) {
   } else if (['friend_started', 'friend_finished', 'friend_episode', 'friend_note', 'friend_rated', 'friend_watchlist', 'friend_dropped'].includes(n.type)) {
     // "Notify me about @friend" (047): what they're watching, the moment they do it
     const t = `<b translate="no">${escHTML(m.title || 'something')}</b>`;
-    href = m.tmdb_id && m.tmdb_type ? `title.html?type=${m.tmdb_type}&id=${m.tmdb_id}` : (n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}` : '');
+    // their note if there's one in it, else their score, else their entry for it (a drop, an add, a start)
+    const noted = n.type === 'friend_note' || m.has_note;
+    href = _nfEntryHref(n, noted ? 'review' : n.type === 'friend_rated' || m.score != null ? 'ratings' : '') || (n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}` : '');
     if (n.type === 'friend_started') { text = m.rewatch ? `${who} started rewatching ${t}${_notifWatchNo(m)}` : `${who} started watching ${t}`; ic = m.rewatch ? 'refresh' : 'play'; }
     if (n.type === 'friend_finished') {
       text = _notifActivityText(n, m, who, t); ic = m.rewatch ? 'refresh' : 'check';   // finished (+ rated, + note: 072, 166)
@@ -4153,7 +4187,7 @@ function _nfParts(n) {
       if (m.tmdb_id) href = `episodes.html?show=${encodeURIComponent(m.tmdb_id)}${n.actor_id ? `&user=${encodeURIComponent(n.actor_id)}` : ''}`;
       if (_notifEpCount(m) === 1 && m.tmdb_id) quote = mssEpNameHTML(m.tmdb_id, m.season, m.episode, 'notif-quote ntf-quote');
     }
-    if (n.type === 'friend_note') { text = m.score != null ? _notifActivityText(n, m, who, t) : _notifNoteText(m, who, t, n.actor); ic = 'notebook'; href = 'notes.html?view=friends'; }
+    if (n.type === 'friend_note') { text = m.score != null ? _notifActivityText(n, m, who, t) : _notifNoteText(m, who, t, n.actor); ic = 'notebook'; }
     poster();
   } else if (n.type === 'friend_list') {
     text = `${who} made a new list <b translate="no">&ldquo;${escHTML(m.title || 'Untitled')}&rdquo;</b>`; ic = 'layers';
@@ -4232,7 +4266,7 @@ function _nfParts(n) {
     text = _notifSocialText(n, who); ic = n.type === 'like' ? 'thumbsUp' : m.kind === 'entry' ? 'comment' : 'reply';
     if (m.excerpt) quote = q(m.excerpt);
     if (m.kind !== 'list') poster();
-    href = _notifSocialHref(m);
+    href = _notifSocialHref(n);
   } else if (n.type === 'report_actioned' || n.type === 'moderation_notice') {
     // Reports (087): the admins acted on something — never says who reported it
     text = _notifModText(n); ic = n.type === 'report_actioned' ? 'check' : 'info';
@@ -4256,7 +4290,7 @@ function _nfParts(n) {
   } else if (n.type === 'friend_queued') {
     text = `${who} added something from your library to ${MSSPeople.pro(n.actor).their} watchlist`; ic = 'plus';
     poster();
-    href = n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}` : '';
+    href = n.actor_id ? `profile-view.html?id=${encodeURIComponent(n.actor_id)}&tab=1&sec=watchlist` : '';   // the title is yours: their copy is on their watchlist
   }
   return { av, ic, text, quote, actions, href, posters };
 }
@@ -4677,7 +4711,8 @@ function _notifSocialText(n, who) {
   if (n.type === 'like') return m.kind === 'list' ? `${who} liked your list “${t}”` : m.kind === 'note_reply' ? `${who} liked your reply on a note about ${t}` : `${who} liked your note on ${t}`;
   return m.kind === 'reply' ? `${who} replied to your comment on ${t}` : m.kind === 'note_reply' ? `${who} replied to your note on ${t}` : `${who} commented on your ${t}`;
 }
-function _notifSocialHref(m) {
+function _notifSocialHref(n) {
+  const m = n.meta || {};
   if (m.kind === 'list') return m.list_id ? `list-view.html?list=${encodeURIComponent(m.list_id)}` : '';
   if (m.kind === 'ep_note' || m.kind === 'ep_note_reply') {   // → the Episode / Season page, that note (or its replies)
     if (!m.tmdb_id || !m.rating_id) return '';
@@ -4685,10 +4720,9 @@ function _notifSocialHref(m) {
     return `${page}&${m.kind === 'ep_note' ? 'note' : 'replies'}=${encodeURIComponent(m.rating_id)}`;
   }
   if (m.kind === 'entry' || m.kind === 'reply' || m.kind === 'note_reply') {   // a comment / reply on a title → its Comments tab
-    return m.entry_id ? `item.html?id=${encodeURIComponent(m.entry_id)}&tab=comments` : '';
+    return _nfEntryHref(n, 'comments');
   }
-  if (!m.tmdb_id || !m.tmdb_type) return 'notes.html';   // notes live on the title page
-  return `title.html?type=${encodeURIComponent(m.tmdb_type)}&id=${encodeURIComponent(m.tmdb_id)}&note=${encodeURIComponent(m.entry_id)}`;
+  return _nfEntryHref(n, 'review') || 'notes.html';   // a like on your note → that note (whoever can read it: the title page only has the ones for Everyone)
 }
 
 // Episodes that came out together share one notification (044):

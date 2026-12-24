@@ -736,7 +736,7 @@ function _libEmptyHTML(key){
   return mssEmpty(Object.assign({ compact:true, cls:'lib-empty', starter: key === 'dropped' ? '' : starter }, o));
 }
 function _libPick(){
-  MSSPick.open({ pool:function(){ return _libBaseEntries('queue'); }, all:function(){ return LIB_ENTRIES(); }, user:_pUser,
+  MSSPick.open({ pool:function(){ return _libBaseEntries('queue'); }, upNext:function(){ return _libBaseEntries('watching').filter(function(e){ return e.status === 'up_next'; }); }, all:function(){ return LIB_ENTRIES(); }, user:_pUser,
     onStarted:function(){ document.dispatchEvent(new CustomEvent('mss:library-changed')); } });
 }
 
@@ -942,7 +942,7 @@ function _libRender(){
     el.style.display='block';
     el.querySelector('#libTop').innerHTML = top;
     var find = el.querySelector('.lib-find'), sinp = find.querySelector('input'), pick = find.querySelector('.qp-trigger'), had = document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
-    if (pick) pick.disabled = !base.queue.length;
+    if (pick) pick.disabled = !base.queue.length && !base.watching.some(function(e){ return e.status === 'up_next'; });
     el.querySelector('#libFindHold').appendChild(find);   // out of the old toolbar before it's replaced
     el.querySelector('#libSecs').innerHTML = body;
     _libFocusMount(_libTab, list);

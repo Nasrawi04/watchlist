@@ -421,8 +421,11 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-rk-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
 .pf-rk-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:14px; background:var(--card); border:1px solid var(--border); transition:box-shadow .15s; }
 .pf-rk-row.is-drag { position:relative; z-index:3; box-shadow:0 12px 30px rgba(0,0,0,.25); border-color:var(--border-olive); }
-.pf-rk-row.is-over { border-color:var(--olive-light); }
-.pf-rk-handle { flex:none; width:24px; height:36px; display:grid; place-items:center; color:var(--text-3); cursor:grab; touch-action:none; }
+.pf-rk-list:has(.is-drag) .pf-rk-row:not(.is-drag), .pf-st-list:has(.is-drag) .pf-st-row:not(.is-drag) { transition:transform .16s cubic-bezier(.2,.8,.2,1); }   /* the others make room */
+@media (prefers-reduced-motion:reduce) { .pf-rk-list .pf-rk-row, .pf-st-list .pf-st-row { transition:none !important; } }
+.pf-rk-handle { flex:none; width:24px; height:36px; display:grid; place-items:center; color:var(--text-3); cursor:grab; touch-action:none; position:relative; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.pf-rk-handle:not(.is-off)::after { content:''; position:absolute; inset:-14px -8px -14px -10px; }   /* a finger's width to grab */
+.pf-rk-row.is-drag .pf-rk-handle, .pf-st-row.is-drag .pf-rk-handle { cursor:grabbing; }
 .pf-rk-handle.is-off { cursor:default; }
 .pf-rk-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:2px; border:0; background:none; cursor:pointer; text-align:start; color:inherit; }
 .pf-rk-main .pf-t5-img { width:40px; }
@@ -437,7 +440,6 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-st-row { display:flex; align-items:center; gap:10px; padding:9px 10px 9px 12px; background:var(--card); }
 .pf-st-row + .pf-st-row { border-top:1px solid var(--border); }
 .pf-st-row.is-drag { position:relative; z-index:3; box-shadow:0 12px 30px rgba(0,0,0,.25); }
-.pf-st-row.is-over { box-shadow:inset 0 2px 0 var(--olive-light); }
 .pf-st-l { flex:1; min-width:0; display:flex; align-items:center; gap:12px; cursor:pointer; position:relative; }
 .pf-st-l input { position:absolute; opacity:0; pointer-events:none; }
 /* the Filter panel's check box (style.css .sf-check-mark), not the round tick (owner) */
