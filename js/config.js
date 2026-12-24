@@ -5787,14 +5787,16 @@ function mssFavSpan(r, n) {
      tiles      the default; each page draws its own
      spotlight  one big backdrop at a time, the posters pick which     (framed on its own: favsp / favspph)
      hand       the posters fanned out like playing cards, over #1's blurred backdrop
+     podium     the posters standing on a podium, #1 in the middle and highest, over the same backdrop
    html(look, list, { open, on }) → markup (open(id) → the onclick; on: the Spotlight title that's up) · wire(root, onShow): Spotlight's posters and swipe
    narrow(el): the section is a phone's shape (the same width as the css) → its backdrops use the phone framing
    panel({ subtitle, now, set, list, adjust, note, onClose }) → the Design panel */
 const MSSFavLooks = (() => {
   const esc = s => escHTML(s == null ? '' : String(s));
   const LOOKS = [['tiles', 'Tiles', 'A backdrop each, #1 the biggest'], ['spotlight', 'Spotlight', 'One big backdrop at a time — tap a poster to switch'],
-    ['hand', 'Hand of cards', 'Your posters fanned out like playing cards']];
-  const FRAME = { tiles: 'fav', spotlight: 'favsp', hand: 'fav' };   // which framing its backdrops use (MSSBackdrop.pos)
+    ['hand', 'Hand of cards', 'Your posters fanned out like playing cards'], ['podium', 'Podium', 'Your posters on a podium, #1 in the middle']];
+  const FRAME = { tiles: 'fav', spotlight: 'favsp', hand: 'fav', podium: 'fav' };   // which framing its backdrops use (MSSBackdrop.pos)
+  const POSTERS = ['hand', 'podium'];                                 // these show posters: nothing to frame
   const valid = d => LOOKS.some(x => x[0] === d) ? d : 'tiles';
   const narrow = el => (el?.clientWidth || 0) <= 676;
   const act = (e, r, open) => { const sv = liveScore(e); return `onclick="${open(e.id)}" aria-label="#${r} ${esc(e.title)}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}"`; };
@@ -5817,6 +5819,10 @@ const MSSFavLooks = (() => {
       return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : x ? '' : ' is-mid'}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${act(e, i + 1, open)}>
         <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}${rank(i + 1)}</span>
         <span class="pf-hc-f">${sv != null ? `<span class="pf-hc-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<span class="pf-hc-t"><b translate="no">${esc(e.title)}</b></span></span></button>`; }).join('')}</div>`,
+    podium: (list, n, open) => `<div class="pf-fx pf-pd is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span>${list.map((e, i) => { const sv = liveScore(e);
+      return `<button type="button" class="pf-pd-c is-r${i + 1}" ${act(e, i + 1, open)}>
+        <span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 260px')}${rank(i + 1)}</span>
+        <span class="pf-pd-b${sv != null ? '' : ' is-unrated'}">${sv != null ? `<span class="pf-pd-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<b class="pf-pd-t" translate="no">${esc(e.title)}</b>${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs')}</span></button>`; }).join('')}</div>`,
   };
   const html = (look, list, { open, on } = {}) => HTML[look](list, list.length, open, on);
   // Spotlight: a poster (or a swipe on the picture) brings its title up
@@ -5842,7 +5848,8 @@ const MSSFavLooks = (() => {
   }
   const PIC = { tiles: '<rect x="1" y="1" width="41" height="25" rx="3"/><rect x="45" y="1" width="20" height="25" rx="3"/><rect x="1" y="29" width="20" height="14" rx="3"/><rect x="23" y="29" width="20" height="14" rx="3"/><rect x="45" y="29" width="20" height="14" rx="3"/>',
     spotlight: '<rect x="1" y="1" width="64" height="42" rx="4" opacity=".45"/><rect x="25" y="26" width="8" height="13" rx="1.5"/><rect x="35" y="28" width="7" height="11" rx="1.5"/><rect x="44" y="28" width="7" height="11" rx="1.5"/><rect x="53" y="28" width="7" height="11" rx="1.5"/>',
-    hand: '<g opacity=".45"><rect x="7" y="13" width="17" height="26" rx="2.5" transform="rotate(-16 15 26)"/><rect x="42" y="13" width="17" height="26" rx="2.5" transform="rotate(16 51 26)"/></g><g opacity=".7"><rect x="15" y="9" width="17" height="28" rx="2.5" transform="rotate(-8 23 23)"/><rect x="34" y="9" width="17" height="28" rx="2.5" transform="rotate(8 43 23)"/></g><rect x="23" y="4" width="20" height="34" rx="3"/>' };
+    hand: '<g opacity=".45"><rect x="7" y="13" width="17" height="26" rx="2.5" transform="rotate(-16 15 26)"/><rect x="42" y="13" width="17" height="26" rx="2.5" transform="rotate(16 51 26)"/></g><g opacity=".7"><rect x="15" y="9" width="17" height="28" rx="2.5" transform="rotate(-8 23 23)"/><rect x="34" y="9" width="17" height="28" rx="2.5" transform="rotate(8 43 23)"/></g><rect x="23" y="4" width="20" height="34" rx="3"/>',
+    podium: '<rect x="2" y="17" width="9" height="14" rx="1.5"/><rect x="14" y="10" width="11" height="17" rx="1.5"/><rect x="27" y="3" width="12" height="19" rx="1.5"/><rect x="41" y="12" width="11" height="17" rx="1.5"/><rect x="55" y="17" width="9" height="14" rx="1.5"/><path opacity=".45" d="M1 32.500h11V43H1ZM13 28.500h13V43H13ZM26.500 23.500h13V43h-13ZM40 30.500h13V43H40ZM54 32.500h11V43H54Z"/>' };
   /* Design: pick a look (the page behind follows at once); under it, for a look with backdrops, each picture's own framing —
      adjust(e) opens the title's Edit page straight on it (goToDetail's frame) */
   async function panel({ subtitle, now, set, list, adjust, note = '', onClose }) {
@@ -5850,11 +5857,11 @@ const MSSFavLooks = (() => {
     const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Top Favorites design', subtitle, body: '<div id="pfLook"></div>', onClose });
     const draw = focus => {
       const box = document.getElementById('pfLook'); if (!box) return;
-      const look = now(), framed = look === 'hand' ? [] : list();
+      const look = now(), flat = POSTERS.includes(look), framed = flat ? [] : list();
       box.innerHTML = `<div class="pf-look" role="radiogroup" aria-label="Design">${LOOKS.map(([k, l, d]) => `<button type="button" role="radio" class="mss-choice" data-look="${k}" aria-checked="${k === look}" tabindex="${k === look ? 0 : -1}">
         <svg class="pf-look-pic" viewBox="0 0 66 44" fill="currentColor" aria-hidden="true">${PIC[k]}</svg><span class="mss-choice-t"><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
       ${framed.length ? `<h3 class="pf-ph-h">Adjust the backdrops</h3>${note ? `<p class="pf-muted pf-look-note">${note}</p>` : ''}<div class="pf-ph-list">${framed.map((e, i) => `<button type="button" class="pf-go" data-frame="${i}"><span class="pf-look-po">${posterHTML(e, '', '40px')}</span>
-        <span><b translate="no">${esc(e.title)}</b><small>Move or zoom its backdrop</small></span>${icon('chevright', 16)}</button>`).join('')}</div>` : look === 'hand' ? '<p class="pf-muted pf-rk-note">This design shows posters, so there’s no backdrop to adjust.</p>' : ''}`;
+        <span><b translate="no">${esc(e.title)}</b><small>Move or zoom its backdrop</small></span>${icon('chevright', 16)}</button>`).join('')}</div>` : flat ? '<p class="pf-muted pf-rk-note">This design shows posters, so there’s no backdrop to adjust.</p>' : ''}`;
       if (focus) box.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
     };
     const pick = k => { if (k !== now()) set(k, draw); };

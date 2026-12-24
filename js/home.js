@@ -562,7 +562,7 @@ const MSSHome = (() => {
     const t = favFrame(box, look);
     root.querySelectorAll('[data-fav]').forEach(tile => {
       const e = entry(tile.dataset.fav), bg = tile.querySelector('.mh-fav-bg, .pf-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, tile.matches('.pf-hc') ? 'w780' : tile).then(u => {
+      MSSBackdrop.url(e, tile.matches('.pf-hc, .pf-pd') ? 'w780' : tile).then(u => {
         if (!bg.isConnected) return;
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
         const st = MSSBackdrop.style(e, false, t); if (st) bg.setAttribute('style', st);
@@ -630,7 +630,7 @@ const MSSHome = (() => {
       pick: () => `<div class="mh-pick-in"><span class="mh-pick-poster skel-media-box"></span><div class="mh-pick-body"><small>Tonight’s pick</small><h3 class="mh-pick-t">Sample title</h3><p>2024 · Movie · 2h</p></div></div>`,
       rated: () => rail('', n(6, () => poster({ type: 'movie', meta: '2h 10m', score: 8.5 }))),
       favs: () => { const k = L?.count?.favs || 3, look = favLook();
-        if (look !== 'tiles') return `<div class="mh-fv"><div class="pf-fx ${look === 'hand' ? 'pf-hc' : 'pf-sp'} is-n${k}"><span class="skel-media-box" style="position:absolute;inset:0;border-radius:18px"></span>${look === 'hand' ? '' : '<div class="pf-sp-main"></div>'}</div></div>`;
+        if (look !== 'tiles') return `<div class="mh-fv"><div class="pf-fx ${{ hand: 'pf-hc', podium: 'pf-pd is-skel' }[look] || 'pf-sp'} is-n${k}"><span class="skel-media-box" style="position:absolute;inset:0;border-radius:18px"></span>${look === 'spotlight' ? '<div class="pf-sp-main"></div>' : ''}</div></div>`;
         return favGrid(n(k, i => `<span class="mh-fav is-r${i + 1}" style="--span:${favSpan(i + 1, k)}"><span class="mh-fav-tx"><span class="mh-fav-title">Sample title</span></span></span>`), k); },
       watchlist: () => rail('', n(7, () => poster({ meta: '2h 10m' }))),
       waiting: () => rail('', n(6, () => poster({ sub: '<span class="mh-next">Next: S2 E1 · 12 Dec</span>' }))),

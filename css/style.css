@@ -10500,6 +10500,29 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
 .pf-hc-ring .tv-ring.is-s { width:var(--rg); } .pf-hc-ring .tv-ring.is-s circle { stroke-width:8; } .pf-hc-ring .tv-ring.is-s b { font-size:calc(var(--rg) * .37); }
 .pf-hc-ring .tv-ring-track { stroke:var(--border-2); }
 
+/* Podium (owner, 24 Dec 2026): each poster stands on its own step — the rank tag on its corner, the score ring half on it and half on the step, the name and
+   favourites on the step. --w a step's width, --s how high it is at least; a taller section (--pf-grow) shares the room above and in the steps */
+.pf-pd { --g:clamp(5px, .8cqw, 12px); position:relative; display:flex; align-items:flex-end; justify-content:center; gap:var(--g); padding:calc(24px + var(--pf-grow, 0px) * .45) 10px 0; border-radius:18px; overflow:hidden; isolation:isolate; background:#0c1210; clip-path:border-box; }
+.pf-pd .pf-pd-c { --w:19.2cqw; --s:166px; --rg:clamp(44px, calc(var(--w) * .27), 60px); --pd:color-mix(in srgb, var(--border-2) 70%, var(--text-3)); --pd-bg:var(--panel); flex:none; order:2; display:flex; flex-direction:column; align-items:center; width:min(var(--w), 270px); padding:0; border:0; background:none; color:var(--text); transition:translate .25s var(--ease); }
+.pf-pd .pf-pd-c.is-r1 { --w:24cqw; --s:200px; --pd:#E0B955; --pd-bg:color-mix(in srgb, #D9B44A 14%, var(--panel)); order:3; }
+.pf-pd .pf-pd-c.is-r2 { --s:182px; --pd:#C5CBD3; } .pf-pd .pf-pd-c.is-r3 { --pd:#D29A70; order:4; }
+.pf-pd .pf-pd-c:is(.is-r4, .is-r5) { --w:16.4cqw; --s:152px; order:1; } .pf-pd .pf-pd-c.is-r5 { order:5; }
+.pf-pd:is(.is-n1, .is-n2, .is-n3) .pf-pd-c { --w:24cqw; } .pf-pd:is(.is-n1, .is-n2, .is-n3) .pf-pd-c.is-r1 { --w:27cqw; }
+.pf-pd.is-n4 .pf-pd-c { --w:21cqw; } .pf-pd.is-n4 .pf-pd-c.is-r1 { --w:25cqw; } .pf-pd.is-n4 .pf-pd-c.is-r4 { --w:18.5cqw; }
+.pf-pd-img { position:relative; display:block; width:92%; aspect-ratio:2/3; border-radius:10px 10px 0 0; overflow:hidden; background:var(--card-2); box-shadow:0 10px 30px rgba(0,0,0,.5); }
+.pf-pd-img img { width:100%; height:100%; object-fit:cover; display:block; }
+.pf-pd-b { position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; width:100%; min-height:calc(var(--s) + var(--pf-grow, 0px) * .55); padding:calc(var(--rg) / 2 + 9px) 8px 14px; border-top:3px solid var(--pd); border-radius:10px 10px 0 0; background:linear-gradient(180deg, var(--pd-bg), var(--panel)); text-align:center; }
+.pf-pd-b.is-unrated { padding-top:14px; }
+.pf-pd-ring { position:absolute; z-index:1; top:-1.5px; left:50%; translate:-50% -50%; display:flex; border-radius:50%; background:var(--pd-bg); box-shadow:0 0 0 4px var(--pd-bg); }
+.pf-pd-ring .tv-ring.is-s { width:var(--rg); } .pf-pd-ring .tv-ring.is-s circle { stroke-width:8; } .pf-pd-ring .tv-ring.is-s b { font-size:calc(var(--rg) * .37); }
+.pf-pd-ring .tv-ring-track { stroke:var(--border-2); }
+.pf-pd-t { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; font:600 clamp(14px, 1.9cqw, 18px)/1.22 var(--serif); color:var(--text-heading); overflow-wrap:anywhere; text-wrap:balance; }
+.pf-pd-c.is-r1 .pf-pd-t { font-size:clamp(16px, 2.3cqw, 22px); }
+.pf-pd .pf-fx-favs.lib-pod-favs { justify-content:center; margin-top:0; max-width:100%; max-height:none; }
+.pf-pd .pf-fx-favs .lp-fav:not(.is-low) { color:var(--gold-accent); } .pf-pd .pf-fx-favs .lp-fav.is-low { color:var(--text-3); }
+.pf-pd .pf-fx-favs .lp-fav { min-width:0; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-align:start; } .pf-pd .pf-fx-favs .lp-fav * { white-space:normal; overflow:visible; }
+.pf-pd.is-skel { height:480px; }
+
 /* On a computer Library / Ratings / identity stay on the right (owner, 24 Dec 2026), so it grows to the same height (--pf-grow, balance()) */
 @media (min-width:1101px) {
   :where(.pf-sec) > .pf-hc { --w:min(21cqw, 256px); --sp:.82; height:calc(var(--w) * 2.02 + 104px + var(--pf-grow, 0px)); }
@@ -10509,7 +10532,7 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
   @container (max-width:940px) { :where(.pf-sec) > .pf-hc.is-n5 { --w:19.4cqw; --sp:.93; --cov:.17; --cov2:.21; } }   /* a small laptop: spread more, so the titles fit */
 }
 
-@media (hover:hover) { .pf-hc .pf-hc-c:hover { translate:0 -10px; } }
+@media (hover:hover) { .pf-hc .pf-hc-c:hover { translate:0 -10px; } .pf-pd-img { transition:scale .25s var(--ease); transform-origin:50% 100%; } .pf-pd-c:hover .pf-pd-img { scale:1.03; } }
 @media (prefers-reduced-motion:reduce) { .pf-fx button { transition:none !important; } }
 
 /* narrow: a phone (700px wide or less), or a small Home widget — the same width as MSSFavLooks.narrow */
@@ -10532,10 +10555,21 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
   .pf-hc .pf-hc-c { transform:translate(calc(-50% + var(--w) * var(--hp)), calc(-50% + 1px * var(--hy))) rotate(var(--ht)) scale(var(--hs, 1)); }
   .pf-hc .pf-hc-c.is-r1 { --hs:1.16; }
   .pf-hc .pf-hc-c .pf-hc-f { height:27px; padding:0; }
+  /* Podium: the top three, then #4 and #5 on a second one under it */
+  .pf-pd { --g:6px; flex-wrap:wrap; row-gap:0; padding:18px 8px 0; border-radius:16px; }
+  .pf-pd .pf-pd-c, .pf-pd:is(.is-n1, .is-n2, .is-n3, .is-n4) .pf-pd-c { --w:29cqw; --s:120px; --rg:42px; order:1; }
+  .pf-pd .pf-pd-c.is-r1, .pf-pd:is(.is-n1, .is-n2, .is-n3, .is-n4) .pf-pd-c.is-r1 { --w:33cqw; --s:152px; --rg:48px; order:2; }
+  .pf-pd .pf-pd-c.is-r2, .pf-pd:is(.is-n2, .is-n3, .is-n4) .pf-pd-c.is-r2 { --s:136px; } .pf-pd .pf-pd-c.is-r3 { order:3; }
+  .pf-pd .pf-pd-c:is(.is-r4, .is-r5), .pf-pd.is-n4 .pf-pd-c.is-r4 { --w:46cqw; --s:116px; order:4; margin-top:18px; } .pf-pd .pf-pd-c.is-r5 { order:5; }
+  .pf-pd:is(.is-n1, .is-n2) .pf-pd-c { --w:40cqw; } .pf-pd:is(.is-n1, .is-n2) .pf-pd-c.is-r1 { --w:46cqw; }
+  .pf-pd-c:is(.is-r4, .is-r5) .pf-pd-img { width:58%; }
+  .pf-pd-b { gap:4px; padding-inline:5px; padding-bottom:10px; }
+  .pf-pd-t, .pf-pd-c.is-r1 .pf-pd-t { font-size:14px; } .pf-pd-c.is-r1 .pf-pd-t { font-size:16px; }
+  .pf-pd-ring { box-shadow:0 0 0 3px var(--pd-bg); }
   .pf-hc-t { display:none; } .pf-hc-ring { box-shadow:0 0 0 3px var(--hc-bg, var(--panel)); } .pf-hc-c.is-r1 { --rg:44px; }
 }
 /* on Home the section is the widget (container mhfav): it fills a row a taller widget made taller */
-.mh-fv > .pf-hc { flex:1 0 auto; }
+.mh-fv > .pf-hc, .mh-fv > .pf-pd { flex:1 0 auto; }
 @container mhfav (min-width:677px) { .mh-fv > .pf-hc { --w:min(18.6cqw, 256px); } .mh-fv > .pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:min(24cqw, 256px); } }
 .mh-fv > .pf-sp { flex:1 0 auto; display:flex; flex-direction:column; }
 .mh-fv .pf-sp-main { flex:1 0 auto; height:max(360px, min(46cqw, 68vh, 640px)); }

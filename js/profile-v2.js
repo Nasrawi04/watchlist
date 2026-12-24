@@ -476,7 +476,7 @@ const MSSProfile = (() => {
     const t = favT();
     O().el.querySelectorAll('[data-fav]').forEach(tile => {
       const e = byId(tile.dataset.fav), bg = tile.querySelector('.pf-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, tile.matches('.pf-hc') ? 'w780' : tile).then(u => {
+      MSSBackdrop.url(e, tile.matches('.pf-hc, .pf-pd') ? 'w780' : tile).then(u => {
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
         const im = new Image(); im.onload = () => { bg.style.backgroundImage = `url('${u}')`; bg.classList.add('in'); }; im.src = u;
         const st = MSSBackdrop.style(e, false, t); if (st) bg.setAttribute('style', st);   // its Top Favorites framing (Edit page → Adjust framing)
