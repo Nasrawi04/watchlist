@@ -460,7 +460,7 @@ const MSS_GUIDE = [
   { id: 'lists', s: 'lists', t: 'Creating lists', shot: 'nas-lists',
     what: 'Your own lists of titles — ranked or as a collection.',
     why: 'Group titles your way: best of the year, a marathon, a must-watch for a friend.',
-    how: ['Open Lists and tap + New list.', 'Choose Ranked (an order that matters) or Collection, and who can see it.', 'Add titles from the list or from any title’s Add to List.', 'On your own list, Edit backdrop changes the picture at the top, and Adjust framing moves and zooms it — once for computers and once for phones, shown exactly as it will look.'],
+    how: ['Open Lists and tap + New list.', 'Choose Ranked (an order that matters) or Collection, and who can see it.', 'Add titles from the list or from any title’s Add to List.', 'On your own list, Edit backdrop changes the picture at the top, which is also the big picture on the list’s card, and Adjust framing moves and zooms it — once for computers (the card uses that one) and once for phones, shown exactly as it will look.'],
     where: [['Lists', 'lists.html']], k: 'create list new list ranked collection add to list list backdrop header picture adjust framing zoom move', rel: ['ranked-lists', 'collab-lists', 'list-studio'] },
   { id: 'ranked-lists', s: 'lists', t: 'Ranked lists and collections',
     what: 'Ranked lists have an order (by your score or yours); collections are just a set.',

@@ -3290,7 +3290,7 @@ async function _refreshTmdbSeasonData(entry, userId, rerender) {
 
 function _tmdbQueued(url, opts = {}, _attempt = 0) {
   return new Promise((resolve, reject) => {
-    _tmdbQueue.push(async () => {
+    _tmdbQueue[opts.first ? 'unshift' : 'push'](async () => {       // first: what's on screen now goes before what's waiting
       const done = () => { _tmdbActive--; _tmdbProcessQueue(); };
       try {
         const res = await fetch(url, opts);

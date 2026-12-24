@@ -352,7 +352,7 @@ async function _lvFrame() {
   const T = (k, where, aspect) => ({ label: 'List header', short: 'List header', where, device: k, aspect, views: () => [view(k)] });
   const phone = matchMedia('(max-width:640px)').matches;
   MSSBdTools.frame({ url: u, title: _lvList.title, ps, target: phone ? 'phone' : 'desk',
-    targets: { desk: T('desk', 'The picture across the top of this list — on a computer or tablet, and in the Lists menu', 1334 / 460), phone: T('phone', 'The picture across the top of this list — on a phone', 366 / 520) },
+    targets: { desk: T('desk', 'The picture across the top of this list — on a computer or tablet, on its card and in the Lists menu', 1334 / 460), phone: T('phone', 'The picture across the top of this list — on a phone', 366 / 520) },
     onLive: all => MSSBdTools.paint($('lvBd'), all[phone ? 'phone' : 'desk']),
     onApply: all => {
       const out = {}; ['desk', 'phone'].forEach(k => { out[k] = MSSBdTools.round(all[k] || MSSBdTools.DEF); });

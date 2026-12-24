@@ -5,10 +5,10 @@
    profile.html / profile-view.html, a title page's lists and the Add to List picker:
 
      MSSList.cardHTML(list, { resolve, open, menu, own, ownerHTML, collabLine, reacts, extra })
-       → the lc-card: a cover of the first five posters in the list's order (#1 large, no
-         numbers — the arrangement shows the order; "+N" over the fifth), Ranked / Collection
-         + how it's ordered ("By your score", "Your order"), title, two lines of description,
-         then (ranked) "#1 title ★ score", the average ★ when there are ratings, and the count.
+       → the lc-card ("Billboard", owner, 24 Dec 2026): one big picture — the list's backdrop, the one its
+         owner picked on the list's page, else its first title's — with Ranked / Collection, how it's
+         ordered ("By your score", "Your order") and the list's name on it; under it the description beside
+         the first four posters and "+N"; then (ranked) "#1 title ★ score", the average ★ when there are ratings, and the count.
        open: JS for a click (the list page) · menu: JS for its ⋯ (MSSListActions) ·
        own: the viewer's list (wording) · reacts: the Community like / dislike buttons
      MSSList.addTo(entry) → "Add to List": your lists (and lists shared with you) as cards in a
@@ -46,6 +46,7 @@ const MSSList = (() => {
       const res = await tmdbFetch(`${TMDB_BASE}/${type}/${tid}?language=en-US`);
       if (!res.ok) return;
       const d = await res.json();
+      MSSBackdrop.learn(`${type}:${tid}`, d.backdrop_path);     // the same answer has its backdrop: no second request for the card's picture
       if (sn) mssKeepSeasonPosters(Number(tid), d);
       const S = sn ? (d.seasons || []).find(x => x.season_number === sn) : null;
       cache[pid] = {
@@ -73,8 +74,9 @@ const MSSList = (() => {
   // perList: only look up the first N titles of each list (cards show 5, popups 8)
   async function hydrate(lists, perList) {
     const need = new Set();
-    (lists || []).forEach(l => (perList ? (l.items || []).slice(0, perList) : (l.items || []))
-      .forEach(id => { if (isTmdbId(id) && stale(id) && !pending.has(id)) need.add(id); }));
+    // every list's first title, then every second one…: what the cards show comes before the rest of a long list
+    const all = (lists || []).map(l => perList ? (l.items || []).slice(0, perList) : (l.items || []));
+    for (let i = 0, n = Math.max(0, ...all.map(x => x.length)); i < n; i++) all.forEach(x => { const id = x[i]; if (isTmdbId(id) && stale(id) && !pending.has(id)) need.add(id); });
     return fetchAll(need);
   }
   // TMDB's score for a list item: a Discover pick's own, or a library title's (by its TMDB id) once loadScores has it
@@ -130,17 +132,73 @@ const MSSList = (() => {
     }
     return n ? sum / n : null;
   }
-  // The cover: five cells (#1 spans both rows), the list's own order, "+N" over the fifth
-  // (a title still being looked up shows as a grey cell, so the cover keeps its shape)
-  function coverHTML(items, resolve) {
-    const first = (items || []).slice(0, 5);
-    if (!first.length) return `<div class="lc-cover is-empty"><span>${icon('layers', 22)}No titles yet</span></div>`;
-    const more = (items || []).length - 5;
-    return `<div class="lc-cover n${first.length}" aria-hidden="true">${first.map((id, i) => {
-      const e = resolve(id), plus = i === 4 && more > 0 ? `<span class="lc-plus">+${more}</span>` : '';
-      return e ? `<div class="lc-cell"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}>${posterHTML(e, 'big', i ? '(max-width:640px) 22vw, 90px' : '(max-width:640px) 36vw, 150px')}${plus}</div>`
-        : `<div class="lc-cell">${plus}</div>`;
-    }).join('')}</div>`;
+  /* The big picture: the list's backdrop, exactly as its own page heads it (list-view.html _lvPaintBackdrop) — the owner's
+     pick (backdrop_item: MSSBackdrop.listPick) with its computer framing, else the first title's backdrop; none → its poster,
+     blurred. Found when the card comes near the screen, then kept, so a redraw shows it at once. Community's and a title page's
+     lists arrive without backdrop_item (their SQL functions don't return it): it's asked for, many lists in one request. */
+  const bdLists = new Map(), bdDone = new Map(), bdItems = {};     // list id → { list, resolve } · what it shows → { u, style, poster }
+  let bdAsk = null;
+  function loadPick(list) {
+    if ('backdrop_item' in list) return Promise.resolve();
+    bdAsk ||= (() => {
+      const ask = { lists: new Set() };
+      ask.done = new Promise(r => setTimeout(r, 30)).then(async () => {
+        bdAsk = null;
+        const all = [...ask.lists], { data } = await sb.from('favorite_lists').select('id, backdrop_item').in('id', [...new Set(all.map(l => l.id))]);
+        const by = Object.fromEntries((data || []).map(r => [r.id, r.backdrop_item]));
+        all.forEach(l => { l.backdrop_item = by[l.id] ?? null; });
+      }).catch(() => {});
+      return ask;
+    })();
+    bdAsk.lists.add(list);
+    return bdAsk.done;
+  }
+  // → { id, path, pos, e }: which title's picture, the exact one picked, its framing, and the title when it's known here
+  function bdOf(list, resolve) {
+    const pick = MSSBackdrop.listPick(list.backdrop_item), items = list.items || [], on = pick.id && items.includes(pick.id),
+      id = on ? pick.id : items.find(x => isTmdbId(x) || resolve(x)) || items[0];      // (its first title you can see, as on its page)
+    return { id, path: on ? pick.path : null, pos: on ? pick.pos : null, e: resolve(id) || bdItems[id] || null };
+  }
+  const bdKey = (list, b) => [list.id, b.id, b.path, JSON.stringify(b.pos), b.e ? MSSBackdrop.key(b.e) + (b.e.poster_url || '') : ''].join('|');
+  async function paintBd(img) {
+    const at = bdLists.get(img.dataset.lcbd); if (!at) return;
+    const { list, resolve } = at;
+    await loadPick(list);
+    let b = bdOf(list, resolve);
+    if (!b.e && !b.path && b.id && !isTmdbId(b.id)) {      // picked further down the list than this page has loaded
+      ((await mssEntriesById([b.id]).catch(() => ({}))).data || []).forEach(e => { bdItems[b.id] = e; });
+      b = bdOf(list, resolve);
+    }
+    let u = b.path ? MSSBackdrop.src(b.path, MSSBackdrop.size(img)) : null, poster = false;
+    if (!u && isTmdbId(b.id)) { const [, type, key] = b.id.split(':'); u = await MSSBackdrop.url({ tmdb_id: Number(mssShowId(key)), tmdb_type: type }, img); }
+    else if (!u && b.e) { const k = MSSBackdrop.key(b.e); if (k.startsWith('d:')) MSSBackdrop.tmdb(k.slice(2), true); u = await MSSBackdrop.url(b.e, img); }
+    if (!u && b.e) { u = safeURL(b.e.poster_url); poster = !!u; }
+    if (!u) return;
+    const real = b.e && !isTmdbId(b.id), style = poster ? '' : b.pos ? MSSBackdrop.style(b.pos, true, 'desk') : real && !b.path ? MSSBackdrop.style(b.e, true, 'desk') : '';
+    bdDone.set(bdKey(list, b), { u, style, poster });
+    img.setAttribute('style', style); img.classList.toggle('is-poster', poster);
+    img.onload = () => img.classList.add('in');
+    img.src = u;
+  }
+  const bdIO = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { bdIO.unobserve(e.target); paintBd(e.target).catch(() => {}); } }), { rootMargin: '400px 0px' }) : null;
+  new MutationObserver(() => document.querySelectorAll('img[data-lcbd]:not([data-seen])').forEach(img => { img.dataset.seen = '1'; bdIO ? bdIO.observe(img) : paintBd(img).catch(() => {}); }))
+    .observe(document.documentElement, { childList: true, subtree: true });
+  function coverHTML(list, resolve, over) {
+    const items = list.items || [];
+    if (!items.length) return `<div class="lc-cover is-empty"><span class="lc-none">${icon('layers', 22)}No titles yet</span><div class="lc-over">${over}</div></div>`;
+    const b = bdOf(list, resolve), done = list.id && 'backdrop_item' in list ? bdDone.get(bdKey(list, b)) : null;
+    if (list.id) bdLists.set(String(list.id), { list, resolve });
+    const [, type, key] = isTmdbId(b.id) ? b.id.split(':') : [], age = MSSAge.attr(type || b.e?.tmdb_type || b.e?.media_type, key ? Number(mssShowId(key)) : b.e?.tmdb_id, 'soft');
+    const img = done ? `<img class="lc-bd in${done.poster ? ' is-poster' : ''}" src="${esc(done.u)}" style="${esc(done.style)}" alt="">` : list.id ? `<img class="lc-bd" data-lcbd="${esc(list.id)}" alt="">` : '';
+    return `<div class="lc-cover"${age}>${img}<div class="lc-over">${over}</div></div>`;
+  }
+  // The first four posters, whole, and how many more there are
+  function stripHTML(items, resolve) {
+    if (!items.length) return '';
+    return `<div class="lc-strip" aria-hidden="true">${items.slice(0, 4).map(id => {
+      const e = resolve(id);
+      return e ? `<span class="lc-mini"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}>${posterHTML(e, 'sm', '52px')}</span>` : '<span class="lc-mini"></span>';
+    }).join('')}${items.length > 4 ? `<span class="lc-mini lc-plus">+${items.length - 4}</span>` : ''}</div>`;
   }
   // The card's body (the Add to List picker wraps it in its own button)
   function cardInnerHTML(list, o = {}) {
@@ -148,12 +206,12 @@ const MSSList = (() => {
     const top = list.ranked === true ? resolve(items[0]) : null, topScore = top ? liveScore(top) : null;
     const avg = average(list, resolve);
     const orderChip = list.official ? '' : `<span class="lc-chip">${esc(MSSOrder.byLabel(list.sort_mode, o.own, list.user_id))}</span>`;
-    return `${coverHTML(items, resolve)}
+    const over = `<div class="lc-chips">${officialBadge(list) || rankBadge(list.ranked)}${orderChip}${mssVisBadge(list.visibility)}${o.extra || ''}</div>
+      <h3 class="lc-title" translate="no">${esc(list.title)}</h3>`;
+    return `${coverHTML(list, resolve, over)}
     <div class="lc-body">
       ${o.ownerHTML || ''}
-      <div class="lc-chips">${officialBadge(list) || rankBadge(list.ranked)}${orderChip}${mssVisBadge(list.visibility)}${o.extra || ''}</div>
-      <h3 class="lc-title" translate="no">${esc(list.title)}</h3>
-      ${list.description ? `<p class="lc-desc" translate="no">${esc(list.description)}</p>` : ''}
+      <div class="lc-mid">${list.description ? `<p class="lc-desc" translate="no">${esc(list.description)}</p>` : ''}${stripHTML(items, resolve)}</div>
       ${o.collabLine || ''}
       <div class="lc-foot">
         ${top ? `<span class="lc-top"><b>#1</b> <span translate="no">${esc(top.title)}</span></span>${topScore != null ? mssScoreHTML(topScore, { cls: 'lc-score' }) : ''}` : '<span class="lc-top"></span>'}

@@ -3563,10 +3563,10 @@ const MSSBackdrop = (() => {
     const id = Number(x.tmdb_id);
     return id && (type === 'movie' || type === 'tv') ? `${type}:${id}` : '';
   }
-  function tmdb(k) {
+  function tmdb(k, first) {                                             // first: before the other TMDB requests waiting their turn (a picture on screen now)
     if (k in mem) return Promise.resolve(mem[k]);
     if (!ask[k]) { const [t, id] = k.split(':');
-      ask[k] = (typeof tmdbFetch === 'function' && typeof TMDB_BASE !== 'undefined' ? tmdbFetch(`${TMDB_BASE}/${t}/${id}?language=en-US`).then(r => r.ok ? r.json() : null) : Promise.resolve(null))
+      ask[k] = (typeof tmdbFetch === 'function' && typeof TMDB_BASE !== 'undefined' ? tmdbFetch(`${TMDB_BASE}/${t}/${id}?language=en-US`, first ? { first: true } : {}).then(r => r.ok ? r.json() : null) : Promise.resolve(null))
         .then(d => { mem[k] = d?.backdrop_path || null; save(); return mem[k]; }).catch(() => null); }
     return ask[k];
   }
@@ -3659,7 +3659,9 @@ const MSSBackdrop = (() => {
     let pos = null; try { const x = f && JSON.parse(f); if (x && typeof x === 'object' && (x.desk || x.phone)) pos = { ratings: { _backdrop_pos: x } }; } catch {}
     return { id: id || null, path: okPath(p) ? p : null, pos };
   }
-  return { listPick, path, url, src, clPath, clURL, size, key, tmdb: k => tmdb(k), chosen, remember, pos, style };
+  // a title's own backdrop, when a page has just read its details for something else
+  const learn = (k, p) => { if (!(k in mem)) { mem[k] = okPath(p) ? p : null; save(); } };
+  return { listPick, path, url, src, clPath, clURL, size, key, learn, tmdb: (k, first) => tmdb(k, first), chosen, remember, pos, style };
 })();
 
 /* A rail of cards: swipe on touch, arrows on desktop (one view per press, faded at either end) */
