@@ -408,7 +408,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 /* rows in pickers and the ranking editor */
 .pf-person { display:flex; align-items:center; gap:12px; width:100%; padding:8px 10px; border:0; border-radius:12px; background:none; cursor:pointer; text-align:start; color:var(--text); }
 .pf-person:hover, .pf-person:focus-visible { background:var(--card); }
-.pf-person .pf-t5-img { width:40px; }
+.pf-person .pf-t5-img { width:52px; }
 .pf-pick-hint { padding:18px 4px; text-align:center; }
 .pf-pick-res .lyr-rows { margin-top:8px; }
 .pf-pick-eb { margin:18px 2px 0; }
@@ -428,7 +428,11 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-rk-row.is-drag .pf-rk-handle, .pf-st-row.is-drag .pf-rk-handle { cursor:grabbing; }
 .pf-rk-handle.is-off { cursor:default; }
 .pf-rk-main { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:2px; border:0; background:none; cursor:pointer; text-align:start; color:inherit; }
-.pf-rk-main .pf-t5-img { width:40px; }
+.pf-rk-main .pf-t5-img { width:58px; border-radius:8px; }   /* bigger pictures, a smaller ring (owner, 24 Dec 2026) */
+.pf-rk-main .pf-t5-tx b { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.lyr:is(.is-page, .is-tall).is-sheet .pf-t5-ring.tv-ring { width:42px; align-self:center; }   /* over style.css's 74 / 68px for a title sheet's own ring */
+.lyr.is-page.is-sheet .pf-t5-ring.tv-ring circle { stroke-width:9; } .lyr.is-page.is-sheet .pf-t5-ring.tv-ring b { font-size:16px; }
+@media (max-width:480px) { .pf-rk-row { gap:6px; padding:6px; } .pf-rk-row .pf-rk-handle { width:20px; } .pf-rk-row .pf-rk-x { width:28px; } }
 .pf-rk-moves { display:flex; flex-direction:column; }
 .pf-rk-mv, .pf-rk-x { width:28px; height:22px; display:grid; place-items:center; border:0; border-radius:6px; background:none; cursor:pointer; color:var(--text-3); }
 .pf-rk-x { height:32px; width:32px; }

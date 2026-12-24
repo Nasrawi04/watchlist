@@ -634,7 +634,7 @@ const MSSProfile = (() => {
     return `<section class="pf-card pf-idn" aria-label="Entertainment identity: ${esc(id.name)}">${head}
       <div class="pf-idn-main"><span class="pf-idn-emb" aria-hidden="true">${icon(id.icon, 24)}</span>
         <div class="pf-idn-tx"><b class="pf-idn-name">${esc(id.name)}</b><p class="pf-idn-why">${esc(id.why)}</p></div></div>
-      ${id.tags.length ? `<ul class="pf-idn-tags" aria-label="Top genres">${id.tags.map(t => `<li>${esc(t.g)} <b>${t.pct}%</b></li>`).join('')}</ul>` : ''}
+      ${id.tags.length ? `<ul class="pf-idn-tags" aria-label="${id.tags[0].avg != null ? 'Highest rated genres' : 'Top genres'}">${id.tags.map(t => `<li>${esc(t.g)} <b>${t.avg != null ? t.avg.toFixed(2) : `${t.pct}%`}</b></li>`).join('')}</ul>` : ''}
       ${traits.length ? `<p class="pf-idn-traits">${traits.map(esc).join('<span aria-hidden="true"> · </span>')}</p>` : ''}</section>`;
   }
 
@@ -677,7 +677,7 @@ const MSSProfile = (() => {
     const row = (x, i) => {
       const b = obj ? bitsOf(key, x) : null;
       const title = obj ? b.title : x.title, sub = obj ? b.sub : [mssTypeOf(x.cat, isMovie(x)).label, yearOf(x)].filter(Boolean).join(' · ');
-      const img = obj ? b.img : posterHTML(x, '', '44px');
+      const img = obj ? b.img : posterHTML(x, '', '58px');
       const sv = obj ? null : liveScore(x);
       return `<li class="pf-rk-row" data-i="${i}"${sec.moment === 'character' && needsPhoto(x) ? ` data-cpk="${i}"` : ''}>
         <span class="pf-rk-handle" data-drag="${i}" aria-hidden="true">${icon('grip', 16)}</span>

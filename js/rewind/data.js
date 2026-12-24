@@ -84,7 +84,7 @@ const MSSRewindData = (() => {
     await many(best, async e => { const t = titles[e.k]; if (t.id) input.epNames[e.id] = await once(`ep|${t.id}|${e.s}|${e.e}`, async () => (await tmdb(`/tv/${t.id}/season/${e.s}/episode/${e.e}`)).name || ''); });
     if (fresh || day) { if (day) kept.day = day; MSFStore.putSide(user.id, 'rewind', kept).catch(() => {}); }
     /* who you are as a viewer: the site's own identity, from this year's titles only */
-    const mine = new Set(Object.values(of)), id = mssIdentity(entries.filter(e => mine.has(e.id)), 'you watched'); if (id.name) input.identity = { name: id.name };
+    const mine = new Set(Object.values(of)), id = mssIdentity(entries.filter(e => mine.has(e.id)), 'you watched', 'watched'); if (id.name) input.identity = { name: id.name };
     step(.85); return input;
   }
   return { read };
