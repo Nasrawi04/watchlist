@@ -2680,18 +2680,22 @@ async function _deFrameOpen(first) {
   const prof = window._navUserProfile || {}, picks = Array.isArray(prof.top_picks) ? prof.top_picks : [];
   const rank = _detId ? picks.findIndex(x => mssShowId(x) === _detId) + 1 : 0;
   if (rank) {
-    // the look of your Top Favorites (profile-v2.js FAV_LOOKS): Spotlight has a picture of its own shape; Home always has the tiles
-    const look = prof.profile_layout?.fav, tiles = !['spotlight', 'hand'].includes(look);
+    // the look of your Top Favorites, on your profile and on Home (config.js MSSFavLooks): Spotlight has a picture of its own shape
+    const pl = MSSFavLooks.valid(prof.profile_layout?.fav), hl = MSSFavLooks.valid(prof.home_layout?.look?.favs);
+    const used = k => [pl === k, hl === k], place = k => used(k)[0] ? 'Profile' : 'Home', both = used('tiles')[0] && used('tiles')[1];
     const tile = (k, design = 'tiles', art = ".pf-fav-bg") => async () => { await _frProf(); const id = picks[rank - 1], all = (await getEntries(_detEntry.user_id)).map(x => x.id === e.id ? e : x);
       return [{ ..._frView(k, '<div class="page-wrap pf-page"><div class="tv-page de-page tp-page pf-tp"><div class="prof-panel active"><div data-ov></div></div></div></div>', art, ["css/profile.css"]),
         fill: d => MSSProfile.favPreview(d, prof, all, id, design), ready: null }]; };
-    const own = look === 'spotlight' ? ['favsp', 'Spotlight', '.pf-sp-s.is-on .pf-fav-bg', 1000 / 480, 366 / 300] : null;
-    if (own) ['desk', 'phone'].forEach(k => { const ph = k === 'phone', name = `Profile: Top Favorites #${rank}`;
-      targets[own[0] + (ph ? 'ph' : '')] = { label: name, short: name, where: `Your profile › Top Favorites — this title's picture in your ${own[1]} design, on a ${ph ? 'phone' : 'computer or tablet'}`, aspect: own[ph ? 4 : 3], views: tile(k, look, own[2]), device: k }; });
-    const tName = `${tiles ? 'Profile' : 'Home'}: Top Favorites #${rank}`;
-    targets.fav = { label: tName, short: tName, where: tiles ? `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet; Home's Top Favorites when it's wide` : `Home › Top Favorites — this title's tile (#${rank}), when it's wide`, aspect: 655 / 387, views: tile("desk") };
+    if (used('spotlight').some(Boolean)) ['desk', 'phone'].forEach(k => { const ph = k === 'phone', name = `${place('spotlight')}: Top Favorites #${rank}`, [p, h] = used('spotlight');
+      const small = `this title's picture in your Spotlight design`;
+      targets[ph ? 'favspph' : 'favsp'] = { label: name, short: name, where: p ? `Your profile › Top Favorites — ${small}, on a ${ph ? 'phone' : 'computer or tablet'}${h ? (ph ? "; Home's Top Favorites on a phone or when it's narrow (S)" : "; Home's Top Favorites when it's wide") : ''}`
+        : `Home › Top Favorites — ${small}, ${ph ? "on a phone or when it's narrow (S)" : "when it's wide"}`, aspect: ph ? 366 / 300 : 1000 / 480, views: tile(k, 'spotlight', '.pf-sp-s.is-on .pf-fav-bg'), device: k }; });
+    if (used('tiles').some(Boolean)) {
+    const tName = `${place('tiles')}: Top Favorites #${rank}`;
+    targets.fav = { label: tName, short: tName, where: used('tiles')[0] ? `Your profile › Top Favorites — this title's tile (#${rank}), on a computer or tablet${both ? "; Home's Top Favorites when it's wide" : ''}` : `Home › Top Favorites — this title's tile (#${rank}), when it's wide`, aspect: 655 / 387, views: tile("desk") };
     // on a phone the tiles are another shape (#1 a wide strip, the rest half as wide), so they're framed on their own (owner, 27 Nov 2026)
-    targets.favph = { label: tName, short: tName, where: tiles ? `Your profile › Top Favorites — this title's tile (#${rank}), on a phone; Home's Top Favorites on a phone or when it's narrow (S)` : `Home › Top Favorites — this title's tile (#${rank}), on a phone or when it's narrow (S)`, aspect: rank === 1 ? 375 / 196 : 184 / 153, views: tile("phone"), device: 'phone' };
+    targets.favph = { label: tName, short: tName, where: used('tiles')[0] ? `Your profile › Top Favorites — this title's tile (#${rank}), on a phone${both ? "; Home's Top Favorites on a phone or when it's narrow (S)" : ''}` : `Home › Top Favorites — this title's tile (#${rank}), on a phone or when it's narrow (S)`, aspect: rank === 1 ? 375 / 196 : 184 / 153, views: tile("phone"), device: 'phone' };
+    }
     if (rank === 1 && !mssBannerURL(prof, prof.profile_layout?.banner)) targets.banner = { label: 'Profile banner', short: 'Profile banner', where: "The banner across the top of your profile (it's your #1 favourite and you haven't picked a banner)", aspect: 1334 / 694,
       views: async () => { await _frProf(); return [MSSProfile.headView(prof, "desk")]; } };
     ['fav', 'favph', 'favsp', 'favspph', 'banner'].forEach(t => { if (targets[t]) { const p = MSSBackdrop.pos({ ratings: draftRatings }, t); if (p) ps[t] = p; } });

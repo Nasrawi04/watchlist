@@ -2,7 +2,7 @@
 # host); frame-ancestors can only be sent as a header, so it's here.
 # X-MSF-Version: the version these files belong to — ALWAYS the same as CACHE_VERSION in sw.js (its install checks it)
 /*
-  X-MSF-Version: msf-v378
+  X-MSF-Version: msf-v379
   Strict-Transport-Security: max-age=300
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

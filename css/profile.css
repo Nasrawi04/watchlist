@@ -178,7 +178,6 @@ button.pf-poster:focus-visible { clip-path:none; outline:2px solid var(--tv-gree
 .pf-eyebrow { font:800 10.5px 'Manrope',var(--sans); letter-spacing:1.8px; text-transform:uppercase; color:var(--olive-light); }
 .pf-link { display:inline-flex; align-items:center; gap:6px; padding:6px 4px; border:0; background:none; cursor:pointer; text-decoration:none; color:var(--olive-light); font:700 13px 'Manrope',var(--sans); }
 .pf-link:hover { text-decoration:underline; }
-.pf-muted { margin:0; font:500 12.5px/1.5 'Manrope',var(--sans); color:var(--text-3); }
 .pf-btn-soft { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; padding:0 14px; border-radius:10px; cursor:pointer; text-decoration:none;
   border:1px solid var(--border-2); background:var(--card); color:var(--text); font:700 12.5px 'Manrope',var(--sans); white-space:nowrap; }
 .pf-btn-soft:hover { border-color:var(--border-olive); color:var(--olive-light); }
@@ -235,17 +234,12 @@ button.pf-poster:focus-visible { clip-path:none; outline:2px solid var(--tv-gree
   @container favtile (min-width:381px) { .pf-favs .pf-fav.pf-fav:has(.fav-poster) .pf-fav-favs.lib-pod-favs { max-height:calc(3 * 1.3em + 6px); } }      /* less width beside the poster: three lines */
   @container favtile (max-width:640px) { .pf-favs .pf-fav.is-r1 .fav-poster { height:auto; width:min(26cqw, 150px); } }
 }
-.pf-fav-bg { position:absolute; inset:0; z-index:-2; background-size:cover; background-position:50% 25%; opacity:0; transform-origin:50% 25%; transition:opacity .3s var(--ease), scale .4s var(--ease); }
-.pf-fav-bg.in { opacity:1; }
-.pf-fav-bg.is-poster { filter:blur(18px) saturate(1.1); scale:1.2; }
 .pf-fav-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(4,19,10,.92) 0%, rgba(4,19,10,.55) 38%, rgba(4,19,10,.08) 72%, rgba(4,19,10,0) 100%); }
 .pf-fav.is-r1 .pf-fav-shade { background:linear-gradient(0deg, rgba(4,19,10,.9) 0%, rgba(4,19,10,.45) 35%, rgba(4,19,10,0) 65%), linear-gradient(90deg, rgba(4,19,10,.45) 0%, rgba(4,19,10,0) 55%); }
-.pf-fav-rank.cg-rank-badge { position:absolute; top:0; inset-inline-start:0; z-index:2; }
 .pf-fav-tx { display:flex; flex-direction:column; gap:5px; min-width:0; max-width:100%; }
 .pf-fav-meta { font:600 11.5px 'Manrope',var(--sans); letter-spacing:.3px; color:rgba(255,255,255,.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* Oswald's g, j, p, q, y hang below the line: a little room under the last line so they aren't cut (less than the next line's
    cap height, so a third line never peeks in) */
-.pf-fav-title { font:600 22px/1.12 var(--serif); padding-bottom:.14em; color:#fff; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
 .pf-fav.is-r1 .pf-fav-title { font-size:46px; }
 .pf-fav.is-r2 .pf-fav-title { font-size:28px; }
 /* the score: the Edit page's ring (MSSViews.ring), bottom right of the tile; the title stays clear of it */
@@ -359,18 +353,11 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-ph-top .pf-poster-mono b { font-size:40px; } .pf-ph-top .pf-poster-mono i { font-size:8px; }
 .pf-ph-shape { flex:1; min-width:0; } .pf-ph-shape > b { display:block; margin-bottom:9px; font:700 13px 'Manrope',var(--sans); color:var(--text); }
 .pf-ph-shape .mss-choices { grid-template-columns:1fr; gap:7px; } .pf-ph-shape .mss-choice { min-height:50px; padding:6px 12px; } .pf-ph-shape .mss-choice-pic { width:20px; height:30px; } .pf-ph-shape .mss-choice-pic.is-circle { width:28px; height:28px; margin-inline:-4px; }
-.pf-ph-h { margin:20px 0 8px; font:600 13px/1.2 var(--serif); letter-spacing:1.4px; text-transform:uppercase; color:var(--olive-light); }
-.pf-ph-list { display:flex; flex-direction:column; gap:8px; }
 .pf-ph-acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .pf-ph-act { display:flex; align-items:center; gap:10px; min-height:50px; padding:8px 14px; border:1px solid var(--border-2); border-radius:12px; background:var(--card); color:var(--text); font:700 13.5px/1.25 'Manrope',var(--sans); text-align:start; cursor:pointer; }
-.pf-ph-act svg { flex:none; color:var(--olive-light); } .pf-ph-act:hover { border-color:var(--border-olive); background:var(--olive-faint); } .pf-ph-act:focus-visible, .pf-go:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; } .pf-ph-act:only-child { grid-column:1 / -1; }
+.pf-ph-act svg { flex:none; color:var(--olive-light); } .pf-ph-act:hover { border-color:var(--border-olive); background:var(--olive-faint); } .pf-ph-act:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; } .pf-ph-act:only-child { grid-column:1 / -1; }
 .pf-ph-act.is-danger, .pf-ph-act.is-danger svg { color:var(--danger); }
 .pf-bn-up { margin:10px 0 2px; }
-.pf-go { display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border-radius:14px; cursor:pointer; text-align:start; border:1px solid var(--border); background:var(--card); color:var(--text); }
-.pf-go:hover { border-color:var(--border-olive); }
-.pf-go > span:nth-child(2) { flex:1; min-width:0; }
-.pf-go b { display:block; font:700 14px 'Manrope',var(--sans); }
-.pf-go small { display:block; font:500 12px 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pf-go-thumb { flex:none; width:64px; height:40px; border-radius:8px; background:var(--card-2) center/cover; display:grid; place-items:center; color:var(--text-3); }
 .pf-go-thumb.is-ic { width:40px; }
 /* backdrop editor: the header, scaled down (profile-v2.js heroPv) */
@@ -438,7 +425,6 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-rk-x { height:32px; width:32px; }
 .pf-rk-mv:disabled { opacity:.3; cursor:default; }
 .pf-rk-mv:not(:disabled):hover, .pf-rk-x:hover { background:var(--card-2); color:var(--text); }
-.pf-rk-note { margin-top:12px; }
 /* stats editor */
 .pf-st-list { list-style:none; margin:0 0 10px; padding:0; border-radius:14px; border:1px solid var(--border); overflow:hidden; }
 .pf-st-row { display:flex; align-items:center; gap:10px; padding:9px 10px 9px 12px; background:var(--card); }
@@ -556,111 +542,9 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-fav-favs.lib-pod-favs { margin-top:8px; }
 .pf-fav:not(.is-r1):not(.is-r2) .pf-fav-favs.lib-pod-favs { max-height:calc(3 * 1.3em + 4px); gap:2px 10px; }
 
-/* ══ Top Favorites: the other looks (owner, 24 Dec 2026; Design next to Edit — profile-v2.js FAV_LOOKS). The tiles above are the default; Spotlight and Hand of cards. ══ */
+/* Top Favorites: Design next to Edit (the designs themselves: style.css .pf-fx) */
 .pf-link-look { margin-inline-start:auto; }
-.pf-sec:has(> .pf-fx) { container-type:inline-size; }
-.pf-fx button { font:inherit; color:inherit; text-align:start; cursor:pointer; }
-.pf-fx button:focus-visible { outline:2px solid var(--olive-light); outline-offset:3px; }
-.pf-hc-t > b { font:600 17px/1.25 var(--serif); }
-.pf-fx-sub { display:block; font:600 12px/1.4 'Manrope',var(--sans); color:var(--text-3); }
-.pf-fx-favs.lib-pod-favs { margin-top:3px; max-height:calc(3 * 1.3em + 6px); }
-/* a backdrop with the name, details and score on it (always a dark place) */
-.pf-fx .pf-fx-hero { position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:16px; width:100%; min-width:0; padding:30px; border:0; border-radius:18px; overflow:hidden; isolation:isolate;
-  background:#121714; color:#fff; --tv-green:var(--p-forest-300); --tv-gold:var(--p-score-top-dark); }
-.pf-fx-hero:not(:focus-visible), .pf-hc { clip-path:border-box; }
-.pf-fx-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(0deg, rgba(4,12,10,.9) 0%, rgba(4,12,10,.4) 38%, rgba(4,12,10,0) 66%), linear-gradient(90deg, rgba(4,12,10,.5) 0%, rgba(4,12,10,0) 55%); }
-[dir="rtl"] .pf-fx-shade { background:linear-gradient(0deg, rgba(4,12,10,.9) 0%, rgba(4,12,10,.4) 38%, rgba(4,12,10,0) 66%), linear-gradient(270deg, rgba(4,12,10,.5) 0%, rgba(4,12,10,0) 55%); }
-.pf-fx-hero .pf-fx-tx { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; }
-.pf-fx-hero .pf-fav-title { font-size:42px; }
-.pf-fx-hero .pf-fx-sub { color:rgba(255,255,255,.86); font-size:13px; }
-.pf-fx .pf-fx-hero .pf-fav-title .mss-logo { max-width:min(100%, 380px); max-height:112px; }
-.pf-fx-ring { flex:none; display:flex; }
-.pf-fx-ring .tv-ring { width:96px; } .pf-fx-ring .tv-ring b { font-size:34px; }
-
-/* Spotlight: the pictures on top of each other, one showing; the posters along the bottom right */
-.pf-sp { position:relative; }
-.pf-sp-main { position:relative; height:calc(clamp(360px, 46cqw, 520px) + var(--pf-grow, 0px)); }
-.pf-sp .pf-sp-s { position:absolute; inset:0; height:100%; opacity:0; visibility:hidden; transition:opacity 0s .35s, visibility 0s .35s; }   /* the one before stays under it until the new one has faded in */
-.pf-sp .pf-sp-s.is-on { z-index:1; opacity:1; visibility:visible; transition:opacity .35s var(--ease); }
-.pf-sp-s .pf-fx-tx { max-width:min(46%, 460px); }
-.pf-sp.is-n1 .pf-sp-s .pf-fx-tx { max-width:70%; }
-.pf-sp:not(.is-n1) .pf-sp-s .pf-fx-ring { position:absolute; top:24px; inset-inline-end:26px; }
-.pf-sp-row { position:absolute; inset-inline-end:26px; bottom:26px; z-index:2; display:flex; gap:10px; }
-.pf-sp .pf-sp-p { position:relative; width:clamp(56px, 7.6cqw, 88px); aspect-ratio:2/3; padding:0; border:0; border-radius:9px; overflow:hidden; background:#232824; opacity:.72; box-shadow:0 6px 18px rgba(0,0,0,.45); transition:opacity .2s, translate .2s var(--ease), box-shadow .2s; }
-.pf-sp-p img { width:100%; height:100%; object-fit:cover; display:block; }
-.pf-sp-p:hover { opacity:1; }
-.pf-sp-p[aria-pressed="true"] { opacity:1; translate:0 -7px; box-shadow:0 0 0 3px #E7C873, 0 10px 22px rgba(0,0,0,.5); }
-.pf-sp-n { position:absolute; top:0; inset-inline-start:0; min-width:22px; padding:4px 0 2px; border-end-end-radius:7px; background:rgba(4,12,10,.85); color:#fff; font:400 16px/1 var(--bebas); text-align:center; }
-
-/* Hand of cards: --hx (phones: --hp) card widths from the middle, --ht how far it's turned, --hy how far it drops */
-.pf-hc { --w:min(18.6cqw, 232px); position:relative; height:calc(var(--w) * 2.02 + 104px); border-radius:18px; overflow:hidden; isolation:isolate; background:#0c1210; }
-.pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:min(24cqw, 232px); }
-.pf-hc-art { position:absolute; inset:-34px; z-index:-1; filter:blur(18px); }
-.pf-hc-art::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 40%, rgba(6,14,12,.4), rgba(6,14,12,.9) 76%); }
-.pf-hc-art .pf-fav-bg { z-index:0; }
-.pf-hc .pf-hc-c { position:absolute; left:50%; top:47%; width:var(--w); padding:calc(var(--w) * .04); border:1px solid var(--border-2); border-radius:calc(var(--w) * .07); background:var(--panel); color:var(--text); box-shadow:0 18px 38px rgba(0,0,0,.5);
-  transform:translate(calc(-50% + var(--w) * var(--hx) * var(--sp, 1)), calc(-50% + 1px * var(--hy))) rotate(var(--ht)) scale(var(--hs, 1)); transition:translate .25s var(--ease); }
-.pf-hc .pf-hc-c.is-r1 { --hs:1.12; border-color:#E0B955; background:linear-gradient(170deg, color-mix(in srgb, #D9B44A 46%, var(--panel)), color-mix(in srgb, #D9B44A 14%, var(--panel))); }
-.pf-hc:is(.is-n2, .is-n4) .pf-hc-c.is-r1 { --hs:1.04; }
-.pf-hc .pf-hc-c.is-r2 { border-color:#C5CBD3; } .pf-hc .pf-hc-c.is-r3 { border-color:#D29A70; }
-.pf-hc-img { position:relative; direction:ltr; display:block; aspect-ratio:2/3; border-radius:calc(var(--w) * .045); overflow:hidden; background:var(--card-2); }
-.pf-hc-img img { width:100%; height:100%; object-fit:cover; display:block; }
-.pf-hc { --rg:clamp(46px, calc(var(--w) * .235), 62px); }   /* the score ring's size */
-.pf-hc-f { position:relative; display:block; height:calc(var(--rg) / 2 + 48px); padding:calc(var(--rg) / 2 + 5px) 4px 0; direction:ltr; }   /* left cards read from the left, right ones from the right, in every language */
-.pf-hc { --cov:.16; --cov2:.22; }
-.pf-hc-c:not(.is-r1) .pf-hc-f { padding-right:calc(var(--w) * var(--cov)); } .pf-hc-c.is-end:not(.is-r1) .pf-hc-f { padding-right:4px; padding-left:calc(var(--w) * var(--cov)); }   /* clear of the card on top */
-.pf-hc-c.is-end .pf-hc-t { text-align:end; }
-.pf-hc-c.is-mid .pf-hc-t { text-align:center; }
-/* five: the outer two are turned more, so more of them is covered */
-.pf-hc.is-n5 .pf-hc-c:is(.is-r4, .is-r5) { --cov:var(--cov2); }
-/* the site’s rank tag in the corner that shows: the left one, on the cards to the right the right one */
-.pf-hc-c.is-end .pf-fav-rank.cg-rank-badge { inset-inline:auto 0; border-end-end-radius:0; border-end-start-radius:10px; }
-.pf-hc-t { display:block; }
-.pf-hc-t b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:clamp(13px, calc(var(--w) * .064), 16px); line-height:1.2; color:var(--text-heading); overflow-wrap:anywhere; }
-/* the site’s score ring, half on the poster and half under it (owner, 24 Dec 2026), on a disc of the card’s colour; on the side that shows, in the middle on #1 */
-.pf-hc-ring { position:absolute; z-index:2; top:0; left:6px; translate:0 -50%; display:flex; border-radius:50%; background:var(--hc-bg, var(--panel)); box-shadow:0 0 0 4px var(--hc-bg, var(--panel)); }
-.pf-hc-c.is-end .pf-hc-ring { left:auto; right:6px; } .pf-hc-c.is-mid .pf-hc-ring { left:50%; translate:-50% -50%; }
-.pf-hc-c.is-r1 { --hc-bg:color-mix(in srgb, #D9B44A 24%, var(--panel)); }
-.pf-hc-ring .tv-ring.is-s { width:var(--rg); } .pf-hc-ring .tv-ring.is-s circle { stroke-width:8; } .pf-hc-ring .tv-ring.is-s b { font-size:calc(var(--rg) * .37); }
-.pf-hc-ring .tv-ring-track { stroke:var(--border-2); }
-
-/* On a computer Library / Ratings / identity stay on the right (owner, 24 Dec 2026), so it grows to the same height (--pf-grow, balance()) */
-@media (min-width:1101px) {
-  .pf-hc { --w:min(21cqw, 256px); --sp:.82; height:calc(var(--w) * 2.02 + 104px + var(--pf-grow, 0px)); }
-  .pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:min(25cqw, 256px); --sp:1; }
-  .pf-hc.is-n4 { --w:min(23cqw, 256px); --sp:.9; }
-  .pf-hc.is-n5 { --cov:.29; --cov2:.36; } .pf-hc.is-n4 { --cov:.22; }
-  @container (max-width:940px) { .pf-hc.is-n5 { --w:19.4cqw; --sp:.93; --cov:.17; --cov2:.21; } }   /* a small laptop: spread more, so the titles fit */
-}
-
-@media (hover:hover) { .pf-hc .pf-hc-c:hover { translate:0 -10px; } }
-@media (prefers-reduced-motion:reduce) { .pf-fx button { transition:none !important; } }
-
 @media (max-width:700px) {
   .pf-ov .pf-sec-h:has(.pf-link-look) .pf-sec-t { flex:1 1 auto; }
   .pf-link-look + .pf-link { flex:none; } .pf-link-look { flex:none; }
-  .pf-fx .pf-fx-hero { padding:15px; gap:10px; border-radius:16px; }
-  .pf-fx-hero .pf-fav-title { font-size:25px; }
-  .pf-fx .pf-fx-hero .pf-fav-title .mss-logo { max-width:min(100%, 220px); max-height:72px; }
-  .pf-fx-ring .tv-ring { width:64px; } .pf-fx-ring .tv-ring b { font-size:23px; } .pf-fx-ring .tv-ring circle { stroke-width:8; }
-  /* Spotlight: the posters under the picture, all five in a row */
-  .pf-sp-main { height:clamp(230px, 36svh, 320px); }
-  .pf-sp-s { touch-action:pan-y; }
-  .pf-sp-s .pf-fx-tx, .pf-sp.is-n1 .pf-sp-s .pf-fx-tx { max-width:none; flex:1; }
-  .pf-sp:not(.is-n1) .pf-sp-s .pf-fx-ring { position:static; }
-  .pf-sp-row { position:static; margin-top:16px; gap:8px; }
-  .pf-sp .pf-sp-p { flex:0 1 calc((100% - 32px) / 5); width:auto; }
-  .pf-sp-p[aria-pressed="true"] { translate:0 -5px; }
-  .pf-hc, .pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:28cqw; --rg:40px; height:calc(var(--w) * 2.05 + 82px); }
-  .pf-hc:is(.is-n1, .is-n2, .is-n3) { --w:32cqw; }
-  .pf-hc.is-n5 { --w:26cqw; }   /* the outer tags stay clear of the edge */
-  .pf-hc .pf-hc-c { transform:translate(calc(-50% + var(--w) * var(--hp)), calc(-50% + 1px * var(--hy))) rotate(var(--ht)) scale(var(--hs, 1)); }
-  .pf-hc .pf-hc-c.is-r1 { --hs:1.16; }
-  .pf-hc .pf-hc-c .pf-hc-f { height:27px; padding:0; }
-  .pf-hc-t { display:none; } .pf-hc-ring { box-shadow:0 0 0 3px var(--hc-bg, var(--panel)); } .pf-hc-c.is-r1 { --rg:44px; }
 }
-/* the Design panel */
-.pf-look { display:flex; flex-direction:column; gap:8px; }
-.pf-look-pic { flex:none; width:66px; height:44px; color:var(--text-3); }
-.mss-choice[aria-checked="true"] .pf-look-pic { color:var(--olive-light); }
-.pf-look-po { flex:none; width:40px; aspect-ratio:2/3; border-radius:6px; overflow:hidden; background:var(--card-2); } .pf-look-po img { width:100%; height:100%; object-fit:cover; display:block; }

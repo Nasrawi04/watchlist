@@ -52,7 +52,7 @@ const MSSHome = (() => {
     week:      { t: 'This week',               d: 'Episodes of your shows airing in the next 7 days' },
     medals:    { t: 'Medal progress',          d: 'Your challenges and how close you are' },
     goal:      { t: 'Year goal',               d: 'Titles finished this year against your target' },
-    favs:      { t: 'Top Favorites',           d: 'Your profile’s Top Favorites — your #1, top 3 or all 5, laid out as on your profile', def: 'M', count: [1, 3, 5] },
+    favs:      { t: 'Top Favorites',           d: 'Your profile’s Top Favorites — your #1, top 3 or all 5, in the design you like', def: 'M', count: [1, 3, 5], look: true },
     notes:     { t: 'Recent notes',            d: 'Your latest reviews and notes' },
     recs:      { t: 'Recommended for you',     d: 'Picked from your favourites, top scores and favourite people' },
     viewed:    { t: 'Recently viewed',         d: 'Titles you opened lately' },
@@ -75,7 +75,7 @@ const MSSHome = (() => {
   function fromPreset(key, keep) {
     const p = PRESETS[key] || PRESETS.default, on = p.w.map(x => x[0]);
     const size = {}; IDS.forEach(id => { size[id] = DEF_SIZE(id); }); p.w.forEach(([id, s]) => { size[id] = s; });   // hidden ones too, so turning one on has a size
-    return { v: 1, preset: key, order: [...on, ...IDS.filter(id => !on.includes(id))], hidden: IDS.filter(id => !on.includes(id)), size, count: keep?.count || {}, goal: keep?.goal || null, name: keep?.name || 'signature' };
+    return { v: 1, preset: key, order: [...on, ...IDS.filter(id => !on.includes(id))], hidden: IDS.filter(id => !on.includes(id)), size, count: keep?.count || {}, look: keep?.look || {}, goal: keep?.goal || null, name: keep?.name || 'signature' };
   }
   const DEF_SIZE = id => PRESETS.default.w.find(x => x[0] === id)?.[1] || W[id].def || (sizesOf(id).includes('S') ? 'S' : sizesOf(id)[0]);
 
@@ -96,8 +96,9 @@ const MSSHome = (() => {
     // how many: a saved choice, else (layouts saved before it existed) what the old size meant — Top Favorites S #1 · M top 3 · L all 5
     const count = {}; IDS.filter(id => W[id].count).forEach(id => { const c = Number(x.count?.[id]), old = { S: 1, M: 3, L: 5 }[x.size?.[id]];
       count[id] = W[id].count.includes(c) ? c : W[id].count.includes(old) ? old : W[id].count[1]; });
+    const look = MSSFavLooks.valid(x.look?.favs) === 'tiles' ? {} : { favs: x.look.favs };      // Top Favorites' design; none: the tiles
     const goal = MSSGoal.clean(x.goal);
-    return { v: 1, preset: PRESETS[x.preset] ? x.preset : 'custom', order, hidden, size, count, goal, name: x.name === 'simple' ? 'simple' : 'signature' };
+    return { v: 1, preset: PRESETS[x.preset] ? x.preset : 'custom', order, hidden, size, count, look, goal, name: x.name === 'simple' ? 'simple' : 'signature' };
   }
   function readLocal() { try { return clean(JSON.parse(localStorage.getItem(LKEY()) || 'null')); } catch { return null; } }
   function adopt(profile) {
@@ -521,13 +522,17 @@ const MSSHome = (() => {
 
   /* ── Top Favorites: your profile's Top 5 (profiles.top_picks) — how many is its own choice (1 · 3 · 5), the size is the width ── */
   const countOf = id => L?.count?.[id] || W[id].count[1];
+  const favLook = () => MSSFavLooks.valid(L?.look?.favs);      // its design is Home's own choice (Customize › Design; config.js MSSFavLooks)
+  let favOn = null;                                            // the Spotlight title that's up
+  const favList = () => (Array.isArray(window._navUserProfile?.top_picks) ? window._navUserProfile.top_picks : []).map(entry).filter(Boolean).slice(0, countOf('favs'));
   function wFavs() {
-    const p = window._navUserProfile, n = countOf('favs');
+    const p = window._navUserProfile;
     const h = head('favs', '', more('profile.html', 'Profile'));
     if (!p || D.entries == null) return h + skel('favs');
-    const list = (Array.isArray(p.top_picks) ? p.top_picks : []).map(entry).filter(Boolean).slice(0, n);
+    const list = favList(), look = favLook();
     mssLoadSeasonPosters(list.filter(e => e._season).map(e => e._show)).then(got => { if (got) draw('favs'); }, () => {});
     if (!list.length) return h + empty('medal', 'No Top Favorites yet', 'Pick your Top 5 on your profile and they show up here.', [{ label: 'Pick your favourites', icon: 'plus', href: 'profile.html' }]);
+    if (look !== 'tiles') return h + `<div class="mh-fv">${MSSFavLooks.html(look, list, { open: id => `MSSHome.act.open(${attrJSON(id)})`, on: favOn })}</div>`;
     return h + favGrid(list.map((e, i) => favTile(e, i, list.length)).join(''), list.length);
   }
   /* the profile's Top Favorites tiles and layout (profile-v2.js favTile — css .mh-fav is the .pf-fav look; owner, 27 Nov 2026):
@@ -547,15 +552,20 @@ const MSSHome = (() => {
       ${sv != null ? `<span class="mh-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : ''}
     </button>`;
   }
+  const favNarrow = (box, look) => look === 'tiles' ? (box?.clientWidth || 0) < 700 : MSSFavLooks.narrow(box);
+  const favFrame = (box, look) => MSSFavLooks.FRAME[look] + (favNarrow(box, look) ? 'ph' : '');
   function paintFavs(root) {
-    if (typeof mssPaintLogo === 'function') root.querySelectorAll('.mh-fav[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.mh-fav-title'), entry(t.dataset.fav)));   // the titles' name artwork
-    root.querySelectorAll('.mh-fav[data-fav]').forEach(tile => {
-      const e = entry(tile.dataset.fav), bg = tile.querySelector('.mh-fav-bg'); if (!e || !bg) return;
-      MSSBackdrop.url(e, tile).then(u => {
+    if (typeof mssPaintLogo === 'function') root.querySelectorAll('[data-fav]').forEach(t => mssPaintLogo(t.querySelector('.mh-fav-title, .pf-fav-title'), entry(t.dataset.fav)));   // the titles' name artwork
+    const look = favLook(), box = root.querySelector('.mh-fv'); if (!box) return;
+    MSSFavLooks.wire(root, id => { favOn = id; });
+    // its Top Favorites framing (Edit page → Adjust framing), each design's own: narrow, the shapes are a phone's → the phone framing
+    const t = favFrame(box, look);
+    root.querySelectorAll('[data-fav]').forEach(tile => {
+      const e = entry(tile.dataset.fav), bg = tile.querySelector('.mh-fav-bg, .pf-fav-bg'); if (!e || !bg) return;
+      MSSBackdrop.url(e, tile.matches('.pf-hc') ? 'w780' : tile).then(u => {
         if (!bg.isConnected) return;
         if (!u) { const pu = safeURL(e.poster_url); if (pu) { bg.style.backgroundImage = `url('${pu}')`; bg.classList.add('in', 'is-poster'); } return; }
-        // its Top Favorites framing (Edit page → Adjust framing): narrow, the tiles are the profile's phone shapes → the phone framing
-        const st = MSSBackdrop.style(e, false, (tile.closest('.mh-fv')?.clientWidth || 0) < 700 ? 'favph' : 'fav'); if (st) bg.setAttribute('style', st);
+        const st = MSSBackdrop.style(e, false, t); if (st) bg.setAttribute('style', st);
         const im = new Image(); im.onload = () => { bg.style.backgroundImage = `url('${u}')`; bg.classList.add('in'); }; im.src = u;
       }).catch(() => {});
     });
@@ -619,7 +629,9 @@ const MSSHome = (() => {
       friends: () => rail('', n(5, () => poster({ over: '<span class="hf-av"></span>', score: 8.5, controls: '<span class="mh-ago">2d ago</span>', cls: 'mh-fcard' }))),
       pick: () => `<div class="mh-pick-in"><span class="mh-pick-poster skel-media-box"></span><div class="mh-pick-body"><small>Tonight’s pick</small><h3 class="mh-pick-t">Sample title</h3><p>2024 · Movie · 2h</p></div></div>`,
       rated: () => rail('', n(6, () => poster({ type: 'movie', meta: '2h 10m', score: 8.5 }))),
-      favs: () => { const k = L?.count?.favs || 3; return favGrid(n(k, i => `<span class="mh-fav is-r${i + 1}" style="--span:${favSpan(i + 1, k)}"><span class="mh-fav-tx"><span class="mh-fav-title">Sample title</span></span></span>`), k); },
+      favs: () => { const k = L?.count?.favs || 3, look = favLook();
+        if (look !== 'tiles') return `<div class="mh-fv"><div class="pf-fx ${look === 'hand' ? 'pf-hc' : 'pf-sp'} is-n${k}"><span class="skel-media-box" style="position:absolute;inset:0;border-radius:18px"></span>${look === 'hand' ? '' : '<div class="pf-sp-main"></div>'}</div></div>`;
+        return favGrid(n(k, i => `<span class="mh-fav is-r${i + 1}" style="--span:${favSpan(i + 1, k)}"><span class="mh-fav-tx"><span class="mh-fav-title">Sample title</span></span></span>`), k); },
       watchlist: () => rail('', n(7, () => poster({ meta: '2h 10m' }))),
       waiting: () => rail('', n(6, () => poster({ sub: '<span class="mh-next">Next: S2 E1 · 12 Dec</span>' }))),
       spread: () => `<div class="mh-spread"><span class="mh-bars">${n(6, i => `<span class="mh-sb"><small>${i}</small><i style="height:${20 + i * 14}%"></i><b>${i + 5}</b></span>`)}</span></div>`,
@@ -644,6 +656,7 @@ const MSSHome = (() => {
       <span class="mh-ctl-t" aria-hidden="true">${esc(W[id].t)}</span>
       ${W[id].count ? `<span class="mh-sizes mh-counts" role="group" aria-label="${esc(W[id].t + ': how many')}" title="How many">${W[id].count.map(c =>
         `<button type="button" class="mh-size${c === countOf(id) ? ' on' : ''}" aria-pressed="${c === countOf(id)}" aria-label="${esc(c === 1 ? 'Show your #1' : `Show your top ${c}`)}" onclick="MSSHome.recount('${id}',${c})">${c === 1 ? '#1' : 'Top ' + c}</button>`).join('')}</span>` : ''}
+      ${W[id].look ? `<button type="button" class="mh-look" aria-haspopup="dialog" aria-label="Top Favorites design" title="Design" onclick="MSSHome.design()">${icon('layers', 14)}<span>Design</span></button>` : ''}
       <span class="mh-sizes" role="group" aria-label="${esc(W[id].t + ' width')}" title="Width">${SIZE_ALL.map(z => sizes.includes(z)
         ? `<button type="button" class="mh-size${z === s ? ' on' : ''}" aria-pressed="${z === s}" aria-label="${esc(`Width: ${z === 'S' ? 'a third of the row' : z === 'M' ? 'two thirds of the row' : 'the full row'}`)}" onclick="MSSHome.resize('${id}','${z}')">${z}</button>` : '').join('')}</span>
       <button type="button" class="mh-hide" onclick="MSSHome.toggle('${id}', false)" aria-label="${esc('Hide ' + W[id].t)}" title="Hide">${icon('eyeOff', 15)}</button>`;
@@ -832,6 +845,16 @@ const MSSHome = (() => {
     barState();
     $('mhw-' + id).querySelector(`.mh-counts .mh-size[onclick*=",${c})"]`)?.focus();
     say(`${W[id].t}: ${c === 1 ? 'your #1' : 'your top ' + c}`);
+  }
+  /* Top Favorites' design (owner, 24 Dec 2026): the profile's three, chosen for Home on its own. Part of the layout: Done keeps it, Cancel undoes it */
+  function design() {
+    return MSSFavLooks.panel({ subtitle: 'How they look on your Home', now: favLook, list: () => D.entries == null ? [] : favList(),
+      note: 'Opening one keeps the changes you’ve made to your Home so far.',
+      set: (k, redraw) => { L.look = k === 'tiles' ? {} : { favs: k }; L.preset = 'custom'; draw('favs'); pack(); barState(); redraw(true); },
+      adjust: async e => { const look = favLook(), ph = favNarrow($('mhw-favs').querySelector('.mh-fv'), look);
+        if (JSON.stringify(before) !== JSON.stringify(L)) await save();   // the Edit page is another page: what you changed so far comes back with you
+        MSSFavLooks.adjust(e, look, ph, 'index.html'); },
+      onClose: () => setTimeout(() => $('mhw-favs')?.querySelector('.mh-look')?.focus({ preventScroll: true }), 0) });
   }
   function toggle(id, on) {
     const i = L.hidden.indexOf(id);
@@ -1091,5 +1114,5 @@ const MSSHome = (() => {
   async function otdOpen() { if (D.otd?.length) MSSOtd.open(D.otd); }
   document.addEventListener('mss:library-changed', () => { if (uid) refresh().catch(() => {}); });
 
-  return { start, guest: startGuest, act, again, pickPanel, openFriend, otdOpen, customize, done, cancel, applyPreset, setName, restore, resize, recount, toggle, widgets, setGoal, saveGoal, moveBy, refresh, _L: () => L, _pack: pack };
+  return { start, guest: startGuest, act, again, pickPanel, openFriend, otdOpen, customize, done, cancel, applyPreset, setName, restore, resize, recount, design, toggle, widgets, setGoal, saveGoal, moveBy, refresh, _L: () => L, _pack: pack };
 })();
