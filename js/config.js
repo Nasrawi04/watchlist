@@ -579,6 +579,7 @@ const MSS_RATING_GROUPS = [
   { id: 'creative', kind: 'bonus', name: 'Creative Identity & Sound', items: [
     { key: 'originality', label: 'Originality & Uniqueness', hint: 'Fresh ideas you haven’t seen before.' },
     { key: 'music', label: 'Music & Soundtrack', hint: 'Score and songs that lift it.' },
+    { key: 'sound', label: 'Sound & Dialogue Clarity', hint: 'Clear, balanced sound: can you follow every word over the music and effects? Not the soundtrack or the writing.', show: 'live' },
     { key: 'vfx', label: 'CGI & Visual Effects', hint: 'Effects that look real and serve the story, not distract from it.', show: 'live' },
   ] },
   { id: 'spectacle', kind: 'bonus', name: 'Entertainment & Spectacle', items: [
