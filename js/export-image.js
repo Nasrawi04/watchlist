@@ -301,7 +301,7 @@ const MSSImage = (() => {
     // identity: the profile's card (mssIdentity) — under 10 watched titles, how you score instead (MSSTaste)
     const named = id && id.name;
     const idName = named ? id.name : mssScorerTone(t.avg), idWhy = named ? id.why : `An average of ${two(t.avg)} across ${num(t.rated)} rated ${t.rated === 1 ? 'title' : 'titles'}`;
-    const tags = named ? [id.tone, id.lean, ...id.tags.map(x => x.avg != null ? `${x.g} ${two(x.avg)}` : `${x.g} ${x.pct}%`)] : [];
+    const tags = named ? [id.tone, id.lean, ...id.tags.map(x => [x.g, x.pct != null ? `${x.pct}%` : '', x.avg != null ? `★ ${two(x.avg)}` : ''].filter(Boolean).join(' '))] : [];
     const idTop = hy + 46 * k, nf0 = (story ? 96 : 70) * k;
     let nfs = nf0, nf = `600 ${nfs}px ${OSW}`;
     while (_ccW(g, idName, nf) > w && nfs > 48 * k) { nfs -= 2; nf = `600 ${nfs}px ${OSW}`; }

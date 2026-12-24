@@ -23,6 +23,8 @@
                                        film-strip ring, the site's logo on a light face (so all of it shows), two ribbon tails
    MSSMedal.memberFor(since)           how long they've been here — "12 days" → "5 months"
                                        → "1.5 years" (months as a decimal of a year)
+   MSSMedal.identity(key, o)           an Entertainment identity's emblem (config.js mssIdentity's key: a genre, 'All-Rounder', or
+                                       movies · tv · anime · cartoons): a frame, metal and enamel of its own; no plate, no ribbon — nothing was won
    MSSMedal.secret(key, o)             a secret medal (077) — Easter eggs; MSSMedal.SECRET
                                        = { key: { name, about } } (e.g. 'perfect-corner')
    o = { size (px, default 120), locked (grey), label (aria-label — omit for
@@ -428,6 +430,48 @@ const MSSMedal = (() => {
   }
   const FIT = { compass: 1.6, star: 1.65, octstar: 1.9, blossom: 2, shield: 2, splat: 2 };   // the emblem's size where the face is narrow
 
+  /* Entertainment identities (owner, 24 Dec 2026): [frame, metal, enamel, emblem, the emblem's size, its shift down] */
+  const IDEM = {
+    masks: '<path fill-rule="evenodd" d="M1.8 4.2c3.7 1.2 7.4 1.2 11.1 0 .9 5.6.3 12.6-5.5 14C1.6 16.800 .9 9.800 1.800 4.200ZM3.600 8.300c.9-.9 2-.9 2.900 0v1.200H3.600Zm4.700 0c.9-.9 2-.9 2.900 0v1.200H8.300ZM4.200 12c2.100.9 4.300.9 6.400 0-.4 2.300-1.600 3.500-3.200 3.500S4.600 14.300 4.200 12Z"/><path fill-rule="evenodd" d="M14.300 7.100c2.700.5 5.300.2 7.900-.9.900 5.600.300 12.600-5.500 14-2-.500-3.300-1.600-4.200-3.100 1.800-2.500 2.200-6.200 1.800-10Zm.5 3.600v1.200h2V10.300c-.7-.300-1.400-.200-2 .400Zm3.700-.400v1.600h2.500v-1.200c-.7-.7-1.700-.8-2.500-.4Zm-4.200 7c1.600-1.400 3.700-1.500 5.500-.1-.4-2.200-1.500-3.300-3-3.300-1.100 0-2 .6-2.500 1.800Z"/>',
+    laugh: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM5.600 9.900l1.500.8c.4-1 1.600-1 2 0l1.500-.8c-.9-2.700-4.100-2.700-5 0Zm7.800 0 1.500.8c.4-1 1.600-1 2 0l1.500-.8c-.9-2.700-4.100-2.700-5 0ZM5.800 13c.5 3.600 3 6 6.200 6s5.700-2.400 6.200-6Z"/>',
+    bolt: '<path d="M14.200 1.500 4 13.600h6.300L8.800 22.500 20 9.800h-6.800Z"/>',
+    peak: '<path fill-rule="evenodd" d="M1 20.500 9.300 7.200l3.600 5.700 2.300-3.300L23 20.500ZM9.300 10.800 7.200 14.200l1.500-.6 1.100 1.200 1.500-.9Z"/><path d="M8.700 1.500h1.200l5 2-5 2.100v2.600H8.700Z"/>',
+    pencil: '<path fill-rule="evenodd" d="m16.700 2.200 5.100 5.100L9 20.100 2 22l1.900-7Zm0 2.900L14.600 7.200l2.200 2.200 2.100-2.100Z"/><path d="M5.500 2.500c.3 1.900 1.100 2.700 3 3-1.900.3-2.700 1.100-3 3-.3-1.900-1.100-2.700-3-3 1.900-.3 2.700-1.100 3-3Z"/><path d="M18.700 14.500c.3 1.900 1.100 2.700 3 3-1.900.3-2.700 1.100-3 3-.3-1.900-1.100-2.700-3-3 1.900-.3 2.700-1.100 3-3Z"/>',
+    planet: '<circle cx="12" cy="12" r="6.300"/><path fill-rule="evenodd" d="M19.600 7.300c2.600-.3 4 .1 4.200 1 .5 1.900-4.200 4.900-10.500 6.600S1.200 16.700.700 14.800c-.3-.9.900-2.200 3.300-3.600l.2 1.500c-1 .7-1.500 1.300-1.400 1.600.3 1 4.700.7 10-.7s9.300-3.500 9-4.500c-.1-.3-.8-.4-1.900-.3Z"/>',
+    castle: '<path fill-rule="evenodd" d="M3 9h2v1.800h1.600V9h2v3h1.200V5.800L12 2l2.200 3.800V12h1.200V9h2v1.800H19V9h2v12.500h-6.600v-3.300c0-3.200-4.800-3.200-4.800 0v3.300H3Zm8.200-1.800v2.600h1.600V7.200Z"/>',
+    skull: '<path fill-rule="evenodd" d="M12 2c5.600 0 9.300 3.700 9.300 8.700 0 3-1.300 5.100-3.500 6.300v3.200c0 .8-.6 1.300-1.300 1.300h-1.300v-2.700h-1.500v2.700h-3.400v-2.700H8.800v2.700H7.500c-.7 0-1.300-.5-1.300-1.300V17c-2.200-1.200-3.500-3.300-3.500-6.300C2.700 5.700 6.400 2 12 2ZM8 9.300a2.500 2.700 0 1 0 0 5.400 2.500 2.700 0 0 0 0-5.400Zm8 0a2.500 2.700 0 1 0 0 5.400 2.500 2.700 0 0 0 0-5.400Zm-4 5.300-1.300 2.500h2.600Z"/>',
+    eye: '<path fill-rule="evenodd" d="M12 5c5 0 8.900 3 11 7-2.100 4-6 7-11 7S3.100 16 1 12C3.100 8 7 5 12 5Zm0 2.200a4.800 4.800 0 1 0 0 9.600 4.800 4.800 0 0 0 0-9.600Z"/><path fill-rule="evenodd" d="M12 8.900a3.100 3.100 0 1 1 0 6.200 3.100 3.100 0 0 1 0-6.200Zm.9 1a1.100 1.100 0 1 0 0 2.200 1.100 1.100 0 0 0 0-2.200Z"/>',
+    cuffs: '<path fill-rule="evenodd" d="M6.500 9.500a5.700 5.700 0 1 1 0 11.400 5.700 5.700 0 0 1 0-11.400Zm0 2.400a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600ZM17.500 9.500a5.700 5.700 0 1 1 0 11.400 5.700 5.700 0 0 1 0-11.400Zm0 2.400a3.300 3.300 0 1 0 0 6.600 3.300 3.300 0 0 0 0-6.600Z"/><path d="M4.300 6.700h4.400V10H4.300ZM15.300 6.700h4.400V10h-4.400Z"/><path fill-rule="evenodd" d="M7.700 3.100h3.800a2 2 0 0 1 0 4.200H7.700a2 2 0 0 1 0-4.200Zm.2 1.400a.7.7 0 0 0 0 1.400h3.400a.7.7 0 0 0 0-1.400ZM12.500 3.100h3.800a2 2 0 0 1 0 4.200h-3.800a2 2 0 0 1 0-4.200Zm.2 1.400a.7.7 0 0 0 0 1.400h3.400a.7.7 0 0 0 0-1.400Z"/>',
+    clue: '<path fill-rule="evenodd" d="M10 1.800a8.200 8.200 0 0 1 6.700 12.900l5.500 5.500-2.300 2.300-5.500-5.500A8.200 8.200 0 1 1 10 1.800Zm0 2.600a5.600 5.600 0 1 0 0 11.200A5.600 5.600 0 0 0 10 4.400Z"/><path d="M10 6.200a2 2 0 0 1 1 3.700l.9 3.700H8.100L9 9.900a2 2 0 0 1 1-3.700Z"/>',
+    heart: '<path d="M12 21.500C5.200 16.500 1.800 12.900 1.800 8.500c0-3.300 2.400-5.700 5.300-5.700 2 0 3.800 1.100 4.900 3 1.100-1.900 2.900-3 4.900-3 2.900 0 5.300 2.400 5.300 5.700 0 4.400-3.400 8-10.200 13Z"/>',
+    camera: '<path fill-rule="evenodd" d="M6 2.700a3.600 3.600 0 1 1 0 7.200 3.600 3.600 0 0 1 0-7.200Zm0 2.400a1.200 1.200 0 1 0 0 2.400 1.200 1.200 0 0 0 0-2.400ZM13.300 3.300a3.300 3.300 0 1 1 0 6.600 3.300 3.300 0 0 1 0-6.600Zm0 2.200a1.100 1.100 0 1 0 0 2.200 1.100 1.100 0 0 0 0-2.200Z"/><path d="M3 10.900h12.500c.8 0 1.400.6 1.400 1.400v1.500l5.600-2.900v9l-5.600-2.900v1.500c0 .8-.6 1.400-1.400 1.400H3c-.8 0-1.400-.6-1.400-1.400v-6.200c0-.8.600-1.400 1.400-1.400Z"/>',
+    home: '<path fill-rule="evenodd" d="M12 2 23 11.500l-1.700 1.900-1.300-1.100V21.500H4V12.300l-1.300 1.100L1 11.500Zm0 16.700c3.200-2.300 4.700-3.900 4.700-5.800 0-1.500-1.100-2.500-2.400-2.500-1 0-1.800.5-2.300 1.400-.5-.9-1.300-1.400-2.300-1.400-1.300 0-2.400 1-2.400 2.500 0 1.900 1.500 3.500 4.700 5.800Z"/>',
+    temple: '<path fill-rule="evenodd" d="M12 1.800 22.500 7v2.300h-21V7Zm0 2.800a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3Z"/><path d="M3.500 10.500h3v7.500h-3ZM8.200 10.500h2.900v7.500H8.200ZM12.900 10.500h2.900v7.500h-2.900ZM17.500 10.500h3v7.500h-3ZM2 19.200h20v2.500H2Z"/>',
+    swords: '<path d="M2 2 6.500 2.700 17.700 13.900 19.300 12.300 21 14 18.300 16.700 22 20.400 20.400 22 16.700 18.300 14 21 12.300 19.300 13.900 17.700 2.700 6.500Z"/><path d="M22 2 17.500 2.700 13.300 6.900 17.100 10.700 21.300 6.500ZM10.700 17.100 6.900 13.300 6.300 13.900 4.700 12.300 3 14 5.700 16.700 2 20.400 3.600 22 7.300 18.300 10 21 11.700 19.300 10.100 17.700Z"/>',
+    hat: '<path fill-rule="evenodd" d="M7.300 13.200C7.600 8 8.500 4.300 10.200 4.300c.8 0 1.200.6 1.800.6s1-.6 1.800-.6c1.700 0 2.600 3.700 2.900 8.900 2.300-.5 4.600-1.700 6.300-3.400-.6 5.200-5.100 9.400-11 9.400S1.600 15 1 9.800c1.700 1.700 4 2.900 6.300 3.400Zm.1 1.100-.1 1c3 1 6.400 1 9.400 0l-.1-1c-3 .8-6.200.8-9.200 0Z"/>',
+    note: '<path d="M8.300 4.300 20.500 1.800v14.400a3.700 3.200 0 1 1-2.500-3V7.300l-7.200 1.500v10a3.700 3.200 0 1 1-2.500-3Z"/>',
+    mic: '<path d="M12 1.500a4.200 4.200 0 0 1 4.200 4.200v5.600a4.200 4.200 0 0 1-8.400 0V5.700A4.200 4.200 0 0 1 12 1.500Z"/><path d="M4.700 10.300h2v1a5.300 5.300 0 0 0 10.600 0v-1h2v1a7.300 7.300 0 0 1-6.300 7.200v1.800h3.700v2.200H7.300v-2.200H11v-1.800a7.300 7.300 0 0 1-6.300-7.200Z"/>',
+    popcorn: '<path d="M5 9.300a3 3 0 0 1-.4-5.500 3 3 0 0 1 4.200-1.500 3.400 3.400 0 0 1 6.400 0 3 3 0 0 1 4.200 1.500 3 3 0 0 1-.4 5.500Z"/><path fill-rule="evenodd" d="M4 10.500h16l-2 12H6Zm3.700 1.800.9 8.400h1.700l-.5-8.400Zm6.500 0-.5 8.400h1.700l.9-8.400Z"/>',
+  };
+  const IDEN = {
+    Drama: ['crest', 'gold', ['#A83A48', '#6E1A2A', '#2A0711'], 'masks', 2.3], Comedy: ['sun', 'gold', ['#E0912E', '#A8570F', '#471F02'], 'laugh', 2.05],
+    Action: ['cog', 'silver', ['#D4502C', '#8F2712', '#360A04'], 'bolt', 2.2], Adventure: ['compass', 'gold', ['#3E9A6A', '#17603F', '#052A1A'], 'peak', 1.75, -2],
+    Animation: ['splat', 'silver', ['#3FA5C9', '#1A6388', '#062839'], 'pencil', 2.1], 'Science Fiction': ['hex', 'holo', ['#4C56B8', '#262B72', '#0B0D30'], 'planet', 2.5],
+    Fantasy: ['shield', 'silver', ['#8A56C2', '#52298A', '#1D0A3B'], 'castle', 2.05, -4], Horror: ['thorns', 'iron', ['#7E2430', '#430C18', '#170208'], 'skull', 1.95],
+    Thriller: ['octstar', 'silver', ['#46606E', '#22333E', '#0A1218'], 'eye', 2.1], Crime: ['seal', 'silver', ['#4C6592', '#263A60', '#0B1428'], 'cuffs', 2.15],
+    Mystery: ['reel', 'bronze', ['#2F8C86', '#12534F', '#04201F'], 'clue', 2.2], Romance: ['blossom', 'gold', ['#D8577F', '#982A52', '#3D0A1F'], 'heart', 1.95, 1],
+    Documentary: ['screen', 'silver', ['#4F8A5B', '#235234', '#0A2013'], 'camera', 2.3], Family: ['crest', 'bronze', ['#D9843E', '#96501B', '#3B1C05'], 'home', 2.2, -1],
+    History: ['coin', 'bronze', ['#9A7B45', '#5F471F', '#251909'], 'temple', 2.3], War: ['shield', 'iron', ['#71803F', '#414D1E', '#171C08'], 'swords', 2, -4],
+    Western: ['star', 'bronze', ['#B96A32', '#77391A', '#2E1206'], 'hat', 2.15], Music: ['reel', 'gold', ['#7A4BC0', '#432082', '#170736'], 'note', 2.1, -1],
+    Reality: ['screen', 'gold', ['#CC4F86', '#87234F', '#340A1D'], 'mic', 2.2], 'All-Rounder': ['rosette', 'green', ['#2F9A6C', '#125C3D', '#042A1A'], 'popcorn', 2.2],
+    movies: ['reel', 'gold', ['#A33A34', '#6B1D22', '#2A080C'], 'movies', 2.3], tv: ['screen', 'gold', ['#3D78BE', '#1F477F', '#0A1A38'], 'tv', 2.3],
+    anime: ['blossom', 'silver', ['#A65AAE', '#6A2E7A', '#280D33'], 'anime', 2], cartoons: ['splat', 'gold', ['#37A58F', '#156A5D', '#052B27'], 'cartoons', 2],
+  };
+  function identity(key, o = {}) {
+    const [shape, metal, E, em, z, dy = 0] = IDEN[key] || IDEN['All-Rounder'], size = o.size || 120, id = 'mdi' + (++uid), ramp = METALS[metal];
+    return wrap(`<svg class="mss-medal"${o.locked ? LOCKED : ''} viewBox="0 0 120 120" width="${size}" height="${size}">${body(id, shape, ramp, E, 60, 60, raised(id, IDEM[em] || EM[em], E[2], z, dy), { k: { compass: .8, star: .84, blossom: .86 }[shape] || .85, size })}</svg>`, o);
+  }
+
   // The MSF Member medal — gold rosette edge, a film-strip ring, the logo in the middle, ribbon tails
   function member(o = {}) {
     const size = o.size || 120, id = 'mdm' + (++uid), G = METALS.gold;
@@ -477,7 +521,7 @@ const MSSMedal = (() => {
     return wrap(`${head}${body(id, 'screen', H, ['#34305A', '#1D1B33', '#0E0D18'], 60, 54, `<g transform="translate(-57 -54)">${SCENE_S[key]?.(id) || ''}</g>`, { k: .86 })}${plate(id, H, N, 100, 37, 'SECRET', 16.5, 48)}</svg>`, o);
   }
 
-  return { challenge, official, achievement, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), year: yearOf, officialName, officialAbout, stage, stageCls,
+  return { challenge, official, achievement, identity, member, memberFor, secret, SECRET, ACH, LEVEL: LEVEL.slice(1).map(l => l[1]), year: yearOf, officialName, officialAbout, stage, stageCls,
     // this year's and next year's sets, next to the one-off artwork
     OFFICIAL: [...Object.entries(OFF).map(([key, v]) => ({ key, name: v.name })),
       ...[0, 1].flatMap(n => { const y = new Date().getFullYear() + n; return y < 2027 ? [] : Object.entries(YEAR).map(([c, v]) => ({ key: `year-${y}-${c}`, name: `${v.name} ${y}` })); })] };

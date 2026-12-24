@@ -698,7 +698,7 @@ const MSSStudio = (() => {
 
   /* ── Image: drawn at its real size, shown to fit (zoom → real size) ── */
   const imgJob = list => ({ size: S.img.size, theme: cine() ? 'backdrop' : S.theme, title: title(), kicker: kicker(), entries: isYear() ? (yearData()?.top || []).map(x => x.e) : list, who: S.o.who, anon: S.privacy.anon,
-    taste: isTaste() ? taste() : null, identity: isTaste() ? (S.idData ??= mssIdentity(S.all)) : null, year: isYear() ? yearData() : null, slide: S.ySlide });
+    taste: isTaste() ? taste() : null, identity: isTaste() ? (S.idData ??= mssIdentity(S.all, undefined, undefined, mssIdentity.picks(window._navUserProfile))) : null, year: isYear() ? yearData() : null, slide: S.ySlide });
   const imgSig = list => JSON.stringify([S.what, isEps() ? [S.epShow, S.epSize, S.epSrc, S.epLook, !!epSt()] : [S.img.size, S.ySlide, S.year, list.map(e => e.id), S.epLook], S.theme, S.privacy.anon, title(), kicker()]);
   function imgDims() { return isEps() ? null : isYear() || S.img.size === 'story' ? [1080, 1920] : [1080, 1080]; }
   function deskImage(list) {

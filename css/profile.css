@@ -332,13 +332,30 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-idn-main { display:flex; align-items:center; gap:14px; }
 .pf-idn-emb { flex:none; width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:#fff;
   background:linear-gradient(150deg, var(--olive-light) 0%, var(--olive) 100%); border:3px solid color-mix(in srgb, var(--olive-light) 35%, var(--card)); }
+.pf-idn-medal { flex:none; width:84px; margin:-4px -2px -4px -6px; display:flex; } .pf-idn-medal svg { display:block; width:100%; height:auto; filter:drop-shadow(0 5px 9px rgba(0,0,0,.3)); }
+.pf-idn.is-mine { cursor:pointer; }
 .pf-idn-tx { min-width:0; }
 .pf-idn-name { display:block; font:600 27px/1.08 var(--serif); color:var(--text-heading); text-wrap:balance; }
 .pf-idn-why { margin:5px 0 0; font:500 12.5px/1.45 'Manrope',var(--sans); color:var(--text-2); }
-.pf-idn-tags { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 0; padding:0; }
-.pf-idn-tags li { display:inline-flex; align-items:baseline; gap:5px; padding:5px 10px; border-radius:999px; border:1px solid var(--border-olive); background:var(--olive-faint);
-  font:600 12px 'Manrope',var(--sans); color:var(--text-2); }
-.pf-idn-tags b { font-weight:800; color:var(--olive-light); }
+.pf-idn-tags { list-style:none; display:flex; flex-wrap:wrap; gap:5px; margin:14px 0 0; padding:0; }
+.pf-idn-tags li { display:inline-flex; align-items:baseline; gap:4px; padding:5px 8px; white-space:nowrap; border-radius:999px; border:1px solid var(--border-olive); background:var(--olive-faint);
+  font:600 11.5px 'Manrope',var(--sans); color:var(--text-2); }
+.pf-idn-tags b { font-weight:800; color:var(--olive-light); } .pf-idn-tags i { font-style:normal; font-weight:700; color:var(--text-3); }
+/* Edit your identity: automatic, or your own three */
+.pf-idp-m { flex:none; width:48px; display:grid; place-items:center; } .pf-idp-m svg, .pf-idp-g svg { display:block; }
+#pfIdn .mss-choice { width:100%; }
+.pf-idp-mine { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; }
+.pf-idp-mine li { display:flex; align-items:center; gap:10px; padding:6px 8px 6px 12px; border-radius:14px; border:1px solid var(--border-olive); background:var(--olive-faint); }
+.pf-idp-n { flex:none; width:12px; font:400 20px/1 var(--bebas); color:var(--olive-light); }
+.pf-idp-t { flex:1; min-width:0; } .pf-idp-t b { display:block; font:700 14px 'Manrope',var(--sans); color:var(--text); } .pf-idp-t small { display:block; font:500 12px 'Manrope',var(--sans); color:var(--text-2); }
+.pf-idp-x { flex:none; width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; } .pf-idp-x:hover { background:var(--card-2); color:var(--text); }
+.pf-idp-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.pf-idp-g { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:10px 4px 9px; border-radius:14px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; }
+.pf-idp-g b { max-width:100%; font:700 12px/1.2 'Manrope',var(--sans); overflow:hidden; text-overflow:ellipsis; }
+.pf-idp-g:hover { border-color:var(--border-olive); }
+.pf-idp-g[aria-pressed="true"] { border-color:var(--olive-light); background:var(--olive-faint); box-shadow:inset 0 0 0 1px var(--olive-light); }
+.pf-idp-g[aria-disabled="true"] { opacity:.45; }
+.pf-idp-g:focus-visible, .pf-idp-x:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 .pf-idn-traits { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--border); font:800 10.5px/1.4 'Manrope',var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--text-3); }
 .pf-idn.is-wait .pf-idn-emb { background:var(--card-2); color:var(--olive-light); border:2px dashed var(--border-olive); }
 .pf-idn.is-wait .pf-idn-name { font-size:22px; }

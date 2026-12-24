@@ -644,25 +644,67 @@ const MSSProfile = (() => {
   /* ── Entertainment identity: who they are as a viewer — worked out by mssIdentity (config.js), shared with the
      Export Studio's taste image. Under MSS_ID_MIN watched titles → no label yet. */
   const ID_MIN = MSS_ID_MIN;
-  function identityOf(entries, me) {
+  const idPicks = () => mssIdentity.picks(O()?.profile);
+  function identityOf(entries, me, picks = idPicks()) {
     const pr = me ? null : MSSPeople.pro(O()?.user);
-    return mssIdentity(entries, me ? 'you watch' : `${pr.they} ${pr.v('watch', 'watches')}`);
+    return mssIdentity(entries, me ? 'you watch' : `${pr.they} ${pr.v('watch', 'watches')}`, 'both', picks);
   }
+  // the identity's emblem, cut metal like the medals (medals.js; the Edit page's preview doesn't load it)
+  const idEmblem = (key, size) => typeof MSSMedal !== 'undefined' ? MSSMedal.identity(key, { size }) : icon('sparkles', 24);
   function identityHTML() {
     const o = O(), me = !!o.editable, id = identityOf(o.entries, me);
-    const head = `<div class="pf-card-h"><span class="pf-eyebrow">Entertainment identity</span></div>`;
+    const head = `<div class="pf-card-h"><span class="pf-eyebrow">Entertainment identity</span>${me ? `<button type="button" class="pf-link" aria-label="Edit your Entertainment identity" onclick="event.stopPropagation();MSSProfile.idEdit()">${icon('edit', 13)} Edit</button>` : ''}</div>`;
+    const tap = me ? ' onclick="MSSProfile.idEdit()"' : '', cls = me ? ' is-mine' : '';     // (the keyboard's way in is Edit)
     if (!id.name) {
-      return `<section class="pf-card pf-idn is-wait" aria-label="Entertainment identity">${head}
+      return `<section class="pf-card pf-idn is-wait${cls}" aria-label="Entertainment identity"${tap}>${head}
         <div class="pf-idn-main"><span class="pf-idn-emb" aria-hidden="true">${icon('sparkles', 24)}</span>
           <div class="pf-idn-tx"><b class="pf-idn-name">Taking shape</b><p class="pf-idn-why">${me ? 'Yours' : MSSPeople.pro(o.user).Theirs} appears after ${ID_MIN} watched titles — ${id.n} so far.</p></div></div>
         <span class="pf-idn-prog" role="img" aria-label="${id.n} of ${ID_MIN} watched titles"><i style="width:${Math.round(id.n / ID_MIN * 100)}%"></i></span></section>`;
     }
-    const traits = [id.tone, id.lean].filter(Boolean);
-    return `<section class="pf-card pf-idn" aria-label="Entertainment identity: ${esc(id.name)}">${head}
-      <div class="pf-idn-main"><span class="pf-idn-emb" aria-hidden="true">${icon(id.icon, 24)}</span>
+    const traits = [id.tone, id.lean, id.picked && 'Hand-picked'].filter(Boolean);
+    return `<section class="pf-card pf-idn${cls}" aria-label="Entertainment identity: ${esc(id.name)}"${tap}>${head}
+      <div class="pf-idn-main"><span class="pf-idn-medal" aria-hidden="true">${idEmblem(id.key, 84)}</span>
         <div class="pf-idn-tx"><b class="pf-idn-name">${esc(id.name)}</b><p class="pf-idn-why">${esc(id.why)}</p></div></div>
-      ${id.tags.length ? `<ul class="pf-idn-tags" aria-label="${id.tags[0].avg != null ? 'Highest rated genres' : 'Top genres'}">${id.tags.map(t => `<li>${esc(t.g)} <b>${t.avg != null ? t.avg.toFixed(2) : `${t.pct}%`}</b></li>`).join('')}</ul>` : ''}
+      ${id.tags.length ? `<ul class="pf-idn-tags" aria-label="${id.picked ? 'Favorite genres' : 'Top genres'}">${id.tags.map(t => `<li><span>${esc(t.g)}</span>${t.pct != null ? ` <b title="Share of watched titles">${t.pct}%</b>` : ''}${t.avg != null ? ` <i title="Average score">★ ${t.avg.toFixed(2)}</i>` : ''}</li>`).join('')}</ul>` : ''}
       ${traits.length ? `<p class="pf-idn-traits">${traits.map(esc).join('<span aria-hidden="true"> · </span>')}</p>` : ''}</section>`;
+  }
+  /* Edit your identity: automatic, or up to three genres of your own (profile_layout.idn, the first names you) — saved at once, as Design */
+  async function idEdit() {
+    if (!O()?.editable) return;
+    await mssLoadScript('js/panel.js');
+    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Entertainment identity', subtitle: 'Shown on your profile, for everyone', body: '<div id="pfIdn"></div>' });
+    idDraw();
+    h.body.addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-idn]'); if (!b) return;
+      const g = b.dataset.g, now = idPicks();
+      if (b.dataset.idn === 'auto') return idSet([], '[data-idn="auto"]');
+      if (b.dataset.idn === 'first') return idSet([g, ...now.filter(x => x !== g)], `[data-idn="off"][data-g="${g}"]`);
+      if (now.includes(g)) return idSet(now.filter(x => x !== g), `[data-idn="pick"][data-g="${g}"]`);
+      if (now.length >= 3) return showToast('Three at most. Take one off first.');
+      idSet([...now, g], `[data-idn="pick"][data-g="${g}"]`);
+    });
+  }
+  function idDraw(focus) {
+    const box = document.getElementById('pfIdn'); if (!box || !O()) return;
+    const now = idPicks(), all = mssIdentity.genres, by = g => all.find(x => x.g === g), auto = identityOf(O().entries, true, []);
+    const st = mssIdentity.stats(O().entries).list, share = g => st.find(x => x.g === g)?.share || 0, sorted = [...all].sort((a, b) => share(b.g) - share(a.g) || a.g.localeCompare(b.g));
+    box.innerHTML = `<button type="button" class="mss-choice" data-idn="auto" aria-pressed="${!now.length}" aria-checked="${!now.length}"><span class="pf-idp-m" aria-hidden="true">${auto.name ? idEmblem(auto.key, 48) : icon('sparkles', 22)}</span>
+        <span class="mss-choice-t"><b>Automatic</b><small>${auto.name ? `<span>${esc(auto.name)}</span> · ` : ''}<span>From what you watch and how you rate it</span></small></span></button>
+      <h3 class="pf-ph-h">Or pick your genres</h3><p class="pf-muted pf-look-note">Up to three. The first one gives you your name.</p>
+      ${now.length ? `<ol class="pf-idp-mine">${now.map((g, i) => `<li><span class="pf-idp-n" aria-hidden="true">${i + 1}</span><span class="pf-idp-m" aria-hidden="true">${idEmblem(g, 48)}</span><span class="pf-idp-t"><b>${esc(by(g).label)}</b><small>${esc(by(g).name)}</small></span>
+        ${i ? `<button type="button" class="pf-link" data-idn="first" data-g="${esc(g)}" aria-label="Make ${esc(by(g).label)} first">Make first</button>` : ''}<button type="button" class="pf-idp-x" data-idn="off" data-g="${esc(g)}" aria-label="Remove ${esc(by(g).label)}">${icon('x', 14)}</button></li>`).join('')}</ol>` : ''}
+      <div class="pf-idp-grid" role="group" aria-label="Genres">${sorted.map(x => { const on = now.includes(x.g); return `<button type="button" class="pf-idp-g" data-idn="pick" data-g="${esc(x.g)}" aria-pressed="${on}"${!on && now.length >= 3 ? ' aria-disabled="true"' : ''}>
+        <span aria-hidden="true">${idEmblem(x.g, 50)}</span><b>${esc(x.label)}</b></button>`; }).join('')}</div>`;
+    if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
+  }
+  let idQ = Promise.resolve();
+  function idSet(list, focus) {
+    const prof = O()?.profile; if (!prof || JSON.stringify(list) === JSON.stringify(idPicks())) return;
+    const lay = { ...layoutOf(prof) }; if (list.length) lay.idn = list; else delete lay.idn;
+    prof.profile_layout = lay; draw(); idDraw(focus);                                  // at once, not after the save
+    idQ = idQ.then(async () => {
+      try { await save('profile_layout', lay); if (window._navUserProfile && window._navUserProfile !== prof) window._navUserProfile.profile_layout = lay; } catch { idDraw(); }
+    });
   }
 
   /* ══ Saving ══ */
@@ -1257,7 +1299,7 @@ const MSSProfile = (() => {
       <div class="pf-t5-rail">${['Movies', 'TV Shows', 'Anime', 'Cartoons'].map(panel).join('')}</div></section></div></div>`;
   });
 
-  return { header, favPreview, headView, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, favLook, statValues, statKeys, STATS, goalEdit, goalSave,
+  return { header, favPreview, headView, refreshStats, overview, headSkel, page, tabsHTML, setTab, tabCount, currentBackdrop, editPhoto, editBanner, editStats, rank, favLook, idEdit, statValues, statKeys, STATS, goalEdit, goalSave,
     statLabel: label, bannerURL, timeOf,
     _open: id => O()?.openEntry && O().openEntry(id) };
 })();

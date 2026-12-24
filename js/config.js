@@ -728,44 +728,43 @@ function mssCountedScore(e) { return e && e.status !== 'dropped' ? liveScore(e) 
 
 /* ── Entertainment identity: who someone is as a viewer, from their own library (watched titles only) ──
    The profile's side card (profile-v2.js) and the Export Studio's taste image (export-image.js) both use this one.
-   The genre they RATE highest wins (owner, 24 Dec 2026; it used to be the one they watch most): its average, pulled
-   towards their overall average as if it had ID_PULL more titles scored exactly that — so one 10 in a rare genre doesn't
-   beat a hundred good ones, which is all that watching counts for. From 3 rated titles; nothing clearly above their
-   average (ID_LIFT) → All-Rounder. A genre counts once per title. The tags are up to three best-rated, above that average, with their averages.
-   Under MSS_ID_MIN rated titles, or by: 'watched' (Rewind: “… led your year”) → the biggest share of what they've watched,
-   weighted a little by its scores. There Drama and Comedy sit on so many titles that they need a
-   bigger share (50% / 35%, others 25%; 15% is enough when they score it 0.5+ above their average). Nothing over the
-   bar → All-Rounder. Too few titles carry genres → the kind they watch most (Movies, TV, Anime, Cartoons).
-   Under MSS_ID_MIN watched titles → no name yet (it would only be a guess): { n } only.
-   mssIdentity(entries, you = 'you watch', by = 'rated') → { n, avg, tags: [{ g, avg } (rated) | { g, pct } (watched)], lean, tone, name, icon, why } */
+   How much they watch a genre and how they rate it count the same (owner, 24 Dec 2026: “neither factor should overpower the other”):
+     watched  its share of their titles against their most watched genre's (0–1)
+     rated    its average against their overall one (0.5 = the same; ± half a point per point, 0.1–1), first pulled towards the overall
+              average as if it had ID_PULL more titles scored exactly that, so a few titles can't swing it
+     score    √(watched × rated) — a genre needs both; only genres with 3+ titles and 10%+ of what they watch are in it
+   The highest wins; under 20% of what they watch, or a score under ID_BAR → All-Rounder. A genre counts once per title. The tags are the
+   first three, the winner first, each with its own share and average — the very numbers the line under the name uses.
+   picks: up to three genres they chose themselves (profile_layout.idn) come before all that, in their order: the first names them.
+   by 'watched' (Rewind: “… led your year”) → the biggest share of what they've watched, weighted a little by its scores. There Drama and
+   Comedy need a bigger share (50% / 35%, others 25%; 15% is enough when they score it 0.5+ above their average). Too few titles
+   carry genres → the kind they watch most (Movies, TV, Anime, Cartoons). Under MSS_ID_MIN watched titles → no name yet
+   (it would only be a guess), unless they picked: { n } only.
+   mssIdentity(entries, you = 'you watch', by = 'both', picks = []) → { n, avg, tags: [{ g, pct, avg }], lean, tone, name, key, why, picked }
+     key: the emblem's (MSSMedal.identity) · mssIdentity.genres: [{ g, name }] to choose from · .picks(profile) → theirs, checked · .stats(entries) */
 const MSS_ID_MIN = 10;
 // what kind of scorer an average makes you — the identity card's trait (and the taste image's)
 const mssScorerTone = avg => avg == null ? null : avg >= 8.25 ? 'Generous scorer' : avg >= 6.75 ? 'Balanced scorer' : 'Tough critic';
 const mssIdentity = (() => {
   const GENRE_ALIAS = { 'Sci-Fi & Fantasy': 'Science Fiction', 'Action & Adventure': 'Action', 'War & Politics': 'War', Kids: 'Family', Soap: 'Drama', News: 'Documentary', Talk: 'Reality', 'TV Movie': null };
   const IDENTITY = {
-    Drama: ['Drama Enthusiast', 'film'], Comedy: ['Comedy Fan', 'smile'], Action: ['Action Junkie', 'zap'], Adventure: ['Adventure Seeker', 'compass'],
-    Animation: ['Animation Lover', 'sparkles'], 'Science Fiction': ['Sci-Fi Explorer', 'globe'], Fantasy: ['Fantasy Dreamer', 'sparkles'],
-    Horror: ['Horror Hound', 'moon'], Thriller: ['Thriller Fan', 'eye'], Crime: ['Crime Buff', 'idCard'], Mystery: ['Mystery Solver', 'search'],
-    Romance: ['Romantic at Heart', 'heart'], Documentary: ['Documentary Devotee', 'globe'], Family: ['Family Viewer', 'users'],
-    History: ['History Buff', 'clock'], War: ['War Story Buff', 'flag'], Western: ['Western Rider', 'compass'], Music: ['Music Lover', 'music'], Reality: ['Reality Watcher', 'tv'],
+    Drama: 'Drama Enthusiast', Comedy: 'Comedy Fan', Action: 'Action Junkie', Adventure: 'Adventure Seeker', Animation: 'Animation Lover',
+    'Science Fiction': 'Sci-Fi Explorer', Fantasy: 'Fantasy Dreamer', Horror: 'Horror Hound', Thriller: 'Thriller Fan', Crime: 'Crime Buff',
+    Mystery: 'Mystery Solver', Romance: 'Romantic at Heart', Documentary: 'Documentary Devotee', Family: 'Family Viewer', History: 'History Buff',
+    War: 'War Story Buff', Western: 'Western Rider', Music: 'Music Lover', Reality: 'Reality Watcher',
   };
-  const ID_BAR = { Drama: 0.5, Comedy: 0.35 };
-  const ID_PULL = 10, ID_LIFT = 0.1;
-  const CAT_ID = { movies: ['Film Buff', 'movies', 'movies'], tv: ['Series Binger', 'tv', 'TV shows'], anime: ['Anime Fan', 'anime', 'anime'], cartoons: ['Cartoon Fan', 'cartoons', 'cartoons'] };
+  const SHARE_BAR = { Drama: 0.5, Comedy: 0.35 };                        // by 'watched' only
+  const ID_PULL = 10, ID_SHARE = 0.1, ID_LEAD = 0.2, ID_BAR = 0.55;
+  const CAT_ID = { movies: ['Film Buff', 'movies'], tv: ['Series Binger', 'TV shows'], anime: ['Anime Fan', 'anime'], cartoons: ['Cartoon Fan', 'cartoons'] };
   const done = e => e.status === 'completed' || e.status === 'ongoing';
   const isMovie = e => typeof mssIsMovieEntry === 'function' ? mssIsMovieEntry(e) : e.cat === 'movies';
-  return function (entries, you = 'you watch', by = 'rated') {
-    const w = (entries || []).filter(done);
-    if (w.length < MSS_ID_MIN) return { n: w.length };
-    const sc = e => { const v = liveScore(e); return v == null || e.status === 'dropped' ? null : Number(v); };
-    const all = w.map(sc).filter(v => v != null), avg = all.length ? all.reduce((a, b) => a + b, 0) / all.length : null;
-    const mv = w.filter(isMovie).length / w.length;
-    const out = { n: w.length, avg, tags: [],
-      lean: mv >= 0.65 ? 'Mostly films' : mv <= 0.35 ? 'Mostly series' : 'Films and series',
-      tone: mssScorerTone(avg) };
-    // genres: once per title
-    const G = {}; let tagged = 0;
+  const sc = e => { const v = mssCountedScore(e); return v == null ? null : Number(v); };
+  const mean = s => s.length ? s.reduce((p, q) => p + q, 0) / s.length : null;
+  const short = g => g === 'Science Fiction' ? 'Sci-Fi' : g;
+  const word = g => typeof MSSI18n !== 'undefined' && !/^en/.test(MSSI18n.lang) ? short(g) : short(g).toLowerCase();   // other languages know the genre's own name only
+  // every genre in what they've watched, most watched first: { g, n titles, s scores, share, a average } — the one source of the card's numbers
+  function stats(entries) {
+    const G = {}, w = (entries || []).filter(done); let tagged = 0;
     w.forEach(e => {
       const gs = new Set((typeof mssGenreList === 'function' ? mssGenreList(e.genres) : (e.genres || [])).map(g => g in GENRE_ALIAS ? GENRE_ALIAS[g] : g).filter(Boolean));
       if (!gs.size) return;
@@ -773,39 +772,48 @@ const mssIdentity = (() => {
       const v = sc(e);
       gs.forEach(g => { const x = G[g] || (G[g] = { g, n: 0, s: [] }); x.n++; if (v != null) x.s.push(v); });
     });
-    const short = g => g === 'Science Fiction' ? 'Sci-Fi' : g;
-    if (by === 'rated' && all.length >= MSS_ID_MIN && tagged >= w.length / 2) {
-      const sum = s => s.reduce((p, q) => p + q, 0);
-      const list = Object.values(G).filter(x => IDENTITY[x.g] && x.s.length >= 3)
-        .map(x => ({ g: x.g, n: x.s.length, a: sum(x.s) / x.s.length, up: (sum(x.s) + ID_PULL * avg) / (x.s.length + ID_PULL) - avg }))
-        .sort((a, b) => b.up - a.up || b.n - a.n);
-      out.tags = list.filter(x => x.up > 0).slice(0, 3).map(x => ({ g: short(x.g), avg: x.a }));   // only what's above their average
-      const top = list[0], next = list[1];
-      if (!top || top.up < ID_LIFT) return { ...out, name: 'All-Rounder', icon: 'layers', why: `No genre scores far above the ${avg.toFixed(2)} average` };
-      return { ...out, name: IDENTITY[top.g][0], icon: IDENTITY[top.g][1],
-        why: `${short(top.g)} averages ${top.a.toFixed(2)} across ${top.n} titles · ${avg.toFixed(2)} overall${next && top.up - next.up <= 0.1 ? ` · ${short(next.g)} close behind` : ''}` };
+    return { w, tagged, list: Object.values(G).map(x => ({ ...x, share: x.n / tagged, a: mean(x.s) })).sort((a, b) => b.n - a.n) };
+  }
+  const picksOf = p => { const v = p?.profile_layout?.idn; return Array.isArray(v) ? [...new Set(v)].filter(g => IDENTITY[g]).slice(0, 3) : []; };
+  function identity(entries, you = 'you watch', by = 'both', picks = []) {
+    const { w, tagged, list } = stats(entries), enough = w.length >= MSS_ID_MIN;
+    if (!enough && !picks.length) return { n: w.length };
+    const all = w.map(sc).filter(v => v != null), avg = mean(all), mv = w.length ? w.filter(isMovie).length / w.length : 0;
+    const out = { n: w.length, avg, tags: [],
+      lean: !enough ? null : mv >= 0.65 ? 'Mostly films' : mv <= 0.35 ? 'Mostly series' : 'Films and series',
+      tone: enough ? mssScorerTone(avg) : null };
+    const tag = x => ({ g: short(x.g), pct: x.n ? Math.max(1, Math.round(x.share * 100)) : null, avg: x.a });
+    const line = x => `${tag(x).pct}% of what ${you} is ${word(x.g)}` + (x.a != null ? ` · rated ${x.a.toFixed(2)} across ${x.s.length} ${x.s.length === 1 ? 'title' : 'titles'}` : '');
+    if (picks.length) {
+      const mine = picks.map(g => list.find(x => x.g === g) || { g, n: 0, s: [], share: 0, a: null }), top = mine[0];
+      return { ...out, picked: true, tags: mine.map(tag), name: IDENTITY[top.g], key: top.g, why: top.n ? line(top) : 'A favorite genre, nothing watched in it yet' };
+    }
+    const none = why => ({ ...out, name: 'All-Rounder', key: 'All-Rounder', why });
+    if (by === 'both' && tagged >= w.length / 2) {
+      const most = list.find(x => IDENTITY[x.g])?.share || 1;
+      const ranked = list.filter(x => IDENTITY[x.g] && x.n >= 3 && x.share >= ID_SHARE).map(x => {
+        const up = avg == null ? 0 : (x.s.reduce((p, q) => p + q, 0) + ID_PULL * avg) / (x.s.length + ID_PULL) - avg;
+        return { ...x, score: Math.sqrt(x.share / most * Math.max(0.1, Math.min(1, 0.5 + up / 2))) };
+      }).sort((a, b) => b.score - a.score || b.n - a.n);
+      out.tags = ranked.slice(0, 3).map(tag);
+      const top = ranked[0], next = ranked[1];
+      if (!top || top.share < ID_LEAD || top.score < ID_BAR) return none(`${list.length} genres in what ${you} — none takes over`);
+      return { ...out, name: IDENTITY[top.g], key: top.g, why: line(top) + (next && next.score >= top.score * 0.96 ? ` · ${word(next.g)} close behind` : '') };
     }
     if (tagged >= w.length / 2) {
-      const list = Object.values(G).map(x => ({ ...x, share: x.n / tagged, a: x.s.length >= 3 ? x.s.reduce((p, q) => p + q, 0) / x.s.length : null })).sort((a, b) => b.n - a.n);
-      const lift = x => avg != null && x.a != null ? x.a - avg : 0;
+      const lift = x => avg != null && x.s.length >= 3 ? x.a - avg : 0;
       const weight = x => x.share * (1 + Math.max(-0.5, Math.min(1, lift(x))) * 0.5);
-      out.tags = list.slice(0, 3).map(x => ({ g: short(x.g), pct: Math.round(x.share * 100) }));
-      const ok = list.filter(x => IDENTITY[x.g] && (x.share >= (ID_BAR[x.g] || 0.25) || (x.share >= 0.15 && lift(x) >= 0.5))).sort((a, b) => weight(b) - weight(a));
-      if (!ok.length) return { ...out, name: 'All-Rounder', icon: 'layers', why: `${list.length} genres in what ${you} — none takes over` };
-      // close behind: another genre with nearly as big a share (within 5 points)
-      const top = ok[0], [name, ic] = IDENTITY[top.g], next = list.find(x => x !== top && IDENTITY[x.g] && x.share >= top.share - 0.05);
-      const word = g => g === 'Science Fiction' ? 'sci-fi' : g.toLowerCase();
-      const why = `${Math.round(top.share * 100)}% of what ${you} is ${word(top.g)}`
-        + (lift(top) >= 0.3 ? ` · scored ${top.a.toFixed(2)} against ${avg.toFixed(2)} overall` : '')
-        + (next ? ` · ${word(next.g)} close behind` : '');
-      return { ...out, name, icon: ic, why };
+      out.tags = list.slice(0, 3).map(tag);
+      const ok = list.filter(x => IDENTITY[x.g] && (x.share >= (SHARE_BAR[x.g] || 0.25) || (x.share >= 0.15 && lift(x) >= 0.5))).sort((a, b) => weight(b) - weight(a));
+      return ok.length ? { ...out, name: IDENTITY[ok[0].g], key: ok[0].g, why: line(ok[0]) } : none(`${list.length} genres in what ${you} — none takes over`);
     }
     // not enough genres: the kind of title
     const cats = Object.keys(CAT_ID).map(c => ({ c, n: w.filter(e => e.cat === c).length })).sort((a, b) => b.n - a.n);
     const top = cats[0];
-    if (top.n / w.length < 0.5) return { ...out, name: 'All-Rounder', icon: 'layers', why: `A bit of everything — no kind of title takes over` };
-    return { ...out, name: CAT_ID[top.c][0], icon: CAT_ID[top.c][1], why: `${Math.round(top.n / w.length * 100)}% of what ${you} is ${CAT_ID[top.c][2]}` };
-  };
+    if (top.n / w.length < 0.5) return none('A bit of everything — no kind of title takes over');
+    return { ...out, name: CAT_ID[top.c][0], key: top.c, why: `${Math.round(top.n / w.length * 100)}% of what ${you} is ${CAT_ID[top.c][1]}` };
+  }
+  return Object.assign(identity, { stats, picks: picksOf, genres: Object.keys(IDENTITY).map(g => ({ g, label: short(g), name: IDENTITY[g] })) });
 })();
 
 /* ── Taste match (Social → Compare, friend cards, friends' profiles) ──
