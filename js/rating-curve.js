@@ -2,10 +2,11 @@
    rating-curve.js — the Ratings curve (Oct 24, 2026)
 
    Under the side stats on a profile's Overview (yours and a friend's):
-   20 equal columns side by side (no gaps), one per half point — 0–0.49 · 0.5–0.99 · … · 9.5–10 —
+   11 columns, one per point — 0–0.99 · 1–1.99 · … · 9–9.99 · 10 (owner, 24 Dec 2026; were half points), each in its score
+   level's colour with its number of titles on top —
    each bar as tall as how many watched titles scored there. The biggest
    fills its column once it has FILL+, otherwise they all stay short.
-   Hover / focus a bar → it lights up and the header reads "8.5–8.99 · ★ 46";
+   Hover / focus a bar → it lights up and the header reads "8–8.99 · ★ 46";
    click → ratings.html with every title in that range (a list page with the
    curve on top, that bar marked). On touch screens the first tap shows the
    count, a second tap on the same bar opens it.
@@ -14,12 +15,13 @@
    dropped titles' scores never count (071), and someone else's hidden
    titles never reach the page in the first place (073).
 
-     MSSCurve.RANGES            [{ key: '8.5-9', lo: 8.5, to: '8.99', label: '8.5–8.99' }, …]
+     MSSCurve.RANGES            [{ key: '8-9', lo: 8, to: '8.99', label: '8–8.99' }, …]
      MSSCurve.rated(entries)    the titles the curve counts
-     MSSCurve.of(entry)         its range key ('8.5-9') or null
+     MSSCurve.of(entry)         its range key ('8-9') or null
+     MSSCurve.find(key)         the range for an address's key; an old half-point one ('8.5-9') → the point it's in
      MSSCurve.html(entries, o)  the curve — o = { user: id (someone else's) | null (yours),
-                                current: '8.5-9' (ratings.html: that bar marked + read out) }
-     MSSCurve.fromCounts(b, o)  the same bars for the MSF breakdown (title, season and episode pages):
+                                current: '8-9' (ratings.html: that bar marked + read out) }
+     MSSCurve.fromCounts(b, o)  the MSF breakdown (title, season and episode pages), still 20 half-point bars:
                                 b = get_rating_breakdown's row (or null: "Not enough ratings yet"),
                                 o = { title }. Counts only: the bars read out their count, no lists.
      MSSCurve.series(items, o)  the same bars for a season, episode by episode (season.html): one bar per item, as tall as
@@ -34,21 +36,25 @@
 ═══════════════════════════════════════════════════════════════ */
 const MSSCurve = (() => {
   const FILL = 12;   // a range needs this many titles before its bar reaches the top
-  const RANGES = Array.from({ length: 20 }, (_, i) => {
-    const lo = i / 2, to = i === 19 ? '10' : (lo + 0.49).toFixed(2);
-    return { key: `${lo}-${lo + 0.5}`, lo, to, label: `${lo}–${to}` };
+  const ranges = (n, step) => Array.from({ length: n }, (_, i) => {
+    const lo = i * step, to = i === n - 1 ? '10' : (lo + step - 0.01).toFixed(2);
+    return { key: `${lo}-${lo + step}`, lo, to, label: `${lo}–${to}` };
   });
+  // your curve: a bar per point, and a perfect 10 has its own
+  const RANGES = [...ranges(10, 1).map((r, i) => i < 9 ? r : { ...r, to: '9.99', label: '9–9.99' }), { key: '10', lo: 10, to: '10', label: '10' }];
+  const HALVES = ranges(20, 0.5);    // the MSF breakdown: get_rating_breakdown counts by half points, each bar in its tier's colour
   const rated = entries => (entries || []).filter(e => (e.status === 'completed' || e.status === 'ongoing') && liveScore(e) != null);
   function of(e) {
-    const s = Number(liveScore(e));
+    const s = Number(Number(liveScore(e)).toFixed(2));                  // as it's shown: 9.996 reads 10.00, so it's a 10
     if (!isFinite(s)) return null;
-    return RANGES[Math.max(0, Math.min(19, Math.floor(s * 2 + 1e-9)))].key;   // 9.5–10 → the last bar
+    return RANGES[Math.max(0, Math.min(10, Math.floor(s)))].key;
   }
+  const find = key => { const lo = parseFloat(key); return RANGES.find(r => r.key === key) || (lo >= 0 && lo <= 10 ? RANGES[Math.floor(lo)] : null); };
   const href = (key, user) => `ratings.html?range=${key}${user ? `&user=${encodeURIComponent(user)}` : ''}`;
   const plural = (n, unit = 'title') => `${n.toLocaleString()} ${n === 1 ? unit : unit + 's'}`;
   const events = `onmouseenter="MSSCurve._show(this)" onfocus="MSSCurve._show(this)" onmouseleave="MSSCurve._leave(this)" onblur="MSSCurve._leave(this)"`;
 
-  // The 20 bars from counts n = { '8.5-9': 12, … }. o.href(key) → each bar opens its list (the profile);
+  // The 11 bars from counts n = { '8-9': 12, … }. o.href(key) → each bar opens its list (the profile);
   // without it a bar is a button that just reads out its count (the MSF breakdown).
   function plotHTML(n, o) {
     // The tallest bar fills its column only once there's enough to fill it: with fewer than
@@ -57,9 +63,10 @@ const MSSCurve = (() => {
     return RANGES.map(r => {
       // --k = the bar's share of the column; the CSS turns it into pixels (no % heights — Safari drew them below the line)
       const c = n[r.key] || 0, k = c ? Math.max(0.05, c / top) : 0, on = r.key === o.current;
-      const label = `${r.label}: ${plural(c, o.unit)}`, cls = `rc-col${on ? ' rc-on' : ''}${c ? '' : ' rc-empty'}`;
+      const label = `${r.label}: ${plural(c, o.unit)}`, cls = `rc-col${on ? ' rc-on' : ''}${c ? mssTierCls(r.lo) : ' rc-empty'}`;
       const say = `data-say="${r.label} · ★ ${c.toLocaleString()}"`, style = `style="--k:${k.toFixed(3)}"`;
-      const inner = `<span class="rc-bar"></span>`;
+      const num = c < 1000 ? c : (c / 1000).toFixed(1) + 'k';
+      const inner = `${c ? `<span class="rc-num" aria-hidden="true">${num}</span>` : ''}<span class="rc-bar"></span>`;
       if (!o.href) return `<button type="button" class="${cls}" ${style} ${say} aria-label="${label}" ${events} onclick="MSSCurve._show(this)">${inner}</button>`;
       return c && !on
         ? `<a class="${cls}" ${style} href="${o.href(r.key)}" ${say} aria-label="${label} — see them" ${events} onclick="return MSSCurve._tap(event, this)">${inner}</a>`
@@ -78,7 +85,8 @@ const MSSCurve = (() => {
     const cur = RANGES.find(r => r.key === o.current);
     const rest = cur ? `${cur.label} · ★ ${(n[cur.key] || 0).toLocaleString()}` : plural(list.length);   // what the header says when nothing's hovered
     return boxHTML(cur ? ' rc-here' : '', 'Ratings', rest, list.length
-      ? `<div class="rc-plot">${plotHTML(n, { current: o.current, href: key => href(key, o.user) })}</div>${AXIS}`
+      ? `<div class="rc-plot rc-pts">${plotHTML(n, { current: o.current, href: key => href(key, o.user) })}</div>
+        <div class="rc-axis rc-axis-pts" aria-hidden="true">${RANGES.map(r => `<span>${r.lo}</span>`).join('')}</div>`
       : `<div class="rc-none">${o.user ? 'No scores yet.' : 'No scores yet — rate a watched title and it shows up here.'}</div>`);
   }
   /* The MSF breakdown (get_rating_breakdown, 107): b = { total, avg_score, buckets: [20 counts] } or null (under 2 ratings).
@@ -87,7 +95,7 @@ const MSSCurve = (() => {
      hover / focus / tap while the header reads it out. o.few: the number of ratings when b is null (0 → none yet). */
   function msfPlotHTML(counts) {
     const max = Math.max(1, ...counts);
-    return `<div class="rc-plot rc-plot-msf">${RANGES.map((r, i) => {
+    return `<div class="rc-plot rc-plot-msf">${HALVES.map((r, i) => {
       const c = counts[i] || 0, k = c ? Math.max(0.07, 0.92 * c / max) : 0, tier = mssScoreTier(r.lo);
       return `<button type="button" class="rc-col${c ? '' : ' rc-empty'}"${c ? '' : ' tabindex="-1"'} style="--k:${k.toFixed(3)}" data-say="${r.label} · ★ ${c.toLocaleString()}" aria-label="${r.label}: ${plural(c, 'rating')}" ${events} onclick="MSSCurve._show(this)"><span class="rc-bar${c && tier ? ' ' + tier.cls : ''}"></span></button>`;
     }).join('')}</div>${AXIS}`;
@@ -99,7 +107,7 @@ const MSSCurve = (() => {
       const msg = few === 0 ? 'No MSF ratings yet.' : few === 1 ? '1 rating so far. The graph shows once 2 people have rated.' : 'Not enough ratings yet. It shows once 2 people have rated.';
       return boxHTML(' rc-msf', title, few === 1 ? '1 rating' : '', `<div class="rc-none">${msg}</div>`);
     }
-    const counts = RANGES.map((r, i) => Number(b.buckets?.[i]) || 0);
+    const counts = HALVES.map((r, i) => Number(b.buckets?.[i]) || 0);
     return boxHTML(' rc-msf', title, `★ ${Number(b.avg_score).toFixed(2)} · ${plural(Number(b.total), 'rating')}`, msfPlotHTML(counts));
   }
 
@@ -163,5 +171,5 @@ const MSSCurve = (() => {
     }
   }
 
-  return { RANGES, rated, of, html, fromCounts, series, open, _show: show, _leave: leave, _tap: tap };
+  return { RANGES, rated, of, find, html, fromCounts, series, open, _show: show, _leave: leave, _tap: tap };
 })();

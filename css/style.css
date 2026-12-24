@@ -3775,7 +3775,7 @@ textarea.field-input { resize:vertical; min-height:80px; line-height:1.5; }
 }
 
 /* Ratings curve (rating-curve.js) — under the side stats on profiles, and on top of ratings.html.
-   20 half-point bars. Classes are rc-* only (the site's own .empty has big padding). Heights are pixels: --rc-h is a column, --k each bar's share (no % heights — Safari
+   11 bars, one per point and one for a 10 (.rc-pts; the MSF breakdown: 20 half-point ones). Classes are rc-* only (the site's own .empty has big padding). Heights are pixels: --rc-h is a column, --k each bar's share (no % heights — Safari
    resolved them against the wrong box and drew the bars below the line). */
 .rc-box { --rc-h:84px; margin-top:14px; background:var(--card); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:14px 16px 12px; }
 .rc-here { --rc-h:120px; }
@@ -3793,10 +3793,18 @@ a.rc-col { cursor:pointer; }
 a.rc-col:hover .rc-bar, a.rc-col:focus-visible .rc-bar, .rc-col.rc-sel .rc-bar { background:var(--olive-light); }
 .rc-axis { display:flex; justify-content:space-between; margin-top:7px; }
 .rc-axis span { font-family:var(--bebas); font-size:14px; letter-spacing:.4px; color:var(--text-2); }
-/* ratings.html: the range you're on stands out */
-.rc-here .rc-col:not(.rc-on):not(.rc-sel) .rc-bar { background:var(--border-olive); }
-.rc-here a.rc-col:hover .rc-bar, .rc-here a.rc-col:focus-visible .rc-bar { background:var(--olive); }
-.rc-here .rc-col.rc-on .rc-bar { background:var(--olive-light); }
+/* Your ratings, a bar per point (owner's pick "A, score colours", 24 Dec 2026): each in its score level's colour (st-* on the
+   column), its number of titles on top, the point under it; an empty point keeps a thin line. The bar you're on stays bright. */
+.rc-plot.rc-pts, .rc-axis-pts { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:4px; }
+.rc-plot.rc-pts { overflow:visible; border-radius:0; background:none; }
+.rc-pts .rc-col { height:calc(var(--rc-h) + 18px); border-radius:5px; }
+.rc-plot.rc-pts .rc-col .rc-bar { height:max(3px, calc(var(--rc-h) * var(--k, 0))); border-radius:5px 5px 0 0; background:var(--st-fill, var(--olive)); box-shadow:none; transition:opacity var(--trans) var(--ease); }
+.rc-plot.rc-pts .rc-col.rc-empty .rc-bar { border-radius:2px; background:var(--border); }
+.rc-num { position:absolute; inset-inline:-4px; bottom:calc(max(3px, var(--rc-h) * var(--k, 0)) + 3px); text-align:center; font:400 13px/1 var(--bebas); color:var(--text); white-space:nowrap; }
+.rc-pts:has(.rc-sel) .rc-col:not(.rc-sel) .rc-bar, .rc-here .rc-pts:not(:has(.rc-sel)) .rc-col:not(.rc-on) .rc-bar { opacity:.4; }
+.rc-axis-pts { margin-top:0; padding-top:6px; border-top:1px solid var(--border); }
+.rc-axis-pts span { font-size:13px; letter-spacing:0; text-align:center; }
+.rc-here .rc-axis-pts { padding-top:7px; }
 .rc-none { font-size:12.5px; color:var(--text-2); padding:6px 0 2px; }
 /* ── MSF breakdown (MSSCurve.fromCounts / open): the curve's bars in the confirm card ── */
 .mss-msf-body .rc-box { --rc-h:160px; }
@@ -3809,7 +3817,7 @@ a.rc-col:hover .rc-bar, a.rc-col:focus-visible .rc-bar, .rc-col.rc-sel .rc-bar {
 /* The MSF breakdown's bars: buttons that read out their count */
 button.rc-col { border:0; background:none; font:inherit; color:inherit; cursor:default; -webkit-appearance:none; appearance:none; }
 button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offset:-2px; }
-@media (prefers-reduced-motion:reduce) { .rc-bar { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .rc-bar, .rc-plot.rc-pts .rc-col .rc-bar { transition:none; } }
 /* The MSF graph: the profile's curve in the rating scale's colours; a bar grows a little under the pointer (owner, 3 Dec 2026) */
 .rc-msf { --rc-h:150px; }
 .mss-msf-body .rc-box.rc-msf { --rc-h:170px; margin-top:0; }
