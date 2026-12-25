@@ -349,6 +349,7 @@ a.pf-t5-a:focus-visible { outline:2px solid var(--olive-light); outline-offset:1
 .pf-idp-n { flex:none; width:12px; font:400 20px/1 var(--bebas); color:var(--olive-light); }
 .pf-idp-t { flex:1; min-width:0; } .pf-idp-t b { display:block; font:700 14px 'Manrope',var(--sans); color:var(--text); } .pf-idp-t small { display:block; font:500 12px 'Manrope',var(--sans); color:var(--text-2); }
 .pf-idp-x { flex:none; width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:var(--text-2); cursor:pointer; } .pf-idp-x:hover { background:var(--card-2); color:var(--text); }
+.pf-idp-q { margin-bottom:12px; }
 .pf-idp-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
 .pf-idp-g { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:10px 4px 9px; border-radius:14px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; }
 .pf-idp-g b { max-width:100%; font:700 12px/1.2 'Manrope',var(--sans); overflow:hidden; text-overflow:ellipsis; }

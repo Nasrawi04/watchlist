@@ -737,6 +737,8 @@ function mssCountedScore(e) { return e && e.status !== 'dropped' ? liveScore(e) 
    The highest wins; under 20% of what they watch, or a score under ID_BAR → All-Rounder. A genre counts once per title. The tags are the
    first three, the winner first, each with its own share and average — the very numbers the line under the name uses.
    picks: up to three genres they chose themselves (profile_layout.idn) come before all that, in their order: the first names them.
+   Any of the site's genres (MSS_ALL_GENRES) can be picked; Automatic only ever gives one of the 19 in IDENTITY, with Kids counted as
+   Family, Soap as Drama, News as Documentary and Talk as Reality. Picked, those have their own numbers (stats' folded).
    by 'watched' (Rewind: “… led your year”) → the biggest share of what they've watched, weighted a little by its scores. There Drama and
    Comedy need a bigger share (50% / 35%, others 25%; 15% is enough when they score it 0.5+ above their average). Too few titles
    carry genres → the kind they watch most (Movies, TV, Anime, Cartoons). Under MSS_ID_MIN watched titles → no name yet
@@ -754,6 +756,15 @@ const mssIdentity = (() => {
     Mystery: 'Mystery Solver', Romance: 'Romantic at Heart', Documentary: 'Documentary Devotee', Family: 'Family Viewer', History: 'History Buff',
     War: 'War Story Buff', Western: 'Western Rider', Music: 'Music Lover', Reality: 'Reality Watcher',
   };
+  // …and the genres you can pick but Automatic never gives
+  const PICK_ONLY = {
+    Kids: 'Kid at Heart', Soap: 'Soap Superfan', News: 'Headline Chaser', Talk: 'Talk Show Regular', 'TV Movie': 'TV Movie Buff',
+    Psychological: 'Mind Reader', 'Slice of Life': 'Slice of Life Lover', Sports: 'Sports Fanatic', Supernatural: 'Supernatural Sleuth', Mecha: 'Mecha Pilot',
+    'Magical Girl': 'Magical Girl Guardian', Isekai: 'Isekai Wanderer', Shounen: 'Shounen Hero', Seinen: 'Seinen Connoisseur', Shoujo: 'Shoujo Sweetheart', Josei: 'Josei Admirer',
+    Biography: 'Life Story Collector', Heist: 'Heist Mastermind', Historical: 'Period Piece Lover', Medical: 'Medical Drama Fan', Musical: 'Show Tune Singer',
+    Political: 'Political Strategist', Space: 'Space Voyager', Superhero: 'Superhero Sidekick',
+  };
+  const nameOf = g => IDENTITY[g] || PICK_ONLY[g] || `${short(g)} Fan`;    // a genre added to the site later can be picked at once
   const SHARE_BAR = { Drama: 0.5, Comedy: 0.35 };                        // by 'watched' only
   const ID_PULL = 10, ID_SHARE = 0.1, ID_LEAD = 0.2, ID_BAR = 0.55;
   const CAT_ID = { movies: ['Film Buff', 'movies'], tv: ['Series Binger', 'TV shows'], anime: ['Anime Fan', 'anime'], cartoons: ['Cartoon Fan', 'cartoons'] };
@@ -762,22 +773,29 @@ const mssIdentity = (() => {
   const sc = e => { const v = mssCountedScore(e); return v == null ? null : Number(v); };
   const mean = s => s.length ? s.reduce((p, q) => p + q, 0) / s.length : null;
   const short = g => g === 'Science Fiction' ? 'Sci-Fi' : g;
-  const word = g => typeof MSSI18n !== 'undefined' && !/^en/.test(MSSI18n.lang) ? short(g) : short(g).toLowerCase();   // other languages know the genre's own name only
-  // every genre in what they've watched, most watched first: { g, n titles, s scores, share, a average } — the one source of the card's numbers
+  const WORD = { Kids: 'for kids', Soap: 'soaps', Talk: 'talk shows', 'TV Movie': 'TV movies', 'Magical Girl': 'magical girl stories', Sports: 'about sports',
+    Heist: 'heists', Medical: 'medical drama', Musical: 'musicals', Space: 'set in space', Superhero: 'superhero stories' };   // “12% of what you watch is …”
+  const word = g => typeof MSSI18n !== 'undefined' && !/^en/.test(MSSI18n.lang) ? short(g) : WORD[g] || short(g).toLowerCase();   // other languages know the genre's own name only
+  // every genre in what they've watched, most watched first: { g, n titles, s scores, share, a average } — the one source of the card's numbers.
+  // folded: the same for the genres Automatic counts as another one (Kids…), on their own
   function stats(entries) {
-    const G = {}, w = (entries || []).filter(done); let tagged = 0;
+    const G = {}, F = {}, w = (entries || []).filter(done); let tagged = 0, any = 0;
+    const add = (to, g, v) => { const x = to[g] || (to[g] = { g, n: 0, s: [] }); x.n++; if (v != null) x.s.push(v); };
+    const rows = (of, total) => Object.values(of).map(x => ({ ...x, share: x.n / total, a: mean(x.s) })).sort((a, b) => b.n - a.n);
     w.forEach(e => {
-      const gs = new Set((typeof mssGenreList === 'function' ? mssGenreList(e.genres) : (e.genres || [])).map(g => g in GENRE_ALIAS ? GENRE_ALIAS[g] : g).filter(Boolean));
+      const own = typeof mssGenreList === 'function' ? mssGenreList(e.genres) : (e.genres || []), v = sc(e);
+      if (own.length) any++;
+      own.forEach(g => { if (g in GENRE_ALIAS) add(F, g, v); });
+      const gs = new Set(own.map(g => g in GENRE_ALIAS ? GENRE_ALIAS[g] : g).filter(Boolean));
       if (!gs.size) return;
       tagged++;
-      const v = sc(e);
-      gs.forEach(g => { const x = G[g] || (G[g] = { g, n: 0, s: [] }); x.n++; if (v != null) x.s.push(v); });
+      gs.forEach(g => add(G, g, v));
     });
-    return { w, tagged, list: Object.values(G).map(x => ({ ...x, share: x.n / tagged, a: mean(x.s) })).sort((a, b) => b.n - a.n) };
+    return { w, tagged, list: rows(G, tagged), folded: rows(F, any) };
   }
-  const picksOf = p => { const v = p?.profile_layout?.idn; return Array.isArray(v) ? [...new Set(v)].filter(g => IDENTITY[g]).slice(0, 3) : []; };
+  const picksOf = p => { const v = p?.profile_layout?.idn; return Array.isArray(v) ? [...new Set(v)].filter(g => MSS_ALL_GENRES.includes(g)).slice(0, 3) : []; };
   function identity(entries, you = 'you watch', by = 'both', picks = []) {
-    const { w, tagged, list } = stats(entries), enough = w.length >= MSS_ID_MIN;
+    const { w, tagged, list, folded } = stats(entries), enough = w.length >= MSS_ID_MIN;
     if (!enough && !picks.length) return { n: w.length };
     const all = w.map(sc).filter(v => v != null), avg = mean(all), mv = w.length ? w.filter(isMovie).length / w.length : 0;
     const out = { n: w.length, avg, tags: [],
@@ -786,8 +804,8 @@ const mssIdentity = (() => {
     const tag = x => ({ g: short(x.g), pct: x.n ? Math.max(1, Math.round(x.share * 100)) : null, avg: x.a });
     const line = x => `${tag(x).pct}% of what ${you} is ${word(x.g)}` + (x.a != null ? ` · rated ${x.a.toFixed(2)} across ${x.s.length} ${x.s.length === 1 ? 'title' : 'titles'}` : '');
     if (picks.length) {
-      const mine = picks.map(g => list.find(x => x.g === g) || { g, n: 0, s: [], share: 0, a: null }), top = mine[0];
-      return { ...out, picked: true, tags: mine.map(tag), name: IDENTITY[top.g], key: top.g, why: top.n ? line(top) : 'A favorite genre, nothing watched in it yet' };
+      const mine = picks.map(g => (g in GENRE_ALIAS ? folded : list).find(x => x.g === g) || { g, n: 0, s: [], share: 0, a: null }), top = mine[0];
+      return { ...out, picked: true, tags: mine.map(tag), name: nameOf(top.g), key: top.g, why: top.n ? line(top) : 'A favorite genre, nothing watched in it yet' };
     }
     const none = why => ({ ...out, name: 'All-Rounder', key: 'All-Rounder', why });
     if (by === 'both' && tagged >= w.length / 2) {
@@ -814,7 +832,7 @@ const mssIdentity = (() => {
     if (top.n / w.length < 0.5) return none('A bit of everything — no kind of title takes over');
     return { ...out, name: CAT_ID[top.c][0], key: top.c, why: `${Math.round(top.n / w.length * 100)}% of what ${you} is ${CAT_ID[top.c][1]}` };
   }
-  return Object.assign(identity, { stats, picks: picksOf, genres: Object.keys(IDENTITY).map(g => ({ g, label: short(g), name: IDENTITY[g] })) });
+  return Object.assign(identity, { stats, picks: picksOf, genres: MSS_ALL_GENRES.map(g => ({ g, label: short(g), name: nameOf(g) })) });
 })();
 
 /* ── Taste match (Social → Compare, friend cards, friends' profiles) ──

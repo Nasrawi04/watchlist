@@ -672,30 +672,51 @@ const MSSProfile = (() => {
   async function idEdit() {
     if (!O()?.editable) return;
     await mssLoadScript('js/panel.js');
-    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Entertainment identity', subtitle: 'Shown on your profile, for everyone', body: '<div id="pfIdn"></div>' });
+    const h = MSSPanel.open({ size: 'S', kind: 'generic', sheet: 'tall', title: 'Entertainment identity', subtitle: 'Shown on your profile, for everyone', body: '<div id="pfIdn"></div>' });
     idDraw();
     h.body.addEventListener('click', ev => {
       const b = ev.target.closest('button[data-idn]'); if (!b) return;
       const g = b.dataset.g, now = idPicks();
       if (b.dataset.idn === 'auto') return idSet([], '[data-idn="auto"]');
       if (b.dataset.idn === 'first') return idSet([g, ...now.filter(x => x !== g)], `[data-idn="off"][data-g="${g}"]`);
-      if (now.includes(g)) return idSet(now.filter(x => x !== g), `[data-idn="pick"][data-g="${g}"]`);
-      if (now.length >= 3) return showToast('Three at most. Take one off first.');
-      idSet([...now, g], `[data-idn="pick"][data-g="${g}"]`);
+      if (!now.includes(g) && now.length >= 3) return showToast('Three at most. Take one off first.');
+      const at = `[data-idn="pick"][data-g="${g}"]`, y = b.getBoundingClientRect().top;
+      idSet(now.includes(g) ? now.filter(x => x !== g) : [...now, g], at);
+      const to = h.body.querySelector(at), sc = to?.closest('.lyr-body');
+      if (sc) sc.scrollTop += to.getBoundingClientRect().top - y;                          // your three grow above the list: what you tapped stays put
     });
+    h.body.addEventListener('input', ev => { if (ev.target.id === 'pfIdnQ') idList(); });
   }
   function idDraw(focus) {
     const box = document.getElementById('pfIdn'); if (!box || !O()) return;
     const now = idPicks(), all = mssIdentity.genres, by = g => all.find(x => x.g === g), auto = identityOf(O().entries, true, []);
-    const st = mssIdentity.stats(O().entries).list, share = g => st.find(x => x.g === g)?.share || 0, sorted = [...all].sort((a, b) => share(b.g) - share(a.g) || a.g.localeCompare(b.g));
-    box.innerHTML = `<button type="button" class="mss-choice" data-idn="auto" aria-pressed="${!now.length}" aria-checked="${!now.length}"><span class="pf-idp-m" aria-hidden="true">${auto.name ? idEmblem(auto.key, 48) : icon('sparkles', 22)}</span>
+    // the search stays (what's typed in it too); only what's around it is drawn again
+    if (!box.firstElementChild) box.innerHTML = `<div id="pfIdnTop"></div>
+      <div class="lyr-search pf-idp-q"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>
+        <input id="pfIdnQ" class="lyr-field" type="search" placeholder="Search genres…" aria-label="Search genres…" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+      <div id="pfIdnAll"></div>`;
+    document.getElementById('pfIdnTop').innerHTML = `<button type="button" class="mss-choice" data-idn="auto" aria-pressed="${!now.length}" aria-checked="${!now.length}"><span class="pf-idp-m" aria-hidden="true">${auto.name ? idEmblem(auto.key, 48) : icon('sparkles', 22)}</span>
         <span class="mss-choice-t"><b>Automatic</b><small>${auto.name ? `<span>${esc(auto.name)}</span> · ` : ''}<span>From what you watch and how you rate it</span></small></span></button>
       <h3 class="pf-ph-h">Or pick your genres</h3><p class="pf-muted pf-look-note">Up to three. The first one gives you your name.</p>
       ${now.length ? `<ol class="pf-idp-mine">${now.map((g, i) => `<li><span class="pf-idp-n" aria-hidden="true">${i + 1}</span><span class="pf-idp-m" aria-hidden="true">${idEmblem(g, 48)}</span><span class="pf-idp-t"><b>${esc(by(g).label)}</b><small>${esc(by(g).name)}</small></span>
-        ${i ? `<button type="button" class="pf-link" data-idn="first" data-g="${esc(g)}" aria-label="Make ${esc(by(g).label)} first">Make first</button>` : ''}<button type="button" class="pf-idp-x" data-idn="off" data-g="${esc(g)}" aria-label="Remove ${esc(by(g).label)}">${icon('x', 14)}</button></li>`).join('')}</ol>` : ''}
-      <div class="pf-idp-grid" role="group" aria-label="Genres">${sorted.map(x => { const on = now.includes(x.g); return `<button type="button" class="pf-idp-g" data-idn="pick" data-g="${esc(x.g)}" aria-pressed="${on}"${!on && now.length >= 3 ? ' aria-disabled="true"' : ''}>
-        <span aria-hidden="true">${idEmblem(x.g, 50)}</span><b>${esc(x.label)}</b></button>`; }).join('')}</div>`;
+        ${i ? `<button type="button" class="pf-link" data-idn="first" data-g="${esc(g)}" aria-label="Make ${esc(by(g).label)} first">Make first</button>` : ''}<button type="button" class="pf-idp-x" data-idn="off" data-g="${esc(g)}" aria-label="Remove ${esc(by(g).label)}">${icon('x', 14)}</button></li>`).join('')}</ol>` : ''}`;
+    idList();
     if (focus) box.querySelector(focus)?.focus({ preventScroll: true });
+  }
+  /* Every genre on the site: the six you watch most, then the rest A to Z; searching goes through all of them (by genre or by its name, in your language) */
+  function idList() {
+    const box = document.getElementById('pfIdnAll'); if (!box || !O()) return;
+    const raw = document.getElementById('pfIdnQ').value.trim(), q = raw.toLowerCase(), now = idPicks(), st = mssIdentity.stats(O().entries), tr = s => mssT(s);
+    const share = Object.fromEntries([...st.list, ...st.folded].map(x => [x.g, x.share])), all = [...mssIdentity.genres].sort((a, b) => tr(a.label).localeCompare(tr(b.label), MSSI18n.locale));
+    const grid = (list, label) => `<div class="pf-idp-grid" role="group" aria-label="${label}">${list.map(x => { const on = now.includes(x.g); return `<button type="button" class="pf-idp-g" data-idn="pick" data-g="${esc(x.g)}" aria-pressed="${on}"${!on && now.length >= 3 ? ' aria-disabled="true"' : ''}>
+        <span aria-hidden="true">${idEmblem(x.g, 50)}</span><b>${esc(x.label)}</b></button>`; }).join('')}</div>`;
+    if (q) {
+      const hit = all.filter(x => [x.g, x.label, x.name, tr(x.label), tr(x.name)].some(s => s.toLowerCase().includes(q)));
+      box.innerHTML = hit.length ? grid(hit, 'Genres') : `<div class="dp-empty" role="status">No genre like “${esc(raw)}” here.</div>`;
+      return;
+    }
+    const top = all.filter(x => share[x.g]).sort((a, b) => share[b.g] - share[a.g]).slice(0, 6), rest = all.filter(x => !top.includes(x));
+    box.innerHTML = top.length ? `<h3 class="pf-ph-h">Most watched genres</h3>${grid(top, 'Most watched genres')}<h3 class="pf-ph-h">More genres</h3>${grid(rest, 'More genres')}` : grid(rest, 'Genres');
   }
   let idQ = Promise.resolve();
   function idSet(list, focus) {
