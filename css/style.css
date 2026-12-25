@@ -3782,7 +3782,7 @@ textarea.field-input { resize:vertical; min-height:80px; line-height:1.5; }
 }
 
 /* Ratings curve (rating-curve.js) — under the side stats on profiles, and on top of ratings.html.
-   11 bars, one per point and one for a 10 (.rc-pts; the MSF breakdown: 20 half-point ones). Classes are rc-* only (the site's own .empty has big padding). Heights are pixels: --rc-h is a column, --k each bar's share (no % heights — Safari
+   11 bars, one per point and one for a 10 (.rc-pts; a season's chart: one per episode). Classes are rc-* only (the site's own .empty has big padding). Heights are pixels: --rc-h is a column, --k each bar's share (no % heights — Safari
    resolved them against the wrong box and drew the bars below the line). */
 .rc-box { --rc-h:84px; margin-top:14px; background:var(--card); border:0.5px solid var(--border); border-radius:var(--radius-lg); padding:14px 16px 12px; }
 .rc-here { --rc-h:120px; }
@@ -3790,28 +3790,27 @@ textarea.field-input { resize:vertical; min-height:80px; line-height:1.5; }
 .rc-title { font-family:'Oswald',var(--sans); font-size:12px; font-weight:600; letter-spacing:1.4px; text-transform:uppercase; color:var(--olive-light); }
 /* the total — or, on a hovered / tapped bar, "8.5–8.99 · ★ 46" in the score style */
 .rc-total { font-family:var(--bebas); font-size:17px; letter-spacing:.3px; line-height:1; color:var(--olive-light); white-space:nowrap; }
-/* the bars touch: one rounded panel behind them all */
-.rc-plot { display:grid; grid-template-columns:repeat(20,minmax(0,1fr)); align-items:end; border-radius:6px; overflow:hidden; background:var(--olive-faint); }
+.rc-plot { display:grid; align-items:end; }
 .rc-col { position:relative; display:block; box-sizing:border-box; width:100%; min-width:0; margin:0; padding:0; height:var(--rc-h); text-decoration:none; outline-offset:-2px; }
-.rc-bar { position:absolute; left:0; right:0; bottom:0; height:calc(var(--rc-h) * var(--k, 0)); background:var(--olive); transition:background var(--trans) var(--ease); }
+.rc-bar { position:absolute; left:0; right:0; bottom:0; }
 a.rc-col { cursor:pointer; }
-/* a hairline between bars — drawn on the bars only, so the empty space above stays one piece */
-.rc-col + .rc-col .rc-bar { box-shadow:inset 1px 0 0 var(--card); }
-a.rc-col:hover .rc-bar, a.rc-col:focus-visible .rc-bar, .rc-col.rc-sel .rc-bar { background:var(--olive-light); }
 .rc-axis { display:flex; justify-content:space-between; margin-top:7px; }
 .rc-axis span { font-family:var(--bebas); font-size:14px; letter-spacing:.4px; color:var(--text-2); }
-/* Your ratings, a bar per point (owner's pick "A, score colours", 24 Dec 2026): each in its score level's colour (st-* on the
+/* Every curve, a bar per point (owner's pick "A, score colours", 24 Dec 2026): each in its score level's colour (st-* on the
    column), its number of titles on top, the point under it; an empty point keeps a thin line. The bar you're on stays bright. */
 .rc-plot.rc-pts, .rc-axis-pts { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:4px; }
-.rc-plot.rc-pts { overflow:visible; border-radius:0; background:none; }
 .rc-pts .rc-col { height:calc(var(--rc-h) + 18px); border-radius:5px; }
-.rc-plot.rc-pts .rc-col .rc-bar { height:max(3px, calc(var(--rc-h) * var(--k, 0))); border-radius:5px 5px 0 0; background:var(--st-fill, var(--olive)); box-shadow:none; transition:opacity var(--trans) var(--ease); }
+.rc-plot.rc-pts .rc-col .rc-bar { height:max(3px, calc(var(--rc-h) * var(--k, 0))); border-radius:5px 5px 0 0; background:var(--st-fill, var(--olive)); transition:opacity var(--trans) var(--ease); }
 .rc-plot.rc-pts .rc-col.rc-empty .rc-bar { border-radius:2px; background:var(--border); }
 .rc-num { position:absolute; inset-inline:-4px; bottom:calc(max(3px, var(--rc-h) * var(--k, 0)) + 3px); text-align:center; font:400 13px/1 var(--bebas); color:var(--text); white-space:nowrap; }
 .rc-pts:has(.rc-sel) .rc-col:not(.rc-sel) .rc-bar, .rc-here .rc-pts:not(:has(.rc-sel)) .rc-col:not(.rc-on) .rc-bar { opacity:.4; }
 .rc-axis-pts { margin-top:0; padding-top:6px; border-top:1px solid var(--border); }
 .rc-axis-pts span { font-size:13px; letter-spacing:0; text-align:center; }
 .rc-here .rc-axis-pts { padding-top:7px; }
+/* a season, episode by episode (MSSCurve.series): thin bars in long seasons, so a number may be wider than its bar; the peak's reads larger */
+.rc-series .rc-num { inset-inline:-14px; }
+.rc-series .rc-on .rc-num { font-size:15px; }
+.rc-axis-pts.is-ends { display:flex; }
 .rc-none { font-size:12.5px; color:var(--text-2); padding:6px 0 2px; }
 /* ── MSF breakdown (MSSCurve.fromCounts / open): the curve's bars in the confirm card ── */
 .mss-msf-body .rc-box { --rc-h:160px; }
@@ -3825,14 +3824,9 @@ a.rc-col:hover .rc-bar, a.rc-col:focus-visible .rc-bar, .rc-col.rc-sel .rc-bar {
 button.rc-col { border:0; background:none; font:inherit; color:inherit; cursor:default; -webkit-appearance:none; appearance:none; }
 button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offset:-2px; }
 @media (prefers-reduced-motion:reduce) { .rc-bar, .rc-plot.rc-pts .rc-col .rc-bar { transition:none; } }
-/* The MSF graph: the profile's curve in the rating scale's colours; a bar grows a little under the pointer (owner, 3 Dec 2026) */
+/* The MSF graph: the profile's curve, a little taller */
 .rc-msf { --rc-h:150px; }
 .mss-msf-body .rc-box.rc-msf { --rc-h:170px; margin-top:0; }
-.rc-plot.rc-plot-msf { overflow:visible; }
-.rc-plot-msf .rc-bar { border-radius:3px 3px 0 0; background:var(--st-fill, var(--olive)); transition:left .16s var(--ease), right .16s var(--ease), height .16s var(--ease); }
-.rc-plot-msf .rc-col:is(:hover, :focus-visible, .rc-sel) { z-index:1; }
-.rc-plot-msf .rc-col:not(.rc-empty):is(:hover, :focus-visible, .rc-sel) .rc-bar { left:-2px; right:-2px; height:calc(var(--rc-h) * var(--k, 0) + 5px); background:var(--st-fill, var(--olive)); box-shadow:none; }
-@media (prefers-reduced-motion:reduce) { .rc-plot-msf .rc-bar { transition:none; } }
 
 /* Laptops: the side stats scroll inside themselves so the curve under them is always in view */
 @media(min-width:901px) {
@@ -6631,8 +6625,12 @@ html.mss-sideways body { overflow:hidden; }
 @media(max-width:640px) {
   /* Discover's phone hero (owner, 11 Dec 2026): a tall picture, clear at the top, and everything on it at the bottom — the
      name on the picture (no glass box), its numbers in one glass strip under it (was a card under the hero, 4 Dec) */
-  .lh { min-height:520px; margin-bottom:12px; padding:14px 16px 16px; border-radius:18px; gap:12px; }
-  :is(.lh, .lh.dh) .lh-shade { background:linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,.2) 30%, rgba(0,0,0,.78) 64%, rgba(0,0,0,.9) 100%); }   /* white text ≥ 4.5:1 on any picture (.df-shade's) */
+  /* 420px (owner, 25 Dec 2026: "a little bit shorter so the picture can show … better"; was 520): a shorter box shows more of a wide picture's width */
+  .lh { min-height:420px; margin-bottom:12px; padding:14px 16px 16px; border-radius:18px; gap:12px; }
+  /* the dark starts just above the words, however many there are, so the picture over them stays clear and white text reads ≥ 4.5:1 on any picture */
+  :is(.lh, .lh.dh) .lh-shade { background:rgba(0,0,0,.2); }
+  .lh:not(.is-skel) .lh-in { position:relative; }
+  .lh:not(.is-skel) .lh-in::before { content:''; position:absolute; z-index:-1; inset:-84px -16px -16px; pointer-events:none; background:linear-gradient(180deg, transparent 0, rgba(0,0,0,.6) 84px, rgba(0,0,0,.74) 130px, rgba(0,0,0,.88) 100%); }
   .lh-in { flex-direction:column; align-items:stretch; gap:14px; }
   .lh .lh-text { padding:0; border:0; background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
   .lh .lh-title { font-size:32px; }
@@ -10271,17 +10269,14 @@ a.mh-more:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px;
 /* ── Score spread (→ profile): a bar per score, green; the 9.80+ part gold ── */
 .mh-spread { flex:1; display:flex; flex-direction:column; color:inherit; text-decoration:none; border-radius:12px; }
 .mh-spread:focus-visible { outline:2px solid var(--mc-focus); outline-offset:4px; }
-.mh-bars { flex:1; display:flex; align-items:stretch; gap:clamp(4px, .5vw, 8px); min-height:150px; }
-.mh-sb { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; }
-.mh-sb small { font:700 11px var(--sans); color:var(--text-2); min-height:13px; }
-.mh-sb i { position:relative; display:block; width:100%; max-width:36px; min-height:0; border-radius:6px 6px 2px 2px; background:var(--st, var(--score-mine)); overflow:hidden; }
-.mh-sb i em { position:absolute; inset:0 0 auto; background:var(--st-gold-fill); }
-.mh-sb b { font:400 15px/1 var(--bebas); color:var(--text-2); }
+.mh-bars { position:relative; flex:1; display:flex; align-items:stretch; gap:4px; min-height:150px; }
+.mh-bars::after { content:''; position:absolute; inset-inline:0; bottom:21px; height:1px; background:var(--border); }   /* the line the bars stand on, as on the profile's chart */
+.mh-sb { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.mh-sb small { font:400 13px/1 var(--bebas); color:var(--text); min-height:13px; margin-bottom:3px; }
+.mh-sb i { display:block; width:100%; min-height:3px; border-radius:5px 5px 0 0; background:var(--st-fill, var(--score-mine)); }
+.mh-sb.is-none i { border-radius:2px; background:var(--border); }
+.mh-sb b { font:400 15px/1 var(--bebas); color:var(--text-2); padding-top:7px; }
 .mh-spread:hover .mh-sb i { filter:brightness(1.08); }
-.mh-spread-key { display:flex; align-items:center; gap:6px; margin-top:10px; font:600 11.5px var(--sans); color:var(--text-3); }
-.mh-spread-key i { width:10px; height:10px; border-radius:3px; background:var(--score-mine); }
-.mh-spread-key i.is-gold { margin-inline-start:8px; background:var(--st-gold-fill); }
-.mh-spread-key i:not(.is-gold) { background:linear-gradient(90deg, var(--st-bad), var(--st-mixed), var(--st-great), var(--st-outstanding)); }
 
 /* ── Discover: the Discover page's tiles, a little shorter ── */
 /* the four Top 250s two by two (owner, 27 Nov 2026), compact tiles; four in a row when full width on a computer */

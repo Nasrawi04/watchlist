@@ -361,7 +361,7 @@ const MSSShowPage = (() => {
     const empty = { unwatched: 'You’ve watched every episode of this season.', top: 'Rate an episode you’ve watched and it shows up here.', all: 'TMDB has no episodes for this season yet.' }[P.filter];
     return sec(`${eps.length} episode${eps.length === 1 ? '' : 's'}`, list.length ? `<div class="tp-eps">${list.map(ep => epRowHTML(ep, s, eps)).join('')}</div>` : `<p class="sp-empty">${empty}</p>`, tools, 'sp-eps', 'spEps');
   }
-  // The season, episode by episode: the MSF ratings curve with a bar per episode — TMDB's scores (or yours)
+  // The season, episode by episode: the ratings curve's bars, one per episode — TMDB's scores (or yours)
   function chartHTML() {
     const { s, season: sn } = P, eps = sn.episodes;
     if (!eps.some(x => tmdbOf(x) != null)) return '';
@@ -370,7 +370,7 @@ const MSSShowPage = (() => {
     const scored = eps.filter(x => val(x) != null), peak = scored.slice().sort((a, b) => val(b) - val(a))[0];
     const avg = scored.length ? scored.reduce((a, x) => a + val(x), 0) / scored.length : null;
     const bars = eps.map(ep => { const v = val(ep);
-      return { v, on: peak && ep.n === peak.n, href: episodeURL(P.show.id, s, ep.n), say: `E${ep.n} · ${v != null ? '★ ' + mssR1(v) : 'not scored'}`,
+      return { n: ep.n, v, on: peak && ep.n === peak.n, href: episodeURL(P.show.id, s, ep.n), say: `E${ep.n} · ${v != null ? '★ ' + mssR1(v) : 'not scored'}`,
         label: `Episode ${ep.n}, ${ep.name}: ${v != null ? `${mssR1(v)} ${mineOn ? 'your rating' : 'on TMDB'}` : 'no score'}` }; });
     const rated = eps.filter(x => P.mine[`${s}:${x.n}`] != null && tmdbOf(x) != null), above = rated.filter(x => P.mine[`${s}:${x.n}`] >= tmdbOf(x)).length;
     const line = peak ? `<p class="sp-insight">${mineOn ? 'Your' : 'TMDB’s'} peak is <b translate="no">E${peak.n} · ${esc(peak.name)}</b> (${mssR1(val(peak))}).${rated.length ? ` You scored ${above} of ${rated.length} episode${rated.length === 1 ? '' : 's'} at or above TMDB.` : ''}</p>` : '';

@@ -77,16 +77,16 @@ const MSSRaters = (() => {
       Object.assign(e, { entry_id: e.id, username: p.username, avatar_url: p.avatar_url, like_count: e._r.like, dislike_count: e._r.dislike });
     });
     const total = Math.max(bd ? Number(bd.total) : Number(msf.count) || 0, counted(found).length);
-    let buckets = bd ? bd.buckets.map(Number) : null, avg = bd ? Number(bd.avg_score) : msf.avg;
+    let points = null, avg = bd ? Number(bd.avg_score) : msf.avg;
     // under 2 ratings the database keeps the graph back (it could give someone away) — but when you can
     // already see every rating, the graph shows nothing new: draw it from the list
-    const cnt = counted(rows);
-    if (!buckets && cnt.length && cnt.length >= total) {
-      buckets = Array(20).fill(0);
-      cnt.forEach(e => { buckets[Math.max(0, Math.min(19, Math.floor(score(e) * 2 + 1e-9)))]++; });
+    const cnt = counted(rows), marks = cnt.map(e => ({ saved: e.final_score, shown: score(e) }));
+    if (bd) points = MSSCurve.points(bd.buckets, marks);
+    else if (cnt.length && cnt.length >= total) {
+      points = MSSCurve.points(null, marks);
       avg = cnt.reduce((s, e) => s + score(e), 0) / cnt.length;
     }
-    return { me, friends: [...friends], rows, total, avg: avg != null ? Number(avg) : null, buckets };
+    return { me, friends: [...friends], rows, total, avg: avg != null ? Number(avg) : null, points };
   }
   // what the page works with: friends as a Set, each rating's place by score (ties share one — the Ratings page's "#3"), posters filled in
   function ready(v, q) {
@@ -96,7 +96,7 @@ const MSSRaters = (() => {
   }
 
   /* ── the copy on this device ── */
-  const KEEP = 20, V = 2, sideKey = q => { const t = tid(q); return `tr:${t.type}:${t.id}`; };
+  const KEEP = 20, V = 3, sideKey = q => { const t = tid(q); return `tr:${t.type}:${t.id}`; };
   const store = me => (me && typeof MSFStore !== 'undefined' ? MSFStore : null);
   async function kept(q, me) {
     const S = store(me); if (!S) return null;
@@ -143,7 +143,7 @@ const MSSRaters = (() => {
     const tile = (label, v, sub, cls) => `<div class="tv-tile tp-rt-tile ${cls}"><small>${label}</small><em class="${mssTierCls(v).trim()}">${two(v)}</em><span>${esc(sub)}</span></div>`;
     // Community: you and friends beside the ring. The Ratings page has both in its header
     const tiles = st.full ? '' : [mine ? tile('You', score(mine), 'Your score', 'is-you') : '', fr.n ? tile('Friends', fr.avg, `${fr.n} rated`, 'is-friends') : ''].join('');
-    const graph = MSSCurve.fromCounts(d.buckets ? { total: n, avg_score: avg, buckets: d.buckets } : null, { few: n, title: 'How it’s spread' });
+    const graph = MSSCurve.fromCounts(d.points ? { total: n, avg_score: avg, points: d.points } : null, { few: n, title: 'How it’s spread' });
     return `<section class="tv-sec tp-rt-sum" aria-labelledby="tpRtScoreH">
       <div class="tv-sec-h"><h3 id="tpRtScoreH">MSF score</h3></div>
       <div class="tp-rt-top">

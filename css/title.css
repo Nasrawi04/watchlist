@@ -399,7 +399,6 @@ a.tp-scard { text-decoration:none; }
 .sp-chart .rc-box { --rc-h:128px; margin:0; padding:0; border:none; background:none; }
 .sp-chart-sw { margin:0; }
 .sp-chart-sw .pn-toggle-btn { min-height:32px; padding:0 12px; font-size:12px; }
-.rc-series .rc-col.rc-on .rc-bar { background:var(--tv-green, var(--p-forest-300)); }   /* the peak: MSF's bright green, in both themes (not gold — owner) */
 .sp-insight { margin:12px 0 0; font:500 13px/1.55 'Manrope',var(--sans); color:var(--text-2); }
 .sp-insight b { color:var(--text); }
 

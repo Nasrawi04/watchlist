@@ -412,20 +412,18 @@ const MSSHome = (() => {
     }).join(''));
   }
 
-  /* ── Score spread: how many titles got each score (1–10). Each bar in its tier's colour (the rating
-       scale); the part that's 9.90 or higher (Masterpiece) is gold — the same rule as the score itself. → your profile ── */
+  /* ── Score spread: how many titles got each score — the profile's Ratings chart (owner, 25 Dec 2026: "every curve"): 11 bars, one
+       per point and one for a perfect 10, each in its score level's colour with its count on top; an empty point is a thin line. → your profile ── */
   function wSpread() {
-    const g = glance(), b = Array.from({ length: 11 }, () => ({ n: 0, gold: 0 }));
-    g.scores.forEach(s => { const k = Math.max(0, Math.min(10, Math.floor(s))); b[k].n++; if (mssIsGold(s)) b[k].gold++; });
-    const from = Math.max(1, Math.min(...g.scores.map(s => Math.floor(s)).concat([5]))), keys = [];
-    for (let k = from; k <= 10; k++) keys.push(k);
-    const max = Math.max(1, ...keys.map(k => b[k].n));
-    const label = `Score spread: ${keys.filter(k => b[k].n).map(k => `${b[k].n} at ${k === 10 ? '10' : k}`).join(', ') || 'no scores yet'}. Open your profile`;
+    const g = glance(), b = Array(11).fill(0), keys = [...b.keys()];
+    g.scores.forEach(s => { b[Math.max(0, Math.min(10, Math.floor(s)))]++; });
+    const max = Math.max(1, ...b);
+    const label = `Score spread: ${keys.filter(k => b[k]).map(k => `${b[k]} at ${k}`).join(', ') || 'no scores yet'}. Open your profile`;
     return head('spread', `<span class="lf-sub">${g.rated} rated</span>`)
       + `<a class="mh-spread" href="${to('profile.html#ratings')}" aria-label="${esc(label)}"><span class="mh-bars" aria-hidden="true">${keys.map(k => {
-        const x = b[k], hgt = x.n ? Math.max(4, Math.round(x.n / max * 100)) : 0, gp = x.n ? Math.round(x.gold / x.n * 100) : 0;
-        return `<span class="mh-sb${mssTierCls(k)}"><small>${x.n || ''}</small><i style="height:calc((100% - 38px) * ${(hgt / 100).toFixed(3)})">${gp ? `<em style="height:${gp}%"></em>` : ''}</i><b>${k}</b></span>`;
-      }).join('')}</span><span class="mh-spread-key" aria-hidden="true"><i></i>Your scores<i class="is-gold"></i>Masterpiece 9.90+</span></a>`;
+        const c = b[k], share = c ? Math.max(0.04, c / max) : 0;
+        return `<span class="mh-sb${c ? mssTierCls(k) : ' is-none'}"><small>${c || ''}</small><i style="height:calc((100% - 38px) * ${share.toFixed(3)})"></i><b>${k}</b></span>`;
+      }).join('')}</span></a>`;
   }
 
   /* ── Discover: the Discover page's list tiles (three posters fanned, then the list's name) ── */
@@ -634,7 +632,7 @@ const MSSHome = (() => {
         return favGrid(n(k, i => `<span class="mh-fav is-r${i + 1}" style="--span:${favSpan(i + 1, k)}"><span class="mh-fav-tx"><span class="mh-fav-title">Sample title</span></span></span>`), k); },
       watchlist: () => rail('', n(7, () => poster({ meta: '2h 10m' }))),
       waiting: () => rail('', n(6, () => poster({ sub: '<span class="mh-next">Next: S2 E1 · 12 Dec</span>' }))),
-      spread: () => `<div class="mh-spread"><span class="mh-bars">${n(6, i => `<span class="mh-sb"><small>${i}</small><i style="height:${20 + i * 14}%"></i><b>${i + 5}</b></span>`)}</span></div>`,
+      spread: () => `<div class="mh-spread"><span class="mh-bars">${n(11, i => `<span class="mh-sb"><small>${i}</small><i style="height:${i < 4 ? 3 : 10 + (i - 3) * 9}%"></i><b>${i}</b></span>`)}</span></div>`,
       week: () => `<ul class="mh-week">${n(3, () => `<li><span class="mh-wk"><span class="mh-wk-day">Tue 12</span><span class="mh-wk-p"></span><span class="mh-wk-t"><b>Sample show</b><small>S1 E4 · Episode</small></span></span></li>`)}</ul>`,
       medals: () => `<ul class="mh-medals">${n(2, () => `<li><span class="mh-medal"><span class="mh-medal-t"><b>Challenge name</b><small>3 of 10 · 30%</small></span><span class="lp-bar"><i style="width:30%"></i></span></span></li>`)}</ul>`,
       recs: () => rail('', n(6, () => poster({ tmdb: '7.9' }))),
