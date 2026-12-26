@@ -104,6 +104,8 @@ const SF = (() => {
     runtime: { header: 'Runtime',      opts: [['runtime_longest', 'Longest'], ['runtime_shortest', 'Shortest']] },
     seasons: { header: 'Season Count', opts: [['seasons_most', 'Most'], ['seasons_least', 'Fewest']] },
     episodes:{ header: 'Episode Count',opts: [['eps_most', 'Most'], ['eps_least', 'Fewest']] },
+    // how many times you've watched it (the ↻ number on the card); Watched only
+    rewatch: { header: 'Rewatches',    opts: [['rewatch_most', 'Most'], ['rewatch_least', 'Fewest']] },
     // Watchlist priority (MSSPriority, config.js): Must Watch · Want to Watch · Eventually; newest added first within a level
     priority:{ header: 'Priority',     opts: [['priorityHigh', 'Must Watch first'], ['priorityLow', 'Eventually first']] },
     // Original list position (items carry _rank) — for ranked lists like Top 250
@@ -247,6 +249,12 @@ const SF = (() => {
         const dir = value.endsWith('_most') ? -1 : 1, by = value.startsWith('eps') ? epsOf : seasonsOf;
         const sh = a.filter(e => !isMovie(e)).sort((x, y) => dir * (by(x) - by(y)));
         out = sh.concat(a.filter(isMovie).sort((x, y) => d(y) - d(x)));
+        break;
+      }
+      // Rewatched titles first either way, the most (or fewest) times on top, then the latest watched; the ones seen once go after them
+      case 'rewatch_most': case 'rewatch_least': {
+        const dir = value === 'rewatch_most' ? -1 : 1, n = mssRewatchCount;
+        out = a.sort((x, y) => ((n(y) > 1) - (n(x) > 1)) || dir * (n(x) - n(y)) || (d(y) - d(x)) || (t(y) - t(x)));
         break;
       }
       case 'episodeNewest': out = a.sort((x, y) => new Date(y.ratings?._last_episode_date || 0) - new Date(x.ratings?._last_episode_date || 0)); break;
@@ -553,7 +561,7 @@ const SF = (() => {
   const rowOn = (r, v) => r.rating ? v.startsWith('rating:') : r.opts.some(([x]) => x === v);
   // each sort's icon on its tile
   const SORT_ICON = { Alphabetical: 'list', Priority: 'flame', Added: 'bookmark', 'Release Date': 'calendar', Episode: 'tv', Ratings: 'ratingStar', Runtime: 'clock',
-    'Season Count': 'layers', 'Episode Count': 'episodes', Rank: 'trophy', 'Specific Rating': 'star' };
+    'Season Count': 'layers', 'Episode Count': 'episodes', Rewatches: 'repeat', Rank: 'trophy', 'Specific Rating': 'star' };
   function sortBodyHTML() {
     const s = S(cur.scope), staged = stagedSort;
     return `<div class="lyr-sec"><h3 class="lyr-sec-h" id="sfSortH">Sort by</h3><div class="lyr-choices is-tiles" role="radiogroup" aria-labelledby="sfSortH">${sortRows().map((r, i) => {

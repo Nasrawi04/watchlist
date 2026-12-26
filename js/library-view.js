@@ -266,8 +266,9 @@ SF.register(LIB_SCOPE, {
     get: function(){ return _libTypes; }, set: _libSetTypes, base: function(sec, v){ return _libBaseEntries(sec, _libAll(v)); } },
   sorts: function(sec){
     var prio = sec === 'queue' && _libPrio() && 'priority';   // your own Watchlist only, after Release Date (owner) — a priority is never shown to anyone else
-    if (!LIB_CAT) return ['alpha','added','release',prio,'ratings','runtime','seasons','episodes'];
-    return ['alpha','added','release',prio, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings'].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
+    var rew = sec === 'completed' && 'rewatch';
+    if (!LIB_CAT) return ['alpha','added','release',prio,'ratings',rew,'runtime','seasons','episodes'];
+    return ['alpha','added','release',prio, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings', rew].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
   },
   lengthKind: function(){ return _libMovieCat ? 'movie' : LIB_CAT === 'tv' ? 'show' : 'mixed'; },
   choiceFilters: function(sec){
