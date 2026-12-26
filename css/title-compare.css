@@ -100,12 +100,15 @@ html.kb-up .tc-bar { visibility:hidden; pointer-events:none; }
 }
 @media (max-width:700px) { .tc-in { padding-inline:12px; gap:12px; } .tc-head .lyr-title { font-size:22px; } }
 
-/* ── Edit rating (your own titles): a small pencil on the poster, the form in a panel beside the towers (a sheet on phones) ── */
-.tc-edit { position:absolute; top:7px; inset-inline-end:7px; z-index:2; display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:50%; background:rgba(255,255,255,.94); color:#1f4a34; box-shadow:0 2px 8px rgba(0,0,0,.4); cursor:pointer; transition:background .15s, color .15s; }
+/* ── Edit rating (your own titles): an Edit button on the poster, the form in a panel beside the towers (a sheet on phones) ── */
+.tc-col .pf-pd-img { container:tc-poster / inline-size; }
+.tc-edit { position:absolute; top:8px; inset-inline-end:8px; z-index:2; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:38px; padding:0 14px; border:2px solid #1f6b45; border-radius:999px; background:#fff; color:#17432f; font:700 14px/1 var(--sans); box-shadow:0 3px 12px rgba(0,0,0,.55); cursor:pointer; transition:background .15s, color .15s; }
+.tc-edit svg { flex:none; }
 .tc-edit:hover, .tc-col.is-editing .tc-edit { background:#1f6b45; color:#fff; }
 .tc-edit:focus-visible { outline:3px solid #fff; outline-offset:-1px; box-shadow:0 0 0 4px #1f6b45; }
-.tc-edit::after { content:''; position:absolute; inset:-7px; }      /* easy to hit with a thumb */
-@container tc (max-width:700px) { .tc-edit { top:5px; inset-inline-end:5px; width:28px; height:28px; } .tc-edit svg { width:13px; height:13px; } }
+.tc-edit::after { content:''; position:absolute; inset:-8px; }      /* easy to hit with a thumb */
+@container tc-poster (max-width:150px) { .tc-edit { top:5px; inset-inline-end:5px; height:30px; padding:0 9px; gap:4px; font-size:12.5px; } .tc-edit svg { width:13px; height:13px; } }
+@container tc-poster (max-width:104px) { .tc-edit { width:32px; height:32px; padding:0; } .tc-edit span { display:none; } }      /* no room beside the rank for the word */
 .tc-col.is-editing .pf-pd-img { outline:3px solid #fff; outline-offset:-3px; }
 html:has(.tc-lyr.is-side.open) .tc-page { margin-inline-end:440px; }
 .lyr.is-side.tc-lyr { background:transparent; }

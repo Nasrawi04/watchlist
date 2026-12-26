@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
    title-compare.js — Compare titles (the Library, Movies / TV Shows / Anime / Cartoons and the Library tab of every profile; owner, 26 Dec 2026)
 
-   2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare. On your own titles a small pencil
+   2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare. On your own titles an Edit button
    changes a rating right there (owner, 26 Dec 2026). Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
    Social › Compare opens a shared title in the same view: one tower per person (people(), compare.html _cmpOpen).
 
@@ -124,7 +124,7 @@ const MSSTitleCompare = (() => {
   /* ── 2 · The skyline ── */
   // view = what stands on the towers. rows() → [{ id, e, pic, name, sub, you }]; score(e): another final score than liveScore;
   // people: faces on the towers, each with its gap to yours; more: what comes under the skyline
-  // edit: a pencil on every poster
+  // edit: an Edit button on every poster
   let ov = null, by = FINAL, view = null, opener = null, draft = null;      // draft: { id, season, ratings } while a rating is being edited
   // a title as it should show now: with the changes being made in the Edit panel
   function now(id) {
@@ -177,7 +177,7 @@ const MSSTitleCompare = (() => {
       let c = had.get(id);
       if (!c) {
         c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = id;
-        c.innerHTML = `<span class="pf-pd-img">${pic}<span class="cg-rank-badge" aria-hidden="true"></span>${view.edit ? `<button type="button" class="tc-edit" data-edit title="Edit rating" aria-label="${esc('Edit rating: ' + name)}">${icon('edit', 15)}</button>` : ''}</span>
+        c.innerHTML = `<span class="pf-pd-img">${pic}<span class="cg-rank-badge" aria-hidden="true"></span>${view.edit ? `<button type="button" class="tc-edit" data-edit title="Edit rating" aria-label="${esc('Edit rating: ' + name)}">${icon('edit', 15)}<span>Edit</span></button>` : ''}</span>
           <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t"${you ? '' : ' translate="no"'}>${esc(name)}</h3>${view.people ? '<p class="tc-gap"></p>' : ''}<p class="tc-sub">${esc(sub)}</p></div>`;
       }
       const rank = v == null ? 0 : 1 + vals.filter(x => x > v).length, badge = c.querySelector('.cg-rank-badge');

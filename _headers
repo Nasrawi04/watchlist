@@ -2,7 +2,7 @@
 # host); frame-ancestors can only be sent as a header, so it's here.
 # X-MSF-Version: the version these files belong to — ALWAYS the same as CACHE_VERSION in sw.js (its install checks it)
 /*
-  X-MSF-Version: msf-v402
+  X-MSF-Version: msf-v403
   Strict-Transport-Security: max-age=300
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -20,11 +20,12 @@
 /manifest*.json
   Cache-Control: no-cache
 
-# Site code: an hour (each deploy bumps sw.js, which fetches the new files anyway)
+# Site code: kept, but checked each time (a quick "not changed"); sw.js answers from the device anyway. It was an hour: after a deploy a
+# page loaded past sw.js (a hard refresh) could mix the new page with the last version's file (owner, 26 Dec 2026: twice)
 /js/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache
 /css/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache
 
 # Files whose name changes when their content does ("! Cache-Control" drops the /js/* hour first), and pictures that never change
 /js/vendor/*

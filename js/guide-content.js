@@ -180,7 +180,7 @@ const MSS_GUIDE = [
       'Each title stands on a tower: the higher your score, the taller it is. Press Final score, Story & Plot or any other rating to see that one. A dash means the title doesn’t have that rating.',
       'On someone’s profile, open their Library tab and press Compare titles: the towers show their ratings. It’s there on your own profile too.',
       'A show you rate season by season shows the average of its seasons.',
-      'You need a score on a title to compare it. On your own titles, press the small pencil on a poster to change its ratings right there: the towers move as you rate, and Save rating keeps it on the title’s Edit page too.',
+      'You need a score on a title to compare it. On your own titles, press Edit on a poster to change its ratings right there: the towers move as you rate, and Save rating keeps it on the title’s Edit page too.',
       'To compare your taste with a friend’s, use Social › Compare.'],
     where: [['Library', 'library.html'], ['A profile › Library', 'profile.html']], k: 'compare titles edit change rating pencil friend profile someone else side by side ratings score difference versus vs rank movies shows anime cartoons two six skyline towers', rel: ['sort-filter', 'grid-list', 'compare'] },
   { id: 'at-a-glance', s: 'library', t: 'At a glance: Recently finished and Recently added',
