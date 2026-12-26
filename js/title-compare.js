@@ -2,8 +2,8 @@
    title-compare.js — Compare titles (the Library, Movies / TV Shows / Anime / Cartoons and the Library tab of every profile; owner, 26 Dec 2026)
 
    2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare; ratings are changed on the title's own page, not here
-   (owner, 26 Dec 2026). (compare.html compares PEOPLE; this is not that.)
-   Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
+   (owner, 26 Dec 2026). Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
+   Social › Compare opens a shared title in the same view: one tower per person (people(), compare.html _cmpOpen).
 
      1 · Picking   every card in the open status gets a tick, in Grid, List and Focus view; a bar at the bottom holds the
                    picks. They stay through a search, a filter, a sort, another view and another status tab.
@@ -118,7 +118,13 @@ const MSSTitleCompare = (() => {
   function stop() { leave(); picks = []; document.querySelector('.lib-cmp-btn')?.focus({ preventScroll: true }); }
 
   /* ── 2 · The skyline ── */
-  let ov = null, by = FINAL;
+  // view = what stands on the towers. rows() → [{ id, e, pic, name, sub, you }]; score(e): another final score than liveScore;
+  // people: faces on the towers, each with its gap to yours; more: what comes under the skyline
+  let ov = null, by = FINAL, view = null, opener = null;
+  const titles = () => ({ title: 'Compare titles', sub: `${theirs() ? _libPro().Their : 'Your'} ratings, highest first`, change: true, back: () => document.querySelector('.lib-cmp-btn'),
+    rows: () => { tidy(); return picks.map(entry).map(e => ({ id: e.id, e, name: e.title, pic: posterHTML(e, 'big', '(max-width:700px) 34vw, 340px'),
+      sub: [mssTypeOf(e.cat, mssIsMovieEntry(e)).label, e.year ? String(e.year).slice(0, 4) : ''].filter(Boolean).join(' · ') })); } });
+  const shown = (e, key) => key === FINAL && view.score ? view.score(e) : value(e, key);
   const value = (e, key) => key === FINAL ? liveScore(e) : mssRatingValue(whole(e) ? { ...e, ratings: mssSeasonsCats(e) } : e, key);
   const text = (e, key, v) => key !== FINAL && !whole(e) && mssEleven(e.ratings, key) ? '11' : key === FINAL ? Number(v).toFixed(2) : mssR1(v);
   // the ratings at least one of them has, each once (Acting and Action are two keys with one name)
@@ -141,29 +147,32 @@ const MSSTitleCompare = (() => {
   }
   function draw() {
     if (!ov) return;
-    tidy();
-    const list = picks.map(entry), all = choices(list);
+    const people = view.rows(), list = people.map(r => r.e), all = choices(list);
     if (by !== FINAL && ![...all.core, ...all.bonus].some(x => x.key === by)) by = FINAL;
     const nav = ov.querySelector('.tc-by'), html = chipsHTML(list), on = nav.contains(document.activeElement);
     if (nav.innerHTML !== html) { nav.innerHTML = html; if (on) nav.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); }
 
-    const rows = list.map((e, i) => ({ e, i, v: value(e, by) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.i - b.i);
+    const rows = people.map((r, i) => ({ ...r, i, v: shown(r.e, by) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.i - b.i);
+    const mine = rows.find(r => r.you)?.v;
     const vals = rows.filter(r => r.v != null).map(r => r.v), top = Math.max(...vals), low = Math.min(...vals, top - 2);   // close scores keep close towers
     const box = ov.querySelector('.tc-sky'), had = new Map([...box.querySelectorAll('.tc-col')].map(c => [c.dataset.tcId, c]));
     const was = new Map([...had].map(([id, c]) => [id, c.getBoundingClientRect()]));
     box.style.setProperty('--n', rows.length); box.dataset.n = rows.length;
-    const cols = rows.map(({ e, v }) => {
-      let c = had.get(e.id);
+    const cols = rows.map(({ id, e, v, pic, name, sub, you }) => {
+      let c = had.get(id);
       if (!c) {
-        c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = e.id;
-        c.innerHTML = `<span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 340px')}<span class="cg-rank-badge" aria-hidden="true"></span></span>
-          <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t" translate="no">${esc(e.title)}</h3><p class="tc-sub">${esc([mssTypeOf(e.cat, mssIsMovieEntry(e)).label, e.year ? String(e.year).slice(0, 4) : ''].filter(Boolean).join(' · '))}</p></div>`;
+        c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = id;
+        c.innerHTML = `<span class="pf-pd-img">${pic}<span class="cg-rank-badge" aria-hidden="true"></span></span>
+          <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t"${you ? '' : ' translate="no"'}>${esc(name)}</h3>${view.people ? '<p class="tc-gap"></p>' : ''}<p class="tc-sub">${esc(sub)}</p></div>`;
       }
       const rank = v == null ? 0 : 1 + vals.filter(x => x > v).length, badge = c.querySelector('.cg-rank-badge');
       c.className = 'tc-col' + (v != null ? mssTierCls(v, { dropped: e.status === 'dropped' }) : ' is-none');
       c.style.setProperty('--f', v == null ? 0 : Math.max(0, (v - low) / (top - low || 1)).toFixed(4));
       badge.hidden = !rank; badge.textContent = rank || ''; badge.className = 'cg-rank-badge ' + (rank && rank <= 3 ? 'cg-rank-' + rank : 'cg-rank-other');
       c.querySelector('.pf-pd-ring').innerHTML = ringHTML(e, v);
+      const gap = c.querySelector('.tc-gap'), d = you || v == null || mine == null ? null : v - mine;
+      if (gap) { gap.className = 'tc-gap' + (d == null || Math.abs(d) < .5 ? '' : d > 0 ? ' is-up' : ' is-down');
+        gap.textContent = d == null ? (you ? (by === FINAL ? 'Your score' : 'Your rating') : '') : Math.abs(d) < .5 ? 'In sync with you' : `${d > 0 ? '+' : '−'}${by === FINAL ? Math.abs(d).toFixed(2) : mssR1(Math.abs(d))} vs you`; }
       return c;
     });
     if (cols.some((c, i) => box.children[i] !== c) || box.children.length !== cols.length) {
@@ -171,7 +180,7 @@ const MSSTitleCompare = (() => {
       if (!mssReducedMotion()) cols.forEach(c => { const a = was.get(c.dataset.tcId), z = c.getBoundingClientRect(); if (a && (Math.abs(a.left - z.left) > 1))
         c.animate([{ transform: `translate(${a.left - z.left}px, ${Math.abs(a.bottom - z.bottom) > 1 ? a.bottom - z.bottom : 0}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
     }
-    backdrop(rows[0]?.e);
+    backdrop(view.of || rows[0]?.e);
   }
   // behind them: the backdrop of the one in front
   async function backdrop(e) {
@@ -182,15 +191,16 @@ const MSSTitleCompare = (() => {
     u = safeURL(u || e.poster_url); if (!u) return el.classList.remove('in');
     const im = new Image(); im.onload = () => { if (el.dataset.of === e.id) { el.style.backgroundImage = `url("${u}")`; el.classList.add('in'); } }; im.src = u;
   }
-  function open() {
-    if (ov || picks.length < MIN) return;
-    leave(); by = FINAL;
-    ov = document.createElement('div'); ov.className = 'tc';
+  function open() { if (!ov && picks.length >= MIN) { leave(); show(titles()); } }
+  function show(v) {
+    if (ov) return;
+    view = v; by = FINAL; opener = document.activeElement;
+    ov = document.createElement('div'); ov.className = 'tc' + (view.people ? ' is-people' : '');
     ov.innerHTML = `<section class="tc-page" role="dialog" aria-modal="true" aria-labelledby="tcT" tabindex="-1"><div class="tc-in">
-        <header class="tc-head"><div class="tc-head-t"><h2 class="lyr-title" id="tcT">Compare titles</h2><p class="lyr-sub">${theirs() ? _libPro().Their : 'Your'} ratings, highest first</p></div>
-          <button type="button" class="lc-btn" data-act="change">${icon('plus', 15)}<span>Change titles</span></button><button type="button" class="lyr-x" data-act="close" aria-label="Close">${icon('x', 18)}</button></header>
+        <header class="tc-head">${view.pic ? `<span class="tc-head-p" aria-hidden="true">${view.pic}</span>` : ''}<div class="tc-head-t"><h2 class="lyr-title" id="tcT"${view.people ? ' translate="no"' : ''}>${esc(view.title)}</h2><p class="lyr-sub">${view.sub}</p></div>
+          ${view.change ? `<button type="button" class="lc-btn" data-act="change">${icon('plus', 15)}<span>Change titles</span></button>` : ''}<button type="button" class="lyr-x" data-act="close" aria-label="Close">${icon('x', 18)}</button></header>
         <div class="tc-main"><div class="tc-by" role="group" aria-label="What the towers show"></div>
-          <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div></div>
+          <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div></div>${view.more ? `<div class="tc-more">${view.more}</div>` : ''}
       </div></section>`;
     ov.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return;
@@ -200,8 +210,8 @@ const MSSTitleCompare = (() => {
     });
     document.body.append(ov);
     MSSDialog.bind(ov, () => away());
+    history.pushState({ ...(history.state || {}), msfCmp: 1 }, '');      // the phone's Back closes the comparison, not the page. Before the popup pins the page: the browser keeps the place it had here
     MSSDialog.open(ov);
-    history.pushState({ ...(history.state || {}), msfCmp: 1 }, '');      // the phone's Back closes the comparison, not the Library
     draw();
   }
   let again = false;
@@ -210,10 +220,10 @@ const MSSTitleCompare = (() => {
     if (!ov) return;
     const o = ov; ov = null;
     MSSDialog.close(o); o.remove();
-    if (again) start(); else { picks = []; setTimeout(() => { if (!MSSDialog.top()) document.querySelector('.lib-cmp-btn')?.focus({ preventScroll: true }); }, 0); }
+    if (again) start(); else { const b = view.back?.() || opener; picks = []; setTimeout(() => { if (!MSSDialog.top() && b?.isConnected) b.focus({ preventScroll: true }); }, 0); }
     again = false;
   }
   addEventListener('popstate', ev => { if (ov && !ev.state?.msfCmp) shut(); });
 
-  return { start };
+  return { start, people: v => show({ ...v, people: true }) };
 })();

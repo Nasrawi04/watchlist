@@ -11004,7 +11004,7 @@ a.pw-tile:hover::after { opacity:1; }
    Any new rounded box with such a picture behind it joins this list (not a fixed one: see below). Off while a box has the keyboard's focus ring,
    which is drawn outside it. */
 :is(.tv-hero, .sp-upnext, .mh-hero, .mh-fav, .pf-fav, .es-fav, .pf-bn-pv, .lh, .lib-pod-in, .lp-card, .msf-row, .df, .rp, .rp-art, .dk-tile,
-  .cp-hero, .mn-band, .fm-card, .ex-hero, .fr-stage, .fr-pv, .dm-hero,
+  .mn-band, .fm-card, .ex-hero, .fr-stage, .fr-pv, .dm-hero,
   :is(.is-dropped, .mss-teen) :is(.msf-card__poster, .msf-row__poster, .lp-poster)):not(:focus-visible), .sc3, .mc { clip-path:border-box; }
 /* Never on a box pinned to the screen (position:fixed): Safari then draws it in the wrong place — the slim title / Editing bar
    floated over the page (owner, 5 Dec 2026). Its picture layers are cut to its corners instead. */

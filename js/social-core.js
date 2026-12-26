@@ -287,7 +287,7 @@ function _frEvents() {
   return ev;
 }
 
-let _cmpMine = null, _cmpMyLists = [], _cmpProfiles = {}, _cmpWith = [], _cmpKey = null, _cmpQuery = '';
+let _cmpMine = null, _cmpMyLists = [], _cmpProfiles = {}, _cmpWith = [], _cmpQuery = '';
 const _cmpKeyOf = e => e.tmdb_id && e.tmdb_type ? `t:${e.tmdb_type}:${e.tmdb_id}` : `n:${e.cat}:${(e.title || '').trim().toLowerCase()}`;
 
 async function _cmpLoad() {

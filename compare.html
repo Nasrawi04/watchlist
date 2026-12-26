@@ -75,7 +75,7 @@
 <script>
 /* ══ COMPARE ══
    1) choose who to compare with   2) see your taste match + shared titles
-   (sortable / filterable)   3) open a title for the full side-by-side. */
+   (sortable / filterable)   3) open a title: a tower per person, in the Compare titles view (js/title-compare.js) */
 // Titles you share with the selected friend(s) — one group per title. A group (2+ friends) only counts titles every one of
 // you has, and the group's average only when all of them rated it (owner, 6 Dec 2026): never one friend standing in for the rest
 function _cmpGroups() {
@@ -177,7 +177,6 @@ async function _frRenderCompare() {
   _cmpWith = _cmpWith.filter(u => _frProfiles[u]).slice(0, _CMP_MAX);
   const uid = _cmpWith[0], me = _cmpProfiles[_fUser.id] || _fProfile;
   const picker = _cmpPickerHTML();
-  if (uid && _cmpKey) return _cmpShowTitle(picker);
   if (_cmpWith.length > 1) return _cmpRenderGroup(picker, me);
   const m = uid ? _cmpMatch(uid) : null;
   const name = uid ? _frName(uid) : '';
@@ -294,10 +293,8 @@ function _cmpToggle(uid) {
   const url = new URL(location.href);
   if (_cmpWith.length) url.searchParams.set('with', _cmpWith.join(',')); else url.searchParams.delete('with');
   history.replaceState(history.state, '', url.pathname + url.search);
-  _cmpKey = null; SF.invalidate && SF.invalidate('frShared'); _frRender();
+  SF.invalidate && SF.invalidate('frShared'); _frRender();
 }
-function _cmpOpen(key) { _cmpKey = key; _frRender(); document.getElementById('frContent').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-function _cmpBack() { _cmpKey = null; _frRender(); }
 
 const _CMP_STATUS = { completed: 'Watched', ongoing: 'To Be Continued', watching: 'Watching', paused: 'Taking a Break', up_next: 'Up Next', queue: 'Watchlist', dropped: 'Dropped' };
 function _cmpFavTags(uid, e) {
@@ -312,11 +309,11 @@ function _cmpListsFor(uid, e) {
   const lists = uid === _fUser.id ? _cmpMyLists : _frLists.filter(l => l.user_id === uid);
   return lists.filter(l => (l.items || []).some(x => mssShowId(x) === e.id)).map(l => l.title);
 }
-function _cmpShowTitle(picker) {
-  const g = _cmpGroups().find(x => x.key === _cmpKey);
-  const c = document.getElementById('frContent');
-  document.getElementById('frToolbar').style.display = 'none';
-  if (!g) { _cmpKey = null; return _frRender(); }
+// A shared title: everyone on a tower, highest first; under them the numbers, favorites and lists, every rating, the reviews
+async function _cmpOpen(key) {
+  const g = _cmpGroups().find(x => x.key === key); if (!g) return;
+  await Promise.all([mssLoadStyle('css/title-compare.css'), mssLoadScript('js/panel.js'), mssLoadScript('js/title-compare.js')]);
+  if (typeof MSSTitleCompare === 'undefined') return showToast('Couldn’t open that. Check your connection and try again.', 'err');
   const me = _fUser.id;
   const people = [me, ..._cmpWith].filter(u => g.byUser[u]);
   const name = u => u === me ? 'You' : _frName(u);
@@ -326,12 +323,13 @@ function _cmpShowTitle(picker) {
   const avg = scored.length ? scored.reduce((a, b) => a + b, 0) / scored.length : null;
   // Ratings can be saved as numbers or numeric text — read both, so nobody's
   // breakdown shows up empty / half-filled
-  const rv = (e, key) => { const v = e?.ratings?.[key]; if (v === '' || v == null) return null; const n = Number(v); return isNaN(n) ? null : n; };
+  const by = Object.fromEntries(people.map(u => { const e = g.byUser[u]; return [e.id, !e._season && mssBySeason(e) ? mssSeasonsCats(e) : e.ratings]; }));      // rated season by season: the average of the seasons
+  const rv = (e, key) => { const v = by[e?.id]?.[key]; if (v === '' || v == null) return null; const n = Number(v); return isNaN(n) ? null : n; };
   const anyEntry = Object.values(g.byUser)[0] || {};
   // The shared groups (config.js), each with only the ratings someone here gave
   const groups = mssRatingGroups(g.cat, g.cat === 'movies' || anyEntry.ratings?._media_type === 'movie' || anyEntry.tmdb_type === 'movie')
     .map(gr => ({ ...gr, items: gr.items.filter(r => people.some(u => rv(g.byUser[u], r.key) != null)) })).filter(gr => gr.items.length);
-  const rows = groups.flatMap(gr => gr.items), el11 = (u, key) => mssEleven(g.byUser[u].ratings, key);      // the rainbow 11 (config.js)
+  const rows = groups.flatMap(gr => gr.items), el11 = (u, key) => mssEleven(by[g.byUser[u].id], key);      // the rainbow 11 (config.js)
   const groupAvg = (gr, u) => { const v = gr.items.map(r => rv(g.byUser[u], r.key)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   // Headline stats
   const pairs = people.filter(u => u !== me).map(u => _frScore(g.byUser[u])).filter(v => v != null);
@@ -343,38 +341,13 @@ function _cmpShowTitle(picker) {
   if (both.length) agree = Math.round(100 * both.filter(r => { const v = people.map(u => rv(g.byUser[u], r.key)).filter(x => x != null); return Math.max(...v) - Math.min(...v) <= 1; }).length / both.length);
   // best-rated category among ones at least two of you rated
   const topRow = both.map(r => { const v = people.map(u => rv(g.byUser[u], r.key)).filter(x => x != null); return { r, avg: v.reduce((a, b) => a + b, 0) / v.length }; }).sort((a, b) => b.avg - a.avg)[0];
-  const card = u => {
-    const e = g.byUser[u], sc = _frScore(e);
-    const diff = u !== me && sc != null && myScore != null ? sc - myScore : null;
-    const fav = _cmpFavTags(u, e), lists = _cmpListsFor(u, e);
-    return `<div class="cp-pcard${u === me ? ' me' : ''}">
-      <div class="cp-pcard-head">${_frAvHTML(prof(u), 34)}<b translate="no">${escHTML(name(u))}</b></div>
-      <div class="cp-pcard-score">${sc != null ? sc.toFixed(2) : '—'}</div>
-      <div class="cp-delta ${diff == null ? 'none' : Math.abs(diff) < .5 ? 'same' : diff > 0 ? 'up' : 'down'}">${diff == null ? (u === me ? 'Your score' : '&nbsp;') : Math.abs(diff) < .5 ? 'In sync with you' : (diff > 0 ? '+' : '') + diff.toFixed(2) + ' vs you'}</div>
-      <div class="cp-pcard-status">${escHTML(_CMP_STATUS[e.status] || e.status)}${e.completed_date ? ` · ${_frDate(e.completed_date).toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}</div>
-      <div class="cp-tags">${fav.map(t => `<span class="cp-tag fav">${escHTML(t)}</span>`).join('')}${lists.map(t => `<span class="cp-tag">${icon('layers', 10)} ${escHTML(t)}</span>`).join('')}${!fav.length && !lists.length ? '<span class="cp-tag-none">Not in favorites or lists</span>' : ''}</div>
-    </div>`;
-  };
-  c.innerHTML = picker + `
-    <button class="cp-back" onclick="_cmpBack()">${icon('arrowRight', 13)} Shared titles</button>
-    <div class="cp-hero">
-      <div class="cp-hero-bg" style="background-image:${cssURL(g.poster_url)}"></div>
-      ${_frPosterHTML(g, 'cp-hero-poster')}
-      <div class="cp-hero-info">
-        <div class="cp-hero-title" translate="no">${escHTML(g.title)}${g.year ? ` <span>${escHTML(String(g.year).slice(0, 4))}</span>` : ''}</div>
-        <div class="fa-meta">${_frTypeBadge(g)}</div>
-        <div class="cp-hero-stats">
-          <div><b>${avg != null ? '★ ' + avg.toFixed(2) : '—'}</b><span>Group avg</span></div>
-          <div><b>${myScore != null ? '★ ' + myScore.toFixed(2) : '—'}</b><span>Your score</span></div>
-          <div><b>${spread != null ? spread.toFixed(2) : '—'}</b><span>Score gap</span></div>
-          ${closest != null ? `<div><b>${closest.toFixed(2)}</b><span>Closest to you</span></div>` : ''}
-          ${agree != null ? `<div><b>${agree}%</b><span>Ratings agree</span></div>` : ''}
-          <div><b>${finished}/${people.length}</b><span>Finished</span></div>
-        </div>
-        ${topRow ? `<div class="cp-hero-line">${icon('ratingStar', 12)} Rated highest together: <b>${escHTML(topRow.r.label)}</b> (${mssR1(topRow.avg)} avg)</div>` : ''}
-      </div>
-    </div>
-    <div class="cp-pcards">${people.map(card).join('')}</div>
+  const sub = e => (_CMP_STATUS[e.status] || e.status) + (e.completed_date ? ` · ${_frDate(e.completed_date).toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric', year: 'numeric' })}` : '');
+  const face = u => { const p = prof(u), src = safeURL(p?.avatar_url); return src ? `<img src="${src}" alt="">` : `<span class="tc-face">${escHTML((p?.username || '?')[0].toUpperCase())}</span>`; };
+  const fact = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  const kept = people.map(u => ({ u, fav: _cmpFavTags(u, g.byUser[u]), lists: _cmpListsFor(u, g.byUser[u]) })).filter(x => x.fav.length || x.lists.length);
+  const more = `<div class="tc-facts">${avg != null ? fact(avg.toFixed(2), 'Group avg') : ''}${spread != null ? fact(spread.toFixed(2), 'Score gap') : ''}${closest != null && pairs.length > 1 ? fact(closest.toFixed(2), 'Closest to you') : ''}${agree != null ? fact(agree + '%', 'Ratings agree') : ''}${fact(`${finished}/${people.length}`, 'Finished')}</div>
+    ${topRow ? `<p class="tc-best">${icon('ratingStar', 12)} Rated highest together: <b>${escHTML(topRow.r.label)}</b> (${mssR1(topRow.avg)} avg)</p>` : ''}
+    ${kept.length ? `<div class="fr-toolbar-title cp-sec">Favorites and lists</div><ul class="tc-kept">${kept.map(({ u, fav, lists }) => `<li>${_frAvHTML(prof(u), 28)}<b${u === me ? '' : ' translate="no"'}>${escHTML(name(u))}</b><span class="cp-tags">${fav.map(t => `<span class="cp-tag fav">${escHTML(t)}</span>`).join('')}${lists.map(t => `<span class="cp-tag" translate="no">${icon('layers', 10)} ${escHTML(t)}</span>`).join('')}</span></li>`).join('')}</ul>` : ''}
     ${rows.length ? `<div class="fr-toolbar-title cp-sec">Ratings breakdown</div>
     <div class="cp-table-wrap"><table class="cp-table"><thead><tr><th>Category</th>${people.map(u => `<th translate="no">${escHTML(name(u))}</th>`).join('')}</tr></thead>
       <tbody>${groups.map((gr, gi) => `${gr.kind === 'bonus' && groups[gi - 1]?.kind !== 'bonus' ? `<tr class="cp-kind"><th scope="rowgroup" colspan="${people.length + 1}">Bonus</th></tr>` : ''}
@@ -386,6 +359,8 @@ function _cmpShowTitle(picker) {
     <div class="fn-grid">${people.filter(u => g.byUser[u].notes && g.byUser[u].notes.trim()).map(u => { const e = g.byUser[u];
       const text = `<blockquote class="fn-text mss-rich" translate="no">${MSSRich.html(e.notes)}</blockquote>`;
       return `<article class="fn-card"><div class="fn-by">${_frAvHTML(prof(u), 22)}<span translate="no">${escHTML(name(u))}</span></div>${mssIsSpoiler(e) && u !== me ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}</article>`; }).join('')}</div>` : ''}`;
+  MSSTitleCompare.people({ title: g.title, pic: _frPosterHTML(g, 'tc-head-img'), sub: 'Everyone’s ratings, highest first', of: g.byUser[me], score: _frScore, more,
+    rows: () => people.map(u => ({ id: u, e: g.byUser[u], name: name(u), pic: face(u), sub: sub(g.byUser[u]), you: u === me })) });
 }
 
 mssSkeleton.define('fr-page', () => mssSkeleton('rows'));
