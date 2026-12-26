@@ -786,11 +786,29 @@ function _libMoreHTML(key,shown,total){
   var view=_libView(key)==='grid'?'grid':'list', n=Math.min(LIB_ROWS[view][1]*(_libColsAt[key]||1), total-shown);
   return '<div class="msf-more"><button type="button" class="msf-more-btn" onclick="_libMoreGo(\''+key+'\')">Show '+n+' more <small>· '+(total-shown)+' left</small></button></div>';
 }
+// Show more adds the next cards under the ones on show and touches nothing else (owner, 27 Dec 2026: drawing the page again
+// flashed). → how many cards were on show, or -1 when the list has changed since (then the page is drawn again as usual)
+function _libAppend(key){
+  var body=document.getElementById('libPanel'), more=body&&body.querySelector('.msf-more');
+  if(!more||key!==_libTab) return -1;
+  var tpl=document.createElement('template'), grids='.lib-grid,.lp-grid';
+  tpl.innerHTML=_libSectionHTML(key, SF.list(LIB_SCOPE,key));
+  var idOf=function(el){ var x=el.matches('[data-id]')?el:el.querySelector('[data-id]'); return x?x.dataset.id:''; };
+  var was=[].slice.call(body.querySelectorAll('.lib-item')), now=[].slice.call(tpl.content.querySelectorAll('.lib-item'));
+  var g=body.querySelectorAll(grids), g2=tpl.content.querySelectorAll(grids);
+  if(!was.length||now.length<=was.length||g.length!==g2.length||was.some(function(el,i){ return idOf(el)!==idOf(now[i]); })) return -1;
+  var next=tpl.content.querySelector('.msf-more');
+  g[g.length-1].append.apply(g[g.length-1], now.slice(was.length));
+  if(next) more.replaceWith(next); else more.remove();
+  _libEpNames(body);
+  return was.length;
+}
 function _libMoreGo(key){
   var view=_libView(key)==='grid'?'grid':'list';
   _libRows[key]=(_libRows[key]||LIB_ROWS[view][0])+LIB_ROWS[view][1];
   var y=scrollY;   // the page stays where you are (owner, 17 Dec 2026: on phones it slid up and down)
-  var from=mssShowMore(function(){ return document.getElementById('libPanel'); }, renderLibrary, '.lib-item');   // the cards on show stay as they are
+  var from=_libAppend(key);
+  if(from<0) from=mssShowMore(function(){ return document.getElementById('libPanel'); }, renderLibrary, '.lib-item');
   var body=document.getElementById('libPanel');
   var items=body?body.querySelectorAll('.lib-item'):[];
   var total=SF.list(LIB_SCOPE,key).length, now=items.length;
