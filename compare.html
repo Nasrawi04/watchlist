@@ -268,7 +268,11 @@ function _cmpRenderGroup(picker, me) {
   c.innerHTML = picker + hero + `<div class="cp-fade">${lists}${_cmpSharedHTML()}</div>`;
   _cmpRenderList();
 }
+// The title you pressed before the page loaded itself again (_cmpOpen): it opens once the list is there
+const _cmpFresh = history.state?.msfFresh; let _cmpAgain = _cmpFresh;
+if (_cmpFresh) history.replaceState({ ...history.state, msfFresh: undefined }, '');
 function _cmpRenderList() {
+  if (_cmpAgain && _cmpGroups().some(g => g.key === _cmpAgain)) { const k = _cmpAgain; _cmpAgain = null; setTimeout(() => _cmpOpen(k), 0); }
   const el = document.getElementById('cmpList'); if (!el) return;
   const list = SF.list('frShared', 'all'), uid = _cmpWith[0], n = _cmpWith.length, who = n > 1 ? 'Group avg' : _frName(uid);
   const cnt = document.getElementById('cmpCount'); if (cnt) cnt.textContent = `${list.length} ${list.length === 1 ? 'title' : 'titles'}`;
@@ -314,6 +318,13 @@ async function _cmpOpen(key) {
   const g = _cmpGroups().find(x => x.key === key); if (!g) return;
   await Promise.all([mssLoadStyle('css/title-compare.css'), mssLoadScript('js/panel.js'), mssLoadScript('js/title-compare.js')]);
   if (typeof MSSTitleCompare === 'undefined') return showToast('Couldn’t open that. Check your connection and try again.', 'err');
+  // The browser may still hold the last version's copy of it (kept up to an hour: _headers), and pressing a title then did nothing
+  // (owner, 26 Dec 2026). Get the new one, load the page again, once, and open the title then (_cmpAgain); ?with= keeps the friends you picked
+  if (!MSSTitleCompare.people) {
+    if (_cmpFresh) return showToast('Couldn’t open that. Check your connection and try again.', 'err');
+    await Promise.all(['js/title-compare.js', 'css/title-compare.css'].map(f => fetch(f, { cache: 'reload' }).catch(() => {})));
+    history.replaceState({ ...(history.state || {}), msfFresh: key }, ''); return location.reload();
+  }
   const me = _fUser.id;
   const people = [me, ..._cmpWith].filter(u => g.byUser[u]);
   const name = u => u === me ? 'You' : _frName(u);
