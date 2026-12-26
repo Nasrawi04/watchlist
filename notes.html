@@ -50,14 +50,15 @@
     </div>
   </div>
 
-  <!-- Toolbar: Mine / Friends / Community / Saved / Liked · search · Sort · Filter · (phones) the pencil -->
+  <!-- Mine · Saved · Liked, Friends · Community; then one field: search · Sort · Filter, and on phones the pencil -->
+  <div class="nt-views fade-up fade-up-1" id="notesViews"></div>
   <div class="nt-tools fade-up fade-up-1" id="notesTools">
-    <div id="notesModeWrap" style="display:contents"></div>
-    <div class="nt-search" id="notesSearch"></div>
-    <div class="nt-bar" id="notesBar"></div>
+    <div class="nt-field" id="notesUserSearchWrapInner">
+      <div class="nt-search" id="notesSearch"></div>
+      <div class="nt-bar" id="notesBar"></div>
+    </div>
     <button type="button" class="nt-pen" onclick="openNotesSearchPopup()" aria-label="Write a note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
   </div>
-  <div class="lib-tabrow nt-views" id="notesViews"></div>
   <div class="nt-banner" id="notesUserFilterBanner" style="display:none;"></div>
   <div id="nuDropdown" class="username-dropdown"></div>
 
@@ -100,13 +101,12 @@ const _nWord = (n, one) => `${Number(n).toLocaleString(MSSI18n.locale)} ${n === 
 mssOnReturn(() => _notesUser && _notesMode === 'mine' ? loadNotesPage() : null);
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('notesModeWrap').innerHTML = mssViewToggleHTML('notesModeToggle', 'Whose notes', _notesMode, 'setNotesMode');
   _notesViews();
   _notesTools();
   initPage(async (user) => {
     const q = new URLSearchParams(location.search);
     // Guests: Community notes only — no Mine / Friends switch (owner, 19 Nov 2026)
-    if (!user) { document.getElementById('notesModeWrap').style.display = 'none'; document.getElementById('notesViews').style.display = 'none'; setNotesMode('community'); _notesOpenLink(); return; }
+    if (!user) { document.getElementById('notesViews').style.display = 'none'; setNotesMode('community'); _notesOpenLink(); return; }
     _notesUser = user;
     if (_notesMode !== 'mine') setNotesMode(_notesMode);
     await loadNotesPage();
@@ -158,9 +158,9 @@ async function loadNotesPage() {
   idle(() => _fetchSocialNotes().catch(() => {}));            // warm up Community
 }
 
-// Phones / tablets: Mine / Friends / Community as the Library's status tabs (Mine with its count)
+// The tabs above the toolbar (Mine with its count)
 function _notesViews() {
-  document.getElementById('notesViews').innerHTML = mssViewTabsHTML('Whose notes', _notesMode, 'setNotesMode', 'notes',
+  document.getElementById('notesViews').innerHTML = mssViewTabsHTML('Whose notes', _notesMode, 'setNotesMode',
     _notesUser ? _notesEntries.filter(e => e.notes && e.notes.trim()).length : null);
 }
 
@@ -168,7 +168,7 @@ function _notesViews() {
 function _notesTools() {
   const scope = _NOTES_SCOPE[_notesMode];
   document.getElementById('notesSearch').innerHTML = _notesMode === 'community'
-    ? `<div id="notesUserSearchWrap"><div class="sf-search" id="notesUserSearchWrapInner" role="search">
+    ? `<div id="notesUserSearchWrap"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input id="notesUserSearchInput" class="sf-search-input" placeholder="Search people or titles…" aria-label="Search people or titles"
           type="search" name="mss-notes-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other"
@@ -324,7 +324,6 @@ function setNotesMode(mode) {
   _notesBack = null;
   _notesMode = mode;
   mssSetView(mode);
-  mssPaintViewToggle('notesModeToggle', mode);
   _notesViews();
   document.getElementById('notesKicker').textContent = { mine: 'You · Notes', friends: 'Friends · Notes', community: 'Community · Notes', saved: 'Saved · Notes', liked: 'Liked · Notes' }[mode];
   _notesTools();
@@ -584,7 +583,7 @@ async function _nuSearch(val) {
   drop.innerHTML = '<div class="ud-loading">Searching…</div>';
   drop.classList.add('open');
   document.getElementById('notesUserSearchWrapInner')?.classList.add('dd-connected-active');
-  mssLockScroll('nuDropdown');
+  mssLockScroll('nuDropdown'); _nuPosition();   // again: the page's scrollbar has just gone, so the field is wider
   _nuTimer = setTimeout(async () => {
     try {
       const [{ data: users }, { data: entries }] = await Promise.all([

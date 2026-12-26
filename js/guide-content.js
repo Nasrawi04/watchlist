@@ -480,7 +480,7 @@ const MSS_GUIDE = [
   { id: 'saved-liked', s: 'lists', t: 'Saved and Liked lists and notes',
     what: 'Keep other people’s lists and notes, and find every one you liked.',
     why: 'Come back to a great list or a good note without looking for it again.',
-    how: ['Tap Save on someone’s list, or the bookmark on their note. Tap it again to take it out.', 'Find them under Saved, next to Community, in Lists and in Notes. Liked is beside it, with everything you gave a thumbs up.', 'You can search, sort and filter both.', 'Only you can see what you save, and nobody is told. A like is counted on the list or note, and its owner may get a notification.', 'If its owner makes it private or deletes it, it leaves your Saved and Liked too.'],
+    how: ['Tap Save on someone’s list, or the bookmark on their note. Tap it again to take it out.', 'Find them under Saved, next to Mine, in Lists and in Notes. Liked is beside it, with everything you gave a thumbs up.', 'You can search, sort and filter both.', 'Only you can see what you save, and nobody is told. A like is counted on the list or note, and its owner may get a notification.', 'If its owner makes it private or deletes it, it leaves your Saved and Liked too.'],
     where: [['Lists › Saved · Liked', 'lists.html'], ['Notes › Saved · Liked', 'notes.html']], k: 'save saved bookmark keep liked likes thumbs up list note later favourite', rel: ['fork-lists', 'comments', 'visibility'] },
   { id: 'list-studio', s: 'lists', t: 'List Studio',
     what: 'The editor for making and changing a list: its title, description, titles and their order.',

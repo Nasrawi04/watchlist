@@ -98,15 +98,15 @@ body.lr-no-select { user-select:none; -webkit-user-select:none; cursor:grabbing;
     </div>
   </div>
 
-  <!-- Toolbar: Mine / Friends / Community / Saved / Liked · search · Sort · Filter (· Reorder) · (phones) + -->
+  <!-- Mine · Saved · Liked, Friends · Community; then one field: search · (Reorder ·) Sort · Filter, and on phones + -->
+  <div class="nt-views fade-up fade-up-1" id="listsViews"></div>
   <div class="nt-tools fade-up fade-up-1" id="listsTools">
-    <div id="listsModeWrap" style="display:contents"></div>
-    <div class="nt-search" id="listsSearch"></div>
-    <div class="nt-bar" id="listsBar"></div>
+    <div class="nt-field" id="listsSearchWrapInner">
+      <div class="nt-search" id="listsSearch"></div>
+      <div class="nt-bar" id="listsBar"></div>
+    </div>
     <button type="button" class="nt-pen" onclick="_listsNew()" aria-label="New list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
   </div>
-  <!-- Mine / Friends / Community / Saved / Liked under 1200px: the Library's status tabs -->
-  <div class="lib-tabrow nt-views" id="listsViews"></div>
   <div class="nt-banner" id="listsFilterBanner" style="display:none;"></div>
   <div id="llDropdown" class="username-dropdown"></div>
 
@@ -156,12 +156,11 @@ let _socialListsMyReactions = {}; // list_id -> 'like' | 'dislike'
 mssOnReturn(() => _listsUser && _listsMode === 'mine' ? loadListsPage() : null);   // only what changed, in place (nav.js)
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('listsModeWrap').innerHTML = mssViewToggleHTML('listsModeToggle', 'Whose lists', _listsMode, 'setListsMode');
   _listsTools(); _listsViews();
   initPage(async (user) => {
     const q = new URLSearchParams(location.search);
     // Guests: Community lists only — no Mine / Friends switch (owner, 19 Nov 2026)
-    if (!user) { document.getElementById('listsModeWrap').style.display = 'none'; document.getElementById('listsViews').style.display = 'none'; setListsMode('community'); return; }
+    if (!user) { document.getElementById('listsViews').style.display = 'none'; setListsMode('community'); return; }
     _listsUser = user;
     if (q.get('new')) { location.replace(MSSListActions.newURL()); return; }   // (+) → New list, from another page: the editor
     if (_listsMode !== 'mine') setListsMode(_listsMode);
@@ -176,7 +175,7 @@ function _listsNew() { if (!mssGuestGate('make lists')) location.href = MSSListA
 function _listsTools() {
   const scope = { mine: 'listsOrder', friends: 'listsFriends', community: 'social', saved: 'listsSaved', liked: 'listsLiked' }[_listsMode];
   document.getElementById('listsSearch').innerHTML = _listsMode === 'community'
-    ? `<div id="listsSearchWrap"><div class="sf-search" id="listsSearchWrapInner" role="search">
+    ? `<div id="listsSearchWrap"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" id="listsSearchInput" class="sf-search-input" placeholder="Search lists, people or titles…" aria-label="Search lists, people or titles"
           autocomplete="off" spellcheck="false" enterkeyhint="search" oninput="_llSearch(this.value)" onkeydown="_llKeydown(event)" data-recents="lists-community">
@@ -185,9 +184,9 @@ function _listsTools() {
   _listsBar(SF.bar(scope, 'all'));
 }
 function _listsBar(html) { document.getElementById('listsBar').innerHTML = html || ''; }
-// Under 1200px: Mine / Friends / Community as the Library's status tabs (Mine with its count)
+// The tabs above the toolbar (Mine with its count)
 function _listsViews() {
-  document.getElementById('listsViews').innerHTML = mssViewTabsHTML('Whose lists', _listsMode, 'setListsMode', 'lists',
+  document.getElementById('listsViews').innerHTML = mssViewTabsHTML('Whose lists', _listsMode, 'setListsMode',
     _listsUser ? _listsAll.filter(l => l.cat === 'custom').length : null);
 }
 const _nWord = (n, one) => `${Number(n).toLocaleString(MSSI18n.locale)} ${n === 1 ? one : one + 's'}`;
@@ -703,7 +702,6 @@ function setListsMode(mode) {
   if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ lists', saved: 'save lists', liked: 'like lists' }[mode] || 'make your own lists')) return;
   _listsMode = mode;
   mssSetView(mode);
-  mssPaintViewToggle('listsModeToggle', mode);
   document.getElementById('listsKicker').textContent = { mine: 'You · Lists', friends: 'Friends · Lists', community: 'Community · Lists', saved: 'Saved · Lists', liked: 'Liked · Lists' }[mode];
   _listsTools(); _listsViews();
   if (mode !== 'community') _llForgetTitle();
@@ -930,7 +928,7 @@ async function _llSearch(val) {
   drop.innerHTML = '<div class="ud-loading">Searching…</div>';
   drop.classList.add('open');
   document.getElementById('listsSearchWrapInner')?.classList.add('dd-connected-active');
-  mssLockScroll('llDropdown');
+  mssLockScroll('llDropdown'); _llPosition();   // again: the page's scrollbar has just gone, so the field is wider
 
   _llTimer = setTimeout(async () => {
     try {

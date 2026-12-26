@@ -1992,13 +1992,38 @@ body.notif-sheet-open { overflow:hidden; }
 
 /* ── The Notes / Lists page head + toolbar (Notes and Lists redesigns — notes.html, lists.html) ──
    Head: kicker · title · one stats line, the main button right; it scrolls away.
-   Toolbar: Mine / Friends / Community (desktop: a pill switch on the left; under 1200px the
-   Library's status tabs under the toolbar, in place of the shell's switcher) · search · sort · filter,
-   and on phones the main button as an icon at the end. */
+   Tabs (.nt-vtabs): Mine · Saved · Liked at the start, Friends · Community at the end, the one you're on underlined.
+   Toolbar: one field (.nt-field) with the search, Sort and Filter in it; on phones the main button as an icon after it. */
 .nt-head .lib-head-r { align-self:flex-end; justify-content:flex-end; }   /* on the right, also when the title has moved to the top bar */
 .nt-write { min-height:40px; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
 .nt-write svg { width:15px; height:15px; }
 .nt-tools { display:flex; align-items:center; gap:10px; margin:4px 0 18px; }
+.nt-vtabs { display:flex; align-items:stretch; gap:4px; margin:4px 0 14px; border-bottom:1px solid var(--border-2); }
+.nt-vtab { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:0 14px; border:0; background:none; cursor:pointer;
+  color:var(--text-2); font:600 14px/1.2 var(--sans); white-space:nowrap; transition:color .15s; }
+.nt-vtab::after { content:''; position:absolute; inset-inline:8px; bottom:-1px; height:2px; border-radius:2px 2px 0 0; background:var(--text-link); transform:scaleX(0); }
+.nt-vtab svg { flex:none; }
+.nt-vtab b { font:400 18px/1 var(--bebas); letter-spacing:.3px; color:var(--text-link); }
+.nt-vtab:hover, .nt-vtab.is-on { color:var(--text); }
+.nt-vtab.is-on { font-weight:700; }
+.nt-vtab.is-on::after { transform:none; }
+.nt-vtab[data-view=friends] { margin-inline-start:auto; }   /* other people's: at the far end */
+.nt-vtab:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; border-radius:6px; }
+.nt-field { flex:1 1 auto; min-width:0; display:flex; align-items:center; box-sizing:border-box; background:var(--surface-card); border:1px solid var(--border-input);
+  border-radius:var(--radius-sm); transition:border-color .15s, box-shadow .15s; }
+.nt-field:hover { border-color:var(--border-brand); }
+.nt-field:focus-within:has(input:focus) { border-color:var(--text-link); box-shadow:0 0 0 3px var(--selected-bg); }
+.nt-field .sf-search, .nt-field .sf-search:focus-within { border:0; background:none; box-shadow:none; }
+.nt-field .sf-search-go { display:none; }   /* it searches as you type */
+.nt-field .sf-search-ic { display:flex; align-items:center; flex:none; padding-inline-start:13px; color:var(--text-muted); }
+.nt-field .sf-search-input { padding-inline:10px; }
+.nt-field .sf-trigger-row { gap:0; padding-inline-end:4px; }
+.nt-field .sf-icon-btn { border:0; background:none; color:var(--text-link); font-weight:600; border-radius:calc(var(--radius-sm) - 3px); }
+.nt-field .sf-icon-btn:hover, .nt-field .sf-icon-btn.active { background:var(--selected-bg); }
+.nt-field .sf-icon-btn-label { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nt-field .sf-icon-btn + .sf-icon-btn { margin-inline-start:9px; }
+.nt-field .sf-icon-btn + .sf-icon-btn::before { content:''; position:absolute; inset-inline-start:-5px; top:50%; height:18px; margin-top:-9px; border-inline-start:1px solid var(--border-2); }
+.nt-field .sf-icon-btn { position:relative; }
 .nt-search { flex:1 1 auto; min-width:0; }
 .nt-bar { flex:none; display:flex; }
 .nt-bar .sort-bar { border-bottom:none; padding:0; margin:0; background:transparent; position:relative; backdrop-filter:none; -webkit-backdrop-filter:none; }
@@ -2013,17 +2038,21 @@ body.notif-sheet-open { overflow:hidden; }
   padding:10px 16px; margin:-6px 0 16px; font-size:13.5px; color:var(--olive-light); font-weight:600; }
 .nt-banner button { background:none; border:none; color:var(--olive-light); font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:underline; min-height:32px; }
 .nt-banner a { color:inherit; font-weight:800; text-decoration:underline; text-underline-offset:2px; }
-.lib-tabrow.nt-views { display:none; }   /* (beats .lib-tabrow's flex) */
-.nt-views .lib-tabs { grid-template-columns:repeat(5, minmax(0, auto)); }   /* five: each as wide as its name needs, the rest shared */
-.nt-views .lib-tab-l { flex-direction:row; align-items:baseline; justify-content:center; gap:4px; }   /* Mine's count beside it, so the tabs stay one line */
-.nt-views .lib-tab-l b { margin:0; }
-@media(max-width:1199px) { .lib-tabrow.nt-views { display:flex; } }
 @media(max-width:640px) {
   .nt-head .lib-head-r { display:none; }               /* the main button → the icon at the end of the toolbar */
   .nt-head .cat-page-title { font-size:32px; }
   .nt-head .cat-page-sub { font-size:12.5px; }
   .nt-tools { gap:8px; margin-bottom:14px; }
-  .nt-pen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; padding:0; border-radius:var(--radius-sm);
+  .nt-vtabs { gap:0; justify-content:space-between; margin:0 0 12px; }   /* five on one line, evenly spread */
+  .nt-vtab { min-width:0; padding:0 5px; gap:4px; font-size:13.5px; }
+  .nt-vtab::after { inset-inline:3px; }
+  .nt-vtab > svg { display:none; }
+  .nt-vtab b { font-size:16px; }
+  .nt-vtab[data-view=friends] { margin-inline-start:0; }
+  .nt-field .sf-icon-btn + .sf-icon-btn { margin-inline-start:3px; }
+  .nt-field .sf-icon-btn + .sf-icon-btn::before { inset-inline-start:-2px; }
+  .nt-field .sf-search-ic { padding-inline-start:11px; }
+  .nt-pen { display:inline-flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; padding:0; border-radius:var(--radius-sm);
     border:1px solid var(--olive); background:var(--olive); color:var(--text-on-brand); cursor:pointer; }
   .nt-pen svg { width:16px; height:16px; }
   .nt-pen:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }

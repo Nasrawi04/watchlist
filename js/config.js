@@ -260,9 +260,9 @@ function mssGenreList(list) {
 // TMDB genre ids → the site's names, in English whatever the content language
 function mssGenreNames(ids) { return [...new Set((ids || []).flatMap(id => _mssGenreById[id] || []))]; }
 
-/* Lists and Notes: Mine · Friends · Community · Saved · Liked. The URL says which: ?view=friends | community | saved | liked
+/* Lists and Notes: Mine · Saved · Liked, then Friends · Community at the other end. The URL says which: ?view=friends | community | saved | liked
    (older links: ?mode=community). */
-const MSS_VIEWS = [['mine', 'Mine', 'user'], ['friends', 'Friends', 'users'], ['community', 'Community', 'globe'], ['saved', 'Saved', 'bookmark'], ['liked', 'Liked', 'thumbsUp']];
+const MSS_VIEWS = [['mine', 'Mine'], ['saved', 'Saved', 'bookmark'], ['liked', 'Liked', 'thumbsUp'], ['friends', 'Friends'], ['community', 'Community']];
 function mssViewOf(search = location.search) {
   const q = new URLSearchParams(search), v = q.get('view') || (q.get('mode') === 'community' ? 'community' : '');
   return MSS_VIEWS.some(([k]) => k === v) ? v : 'mine';
@@ -275,12 +275,10 @@ function mssSetView(view) {
 }
 const mssViewToggleHTML = (id, label, cur, fn) => `<div class="pn-toggle fade-up" id="${id}" role="tablist" aria-label="${label}">${MSS_VIEWS.map(([k, l]) =>
   `<button type="button" class="pn-toggle-btn${cur === k ? ' active' : ''}" role="tab" aria-selected="${cur === k}" data-view="${k}" onclick="${fn}('${k}')">${l}</button>`).join('')}</div>`;
-// …and under 1200px (Notes, Lists): the Library's status tabs under the toolbar; only Mine shows its count
-function mssViewTabsHTML(label, cur, fn, what, mineCount) {
-  const subs = { mine: `Your ${what}`, friends: 'From your friends', community: `Everyone’s ${what}`, saved: 'Only you see these', liked: `${what === 'lists' ? 'Lists' : 'Notes'} you liked` };
-  return `<div class="lib-tabs" role="tablist" aria-label="${label}">${MSS_VIEWS.map(([k, l, ic]) =>
-    `<button type="button" role="tab" class="lib-tab${k === cur ? ' is-on' : ''}" aria-selected="${k === cur}" onclick="${fn}('${k}')">
-      <span class="lib-tab-ic" aria-hidden="true">${icon(ic, 16)}</span><span class="lib-tab-txt"><span class="lib-tab-l">${l}${k === 'mine' && mineCount != null ? ` <b>${mineCount}</b>` : ''}</span><small>${subs[k]}</small></span></button>`).join('')}</div>`;
+// The tabs above the toolbar on Notes and Lists (owner's pick, "Clean tabs", 26 Dec 2026): yours first, other people's at the other end; only Mine shows its count
+function mssViewTabsHTML(label, cur, fn, mineCount) {
+  return `<div class="nt-vtabs" role="tablist" aria-label="${label}">${MSS_VIEWS.map(([k, l, ic]) =>
+    `<button type="button" role="tab" class="nt-vtab${k === cur ? ' is-on' : ''}" data-view="${k}" aria-selected="${k === cur}" onclick="${fn}('${k}')">${ic ? icon(ic, 15) : ''}<span>${l}</span>${k === 'mine' && mineCount != null ? `<b>${mineCount}</b>` : ''}</button>`).join('')}</div>`;
 }
 function mssPaintViewToggle(id, view) {
   document.querySelectorAll(`#${id} .pn-toggle-btn`).forEach(b => { const on = b.dataset.view === view; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
