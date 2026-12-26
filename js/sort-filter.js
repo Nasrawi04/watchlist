@@ -259,12 +259,13 @@ const SF = (() => {
         if (s.cfg.compare && s.cfg.compare[value]) {
           out = a.sort(s.cfg.compare[value]);
         } else if (value && value.startsWith('rating:') && s.cfg.ratingSort?.value) {
-          // Specific rating, falling back to overall score for entries
-          // that don't have that rating filled in.
+          // Specific rating, highest first; titles without it all go after the ones that have it, by their final score
+          // (owner, 27 Dec 2026: their final score used to stand in for it, which mixed blanks in between)
           const key = value.slice(7), rv = s.cfg.ratingSort.value;
           out = a.sort((x, y) => {
             const ex = rv(x, key), ey = rv(y, key);
-            return ((ey != null ? ey : sc(y)) - (ex != null ? ex : sc(x))) || (sc(y) - sc(x)) || byParts(x, y);
+            if ((ex == null) !== (ey == null)) return ex == null ? 1 : -1;
+            return (ex != null ? ey - ex : 0) || (sc(y) - sc(x)) || byParts(x, y);
           });
         } else out = a;
     }
