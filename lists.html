@@ -700,6 +700,8 @@ SF.register('social', {
 
 function setListsMode(mode) {
   if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ lists', saved: 'save lists', liked: 'like lists' }[mode] || 'make your own lists')) return;
+  // another tab: every tab starts from its defaults again (owner, 26 Dec 2026); opening a list and coming back keeps yours
+  if (mode !== _listsMode) { ['listsOrder', 'listsFriends', 'social', 'listsSaved', 'listsLiked'].forEach(SF.reset); _listsFindBack = null; }
   _listsMode = mode;
   mssSetView(mode);
   document.getElementById('listsKicker').textContent = { mine: 'You · Lists', friends: 'Friends · Lists', community: 'Community · Lists', saved: 'Saved · Lists', liked: 'Liked · Lists' }[mode];
@@ -888,7 +890,7 @@ window.addEventListener('pageshow', ev => {
   _keptOld = { saved: true, liked: true };
   if (_isKept(_listsMode)) loadKeptLists();
 });
-// The ⋯ on a friend's or a Community list: Share · Add to my lists · Report
+// The ⋯ on a friend's or a Community list: Share · Save · Add to my lists · Report
 function _listsOtherMenu(btn, id) {
   const l = (_friendsLists || []).find(x => x.id === id) || (_socialListsRaw || []).find(x => x.id === id) || [...(_kept.saved || []), ...(_kept.liked || [])].find(x => x.id === id);
   if (!l) return;
@@ -1057,19 +1059,15 @@ function _llSelectResult(i) {
   _llCloseDropdown();
   if (r.type !== 'list') _llForgetTitle();
 
-  if (r.type === 'user') {
-    const lists = _socialListsRaw.filter(l => l.user_id === r.id);
-    _listsFilterMode = { type: 'user', label: '@' + r.username, lists };
-    _showListsFilterBanner(`Showing lists by @${esc(r.username)}`);
-    renderSocialLists();
-  } else if (r.type === 'list') {
-    location.href = MSSList.url({ id: r.id });
-  } else if (r.type === 'item') {
-    const lists = _socialListsRaw.filter(l => (l.items || []).includes(r.id));
-    _listsFilterMode = { type: 'item', label: r.title, lists };
-    _showListsFilterBanner(`Showing lists containing "${esc(r.title)}"`);
-    renderSocialLists();
-  }
+  if (r.type === 'list') location.href = MSSList.url({ id: r.id });
+  else { _llFind({ type: r.type, id: r.id, label: r.type === 'user' ? r.username : r.title }); renderSocialLists(); }
+}
+// Community lists by one person, or holding one title: { type: 'user' | 'item', id, label }
+function _llFind(f) {
+  const user = f.type === 'user';
+  _listsFilterMode = { type: f.type, id: f.id, label: f.label, lists: _socialListsRaw.filter(l => user ? l.user_id === f.id : (l.items || []).includes(f.id)) };
+  document.getElementById('listsSearchInput').value = f.label;
+  _showListsFilterBanner(user ? `Showing lists by @${esc(f.label)}` : `Showing lists containing "${esc(f.label)}"`);
 }
 
 function _showListsFilterBanner(text) {
@@ -1131,7 +1129,9 @@ function _resolveSocialItem(id) {
   if (typeof id === 'string' && id.startsWith('tmdb:')) return MSSList.tmdb(id);
   return _socialEntryMap[id] || null;
 }
-let _listsFilterMode = null; // { type: 'user'|'item'|'title', label, lists, pos? }
+let _listsFilterMode = null; // { type: 'user'|'item'|'title', id?, label, lists, pos? }
+// coming back to the page: the person or title you were looking at (MSSPageState, nav.js; a title's own page keeps it in the address)
+let _listsFindBack = MSSPageState.keep('listsFind', () => _listsMode === 'community' && _listsFilterMode?.id ? { type: _listsFilterMode.type, id: _listsFilterMode.id, label: _listsFilterMode.label } : undefined);
 // From a title page's "View all lists": lists.html?view=community&tmdb=<id>&type=<movie|tv>&t=<name>
 let _listsTitle = (q => q.get('tmdb') ? { id: Number(q.get('tmdb')), type: q.get('type') === 'tv' ? 'tv' : 'movie', name: q.get('t') || 'this title' } : null)(new URLSearchParams(location.search));
 
@@ -1168,6 +1168,7 @@ async function loadSocialLists() {
   try {
     _socialListsRaw = await _fetchSocialLists();
     if (_listsTitle) await _llLoadTitle();
+    else if (_listsFindBack && _listsMode === 'community') { const f = _listsFindBack; _listsFindBack = null; _llFind(f); }
     if (_listsMode === 'community') renderSocialLists();
   } catch (err) {
     console.error('Load social lists error:', err);

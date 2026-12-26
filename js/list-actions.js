@@ -6,7 +6,7 @@
        → the ⋯ (MSSPopover — a full action page on phones):
          yours        Edit list · Share · Invite collaborators · Export · Delete list…
          shared w/ you Edit list · Share · Export · Leave list…
-         someone else's Share · Add to my lists · Report
+         someone else's Share · Save this list / Remove from Saved · Add to my lists · Report
      MSSListActions.share(list) · exportList(list) · collab(list, then) · remove(list) · leave(list)
      MSSListActions.fork(list, resolve) → a copy in your Lists (forked_from) — resolves true when made
      MSSListActions.editURL(list) / newURL() → the editor (the list page in edit mode)
@@ -41,6 +41,8 @@ const MSSListActions = (() => {
       add('Leave list…', 'x', async () => { if (await leave(list)) o.onLeft?.(list); }, true);
     } else {
       if (canShare(list)) add('Share', 'send', () => share(list));
+      const save = await MSSSaves.menuItem('list', list.id, list.user_id);
+      if (save) items.push(save);
       add('Add to my lists', 'plus', async () => { if (await fork(list, o.resolve)) o.onForked?.(list); });
       if (me() && list.user_id !== me() && !list.official) add('Report', 'flag', () => mssReport('list', list.id));
     }

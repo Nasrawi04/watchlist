@@ -916,13 +916,19 @@ const SF = (() => {
     if (state.sort) s.sort[section] = state.sort;
     if (state.filter) s.filter[section] = state.filter;
   }
+  // Back to the defaults: sort, filters and search (Lists / Reviews, when you change tabs)
+  function reset(scope) {
+    const s = S(scope);
+    Object.keys(s.sort).forEach(k => delete s.sort[k]);
+    s.filter = {}; s.query = '';
+  }
   function clearFilters(scope, section) {
     const s = S(scope);
     if (section) delete s.filter[section]; else s.filter = {};
   }
 
   return {
-    register, list, refresh, bar, setSort, getSort, sortName: (scope, section, v) => sortName(S(scope), section, v), invalidate, clearFilters, restoreState, searchHTML,
+    register, list, refresh, bar, setSort, getSort, sortName: (scope, section, v) => sortName(S(scope), section, v), invalidate, clearFilters, reset, restoreState, searchHTML,
     query: scope => S(scope).query, _search: search,
     rank: (e, i) => e._sfRank || i + 1,           // a title's place in its ranked list (search or not)
     openSort, closeSort, openFilter, closeFilter, typeFilter,

@@ -2474,6 +2474,7 @@ async function mssReactFeed(kind, id, isLike, get, set) {
 /* ── Save someone's list or note (sql/199: list_saves, note_saves — only you see them) ──
      MSSSaves.btnHTML(kind, id, ownerId, { cls, size, label }) → the Save button ('' on your own); kind: 'list' | 'note'.
        Every button for the same thing follows on its own, wherever it is on the page.
+     MSSSaves.menuItem(kind, id, ownerId) → the same action for a ⋯ menu (MSSPopover), or null where there'd be no button
      MSSSaves.toggle(kind, id) · has(kind, id) · load() → what you've saved (asked once a page)
      'mss:saved' on document: { kind, id, on } — at once, and again if saving failed
    Until sql/199 has run the buttons stay hidden. */
@@ -2489,6 +2490,13 @@ const MSSSaves = (() => {
     if (window._navUser) load();
     const on = has(kind, id), a = aria(kind, on);
     return `<button type="button" class="${cls} mss-save${on ? ' is-on' : ''}" data-save="${escHTML(`${kind}:${id}`)}" data-size="${size}"${label ? ' data-label' : ''}${off ? ' hidden' : ''} aria-pressed="${on}" aria-label="${a}" title="${a}" onclick="event.stopPropagation();MSSSaves.toggle('${kind}', ${attrJSON(id)})">${look(on, size, label)}</button>`;
+  }
+  async function menuItem(kind, id, owner) {
+    if (!id || !owner || owner === window._navUser?.id) return null;
+    await load();                                    // so it says what's true
+    if (off) return null;
+    const on = has(kind, id);
+    return { label: aria(kind, on), icon: on ? 'bookmarkFilled' : 'bookmark', onSelect: () => toggle(kind, id) };
   }
   function paint(only) {
     document.querySelectorAll('[data-save]').forEach(b => {
@@ -2540,7 +2548,7 @@ const MSSSaves = (() => {
     finally { busy.delete(key); }
   }
   window.addEventListener('pageshow', ev => { if (ev.persisted && loading) load(true); });   // Back to a kept page: saved or removed elsewhere meanwhile
-  return { btnHTML, toggle, has, load };
+  return { btnHTML, menuItem, toggle, has, load };
 })();
 // A table or function that isn't in the database yet (its sql file hasn't been run)
 const _mssNotThere = err => ['PGRST202', 'PGRST205', '42883', '42P01'].includes(err?.code);

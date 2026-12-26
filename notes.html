@@ -320,6 +320,8 @@ function _notesOpen(id, edit) {
 
 function setNotesMode(mode) {
   if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ reviews', saved: 'save reviews', liked: 'like reviews' }[mode] || 'keep your own reviews')) return;
+  // another tab: every tab starts from its defaults again (owner, 26 Dec 2026); opening a review and coming back keeps yours
+  if (mode !== _notesMode) { Object.values(_NOTES_SCOPE).forEach(SF.reset); _notesFindBack = null; }
   _notesShow = _notesBack && _notesBack.mode === mode && mode === _notesMode ? _notesBack.n : MSSNote.PAGE;   // (the first draw, coming back)
   _notesBack = null;
   _notesMode = mode;
@@ -329,9 +331,11 @@ function setNotesMode(mode) {
   _notesTools();
   if (mode !== 'community' && _notesTitle) _nuForgetTitle();
   if (mode === 'community') {
-    _nuFilterUser = null;
+    const back = _notesFindBack;
+    _nuFilterUser = _notesFind = _notesFindBack = null;
     document.getElementById('notesUserFilterBanner').style.display = 'none';
     if (_notesTitle) { _nuLoadTmdbNotes(); return; }
+    if (back) { _nuFind(back); return; }
     loadSocialNotes();
   } else {
     document.getElementById('notesUserFilterBanner').style.display = 'none';
@@ -556,6 +560,14 @@ let _nuTimer = null;
 let _nuActive = -1;
 let _nuResults = [];
 let _nuFilterUser = null; // { id, username, avatar_url }
+let _notesFind = null;    // whose, or which title's, Community reviews are showing: { user } | { title }
+// coming back to the page: the same ones again (MSSPageState, nav.js; a title's own page keeps it in the address)
+let _notesFindBack = MSSPageState.keep('notesFind', () => _notesMode === 'community' && _notesFind || undefined);
+function _nuFind(f) {
+  _notesFind = f;
+  document.getElementById('notesUserSearchInput').value = f.user ? f.user.username : f.title;
+  if (f.user) { _nuFilterUser = f.user; _nuLoadUserNotes(); } else _nuLoadTitleNotes(f.title);
+}
 
 function _nuPosition() {
   const wrap = document.getElementById('notesUserSearchWrapInner');
@@ -682,24 +694,18 @@ document.addEventListener('click', e => {
 function _nuSelectResult(i) {
   const r = _nuResults[i];
   if (!r) return;
-  document.getElementById('notesUserSearchInput').value = r.type === 'title' ? r.title : r.username;
   document.getElementById('nuDropdown').classList.remove('open');
   document.getElementById('notesUserSearchWrapInner')?.classList.remove('dd-connected-active');
   mssUnlockScroll('nuDropdown');
   _nuResults = []; _nuActive = -1;
 
   _nuForgetTitle();
-  if (r.type === 'user') {
-    _nuFilterUser = { id: r.id, username: r.username, avatar_url: r.avatar_url };
-    _nuLoadUserNotes();
-  } else {
-    _nuLoadTitleNotes(r.title);
-  }
+  _nuFind(r.type === 'user' ? { user: { id: r.id, username: r.username, avatar_url: r.avatar_url } } : { title: r.title });
 }
 
 function _nuClearFilter() {
   _nuForgetTitle();
-  _nuFilterUser = null;
+  _nuFilterUser = _notesFind = null;
   document.getElementById('notesUserSearchInput').value = '';
   document.getElementById('notesUserFilterBanner').style.display = 'none';
   loadSocialNotes();

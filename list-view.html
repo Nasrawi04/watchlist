@@ -43,7 +43,7 @@
   <div id="lvContent" style="display:none">
     <!-- The hero (Lists redesign): a compact title-page header — the list's backdrop, its name and description on
          the left, the stats panel on the right -->
-    <div class="lh-crumb"><a id="lvBack" href="lists.html">‹ Lists</a><span id="lvOwner"></span></div>
+    <div class="lh-crumb"><a id="lvBack" href="lists.html" onclick="return _lvGoBack(this)">‹ Lists</a><span id="lvOwner"></span></div>
     <header class="lh" id="lvHero">
       <img class="lh-bd" id="lvBd" alt="" hidden>
       <span class="lh-shade" aria-hidden="true"></span>
@@ -135,6 +135,18 @@ const _lvFrom = (() => {
   } catch {}
   return sessionStorage.getItem('lvFrom') || 'lists.html';
 })();
+mssCameFrom();   // the trail (nav.js), kept as you arrive: list → Edit → list still knows where it began
+// It's a Back, not a new visit: the page is as you left it (sort, filters, search, place) — a step back in the
+// browser when that's the page before this one, else its link, marked as a return
+function _lvGoBack(a) {
+  const ev = window.event;
+  if (ev && (ev.metaKey || ev.ctrlKey || ev.shiftKey)) return true;
+  if (!mssGoBackTo(a)) return false;
+  mssMarkReturn(a.href);
+  return true;
+}
+// Leaving a list that's gone (deleted, left), or the editor: back there too
+function _lvLeave() { mssMarkReturn(_lvFrom); location.replace(_lvFrom); }
 
 // Tapping a title: its panel / page (MSSViews, title-view.js)
 function _lvOpenInfo(id) {
@@ -488,7 +500,7 @@ function _lvBar() {
     + (!own && st ? `<span class="lv-react" data-dbl-like>${react(true)}${react(false)}</span>` : '')
     + (!own && !_lvShared ? MSSSaves.btnHTML('list', l.id, l.user_id, { cls: 'lv-btn', size: 15, label: true }) : '');
 }
-// ⋯: yours → Invite collaborators · Delete list…; shared with you → Leave list…; someone else's → Add to my lists · Report
+// ⋯: yours → Invite collaborators · Delete list…; shared with you → Leave list…; someone else's → Save · Add to my lists · Report
 async function _lvMenu(btn) {
   await mssLoadScript('js/panel.js');
   const l = _lvList, items = [], add = (label, ic, fn, danger) => items.push({ label, icon: ic, onSelect: fn, danger });
@@ -496,9 +508,11 @@ async function _lvMenu(btn) {
   if (_lvOwn()) {
     add('Invite collaborators', 'users', () => MSSListActions.collab(l));
     items.push({ divider: true });
-    add('Delete list…', 'trash', async () => { if (await MSSListActions.remove(l)) location.replace(_lvFrom); }, true);
-  } else if (_lvShared) add('Leave list…', 'x', async () => { if (await MSSListActions.leave(l)) location.replace(_lvFrom); }, true);
+    add('Delete list…', 'trash', async () => { if (await MSSListActions.remove(l)) _lvLeave(); }, true);
+  } else if (_lvShared) add('Leave list…', 'x', async () => { if (await MSSListActions.leave(l)) _lvLeave(); }, true);
   else {
+    const save = await MSSSaves.menuItem('list', l.id, l.user_id);
+    if (save) items.push(save);
     add('Add to my lists', 'plus', () => MSSListActions.fork(l, resolve));
     if (!l.official) add('Report', 'flag', () => mssReport('list', l.id));
   }
@@ -573,7 +587,7 @@ async function _lvEdit(list) {
       const go = () => location.replace(MSSList.url(saved));
       if (isNew && collab) MSSListActions.collab(saved, go); else go();
     },
-    onClose: deleted => { location.href = deleted || !list ? _lvFrom : MSSList.url(list); } });
+    onClose: deleted => { if (deleted || !list) { mssMarkReturn(_lvFrom); location.href = _lvFrom; } else location.href = MSSList.url(list); } });
   $('lvLoading')?.remove();
   $('lvEditor').hidden = false;
   document.body.dataset.ownActions = '';   // the editor's own Save bar: no Create button over it
