@@ -737,7 +737,7 @@ const MSSViews = (() => {
     if (t.own) return `<span class="tv-react" aria-label="${st.like} likes, ${st.dislike} dislikes">${icon('thumbsUp', 15)}<b>${st.like}</b>${icon('thumbsDown', 15)}<b>${st.dislike}</b></span>`;
     return `<span class="tv-react is-live">
       <button type="button" class="tv-btn${st.mine === 'like' ? ' is-on' : ''}" data-a="like" data-like aria-pressed="${st.mine === 'like'}" aria-label="Like, ${st.like}">${icon(st.mine === 'like' ? 'thumbsUpFilled' : 'thumbsUp', 15)}<span>${st.like}</span></button>
-      <button type="button" class="tv-btn${st.mine === 'dislike' ? ' is-on' : ''}" data-a="dislike" aria-pressed="${st.mine === 'dislike'}" aria-label="Dislike, ${st.dislike}">${icon(st.mine === 'dislike' ? 'thumbsDownFilled' : 'thumbsDown', 15)}<span>${st.dislike}</span></button></span>`;
+      <button type="button" class="tv-btn${st.mine === 'dislike' ? ' is-on' : ''}" data-a="dislike" aria-pressed="${st.mine === 'dislike'}" aria-label="Dislike, ${st.dislike}">${icon(st.mine === 'dislike' ? 'thumbsDownFilled' : 'thumbsDown', 15)}<span>${st.dislike}</span></button>${MSSSaves.btnHTML('note', t.e.id, t.e.user_id, { cls: 'tv-btn', size: 15, label: true })}</span>`;
   }
   function titleInfoHTML(t, m) {
     if (m === 'page') return '';      // the full page lays these out in two columns (pageBody)

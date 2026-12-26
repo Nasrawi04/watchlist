@@ -1427,7 +1427,26 @@ function _tdReactToNote(entryId, isLike) {
     () => ({ like: n.like_count, dislike: n.dislike_count, mine: _tdNotesReactions[entryId] || null }),
     st => { n.like_count = st.like; n.dislike_count = st.dislike; if (st.mine) _tdNotesReactions[entryId] = st.mine; else delete _tdNotesReactions[entryId]; _tdRenderNotes(); });
 }
-let _tdLists = [], _tdListMap = {};
+// liked in the note's panel, or on another card: this page's cards follow
+document.addEventListener('mss:reacted', ev => {
+  const { kind, id, st } = ev.detail;
+  if (kind === 'list' && _tdLists.some(l => l.id === id)) { _tdSetListReact(id, st); return; }
+  const n = kind === 'note' && _tdNotesRaw.find(x => x.entry_id === id);
+  if (!n) return;
+  n.like_count = st.like; n.dislike_count = st.dislike;
+  if (st.mine) _tdNotesReactions[id] = st.mine; else delete _tdNotesReactions[id];
+  _tdRenderNotes();
+});
+let _tdLists = [], _tdListMap = {}, _tdListMine = {};   // list id → 'like' | 'dislike'
+function _tdSetListReact(id, st) {
+  const l = _tdLists.find(x => x.id === id); if (!l) return;
+  l.like_count = st.like; l.dislike_count = st.dislike; _tdListMine[id] = st.mine;
+  _tdRenderLists();
+}
+function _tdReactToList(id, isLike) {
+  const l = _tdLists.find(x => x.id === id); if (!l) return;
+  mssReactFeed('list', id, isLike, () => ({ like: l.like_count, dislike: l.dislike_count, mine: _tdListMine[id] || null }), st => _tdSetListReact(id, st));
+}
 const _tdListItem = id => MSSList.isTmdbId(id) ? MSSList.tmdb(id) : _tdListMap[id] || null;
 async function _tdLoadLists() {
   const box = _tpEl('tdLists');
@@ -1442,6 +1461,7 @@ async function _tdLoadLists() {
     const ids = [...new Set(_tdLists.slice(0, TD_LISTS).flatMap(l => (l.items || []).slice(0, 8)))].filter(id => !MSSList.isTmdbId(id));
     if (ids.length) ((await mssEntriesById(ids)).data || []).forEach(e => { _tdListMap[e.id] = e; });
     _tdRenderLists();
+    if (_tdUser) mssReactionsOf('list', _tdLists.slice(0, TD_LISTS).map(l => l.id)).then(got => { Object.entries(got).forEach(([id, st]) => { _tdListMine[id] = st.mine; }); _tdRenderLists(); }).catch(() => {});
     if (await MSSList.hydrate(_tdLists.slice(0, TD_LISTS), 8)) _tdRenderLists();
   } catch (err) { console.error('Lists for title:', err); box.innerHTML = '<div class="td-notes-empty">Couldn’t load lists right now.</div>'; }
 }
@@ -1451,7 +1471,8 @@ function _tdRenderLists() {
   box.innerHTML = `<div class="lc-grid td-lists">${_tdLists.slice(0, TD_LISTS).map(l => MSSList.cardHTML(l, {
       resolve: _tdListItem, open: `location.href=${attrJSON(MSSList.url(l))}`, own: !!_tdUser && l.user_id === _tdUser.id,
       ownerHTML: MSSList.ownerHTML({ username: l.username, avatar_url: l.avatar_url }),
-      extra: l.ranked && l.pos ? `<span class="td-list-pos">#${l.pos} in this list</span>` : '',
+      extra: l.ranked && l.pos ? `<span class="td-list-pos">#${l.pos} in this list</span>` : '', dbl: true,
+      reacts: MSSList.reactsHTML(l, { like: l.like_count, dislike: l.dislike_count, mine: _tdListMine[l.id] }, '_tdReactToList'),
     })).join('')}</div>${_tpReadMore('lists.html', _tdLists.length, 'lists', TD_LISTS)}`;
 }
 

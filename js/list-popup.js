@@ -11,6 +11,7 @@
          the first four posters and "+N"; then (ranked) "#1 title ★ score", the average ★ when there are ratings, and the count.
        open: JS for a click (the list page) · menu: JS for its ⋯ (MSSListActions) ·
        own: the viewer's list (wording) · reacts: the Community like / dislike buttons
+     MSSList.reactsHTML(list, { like, dislike, mine }, fn) → the reacts row: Like · Dislike · Save (someone else's list)
      MSSList.addTo(entry) → "Add to List": your lists (and lists shared with you) as cards in a
        side panel — tap one to add the title (again to take it out); a list kept in order re-sorts.
      MSSList.rankBadge(ranked) (Ranked / Collection) · officialBadge · ownerHTML · avatarHTML ·
@@ -226,6 +227,13 @@ const MSSList = (() => {
       ${cardInnerHTML(list, o)}
       ${o.menu ? `<button type="button" class="lc-more" onclick="event.stopPropagation();${o.menu}" aria-label="Actions for ${esc(list.title)}" aria-haspopup="menu">${icon('moreV', 16)}</button>` : ''}
     </article>`;
+  // The row under a card: Like · Dislike · Save (someone else's list). st: { like, dislike, mine } · fn: a global function's name, fn(listId, isLike)
+  function reactsHTML(list, st, fn) {
+    const id = attrJSON(list.id), s = st || {}, btn = like => { const k = like ? 'like' : 'dislike', on = s.mine === k, n = Number(s[k]) || 0;
+      return `<button type="button" class="social-list-react-btn ${on ? 'active-' + k : ''}"${like ? ' data-like' : ''} aria-label="${like ? 'Like' : 'Dislike'}: ${n}" aria-pressed="${on}" onclick="event.stopPropagation();${fn}(${id}, ${like})">
+        ${icon((like ? 'thumbsUp' : 'thumbsDown') + (on ? 'Filled' : ''), 14)} <span>${n}</span></button>`; };
+    return btn(true) + btn(false) + MSSSaves.btnHTML('list', list.id, list.user_id, { cls: 'social-list-react-btn', label: true });
+  }
   // The list page's address
   const url = list => `list-view.html?list=${encodeURIComponent(list.id)}`;
 
@@ -313,5 +321,5 @@ const MSSList = (() => {
     if (add === c) drawAdd();
   }
 
-  return { addTo, reorder, sortBy, orderValue, orderHint, ORDER_GROUPS, orderLabel, byLabel, _addClose: addClose, _addToggle: addToggle, cardHTML, cardInnerHTML, url, average, rankBadge, officialBadge, ownerHTML, avatarHTML, collabLineHTML, tmdb, isTmdbId, hydrate, tmdbScore, loadScores, cache };
+  return { addTo, reorder, sortBy, orderValue, orderHint, ORDER_GROUPS, orderLabel, byLabel, _addClose: addClose, _addToggle: addToggle, cardHTML, cardInnerHTML, reactsHTML, url, average, rankBadge, officialBadge, ownerHTML, avatarHTML, collabLineHTML, tmdb, isTmdbId, hydrate, tmdbScore, loadScores, cache };
 })();

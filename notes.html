@@ -50,7 +50,7 @@
     </div>
   </div>
 
-  <!-- Toolbar: Mine / Friends / Community · search · Sort · Filter · (phones) the pencil -->
+  <!-- Toolbar: Mine / Friends / Community / Saved / Liked · search · Sort · Filter · (phones) the pencil -->
   <div class="nt-tools fade-up fade-up-1" id="notesTools">
     <div id="notesModeWrap" style="display:contents"></div>
     <div class="nt-search" id="notesSearch"></div>
@@ -83,7 +83,7 @@
 function esc(s) { return escHTML(s); }   // config.js
 let _notesUser = null;
 let _notesEntries = [];
-let _notesMode = mssViewOf();   // mine | friends | community
+let _notesMode = mssViewOf();   // mine | friends | community | saved | liked
 let _notesPin = null;           // your pinned note: { id, watch } (MSSNote.pinInfo; watch: which watch's note, msf-v268)
 // cards drawn: 20, + 20 per View more — coming back to the page, as many as you had open (MSSPageState, nav.js)
 let _notesBack = MSSPageState.keep('notesShow', () => ({ mode: _notesMode, n: _notesShow }));
@@ -93,7 +93,7 @@ let _socialNotesMyReactions = {}; // entry_id -> 'like' | 'dislike'
 // From a title page's "View all notes": notes.html?view=community&tmdb=<id>&type=<movie|tv>&t=<name>
 let _notesTitle = (q => q.get('tmdb') ? { id: Number(q.get('tmdb')), type: q.get('type') === 'tv' ? 'tv' : 'movie', name: q.get('t') || 'this title' } : null)(new URLSearchParams(location.search));
 
-const _NOTES_SCOPE = { mine: 'notesMine', friends: 'notesFriends', community: 'notesSocial' };
+const _NOTES_SCOPE = { mine: 'notesMine', friends: 'notesFriends', community: 'notesSocial', saved: 'notesSaved', liked: 'notesLiked' };
 const _nWord = (n, one) => `${Number(n).toLocaleString(MSSI18n.locale)} ${n === 1 ? one : one + 's'}`;
 
 // Back to this page kept whole by the browser, with something changed meanwhile (a note edited): just that, in place (nav.js)
@@ -174,7 +174,7 @@ function _notesTools() {
           type="search" name="mss-notes-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other"
           oninput="this.value=this.value.replace(/[^a-zA-Z0-9_ ]/g,'');_nuSearch(this.value);" onkeydown="_nuKeydown(event)" data-recents="notes-community">
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button></div></div>`
-    : SF.searchHTML(scope, _notesMode === 'friends' ? 'Search your friends’ notes…' : 'Search your notes…');
+    : SF.searchHTML(scope, { friends: 'Search your friends’ notes…', saved: 'Search your saved notes…', liked: 'Search notes you liked…' }[_notesMode] || 'Search your notes…');
   document.getElementById('notesBar').innerHTML = SF.bar(scope, 'all');
 }
 const _notesFiltering = scope => !!(SF.query(scope) || SF.filterCount(scope, 'all'));
@@ -247,19 +247,19 @@ SF.register('notesSocial', {
 /* ── Loading skeleton: the featured note (your notes) and note cards with sample text masked into
    placeholders — as many as last time (mssSkeleton, config.js) ── */
 mssSkeleton.define('notes-page', () => {
-  const social = _notesMode === 'community', friends = _notesMode === 'friends';
-  const n = Math.min(Math.max(mssSkeleton.shape(friends ? 'notes_f' : social ? 'notes_c' : 'notes')?.n ?? 4, 1), 6);
+  const others = _notesMode !== 'mine';
+  const n = Math.min(Math.max(mssSkeleton.shape({ mine: 'notes', friends: 'notes_f', community: 'notes_c', saved: 'notes_s', liked: 'notes_l' }[_notesMode])?.n ?? 4, 1), 6);
   const note = { id: '', entry_id: '', title: 'Sample title', cat: 'tv', genres: ['Drama'], year: 2024, username: 'username', final_score: 8,
     completed_date: '2026-01-01', status: 'completed', ratings: { story: 8 }, notes: 'A sample note, long enough to run across the card the way a real one does, and on to a second line.' };
-  const card = () => MSSNote.cardHTML(note, { author: social || friends ? note : null });
-  return `${!social && !friends ? '<div class="nf-card is-skel" aria-hidden="true"></div>' : ''}<div class="nc-grid">${Array.from({ length: n }, card).join('')}</div>`.replace(/ onclick="[^"]*"/g, '');
+  const card = () => MSSNote.cardHTML(note, { author: others ? note : null });
+  return `${!others ? '<div class="nf-card is-skel" aria-hidden="true"></div>' : ''}<div class="nc-grid">${Array.from({ length: n }, card).join('')}</div>`.replace(/ onclick="[^"]*"/g, '');
 });
 
 // "View more": the next 20
 function _notesMore() {
   _notesShow += MSSNote.PAGE;
   const y = scrollY;
-  mssShowMore(() => document.body, ({ mine: renderNotesPage, friends: renderFriendsNotes, community: renderSocialNotes })[_notesMode], '.nc-card');
+  mssShowMore(() => document.body, ({ mine: renderNotesPage, friends: renderFriendsNotes, community: renderSocialNotes, saved: renderKeptNotes, liked: renderKeptNotes })[_notesMode], '.nc-card');
   mssJumpTo(y);
 }
 // The grid: the first _notesShow cards, then View more
@@ -319,14 +319,14 @@ function _notesOpen(id, edit) {
 }
 
 function setNotesMode(mode) {
-  if (mode !== 'community' && mssGuestGate(mode === 'friends' ? 'see your friends’ notes' : 'keep your own notes')) return;
+  if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ notes', saved: 'save notes', liked: 'like notes' }[mode] || 'keep your own notes')) return;
   _notesShow = _notesBack && _notesBack.mode === mode && mode === _notesMode ? _notesBack.n : MSSNote.PAGE;   // (the first draw, coming back)
   _notesBack = null;
   _notesMode = mode;
   mssSetView(mode);
   mssPaintViewToggle('notesModeToggle', mode);
   _notesViews();
-  document.getElementById('notesKicker').textContent = { mine: 'You · Notes', friends: 'Friends · Notes', community: 'Community · Notes' }[mode];
+  document.getElementById('notesKicker').textContent = { mine: 'You · Notes', friends: 'Friends · Notes', community: 'Community · Notes', saved: 'Saved · Notes', liked: 'Liked · Notes' }[mode];
   _notesTools();
   if (mode !== 'community' && _notesTitle) _nuForgetTitle();
   if (mode === 'community') {
@@ -336,12 +336,13 @@ function setNotesMode(mode) {
     loadSocialNotes();
   } else {
     document.getElementById('notesUserFilterBanner').style.display = 'none';
-    if (mode === 'friends') loadFriendsNotes(); else renderNotesPage();
+    if (mode === 'friends') loadFriendsNotes(); else if (_isKept(mode)) loadKeptNotes(); else renderNotesPage();
   }
 }
 
 /* ── Friends' notes: fetched when the view is first opened ── */
-let _friendsNotes = null, _friendsNotesPromise = null, _friendsNotesWho = {}, _friendsCounts = {}, _friendsWatches = {};
+let _friendsNotes = null, _friendsNotesPromise = null, _friendsNotesWho = {}, _friendsWatches = {};
+let _notesReacts = {};          // entry id → { like, dislike, mine }: Friends, Saved and Liked (Community's are on its own notes)
 function _fetchFriendsNotes() {
   return _friendsNotesPromise ||= (async () => {
     const { ids, profiles } = await mssMyFriends(_notesUser.id);
@@ -352,7 +353,7 @@ function _fetchFriendsNotes() {
     if (error) throw error;
     const rows = await mssWithPrivateNotes(data || []);
     _friendsNotes = rows.filter(e => e.notes && e.notes.trim());
-    MSSNote.reactionCounts(_friendsNotes.map(e => e.id)).then(c => { _friendsCounts = c; if (_notesMode === 'friends') renderFriendsNotes(); }).catch(() => {});
+    mssReactionsOf('note', _friendsNotes.map(e => e.id)).then(c => { Object.assign(_notesReacts, c); if (_notesMode === 'friends') renderFriendsNotes(); }).catch(() => {});
     mssNoteWatches(_friendsNotes).then(w => { _friendsWatches = w; if (_notesMode === 'friends' && Object.keys(w).length) renderFriendsNotes(); }).catch(() => {});
     return _friendsNotes;
   })().catch(err => { _friendsNotesPromise = null; throw err; });
@@ -400,8 +401,120 @@ function renderFriendsNotes() {
   if (!all.length) { wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No notes from friends yet', text: 'Your friends are keeping their hot takes to themselves. For now.' }); return; }
   const list = SF.list('notesFriends', 'all');
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesFriends'); return; }
-  wrap.innerHTML = _notesGrid(list, it => MSSNote.itemHTML(it, { author: _friendsNotesWho[it.user_id] || {}, counts: _friendsCounts[it.id], blur: true, open: `_openFriendNote(${attrJSON(it.id)})` }));
+  wrap.innerHTML = _notesGrid(list, it => MSSNote.itemHTML(_notesWithReacts(it), { author: _friendsNotesWho[it.user_id] || {}, blur: true, open: `_openFriendNote(${attrJSON(it.id)})`,
+    react: { mine: _notesReacts[it.id]?.mine, fn: 'reactToNote' } }));
 }
+const _notesWithReacts = it => ({ ...it, like_count: _notesReacts[it.id]?.like || 0, dislike_count: _notesReacts[it.id]?.dislike || 0 });
+// Like / dislike from a card in Friends, Saved or Liked (Community's own: reactToSocialNote)
+function reactToNote(id, isLike) {
+  return mssReactFeed('note', id, isLike, () => _notesReacts[id] || { like: 0, dislike: 0, mine: null }, st => { _notesReacts[id] = st; _notesReactsDraw(); });
+}
+function _notesReactsDraw() { if (_notesMode === 'friends') renderFriendsNotes(); else if (_isKept(_notesMode)) renderKeptNotes(); }
+// Liked, disliked or saved — on a card, or in the note's panel: every view of this page follows
+document.addEventListener('mss:reacted', ev => {
+  const { kind, id, st } = ev.detail;
+  if (kind !== 'note') return;
+  _notesReacts[id] = st;
+  if (st.mine === 'like' && !_kept.liked?.some(x => x.id === id)) _keptOld.liked = true;
+  const n = _socialNotesRaw.find(x => x.entry_id === id);
+  if (n) { n.like_count = st.like; n.dislike_count = st.dislike; if (st.mine) _socialNotesMyReactions[id] = st.mine; else delete _socialNotesMyReactions[id]; }
+  if (_notesMode === 'community') { if (n) renderSocialNotes(); } else _notesReactsDraw();
+});
+document.addEventListener('mss:saved', ev => {
+  const { kind, id, on } = ev.detail;
+  if (kind !== 'note') return;
+  if (on && !_kept.saved?.some(x => x.id === id)) _keptOld.saved = true;
+  if (_notesMode === 'saved') { if (_keptOld.saved) loadKeptNotes(); else renderKeptNotes(); }
+});
+
+/* ── Saved and Liked (26 Dec 2026): the notes you saved (MSSSaves) and the ones you liked, newest first. Asked for when the
+   view is opened, and again when something changed since. What you may see is decided by the database (mssKept, config.js). ── */
+const _isKept = mode => mode === 'saved' || mode === 'liked';
+let _kept = { saved: null, liked: null }, _keptOld = { saved: false, liked: false }, _keptAsk = {}, _keptWho = {};
+// taken out of Saved, or no longer liked → gone at once
+const _keptShown = k => (_kept[k] || []).filter(e => k === 'saved' ? MSSSaves.has('note', e.id) : _notesReacts[e.id]?.mine === 'like');
+function _fetchKeptNotes(k) {
+  if (_kept[k] && !_keptOld[k]) return Promise.resolve();
+  return _keptAsk[k] ||= (async () => {
+    _keptOld[k] = false;
+    const [rows] = await Promise.all([mssKept('notes', k), MSSSaves.load()]);
+    const by = {};
+    for (let i = 0; i < rows.length; i += 200) {
+      const { data, error } = await sb.from('entries').select('*').in('id', rows.slice(i, i + 200).map(r => r.id));
+      if (error) throw error;
+      (await mssWithPrivateNotes(data)).forEach(e => { by[e.id] = e; });      // Friends notes (069) live elsewhere
+    }
+    const notes = rows.filter(r => (by[r.id]?.notes || '').trim()).map(r => ({ ...by[r.id], _at: r.at }));
+    rows.forEach(r => { _notesReacts[r.id] = r.st; });
+    const writers = [...new Set(notes.map(e => e.user_id))].filter(id => !_keptWho[id]);
+    if (writers.length) ((await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', writers)).data || []).forEach(p => { _keptWho[p.id] = p; });
+    _kept[k] = notes;
+  })().catch(err => { _keptOld[k] = true; throw err; }).finally(() => { delete _keptAsk[k]; });
+}
+async function loadKeptNotes() {
+  const k = _notesMode, wrap = document.getElementById('notesPageContent');
+  if (_kept[k]) renderKeptNotes();
+  else { document.getElementById('notesPageSub').textContent = ''; wrap.innerHTML = `<div class="page-loading" data-skel="notes-page"></div>`; }
+  try {
+    await _fetchKeptNotes(k);
+    if (_notesMode === k) { document.getElementById('notesBar').innerHTML = SF.bar(_NOTES_SCOPE[k], 'all'); renderKeptNotes(); }
+  } catch (err) {
+    console.error(`Load ${k} notes error:`, err);
+    if (_notesMode === k && !_kept[k]) mssErrorPage(mssErrorKind(err), { in: wrap, error: err });
+  }
+}
+['saved', 'liked'].forEach(k => SF.register(_NOTES_SCOPE[k], {
+  base: () => _keptShown(k),
+  render: _notesRedraw(() => renderKeptNotes()),
+  onSearch: _notesRedraw(() => renderKeptNotes()),
+  searchText: e => `${_noteText(e)} ${_keptWho[e.user_id]?.username || ''} ${_keptWho[e.user_id]?.display_name || ''}`,
+  watched: () => true,          // Year Watched filter
+  defaultSort: 'kept_new',
+  addedDate: MSSNote.watchedDate,
+  presets: {
+    kept:  { header: k === 'saved' ? 'Saved' : 'Liked', opts: [['kept_new', 'Latest'], ['kept_old', 'Earliest']] },
+    added: { header: 'Date', opts: [['newest', 'Latest'], ['oldest', 'Earliest']] },
+    ..._NOTE_LEN_PRESET,
+  },
+  sorts: () => ['kept', 'added', 'length', 'ratings', 'alpha'],
+  filters: () => ['genre', 'score', 'length'],
+  compare: { ..._noteLenCompare, kept_new: (a, b) => new Date(b._at) - new Date(a._at), kept_old: (a, b) => new Date(a._at) - new Date(b._at) },
+  choiceFilters: () => [
+    { key: 'who', label: 'Written by', options: [['', 'Everyone'], ...[...new Set(_keptShown(k).map(e => e.user_id))].map(id => [id, _keptWho[id]?.display_name || _keptWho[id]?.username || 'Member'])], test: (e, v) => e.user_id === v },
+    SF.typeChoice(),
+  ],
+}));
+function renderKeptNotes() {
+  const k = _notesMode, wrap = document.getElementById('notesPageContent'), all = _keptShown(k), scope = _NOTES_SCOPE[k];
+  if (!_isKept(k) || !_kept[k]) return;
+  _notesViews();
+  document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'note'), _nWord(new Set(all.map(e => e.user_id)).size, 'writer'),
+    _nWord(new Set(all.map(e => e.tmdb_id ? `${e.tmdb_type}:${e.tmdb_id}` : (e.title || '').trim().toLowerCase())).size, 'title')].join(' · ');
+  mssSkeleton.shape(k === 'saved' ? 'notes_s' : 'notes_l', { n: all.length });
+  if (!all.length) {
+    wrap.innerHTML = mssEmpty({ art: 'notes', ...(k === 'saved'
+      ? { title: 'No saved notes yet', text: 'Read something worth keeping? Tap the bookmark on a note and it waits for you here. Only you can see what you save.' }
+      : { title: 'No liked notes yet', text: 'Tap the thumbs up on a note, or double-tap its card, and it shows up here.' }),
+      actions: [{ label: 'Read Community notes', icon: 'globe', onclick: "setNotesMode('community')", primary: true }] });
+    return;
+  }
+  const list = SF.list(scope, 'all');
+  if (!list.length) { wrap.innerHTML = _notesNoMatch(scope); return; }
+  wrap.innerHTML = _notesGrid(list, e => MSSNote.cardHTML(_notesWithReacts(e), { author: _keptWho[e.user_id] || {}, blur: e.user_id !== _notesUser.id,
+    open: `_openKeptNote(${attrJSON(e.id)})`, react: { mine: _notesReacts[e.id]?.mine, fn: 'reactToNote' } }));
+}
+function _openKeptNote(id) {
+  const e = (_kept[_notesMode] || []).find(x => x.id === id);
+  if (!e) return;
+  if (e.user_id === _notesUser.id) return _notesOpen(id);
+  MSSViews.open(e, { start: 'note', note: true, profile: _keptWho[e.user_id] || {} });
+}
+// Back to this page kept whole by the browser: a note may have been saved or liked elsewhere meanwhile
+window.addEventListener('pageshow', ev => {
+  if (!ev.persisted || !_notesUser) return;
+  _keptOld = { saved: true, liked: true };
+  if (_isKept(_notesMode)) loadKeptNotes();
+});
 function _openFriendNote(id) {
   const e = (_friendsNotes || []).find(x => x.id === id);
   if (e) MSSViews.open(e, { start: 'note', note: true, profile: _friendsNotesWho[e.user_id] || {} });

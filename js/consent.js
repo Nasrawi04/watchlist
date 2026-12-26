@@ -30,7 +30,7 @@
    Signing in, settings and the installed app belong to an address, so members sign in once more on the new one. */
 if (location.hostname === 'nasrawi04.github.io')
   location.replace('https://myscreenfolio.com/' + location.pathname.replace(/^\/watchlist\/?/, '') + location.search + location.hash);
-const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-23', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com',
+const MSF_LEGAL = { terms: '2026-11-19', privacy: '2026-12-26', cookies: '2026-11-19', email: 'myscreenfolio@gmail.com',
   notice: { on: '2026-12-21', page: 'guidelines.html', title: 'Our policies, made clearer',
     text: 'New pages for our Community Guidelines and Copyright, and our Terms now say that ratings are members’ opinions. The rules themselves haven’t changed.' } };
 

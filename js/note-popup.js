@@ -8,7 +8,7 @@
        → the nc-card: poster, title + year, score, "Watched … · genres" + Spoiler, 3 lines of the
          note, words · 👍 · 👎 (or live buttons) and Read →
        open: JS run on click / Enter · counts: { like, dislike } · blur: someone else's spoiler
-       author: { username, avatar_url } (Friends / Community) · react: live like / dislike —
+       author: { username, avatar_url } (Friends / Community) · react: live like / dislike, and Save on someone else's —
        mine ('like' | 'dislike' | undefined) and fn(entryId, isLike) · replies: fn(entryId, username)
      MSSNote.featuredHTML(entry, { open, pinned, blur }) → the big note over the title's backdrop
        (the Library's Watching card look), with the Edit page's score ring
@@ -175,7 +175,7 @@ const MSSNote = (() => {
     const btn = like => { const on = react.mine === (like ? 'like' : 'dislike'), k = like ? c.like : c.dislike;
       return `<button type="button" class="snote-react-btn ${on ? (like ? 'active-like' : 'active-dislike') : ''}"${like ? ' data-like' : ''} aria-label="${like ? 'Like' : 'Dislike'}: ${k}" aria-pressed="${on}" onclick="event.stopPropagation();${react.fn}(${attrJSON(id)}, ${like})">${icon(like ? (on ? 'thumbsUpFilled' : 'thumbsUp') : (on ? 'thumbsDownFilled' : 'thumbsDown'), 14)} <span>${k}</span></button>`; };
     const stats = react
-      ? `<span class="nc-reacts">${btn(true)}${btn(false)}${replies ? `<button type="button" class="snote-react-btn" onclick='event.stopPropagation();${replies}(${attrJSON(id)}, ${attrJSON(n.username || '')})'>${icon('reply', 14)} Replies</button>` : ''}</span>`
+      ? `<span class="nc-reacts">${btn(true)}${btn(false)}${MSSSaves.btnHTML('note', id, n.user_id, { cls: 'snote-react-btn' })}${replies ? `<button type="button" class="snote-react-btn" onclick='event.stopPropagation();${replies}(${attrJSON(id)}, ${attrJSON(n.username || '')})'>${icon('reply', 14)} Replies</button>` : ''}</span>`
       : `<span class="nc-count" aria-label="${c.like} likes, ${c.dislike} dislikes">${icon('thumbsUp', 13)}<b>${c.like}</b>${icon('thumbsDown', 13)}<b>${c.dislike}</b></span>`;
     const by = author ? `<div class="nc-author">${avatar(author)}<span translate="no">@${esc(author.username || 'user')}</span></div>` : '';
     return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} ${tagged ? esc(mssWatchLabel(watchTag)) + ' ' : ''}note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}${tagged ? ` data-watch="${watchTag}"` : ''}>

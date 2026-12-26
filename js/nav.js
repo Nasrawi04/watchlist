@@ -947,7 +947,7 @@ const LIBRARY_PAGES = [
     { href: 'diary.html',     icon: 'calendar',  label: 'Diary',                       card: 'diary',    info: 'Every watch, by day' },
   ]],
 ];
-const _VIEWS = page => [['Mine', page], ['Friends', `${page}?view=friends`], ['Community', `${page}?view=community`]];
+const _VIEWS = page => [['Mine', page], ['Friends', `${page}?view=friends`], ['Community', `${page}?view=community`], ['Saved', `${page}?view=saved`], ['Liked', `${page}?view=liked`]];
 const SHELL_TABS = [
   { k: 'home', label: 'Home', icon: 'home', href: 'index.html' },
   { k: 'discover', label: 'Discover', icon: 'compass', href: 'discover.html', also: ['discover-list.html', 'browse.html', 'search.html', 'releases.html', 'episode-guide.html', 'upcoming-seasons.html'] },

@@ -2014,7 +2014,7 @@ body.notif-sheet-open { overflow:hidden; }
 .nt-banner button { background:none; border:none; color:var(--olive-light); font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:underline; min-height:32px; }
 .nt-banner a { color:inherit; font-weight:800; text-decoration:underline; text-underline-offset:2px; }
 .lib-tabrow.nt-views { display:none; }   /* (beats .lib-tabrow's flex) */
-.nt-views .lib-tabs { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.nt-views .lib-tabs { grid-template-columns:repeat(5, minmax(0, auto)); }   /* five: each as wide as its name needs, the rest shared */
 .nt-views .lib-tab-l { flex-direction:row; align-items:baseline; justify-content:center; gap:4px; }   /* Mine's count beside it, so the tabs stay one line */
 .nt-views .lib-tab-l b { margin:0; }
 @media(max-width:1199px) { .lib-tabrow.nt-views { display:flex; } }
@@ -2145,6 +2145,11 @@ body.notif-sheet-open { overflow:hidden; }
 .social-list-react-btn:hover { color:var(--text); }
 .social-list-react-btn.active-like { color:var(--olive-light); }
 .social-list-react-btn.active-dislike { color:#c0685a; }
+/* Save (MSSSaves, config.js): someone else's list or note, kept in your Saved view */
+.mss-save[hidden] { display:none; }
+:is(.social-list-react-btn, .snote-react-btn).is-on { color:var(--olive-light); }
+.lc-reacts .mss-save { margin-inline-start:auto; }
+.lv-btn.mss-save.is-on { border-color:var(--olive-light); color:var(--olive-light); background:var(--olive-faint); }
 @container (max-width:430px) {   /* a phone, or a narrow column: the posters under the description, the name on up to two lines */
   .lc-cover { aspect-ratio:1.75; }
   .lc-title { font-size:24px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; }

@@ -19,7 +19,7 @@
 
 const MSSTabs = (() => {
   const N = { el: null, entries: [], owner: false, name: '', counts: {}, watches: {}, days: {}, onDelete: null, userId: null, pin: null, show: 0 };   // watches: notes by watch (msf-v257)
-  const L = { el: null, lists: null, entries: [], userId: null, owner: false, name: '', collab: {}, map: {}, loading: null };
+  const L = { el: null, lists: null, entries: [], userId: null, owner: false, name: '', collab: {}, map: {}, reacts: {}, loading: null };
   const empty = (art, title, subHTML, actions) => mssEmpty({ art, title, textHTML: subHTML || '', actions });
   const possessive = name => name ? `${escHTML(name)}’s` : 'Their';
 
@@ -63,7 +63,9 @@ const MSSTabs = (() => {
     const topW = top && top._nw != null && !top._nwCurrent ? Number(top._nw) : 'null';
     // a note for every watch, each its own card (msf-v262); the featured one is the latest — its earlier watches stay below
     const rest = list.filter(it => !MSSNote.isFeatured(it, top));
-    const card = it => MSSNote.itemHTML(it, { counts: N.counts[it.id], open: `MSSTabs._openNote(${attrJSON(it.id)})`, blur: !N.owner });
+    // someone else's: like, dislike and save from the card
+    const card = it => MSSNote.itemHTML(N.owner ? it : { ...it, like_count: N.counts[it.id]?.like || 0, dislike_count: N.counts[it.id]?.dislike || 0 }, { counts: N.counts[it.id],
+      react: N.owner ? null : { mine: N.counts[it.id]?.mine, fn: 'MSSTabs._reactNote' }, open: `MSSTabs._openNote(${attrJSON(it.id)})`, blur: !N.owner });
     N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
       + (list.length
         ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, ${topW});MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin?.id, blur: !N.owner }) : '')
@@ -76,11 +78,22 @@ const MSSTabs = (() => {
       userId: o.userId || (o.owner ? window._navUser?.id : null), show: MSSNote.PAGE, watches: {}, days: {} });
     renderNotes();
     const ids = withNotes().map(e => e.id);
-    MSSNote.reactionCounts(ids).then(c => { N.counts = c; renderNotes(); }).catch(() => {});
+    mssReactionsOf('note', ids).then(c => { N.counts = c; renderNotes(); }).catch(() => {});
     mssNoteWatches(withNotes()).then(w => { N.watches = w; if (Object.keys(w).length) renderNotes(); }).catch(() => {});
     if (N.owner) mssWatchDays(withNotes()).then(d => { N.days = d; if (Object.keys(d).length) renderNotes(); }).catch(() => {});   // your Diary (private)
     MSSNote.pinInfo(N.userId).then(p => { if (p.id !== N.pin?.id || p.watch !== N.pin?.watch) { N.pin = p; renderNotes(); } });
   }
+  function reactNote(id, isLike) {
+    return mssReactFeed('note', id, isLike, () => N.counts[id] || { like: 0, dislike: 0, mine: null }, st => { N.counts[id] = st; renderNotes(); });
+  }
+  function reactList(id, isLike) {
+    return mssReactFeed('list', id, isLike, () => L.reacts[id] || { like: 0, dislike: 0, mine: null }, st => { L.reacts[id] = st; renderLists(); });
+  }
+  // liked in the note's panel → its card follows
+  document.addEventListener('mss:reacted', ev => {
+    const { kind, id, st } = ev.detail;
+    if (kind === 'note' && N.el && N.entries.some(e => e.id === id)) { N.counts[id] = st; renderNotes(); }
+  });
   const moreNotes = () => { N.show += MSSNote.PAGE; renderNotes(); };
   // your own profile: pinned / unpinned in the title panel → the featured note follows
   document.addEventListener('mss:notepin', ev => { if (N.owner && N.el) { N.pin = { id: ev.detail.id, watch: ev.detail.watch ?? null }; renderNotes(); } });
@@ -146,6 +159,7 @@ const MSSTabs = (() => {
         ? `<div class="lc-grid">${list.map(l => MSSList.cardHTML(l, {
             resolve, open: `location.href=${attrJSON(MSSList.url(l))}`, menu: `MSSTabs._listMenu(this, ${attrJSON(l.id)})`, own: L.owner && !l._collab,
             extra: tags(l), collabLine: MSSList.collabLineHTML(l, L.collab[l.id]),
+            ...(L.owner ? {} : { dbl: true, reacts: MSSList.reactsHTML(l, L.reacts[l.id], 'MSSTabs._reactList') }),   // someone else's: like, dislike and save
           })).join('')}</div>`
         : mssEmpty({ compact: true, art: 'filter', title: 'Nothing matches these filters', text: 'Your filters are a little too picky. Loosen one and try again.',
           actions: [{ label: 'Clear filters', icon: 'x', onclick: "SF.clearFilters('tabLists', 'all'); MSSTabs._redrawLists()", primary: true }] }));
@@ -176,6 +190,7 @@ const MSSTabs = (() => {
     shared.forEach(l => { l._collab = true; l._owner = P[l.user_id] || null; l.sort_order = sharedPos[l.id] ?? -1; });
     L.lists = own.concat(shared);
     renderLists();
+    if (!L.owner) mssReactionsOf('list', L.lists.map(l => l.id)).then(got => { Object.assign(L.reacts, got); renderLists(); }).catch(() => {});
     // Titles from other people's libraries (shared lists, imports) + Discover titles
     const foreign = [...new Set(L.lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !L.map[id]);
     if (foreign.length) {
@@ -209,5 +224,5 @@ const MSSTabs = (() => {
     catch (err) { console.error('Episodes tab:', err); mssErrorPage(mssErrorKind(err), { in: el, error: err }); }
   }
 
-  return { notes, lists, episodes, _openNote: openNote, _listMenu: listMenu, _redrawNotes: renderNotes, _moreNotes: moreNotes, _redrawLists: renderLists };
+  return { notes, lists, episodes, _openNote: openNote, _listMenu: listMenu, _redrawNotes: renderNotes, _moreNotes: moreNotes, _redrawLists: renderLists, _reactNote: reactNote, _reactList: reactList };
 })();

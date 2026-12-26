@@ -98,14 +98,14 @@ body.lr-no-select { user-select:none; -webkit-user-select:none; cursor:grabbing;
     </div>
   </div>
 
-  <!-- Toolbar: Mine / Friends / Community · search · Sort · Filter (· Reorder) · (phones) + -->
+  <!-- Toolbar: Mine / Friends / Community / Saved / Liked · search · Sort · Filter (· Reorder) · (phones) + -->
   <div class="nt-tools fade-up fade-up-1" id="listsTools">
     <div id="listsModeWrap" style="display:contents"></div>
     <div class="nt-search" id="listsSearch"></div>
     <div class="nt-bar" id="listsBar"></div>
     <button type="button" class="nt-pen" onclick="_listsNew()" aria-label="New list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
   </div>
-  <!-- Mine / Friends / Community under 1200px: the Library's status tabs -->
+  <!-- Mine / Friends / Community / Saved / Liked under 1200px: the Library's status tabs -->
   <div class="lib-tabrow nt-views" id="listsViews"></div>
   <div class="nt-banner" id="listsFilterBanner" style="display:none;"></div>
   <div id="llDropdown" class="username-dropdown"></div>
@@ -174,14 +174,14 @@ function _listsNew() { if (!mssGuestGate('make lists')) location.href = MSSListA
 /* The toolbar for the view: its search (Community: people, lists and titles, from the server — the
    dropdown below) and its Sort / Filter; Reorder sits beside Sort on your own lists (renderListsPage) */
 function _listsTools() {
-  const scope = { mine: 'listsOrder', friends: 'listsFriends', community: 'social' }[_listsMode];
+  const scope = { mine: 'listsOrder', friends: 'listsFriends', community: 'social', saved: 'listsSaved', liked: 'listsLiked' }[_listsMode];
   document.getElementById('listsSearch').innerHTML = _listsMode === 'community'
     ? `<div id="listsSearchWrap"><div class="sf-search" id="listsSearchWrapInner" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" id="listsSearchInput" class="sf-search-input" placeholder="Search lists, people or titles…" aria-label="Search lists, people or titles"
           autocomplete="off" spellcheck="false" enterkeyhint="search" oninput="_llSearch(this.value)" onkeydown="_llKeydown(event)" data-recents="lists-community">
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button></div></div>`
-    : SF.searchHTML(scope, _listsMode === 'friends' ? 'Search your friends’ lists…' : 'Search your lists…');
+    : SF.searchHTML(scope, { friends: 'Search your friends’ lists…', saved: 'Search your saved lists…', liked: 'Search lists you liked…' }[_listsMode] || 'Search your lists…');
   _listsBar(SF.bar(scope, 'all'));
 }
 function _listsBar(html) { document.getElementById('listsBar').innerHTML = html || ''; }
@@ -313,6 +313,21 @@ async function _loadLikedLists() {
     await MSSList.hydrate(_listsLikedOther);
   } catch (e) { console.warn('Liked lists:', e); }
 }
+// Liked or disliked, on a card here: every view of this page follows. Your saves too.
+document.addEventListener('mss:reacted', ev => {
+  const { kind, id, st } = ev.detail;
+  if (kind !== 'list') return;
+  _listsReacts[id] = st;
+  const l = _socialListsRaw.find(x => x.id === id);
+  if (l) { l.like_count = st.like; l.dislike_count = st.dislike; if (st.mine) _socialListsMyReactions[id] = st.mine; else delete _socialListsMyReactions[id]; }
+  if (st.mine === 'like' && !_kept.liked?.some(x => x.id === id)) _keptOld.liked = true;
+});
+document.addEventListener('mss:saved', ev => {
+  const { kind, id, on } = ev.detail;
+  if (kind !== 'list') return;
+  if (on && !_kept.saved?.some(x => x.id === id)) _keptOld.saved = true;
+  if (_listsMode === 'saved') { if (_keptOld.saved) loadKeptLists(); else renderKeptLists(); }
+});
 document.addEventListener('mss:list-reacted', async () => {
   if (!_listsUser) return;
   await _loadLikedLists();
@@ -562,7 +577,7 @@ function myListCardHTML(list, idx, total) {
    placeholders — as many as last time (mssSkeleton, config.js) ── */
 mssSkeleton.define('lists', () => {
   const social = _listsMode !== 'mine', friends = _listsMode === 'friends';
-  const n = Math.min(Math.max(mssSkeleton.shape(friends ? 'lists_f' : social ? 'lists_c' : 'lists')?.n ?? 3, 1), 6);
+  const n = Math.min(Math.max(mssSkeleton.shape({ mine: 'lists', friends: 'lists_f', community: 'lists_c', saved: 'lists_s', liked: 'lists_l' }[_listsMode])?.n ?? 3, 1), 6);
   const list = { title: 'Sample list name', description: 'A sample description, two lines long on the card.', items: [1, 2, 3, 4, 5], ranked: true };
   const card = () => `<div class="lc-card">${MSSList.cardInnerHTML(list, {
     resolve: () => ({ title: 'Sample title', cat: 'tv' }),
@@ -685,16 +700,17 @@ SF.register('social', {
 });
 
 function setListsMode(mode) {
-  if (mode !== 'community' && mssGuestGate(mode === 'friends' ? 'see your friends’ lists' : 'make your own lists')) return;
+  if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ lists', saved: 'save lists', liked: 'like lists' }[mode] || 'make your own lists')) return;
   _listsMode = mode;
   mssSetView(mode);
   mssPaintViewToggle('listsModeToggle', mode);
-  document.getElementById('listsKicker').textContent = { mine: 'You · Lists', friends: 'Friends · Lists', community: 'Community · Lists' }[mode];
+  document.getElementById('listsKicker').textContent = { mine: 'You · Lists', friends: 'Friends · Lists', community: 'Community · Lists', saved: 'Saved · Lists', liked: 'Liked · Lists' }[mode];
   _listsTools(); _listsViews();
   if (mode !== 'community') _llForgetTitle();
   document.getElementById('listsFilterBanner').style.display = 'none';
   if (mode === 'community') { _listsFilterMode = null; loadSocialLists(); }
   else if (mode === 'friends') loadFriendsLists();
+  else if (_isKept(mode)) loadKeptLists();
   else renderListsPage();
 }
 
@@ -715,6 +731,7 @@ function _fetchFriendsLists() {
       (rows || []).forEach(e => { _listsEntryMap[e.id] = e; });
     }
     MSSList.hydrate(lists, 8).then(changed => { if (changed && _listsMode === 'friends') renderFriendsLists(); });
+    mssReactionsOf('list', lists.map(l => l.id)).then(got => { Object.assign(_listsReacts, got); if (_listsMode === 'friends') renderFriendsLists(); }).catch(() => {});
     return (_friendsLists = lists);
   })().catch(err => { _friendsListsPromise = null; throw err; });
 }
@@ -766,14 +783,118 @@ function renderFriendsLists() {
   if (!list.length) { wrap.innerHTML = _listsNoMatch('listsFriends', 'renderFriendsLists()'); return; }
   wrap.innerHTML = `<div class="lc-grid">${list.map(l => MSSList.cardHTML(l, {
     resolve: _resolveListItem, open: `location.href=${attrJSON(MSSList.url(l))}`, menu: `_listsOtherMenu(this, ${attrJSON(l.id)})`,
-    ownerHTML: MSSList.ownerHTML(_friendsListsWho[l.user_id]),
+    ownerHTML: MSSList.ownerHTML(_friendsListsWho[l.user_id]), dbl: true, reacts: MSSList.reactsHTML(l, _listsReacts[l.id], 'reactToList'),
   })).join('')}</div>`;
 }
+// Like / dislike from a card in Friends, Saved or Liked (Community's own: reactToSocialList)
+let _listsReacts = {};          // list id → { like, dislike, mine }
+function reactToList(id, isLike) {
+  return mssReactFeed('list', id, isLike, () => _listsReacts[id] || { like: 0, dislike: 0, mine: null },
+    st => { _listsReacts[id] = st; if (_listsMode === 'friends') renderFriendsLists(); else if (_isKept(_listsMode)) renderKeptLists(); });
+}
+
+/* ── Saved and Liked (26 Dec 2026): the lists you saved (MSSSaves) and the ones you liked, newest first. Asked for when the
+   view is opened, and again when something changed since. What you may see is decided by the database (mssKept, config.js). ── */
+const _isKept = mode => mode === 'saved' || mode === 'liked';
+let _kept = { saved: null, liked: null }, _keptOld = { saved: false, liked: false }, _keptAsk = {}, _keptWho = {}, _keptMap = {};
+const _resolveKeptItem = id => MSSList.isTmdbId(id) ? MSSList.tmdb(id) : _keptMap[id] || _listsEntryMap[id] || null;
+// taken out of Saved, or no longer liked → gone at once
+const _keptShown = k => (_kept[k] || []).filter(l => k === 'saved' ? MSSSaves.has('list', l.id) : _listsReacts[l.id]?.mine === 'like');
+function _fetchKeptLists(k) {
+  if (_kept[k] && !_keptOld[k]) return Promise.resolve();
+  return _keptAsk[k] ||= (async () => {
+    _keptOld[k] = false;
+    const [rows] = await Promise.all([mssKept('lists', k), MSSSaves.load()]);
+    const by = {};
+    for (let i = 0; i < rows.length; i += 200) {
+      const { data, error } = await sb.from('favorite_lists').select('*').in('id', rows.slice(i, i + 200).map(r => r.id));
+      if (error) throw error;
+      data.forEach(l => { by[l.id] = l; });
+    }
+    const lists = rows.filter(r => by[r.id]?.cat === 'custom').map(r => ({ ...by[r.id], _at: r.at }));
+    rows.forEach(r => { _listsReacts[r.id] = r.st; });
+    const owners = [...new Set(lists.map(l => l.user_id))].filter(id => !_keptWho[id]);
+    if (owners.length) ((await sb.from('profiles').select('id, username, display_name, avatar_url').in('id', owners)).data || []).forEach(p => { _keptWho[p.id] = p; });
+    await MSSPeople.load(lists.map(l => l.user_id));   // "Her order" (153)
+    const need = [...new Set(lists.flatMap(l => l.items || []))].filter(id => !MSSList.isTmdbId(id) && !_keptMap[id]);
+    if (need.length) {
+      ((await mssEntriesById(need)).data || []).forEach(e => { _keptMap[e.id] = e; });
+      await mssFillHiddenListItems(need, _keptMap);    // hidden titles (073): name + poster only
+    }
+    _kept[k] = lists;
+    MSSList.hydrate(lists, 8).then(changed => { if (changed && _listsMode === k) renderKeptLists(); });
+  })().catch(err => { _keptOld[k] = true; throw err; }).finally(() => { delete _keptAsk[k]; });
+}
+async function loadKeptLists() {
+  const k = _listsMode, wrap = document.getElementById('listsPageContent');
+  if (_kept[k]) renderKeptLists();
+  else { document.getElementById('listsPageSub').textContent = ''; wrap.innerHTML = `<div class="page-loading" data-skel="lists"></div>`; }
+  try {
+    await _fetchKeptLists(k);
+    if (_listsMode === k) { _listsBar(SF.bar(_keptScope(k), 'all')); renderKeptLists(); }
+  } catch (err) {
+    console.error(`Load ${k} lists error:`, err);
+    if (_listsMode === k && !_kept[k]) mssErrorPage(mssErrorKind(err), { in: wrap, error: err });
+  }
+}
+const _keptScope = k => k === 'saved' ? 'listsSaved' : 'listsLiked';
+['saved', 'liked'].forEach(k => SF.register(_keptScope(k), {
+  base: () => _keptShown(k),
+  render: () => renderKeptLists(),
+  searchText: l => `${l.description || ''} ${_keptWho[l.user_id]?.username || ''} ${_keptWho[l.user_id]?.display_name || ''}`,
+  defaultSort: 'kept_new',
+  presets: {
+    kept:  { header: k === 'saved' ? 'Saved' : 'Liked', opts: [['kept_new', 'Latest'], ['kept_old', 'Earliest']] },
+    added: { header: 'Created', opts: [['newest', 'Newest'], ['oldest', 'Oldest']] },
+    size:  { header: 'Size', opts: [['size_big', 'Most Titles'], ['size_small', 'Fewest Titles']] },
+  },
+  sorts: () => ['kept', 'added', 'size', 'alpha'],
+  filters: () => [],
+  addedDate: l => l.created_at,
+  compare: {
+    kept_new: (a, b) => new Date(b._at) - new Date(a._at),
+    kept_old: (a, b) => new Date(a._at) - new Date(b._at),
+    size_big: (a, b) => (b.items || []).length - (a.items || []).length,
+    size_small: (a, b) => (a.items || []).length - (b.items || []).length,
+  },
+  choiceFilters: () => [
+    { key: 'who', label: 'Made by', options: [['', 'Everyone'], ...[...new Set(_keptShown(k).map(l => l.user_id))].map(id => [id, _keptWho[id]?.display_name || _keptWho[id]?.username || 'Member'])], test: (l, v) => l.user_id === v },
+    { key: 'rank', label: 'Ranking', options: [['', 'All Lists'], ['yes', 'Ranked'], ['no', 'Collection']], test: (l, v) => v === 'yes' ? l.ranked === true : l.ranked === false },
+  ],
+}));
+function renderKeptLists() {
+  const k = _listsMode, wrap = document.getElementById('listsPageContent'), all = _keptShown(k);
+  if (!_isKept(k) || !_kept[k]) return;
+  document.getElementById('listsPageSub').textContent = [_nWord(all.length, 'list'), _nWord(new Set(all.map(l => l.user_id)).size, 'curator'),
+    _nWord(new Set(all.flatMap(l => l.items || [])).size, 'title')].join(' · ');
+  _listsViews();
+  mssSkeleton.shape(k === 'saved' ? 'lists_s' : 'lists_l', { n: all.length });
+  if (!all.length) {
+    wrap.innerHTML = mssEmpty({ art: 'lists', ...(k === 'saved'
+      ? { title: 'No saved lists yet', text: 'See a list you want to come back to? Tap Save on it and it waits for you here. Only you can see what you save.' }
+      : { title: 'No liked lists yet', text: 'Tap the thumbs up on a list, or double-tap its card, and it shows up here.' }),
+      actions: [{ label: 'Browse Community lists', icon: 'globe', onclick: "setListsMode('community')", primary: true }] });
+    return;
+  }
+  const list = SF.list(_keptScope(k), 'all');
+  if (!list.length) { wrap.innerHTML = _listsNoMatch(_keptScope(k), 'renderKeptLists()'); return; }
+  wrap.innerHTML = `<div class="lc-grid">${list.map(l => { const own = l.user_id === _listsUser.id; return MSSList.cardHTML(l, {
+    resolve: _resolveKeptItem, own, open: `location.href=${attrJSON(MSSList.url(l))}`, dbl: true,
+    menu: own && _listsAll.some(x => x.id === l.id) ? `_listsMenu(this, ${attrJSON(l.id)})` : `_listsOtherMenu(this, ${attrJSON(l.id)})`,
+    ownerHTML: MSSList.ownerHTML(_keptWho[l.user_id]), reacts: MSSList.reactsHTML(l, _listsReacts[l.id], 'reactToList'),
+  }); }).join('')}</div>`;
+}
+// Back to this page kept whole by the browser: a list may have been saved or liked on its own page meanwhile
+window.addEventListener('pageshow', ev => {
+  if (!ev.persisted || !_listsUser) return;
+  _keptOld = { saved: true, liked: true };
+  if (_isKept(_listsMode)) loadKeptLists();
+});
 // The ⋯ on a friend's or a Community list: Share · Add to my lists · Report
 function _listsOtherMenu(btn, id) {
-  const l = (_friendsLists || []).find(x => x.id === id) || (_socialListsRaw || []).find(x => x.id === id);
+  const l = (_friendsLists || []).find(x => x.id === id) || (_socialListsRaw || []).find(x => x.id === id) || [...(_kept.saved || []), ...(_kept.liked || [])].find(x => x.id === id);
   if (!l) return;
-  const resolve = _listsMode === 'community' ? _resolveSocialItem : _resolveListItem;
+  const resolve = _listsMode === 'community' ? _resolveSocialItem : _isKept(_listsMode) ? _resolveKeptItem : _resolveListItem;
   MSSListActions.menu(btn, l, { resolve, onForked: async () => { _listsAll = await getFavoriteLists(_listsUser.id); } });
 }
 
@@ -1089,14 +1210,12 @@ function renderSocialLists() {
   }
   if (!source.length) { wrap.innerHTML = _listsNoMatch('social', 'renderSocialLists()'); return; }
   wrap.innerHTML = `<div class="lc-grid">${source.map(l => {
-    const mine = _socialListsMyReactions[l.id], id = attrJSON(l.id), own = l.user_id === _listsUser?.id;
-    const btn = like => `<button type="button" class="social-list-react-btn ${mine === (like ? 'like' : 'dislike') ? (like ? 'active-like' : 'active-dislike') : ''}"${like ? ' data-like' : ''} aria-label="${like ? 'Like' : 'Dislike'}: ${(like ? l.like_count : l.dislike_count) || 0}" aria-pressed="${mine === (like ? 'like' : 'dislike')}" onclick="event.stopPropagation();reactToSocialList(${id}, ${like})">
-        ${icon(mine === (like ? 'like' : 'dislike') ? (like ? 'thumbsUpFilled' : 'thumbsDownFilled') : (like ? 'thumbsUp' : 'thumbsDown'), 14)} <span>${(like ? l.like_count : l.dislike_count) || 0}</span></button>`;
+    const id = attrJSON(l.id), own = l.user_id === _listsUser?.id;
     return MSSList.cardHTML(l, { resolve: _resolveSocialItem, open: `location.href=${attrJSON(MSSList.url(l))}`, dbl: true, own,
       menu: own ? `_listsMenu(this, ${id})` : `_listsOtherMenu(this, ${id})`,
       ownerHTML: MSSList.ownerHTML({ username: l.username, avatar_url: l.avatar_url }),
       extra: l.ranked && _listsFilterMode?.pos?.[l.id] ? `<span class="ll-pos">#${_listsFilterMode.pos[l.id]} in this list</span>` : '',
-      reacts: btn(true) + btn(false) });
+      reacts: MSSList.reactsHTML(l, { like: l.like_count, dislike: l.dislike_count, mine: _socialListsMyReactions[l.id] }, 'reactToSocialList') });
   }).join('')}</div>`;
 }
 

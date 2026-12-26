@@ -475,7 +475,7 @@ async function _lvSetBackdrop(v, said) {
   showToast(said || (v ? 'Backdrop changed.' : 'Back to the default backdrop.'));
 }
 
-/* ── The bar under the hero: Edit list (owner / shared) · Share · Export · ⋯ · likes (someone else's) ── */
+/* ── The bar under the hero: Edit list (owner / shared) · Share · Export · ⋯ · likes and Save (someone else's) ── */
 function _lvBar() {
   const l = _lvList, own = _lvOwn(), b = (a, label, ic, cls = '') => `<button type="button" class="lv-btn${cls}" onclick="${a}">${icon(ic, 15)}<span>${label}</span></button>`;
   const canShare = !!_lvUser && l.cat === 'custom' && (l.visibility === 'anyone' || own);
@@ -485,7 +485,8 @@ function _lvBar() {
     + (canShare ? b('MSSListActions.share(_lvList)', 'Share', 'send') : '')
     + (_lvUser ? `<button type="button" class="lv-btn is-icon" onclick="MSSListActions.exportList(_lvList)" aria-label="Export" title="Export">${icon('download', 15)}</button>` : '')
     + (_lvUser ? `<button type="button" class="lv-btn is-icon" onclick="_lvMenu(this)" aria-label="More actions" aria-haspopup="menu" data-top-more>${icon('moreV', 15)}</button>` : '')
-    + (!own && st ? `<span class="lv-react" data-dbl-like>${react(true)}${react(false)}</span>` : '');
+    + (!own && st ? `<span class="lv-react" data-dbl-like>${react(true)}${react(false)}</span>` : '')
+    + (!own && !_lvShared ? MSSSaves.btnHTML('list', l.id, l.user_id, { cls: 'lv-btn', size: 15, label: true }) : '');
 }
 // ⋯: yours → Invite collaborators · Delete list…; shared with you → Leave list…; someone else's → Add to my lists · Report
 async function _lvMenu(btn) {

@@ -260,11 +260,12 @@ function mssGenreList(list) {
 // TMDB genre ids → the site's names, in English whatever the content language
 function mssGenreNames(ids) { return [...new Set((ids || []).flatMap(id => _mssGenreById[id] || []))]; }
 
-/* Lists and Notes: Mine · Friends · Community. The URL says which: ?view=friends | community
+/* Lists and Notes: Mine · Friends · Community · Saved · Liked. The URL says which: ?view=friends | community | saved | liked
    (older links: ?mode=community). */
+const MSS_VIEWS = [['mine', 'Mine', 'user'], ['friends', 'Friends', 'users'], ['community', 'Community', 'globe'], ['saved', 'Saved', 'bookmark'], ['liked', 'Liked', 'thumbsUp']];
 function mssViewOf(search = location.search) {
   const q = new URLSearchParams(search), v = q.get('view') || (q.get('mode') === 'community' ? 'community' : '');
-  return v === 'friends' || v === 'community' ? v : 'mine';
+  return MSS_VIEWS.some(([k]) => k === v) ? v : 'mine';
 }
 function mssSetView(view) {
   const url = new URL(location.href);
@@ -272,14 +273,14 @@ function mssSetView(view) {
   if (view === 'mine') url.searchParams.delete('view'); else url.searchParams.set('view', view);
   history.replaceState(history.state, '', url.pathname + url.search);
 }
-const mssViewToggleHTML = (id, label, cur, fn) => `<div class="pn-toggle fade-up" id="${id}" role="tablist" aria-label="${label}">${[['mine', 'Mine'], ['friends', 'Friends'], ['community', 'Community']].map(([k, l]) =>
+const mssViewToggleHTML = (id, label, cur, fn) => `<div class="pn-toggle fade-up" id="${id}" role="tablist" aria-label="${label}">${MSS_VIEWS.map(([k, l]) =>
   `<button type="button" class="pn-toggle-btn${cur === k ? ' active' : ''}" role="tab" aria-selected="${cur === k}" data-view="${k}" onclick="${fn}('${k}')">${l}</button>`).join('')}</div>`;
 // …and under 1200px (Notes, Lists): the Library's status tabs under the toolbar; only Mine shows its count
 function mssViewTabsHTML(label, cur, fn, what, mineCount) {
-  return `<div class="lib-tabs" role="tablist" aria-label="${label}">${[
-    ['mine', 'Mine', 'user', `Your ${what}`], ['friends', 'Friends', 'users', 'From your friends'], ['community', 'Community', 'globe', `Everyone’s ${what}`]].map(([k, l, ic, sub]) =>
+  const subs = { mine: `Your ${what}`, friends: 'From your friends', community: `Everyone’s ${what}`, saved: 'Only you see these', liked: `${what === 'lists' ? 'Lists' : 'Notes'} you liked` };
+  return `<div class="lib-tabs" role="tablist" aria-label="${label}">${MSS_VIEWS.map(([k, l, ic]) =>
     `<button type="button" role="tab" class="lib-tab${k === cur ? ' is-on' : ''}" aria-selected="${k === cur}" onclick="${fn}('${k}')">
-      <span class="lib-tab-ic" aria-hidden="true">${icon(ic, 16)}</span><span class="lib-tab-txt"><span class="lib-tab-l">${l}${k === 'mine' && mineCount != null ? ` <b>${mineCount}</b>` : ''}</span><small>${sub}</small></span></button>`).join('')}</div>`;
+      <span class="lib-tab-ic" aria-hidden="true">${icon(ic, 16)}</span><span class="lib-tab-txt"><span class="lib-tab-l">${l}${k === 'mine' && mineCount != null ? ` <b>${mineCount}</b>` : ''}</span><small>${subs[k]}</small></span></button>`).join('')}</div>`;
 }
 function mssPaintViewToggle(id, view) {
   document.querySelectorAll(`#${id} .pn-toggle-btn`).forEach(b => { const on = b.dataset.view === view; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
@@ -420,6 +421,7 @@ const ICONS = {
   plus:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   minus:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   play:     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+  bookmarkFilled: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`,
   bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`,
   trophy:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
   download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
@@ -2437,20 +2439,30 @@ function _mssNextReact(st, isLike) {
   if (next.mine === want) next.mine = null; else { next.mine = want; next[want]++; }
   return next;
 }
-async function _mssSaveReact(kind, id, mine) {
-  const [t, c] = _MSS_REACT[kind], me = window._navUser?.id;
+// Counts and your own reaction for many at once → { id: { like, dislike, mine } } (an id nobody reacted to isn't in it)
+async function mssReactionsOf(kind, ids) {
+  const [t, c] = _MSS_REACT[kind], me = window._navUser?.id, want = [...new Set(ids)], out = {};
+  for (let i = 0; i < want.length; i += 200) {
+    const { data } = await sb.from(t).select(`${c}, user_id, is_like`).in(c, want.slice(i, i + 200));
+    (data || []).forEach(r => { const st = out[r[c]] ||= { like: 0, dislike: 0, mine: null }; r.is_like ? st.like++ : st.dislike++; if (r.user_id === me) st.mine = r.is_like ? 'like' : 'dislike'; });
+  }
+  return out;
+}
+async function _mssSaveReact(kind, id, st) {
+  const [t, c] = _MSS_REACT[kind], me = window._navUser?.id, mine = st.mine;
   const { error } = mine
     ? await sb.from(t).upsert({ [c]: id, user_id: me, is_like: mine === 'like' }, { onConflict: c + ',user_id' })
     : await sb.from(t).delete().eq(c, id).eq('user_id', me);
   if (error) throw error;
   if (kind === 'list') document.dispatchEvent(new CustomEvent('mss:list-reacted'));
+  document.dispatchEvent(new CustomEvent('mss:reacted', { detail: { kind, id, st } }));   // the same list / note elsewhere on the page follows
 }
 const _mssReactFail = err => { console.error(err); showToast(isRateLimitError?.(err) ? RATE_LIMIT_MESSAGE : 'Couldn’t save that — try again.', 'err'); };
 async function mssReact(kind, id, isLike, state) {
   if (mssGuestGate(isLike ? 'like this' : 'react to this')) return state;
   if (!window._navUser?.id) return state;
   const next = _mssNextReact(state, isLike);
-  try { await _mssSaveReact(kind, id, next.mine); return next; }
+  try { await _mssSaveReact(kind, id, next); return next; }
   catch (err) { _mssReactFail(err); return state; }
 }
 async function mssReactFeed(kind, id, isLike, get, set) {
@@ -2458,8 +2470,100 @@ async function mssReactFeed(kind, id, isLike, get, set) {
   if (!window._navUser?.id) return;
   const prev = get(), next = _mssNextReact(prev, isLike);
   set(next);
-  try { await _mssSaveReact(kind, id, next.mine); }
+  try { await _mssSaveReact(kind, id, next); }
   catch (err) { set(prev); _mssReactFail(err); }
+}
+/* ── Save someone's list or note (sql/199: list_saves, note_saves — only you see them) ──
+     MSSSaves.btnHTML(kind, id, ownerId, { cls, size, label }) → the Save button ('' on your own); kind: 'list' | 'note'.
+       Every button for the same thing follows on its own, wherever it is on the page.
+     MSSSaves.toggle(kind, id) · has(kind, id) · load() → what you've saved (asked once a page)
+     'mss:saved' on document: { kind, id, on } — at once, and again if saving failed
+   Until sql/199 has run the buttons stay hidden. */
+const MSSSaves = (() => {
+  const T = { note: ['note_saves', 'entry_id'], list: ['list_saves', 'list_id'] };
+  const ids = { note: new Set(), list: new Set() }, busy = new Set();
+  let off = false, loading = null;
+  const has = (kind, id) => ids[kind].has(String(id));
+  const look = (on, size, label) => icon(on ? 'bookmarkFilled' : 'bookmark', size) + (label ? `<span>${on ? 'Saved' : 'Save'}</span>` : '');
+  const aria = (kind, on) => on ? 'Remove from Saved' : kind === 'list' ? 'Save this list' : 'Save this note';
+  function btnHTML(kind, id, owner, { cls = '', size = 14, label = false } = {}) {
+    if (!id || !owner || owner === window._navUser?.id) return '';
+    if (window._navUser) load();
+    const on = has(kind, id), a = aria(kind, on);
+    return `<button type="button" class="${cls} mss-save${on ? ' is-on' : ''}" data-save="${escHTML(`${kind}:${id}`)}" data-size="${size}"${label ? ' data-label' : ''}${off ? ' hidden' : ''} aria-pressed="${on}" aria-label="${a}" title="${a}" onclick="event.stopPropagation();MSSSaves.toggle('${kind}', ${attrJSON(id)})">${look(on, size, label)}</button>`;
+  }
+  function paint(only) {
+    document.querySelectorAll('[data-save]').forEach(b => {
+      if (only && b.dataset.save !== only) return;
+      const [kind, id] = b.dataset.save.split(/:(.*)/s), on = has(kind, id), a = aria(kind, on);
+      b.hidden = off;
+      if (b.getAttribute('aria-pressed') === String(on)) return;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', a); b.title = a;
+      b.innerHTML = look(on, Number(b.dataset.size) || 14, 'label' in b.dataset);
+    });
+  }
+  function load(again) {
+    if (!window._navUser?.id) return Promise.resolve();
+    if (again) loading = null;
+    return loading ||= (async () => {
+      const got = await Promise.all(Object.entries(T).map(async ([kind, [t, c]]) => {
+        const all = [];
+        for (;;) {
+          const { data, error } = await sb.from(t).select(c).eq('user_id', window._navUser.id).order(c).range(all.length, all.length + 999);
+          if (error) throw error;
+          all.push(...data.map(r => String(r[c])));
+          if (data.length < 1000) return [kind, all];
+        }
+      }));
+      off = false;
+      got.forEach(([kind, all]) => { ids[kind].clear(); all.forEach(id => ids[kind].add(id)); });
+      paint();
+    })().catch(err => { loading = null; if (_mssNotThere(err)) { off = true; loading = Promise.resolve(); paint(); } else console.warn('Saved:', err); });
+  }
+  function set(kind, id, on) {
+    ids[kind][on ? 'add' : 'delete'](String(id));
+    paint(`${kind}:${id}`);
+    document.dispatchEvent(new CustomEvent('mss:saved', { detail: { kind, id, on } }));
+  }
+  async function toggle(kind, id, quiet) {
+    const key = `${kind}:${id}`;
+    if (mssGuestGate(kind === 'list' ? 'save lists' : 'save notes') || !window._navUser?.id || busy.has(key)) return;
+    busy.add(key);
+    try {
+      await load();                                  // a tap before your saves arrived still does the right thing
+      const [t, c] = T[kind], me = window._navUser.id, on = !has(kind, id);
+      set(kind, id, on);
+      const { error } = on ? await sb.from(t).insert({ [c]: id, user_id: me }) : await sb.from(t).delete().eq(c, id).eq('user_id', me);
+      if (error && error.code !== '23505') { set(kind, id, !on); throw error; }
+      if (quiet) return;
+      if (on) showToast(kind === 'list' ? 'Saved. Find it in Lists › Saved.' : 'Saved. Find it in Notes › Saved.');
+      else showUndoToast('Removed from Saved.', () => toggle(kind, id, true));
+    } catch (err) { if (quiet) throw err; _mssReactFail(err); }   // quiet: Undo, which says so itself
+    finally { busy.delete(key); }
+  }
+  window.addEventListener('pageshow', ev => { if (ev.persisted && loading) load(true); });   // Back to a kept page: saved or removed elsewhere meanwhile
+  return { btnHTML, toggle, has, load };
+})();
+// A table or function that isn't in the database yet (its sql file hasn't been run)
+const _mssNotThere = err => ['PGRST202', 'PGRST205', '42883', '42P01'].includes(err?.code);
+
+/* The Saved / Liked views of Lists and Notes: mssKept('lists' | 'notes', 'saved' | 'liked') → [{ id, at, st: { like, dislike, mine } }],
+   newest first. The database (my_kept, sql/199) leaves out what you can't see any more and anyone blocked, either way round. */
+async function mssKept(what, kind) {
+  const r = await sb.rpc('my_kept', { p_what: what, p_kind: kind });
+  if (!r.error) return (r.data || []).map(x => ({ id: x.id, at: x.kept_at, st: { like: Number(x.like_count) || 0, dislike: Number(x.dislike_count) || 0, mine: x.mine == null ? null : x.mine ? 'like' : 'dislike' } }));
+  if (!_mssNotThere(r.error)) throw r.error;
+  if (kind === 'saved') return [];
+  // sql/199 not run yet: your likes, read directly, without the people you've blocked
+  const k = what === 'lists' ? 'list' : 'note', [t, c] = _MSS_REACT[k];
+  const { data, error } = await sb.from(t).select(`${c}, created_at`).eq('user_id', window._navUser?.id).eq('is_like', true).order('created_at', { ascending: false }).limit(200);
+  if (error) throw error;
+  const all = (data || []).map(x => x[c]);
+  if (!all.length) return [];
+  const [owners, blocks, counts] = await Promise.all([sb.from(what === 'lists' ? 'favorite_lists' : 'entries').select('id, user_id').in('id', all), sb.rpc('my_blocks'), mssReactionsOf(k, all)]);
+  if (owners.error || blocks.error) throw owners.error || blocks.error;
+  const gone = new Set((blocks.data || []).map(p => p.id)), ok = new Set((owners.data || []).filter(x => !gone.has(x.user_id)).map(x => x.id));
+  return data.filter(x => ok.has(x[c])).map(x => ({ id: x[c], at: x.created_at, st: counts[x[c]] || { like: 1, dislike: 0, mine: 'like' } }));
 }
 /* ── Double-tap / double-click to like — everywhere there's a Like button ──
    Mark the area with data-dbl-like and its Like button with data-like
