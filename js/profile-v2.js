@@ -442,14 +442,12 @@ const MSSProfile = (() => {
     });
   }
   function favTile(e, i, n) {
-    const r = i + 1, sv = liveScore(e);      // the title and its favourites only: no type, year or genres (owner, 13 Dec 2026)
+    const r = i + 1, sv = liveScore(e);      // the backdrop and the title’s logo only: no poster, no favourite character / episode / season (owner, 26 Dec 2026)
     const span = mssFavSpan(r, n);   // 1, 2, 3 or more: its own layout (config.js)
     return `<button type="button" class="pf-fav is-r${r}" style="--span:${span}" data-fav="${esc(e.id)}" onclick="MSSProfile._open(${attrJSON(e.id)})" aria-label="#${r} ${esc(e.title)}${sv != null ? ', ' + Number(sv).toFixed(2) : ''}">
       <span class="pf-fav-bg" data-bdkey="${esc(MSSBackdrop.key(e))}" aria-hidden="true"></span><span class="pf-fav-shade" aria-hidden="true"></span>
       ${rankBadge(r).replace('cg-rank-badge', 'cg-rank-badge pf-fav-rank')}
-      <span class="fav-poster" aria-hidden="true">${posterHTML(e, '', r === 1 ? '(max-width:700px) 60px, 200px' : '130px')}</span>
-      <span class="pf-fav-tx"><span class="pf-fav-title" translate="no">${esc(e.title)}</span>
-        ${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fav-favs')}</span>
+      <span class="pf-fav-tx"><span class="pf-fav-title" translate="no">${esc(e.title)}</span></span>
       ${sv != null ? `<span class="pf-fav-ring" aria-hidden="true">${MSSViews.ring(sv, r === 1 ? '' : 's', e.status === 'dropped')}</span>` : ''}
     </button>`;
   }
