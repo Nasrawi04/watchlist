@@ -1,14 +1,18 @@
 /* ═══════════════════════════════════════════════════════════════
    title-compare.js — Compare titles (the Library, Movies / TV Shows / Anime / Cartoons and the Library tab of every profile; owner, 26 Dec 2026)
 
-   2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare; ratings are changed on the title's own page, not here
-   (owner, 26 Dec 2026). Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
+   2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare. On your own titles a small pencil
+   changes a rating right there (owner, 26 Dec 2026). Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
    Social › Compare opens a shared title in the same view: one tower per person (people(), compare.html _cmpOpen).
 
      1 · Picking   every card in the open status gets a tick, in Grid, List and Focus view; a bar at the bottom holds the
                    picks. They stay through a search, a filter, a sort, another view and another status tab.
      2 · Skyline   the site's podium (.pf-pd-*, style.css): posters on towers, the highest score on the tallest one. The
                    chips choose what the towers show: the final score or one rating. A rating a title doesn't have: "—".
+     3 · Edit      your own titles: rate-form.js in a panel beside the towers, which move as you rate; under each rating are the
+                   other titles' values. Saving writes only ratings + final_score (never notes: null would wipe a review), on the
+                   entry as it is in the database now, for the watch the rating belongs to: what the Edit page shows.
+                   A show rated season by season: one season.
 ═══════════════════════════════════════════════════════════════ */
 const MSSTitleCompare = (() => {
   const theirs = () => LIB_READONLY && !LIB_GUEST;                   // someone else's library: their titles, their ratings
@@ -120,9 +124,20 @@ const MSSTitleCompare = (() => {
   /* ── 2 · The skyline ── */
   // view = what stands on the towers. rows() → [{ id, e, pic, name, sub, you }]; score(e): another final score than liveScore;
   // people: faces on the towers, each with its gap to yours; more: what comes under the skyline
-  let ov = null, by = FINAL, view = null, opener = null;
-  const titles = () => ({ title: 'Compare titles', sub: `${theirs() ? _libPro().Their : 'Your'} ratings, highest first`, change: true, back: () => document.querySelector('.lib-cmp-btn'),
-    rows: () => { tidy(); return picks.map(entry).map(e => ({ id: e.id, e, name: e.title, pic: posterHTML(e, 'big', '(max-width:700px) 34vw, 340px'),
+  // edit: a pencil on every poster
+  let ov = null, by = FINAL, view = null, opener = null, draft = null;      // draft: { id, season, ratings } while a rating is being edited
+  // a title as it should show now: with the changes being made in the Edit panel
+  function now(id) {
+    const e = entry(id); if (!e || !draft || mssShowId(id) !== mssShowId(draft.id)) return e;
+    if (whole(e) && draft.season) {
+      const s = { ...(e.ratings._seasons || {}) }, sc = scoreOf(draft.ratings, e);
+      s[draft.season] = { ...(s[draft.season] || {}), r: draft.ratings, score: sc ?? s[draft.season]?.score ?? null };
+      return { ...e, ratings: { ...e.ratings, _seasons: s } };
+    }
+    return (e._season || 0) === (draft.season || 0) ? { ...e, ratings: draft.ratings } : e;
+  }
+  const titles = () => ({ title: 'Compare titles', sub: `${theirs() ? _libPro().Their : 'Your'} ratings, highest first`, change: true, edit: !LIB_READONLY, back: () => document.querySelector('.lib-cmp-btn'),
+    rows: () => { tidy(); return picks.map(now).map(e => ({ id: e.id, e, name: e.title, pic: posterHTML(e, 'big', '(max-width:700px) 34vw, 340px'),
       sub: [mssTypeOf(e.cat, mssIsMovieEntry(e)).label, e.year ? String(e.year).slice(0, 4) : ''].filter(Boolean).join(' · ') })); } });
   const shown = (e, key) => key === FINAL && view.score ? view.score(e) : value(e, key);
   const value = (e, key) => key === FINAL ? liveScore(e) : mssRatingValue(whole(e) ? { ...e, ratings: mssSeasonsCats(e) } : e, key);
@@ -162,11 +177,11 @@ const MSSTitleCompare = (() => {
       let c = had.get(id);
       if (!c) {
         c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = id;
-        c.innerHTML = `<span class="pf-pd-img">${pic}<span class="cg-rank-badge" aria-hidden="true"></span></span>
+        c.innerHTML = `<span class="pf-pd-img">${pic}<span class="cg-rank-badge" aria-hidden="true"></span>${view.edit ? `<button type="button" class="tc-edit" data-edit title="Edit rating" aria-label="${esc('Edit rating: ' + name)}">${icon('edit', 15)}</button>` : ''}</span>
           <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t"${you ? '' : ' translate="no"'}>${esc(name)}</h3>${view.people ? '<p class="tc-gap"></p>' : ''}<p class="tc-sub">${esc(sub)}</p></div>`;
       }
       const rank = v == null ? 0 : 1 + vals.filter(x => x > v).length, badge = c.querySelector('.cg-rank-badge');
-      c.className = 'tc-col' + (v != null ? mssTierCls(v, { dropped: e.status === 'dropped' }) : ' is-none');
+      c.className = 'tc-col' + (v != null ? mssTierCls(v, { dropped: e.status === 'dropped' }) : ' is-none') + (draft && mssShowId(draft.id) === mssShowId(id) && (!e._season || e._season === draft.season) ? ' is-editing' : '');
       c.style.setProperty('--f', v == null ? 0 : Math.max(0, (v - low) / (top - low || 1)).toFixed(4));
       badge.hidden = !rank; badge.textContent = rank || ''; badge.className = 'cg-rank-badge ' + (rank && rank <= 3 ? 'cg-rank-' + rank : 'cg-rank-other');
       c.querySelector('.pf-pd-ring').innerHTML = ringHTML(e, v);
@@ -176,7 +191,9 @@ const MSSTitleCompare = (() => {
       return c;
     });
     if (cols.some((c, i) => box.children[i] !== c) || box.children.length !== cols.length) {
+      const f = document.activeElement;
       box.replaceChildren(...cols);
+      if (f && box.contains(f)) f.focus({ preventScroll: true });
       if (!mssReducedMotion()) cols.forEach(c => { const a = was.get(c.dataset.tcId), z = c.getBoundingClientRect(); if (a && (Math.abs(a.left - z.left) > 1))
         c.animate([{ transform: `translate(${a.left - z.left}px, ${Math.abs(a.bottom - z.bottom) > 1 ? a.bottom - z.bottom : 0}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
     }
@@ -207,6 +224,7 @@ const MSSTitleCompare = (() => {
       if (b.dataset.by) { by = b.dataset.by; draw(); const c = ov.querySelector('.tc-chip[aria-pressed="true"]'); c?.focus({ preventScroll: true }); c?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
       else if (b.dataset.act === 'close') away();
       else if (b.dataset.act === 'change') away(true);
+      else if ('edit' in b.dataset) edit(b.closest('.tc-col').dataset.tcId, b);
     });
     document.body.append(ov);
     MSSDialog.bind(ov, () => away());
@@ -218,12 +236,90 @@ const MSSTitleCompare = (() => {
   function away(change = false) { again = change; if (history.state?.msfCmp) history.back(); else shut(); }
   function shut() {
     if (!ov) return;
-    const o = ov; ov = null;
+    const o = ov; ov = null; draft = null;
     MSSDialog.close(o); o.remove();
     if (again) start(); else { const b = view.back?.() || opener; picks = []; setTimeout(() => { if (!MSSDialog.top() && b?.isConnected) b.focus({ preventScroll: true }); }, 0); }
     again = false;
   }
-  addEventListener('popstate', ev => { if (ov && !ev.state?.msfCmp) shut(); });
+  addEventListener('popstate', ev => { if (ov && !ev.state?.msfCmp && !ev.state?.mssPanel) shut(); });
+
+  /* ── 3 · Edit rating ── */
+  const catsOf = r => { const c = mssRatingCats(r); delete c._score; return c; };
+  const scoreOf = (r, e) => Object.keys(catsOf(r)).length ? calcFinal({ ...catsOf(r), _media_type: e.ratings?._media_type, _eleven: r._eleven }, e.cat) : null;
+  const same = (a, b) => { const k = o => JSON.stringify(Object.entries(catsOf(o)).map(([n, v]) => [n, Number(v)]).sort()); return k(a) === k(b); };
+  async function edit(id, btn) {
+    const e = entry(id); if (!e) return;
+    await Promise.all([mssLoadScript('js/panel.js'), mssLoadScript('js/rate-form.js')]);
+    if (!ov) return;
+    if (!whole(e)) return form(id);
+    // rated season by season: which one
+    const ns = mssSeasonNums(e).filter(n => { const s = mssSeasonState(e, n); return s && !['queue', 'up_next'].includes(s.status); });
+    if (ns.length === 1) return form(`${e.id}~s${ns[0]}`);
+    MSSPopover.open(btn, { title: e.title, label: 'Which season?', subtitle: 'Which season?', items: ns.map(n => {
+      const s = liveScore(mssSeasonCard(e, n));
+      return { label: `Season ${n}` + (s != null ? ` · ${Number(s).toFixed(2)}` : ''), icon: 'layers', onSelect: () => ov && form(`${e.id}~s${n}`) }; }) });
+  }
+  const miniHTML = (e, v, key) => `<span class="tc-mini${v != null ? mssTierCls(v) : ''}" title="${esc(e.title)}">${posterHTML(e, '', '24px')}<span class="sr-only" translate="no">${esc(e.title)}: </span><b>${v == null ? '—' : text(e, key, v)}</b></span>`;
+  function form(id) {
+    const e = entry(id); if (!e || !ov) return;
+    const R = { ...(e.ratings || {}) }, was = liveScore(e), others = picks.filter(p => mssShowId(p) !== mssShowId(id) || (mssSeasonOfId(p) && p !== id));
+    draft = { id, season: e._season || 0, ratings: R };
+    const body = document.createElement('div'); body.className = 'tc-form';
+    body.innerHTML = `<div class="tc-now"><span class="tc-now-r"></span><div class="tc-now-t"><b>Your score</b><small></small></div><div class="tc-strip"></div></div><div class="tc-rf"></div>`;
+    const rf = body.querySelector('.tc-rf'), changed = () => !same(R, e.ratings || {}), good = () => scoreOf(R, e) != null;
+    const score = () => scoreOf(R, e) ?? (Object.keys(catsOf(R)).length ? null : was);
+    // under each rating: what the others got for it
+    const peers = () => rf.querySelectorAll('.rf-row').forEach(row => {
+      if (row.querySelector('.tc-peers')) return;
+      const p = document.createElement('div'); p.className = 'tc-peers';
+      p.innerHTML = others.map(o => { const x = entry(o); return miniHTML(x, value(x, row.dataset.key), row.dataset.key); }).join('');
+      row.append(p);
+    });
+    const paintNow = () => {
+      const s = score();
+      body.querySelector('.tc-now-r').innerHTML = mssRingHTML(s, 's', e.status === 'dropped');
+      body.querySelector('.tc-now small').textContent = !changed() ? (was == null ? 'Not rated yet' : 'Change a rating to see it move') : !good() ? 'Rate at least one core rating' : was != null ? `Was ${Number(was).toFixed(2)}` : 'New rating';
+      body.querySelector('.tc-strip').innerHTML = others.map(o => { const x = entry(o); return miniHTML(x, liveScore(x), FINAL); }).join('');
+      peers(); draw();
+      h?.setPrimary?.({ disabled: !changed() || !good() });
+    };
+    let h = null;
+    h = MSSPanel.open({ kind: 'title', size: 'S', sheet: 'tall', title: e.title, subtitle: was == null ? 'Rate it' : 'Edit rating', poster: e.poster_url, backdrop: e, body,
+      dirty: changed, footer: { primary: { label: 'Save rating', disabled: true, onClick: async () => {
+        const undo = await save(id, R, body);
+        draft = null; h.closeNow(); _libChanged(e._show || e); draw(); undo();
+      } } },
+      onClose: () => { if (draft?.ratings === R) { draft = null; draw(); } } });
+    const lyr = body.closest('.lyr'); lyr?.classList.add('tc-lyr');
+    lyr?.querySelectorAll('.lyr-title').forEach(t => t.setAttribute('translate', 'no'));      // a title's own name (“Your Name” is also a label)
+    MSSRateForm.mount(rf, { cat: e.cat, isMovie: mssIsMovieEntry(e), genres: e.genres, ratings: R, onChange: paintNow });
+    new MutationObserver(peers).observe(rf, { childList: true, subtree: true });      // the form draws itself again when a bonus rating is added
+    paintNow();
+  }
+  // Saves the ratings on the entry as it is in the database now (another device may have changed it) → a function that says so
+  async function save(id, R) {
+    const e = entry(id), show = e._show || e, uid = show.user_id, cats = catsOf(R);
+    const { data: fresh, error } = await sb.from('entries').select('id,status,ratings,final_score').eq('id', show.id).eq('user_id', uid).single();
+    if (error) throw error;
+    const before = { ...show, ratings: show.ratings, final_score: show.final_score };
+    let undo;
+    if (e._season) {
+      const n = e._season, row = fresh.ratings?._seasons?.[n] || {}, keep = {};
+      Object.keys(row.r || {}).forEach(k => { if (k.startsWith('_') && k !== '_imported' && k !== '_score') keep[k] = row.r[k]; });
+      if (R._animEnabled) keep._animEnabled = true;
+      await mssSaveSeason(show, n, { ratings: { ...keep, ...cats }, score: scoreOf(R, e) });
+      undo = async () => { await mssSaveSeason(show, n, { ratings: row.r || {}, score: row.score ?? null }); };
+    } else {
+      const f = { ...show, ...fresh }, map = mssWatchRatingMap(f);
+      map[mssRatingWatchOf(f)] = cats;
+      const ratings = mssApplyWatchRatings(fresh.ratings, map, e.cat);
+      if (R._animEnabled) ratings._animEnabled = true;
+      const put = async u => { const d = await updateProgress(show.id, uid, u); show.ratings = d.ratings; show.final_score = d.final_score; };
+      await put({ ratings, final_score: calcFinal(ratings, e.cat) ?? ratings._imported?.score ?? null });
+      undo = () => put({ ratings: fresh.ratings, final_score: fresh.final_score });
+    }
+    return () => mssEntrySaved(show, { kind: 'rating', msg: 'Rating saved!', tx: mssTxCheck(show, before), undo: async () => { await undo(); _libChanged(show); draw(); } });
+  }
 
   return { start, people: v => show({ ...v, people: true }) };
 })();
