@@ -9414,9 +9414,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lib-head-r { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; }
 .lib-pick { display:flex; }
 .lib-add-l { margin-inline-start:-2px; }
-.lib-find .qp-trigger { min-height:36px; padding:0 14px; border-radius:10px; white-space:nowrap; background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); font-size:13px; }
-.lib-find .qp-trigger:hover { background:var(--olive-2); border-color:var(--olive-2); }
-.lib-find .qp-trigger:disabled { opacity:.45; }
 .lib-head .btn-add-entry { min-height:40px; white-space:nowrap; }
 
 /* The top of the Library (desktop / tablet): At a glance and the Rating fingerprint side by side; on phones one line
@@ -9483,7 +9480,7 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lib-finger { display:flex; flex-direction:column; }
 .lf-body { flex:1; display:flex; flex-direction:column; justify-content:space-between; gap:12px; min-height:0; }
 .lf-chart { display:flex; justify-content:center; min-width:0; }
-.lf-radar { width:100%; max-width:340px; height:auto; overflow:visible; }
+.lf-radar { width:100%; max-width:340px; height:auto; overflow:visible; direction:ltr; }   /* its labels are placed from the left: Persian and Arabic would flip them onto the chart */
 .lf-ring { fill:none; stroke:var(--lib-line); stroke-width:1; }
 .lf-ring.is-outer { fill:color-mix(in srgb, var(--lib-track) 30%, transparent); stroke:color-mix(in srgb, var(--text-3) 45%, transparent); }
 .lf-spoke { stroke:var(--lib-line); stroke-width:1; }
@@ -9534,6 +9531,66 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
 }
 
+/* The top of the page, compact (owner, 26 Dec 2026: "it's taking too much"): the same parts at under half the height. Each number
+   on one line; Your scores · By type · Recently finished · Recently added in one row, the latest three of each; the fingerprint
+   with its two tiles beside it. (The phone's full panel, .lg-page, keeps its own layout and five of each.) */
+.lib-top :is(.lib-glance, .lib-finger) { padding:16px 20px; }
+.lib-top .lib-glance { display:grid; align-content:start; gap:14px 24px; }
+.lib-top .lf-head, .lib-top .lg-kpis, .lib-top .lg-recent { margin:0; }
+.lib-top .lib-finger { gap:8px; }
+.lib-top .lg-kpi, .lib-top .lg-kpi-t { flex-direction:row; align-items:center; justify-content:space-between; gap:10px; }
+.lib-top .lg-kpi { height:58px; padding:0 14px; }
+.lib-top .lg-kpi-t { flex:1; }
+.lib-top .lg-kpi dt { line-height:1.25; }
+.lib-top .lg-kpi dd { flex-direction:row; align-items:baseline; gap:8px; }
+.lib-top .lg-kpi dd b { font-size:26px; }
+.lib-top .lg-ring, .lib-top .lg-ring-svg { width:38px; height:38px; }
+.lib-top .lg-h { min-height:18px; margin:0 0 9px; white-space:nowrap; }
+.lib-top .lg-link { padding-block:0; }
+.lib-top .lg-rec { gap:4px; } .lib-top .lg-rec li:nth-child(n+4) { display:none; }
+.lib-top .lg-rec-row { padding-block:1px; gap:10px; }
+.lib-top .lg-rec-poster { width:25px; height:38px; }
+.lib-top .lf-body { flex-direction:row; align-items:center; gap:18px; }
+.lib-top .lib-finger .lf-chart { flex:0 1 auto; }
+.lib-top .lg-kpi dd { flex:none; }
+.lib-top .lg-rec-t small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lib-top .lf-radar { width:auto; height:232px; max-width:100%; }
+.lib-top .lf-lab { font-size:12px; letter-spacing:.06em; } .lib-top .lf-val { font-size:22px; }
+.lib-top .lib-finger .lf-tiles { flex:1; min-width:0; }
+@media (min-width:861px) {
+  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); }
+  .lib-top .lib-glance:has(> .lg-cols > .lg-col:only-child) { grid-template-columns:minmax(0, 1fr) minmax(0, 2.2fr); }
+  .lib-top .lib-glance > :is(.lf-head, .lg-kpis) { grid-column:1 / -1; }
+  .lib-top .lg-cols { gap:24px; } .lib-top .lg-cols:has(> .lg-col:only-child) { grid-template-columns:minmax(0, 1fr); }
+  .lib-top .lg-type-legend { grid-template-columns:1fr; }
+  .lib-top .lg-recent { padding:0; border:0; }
+  .lib-top .lg-recent-part { padding-inline-start:24px; border-inline-start:1px solid var(--lib-line); margin:0; }
+  .lib-top .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
+}
+@media (max-width:1500px) {      /* a laptop or a tablet: what a number already says is left out */
+  .lib-top .lg-kpi dd small, .lib-top .lg-h > span { display:none; }
+  .lib-top .lg-bands li { grid-template-columns:46px minmax(0, 1fr) 22px 30px; gap:7px; }
+  .lib-top .lf-tile { padding:10px 12px; } .lib-top .lf-tile b { font-size:17px; }
+}
+@media (min-width:861px) and (max-width:1500px) {
+  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.3fr); column-gap:18px; }
+  .lib-top .lg-cols { gap:18px; } .lib-top .lg-recent-part { padding-inline-start:18px; }
+}
+@media (min-width:1181px) and (max-width:1500px) {
+  .lib-top .lf-radar { height:200px; } .lib-top .lf-body { gap:12px; }
+  .lib-top .lg-kpi dt, .lib-top .lg-h, .lib-top .lf-tile small { letter-spacing:.08em; }
+}
+@media (min-width:1181px) and (max-width:1340px) {
+  .lib-top .lg-kpi { padding:0 11px; } .lib-top .lg-kpi dd b { font-size:23px; } .lib-top .lg-h { letter-spacing:.03em; gap:6px; } .lib-top .lg-link { font-size:11.5px; }
+  .lib-top .lf-tile b { font-size:15px; } .lib-top .lf-tile span { display:none; }
+}
+@media (max-width:860px) {
+  .lib-top .lg-kpis { grid-template-columns:minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap:8px; }
+  .lib-top .lg-kpi { padding:0 11px; } .lib-top .lg-kpi dt { letter-spacing:.06em; } .lib-top .lg-kpi dd b { font-size:22px; }
+  .lib-top .lg-cols:not(.lg-recent):not(:has(> .lg-col:only-child)) { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:24px; }
+  .lib-top .lg-recent { padding-top:14px; }
+}
+
 /* status tabs: four equal cells — icon, name + count, a one-line summary */
 .lib-tabrow { display:flex; align-items:stretch; gap:8px; margin:0 0 16px; min-width:0; }
 .lib-tabs { flex:1; min-width:0; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; padding:4px; margin:0; background:var(--lib-track); border-radius:14px; }
@@ -9570,30 +9627,41 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lib-tab:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
 
 /* toolbar */
-.lib-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; }
-.lib-bar-l { display:flex; align-items:baseline; gap:10px; min-width:0; flex:1 1 auto; }
+.lib-bar { margin:0 0 14px; }
+.lib-bar-top { display:flex; align-items:center; gap:10px; min-height:34px; margin:0 0 6px; }
+.lib-bar-row { display:flex; align-items:center; gap:10px; }
 .lib-bar-t { font:600 18px/1.1 var(--serif); margin:0; color:var(--text-heading); }
 .lib-bar-sub { font:500 12.5px var(--sans); color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.lib-bar-r { display:flex; align-items:center; gap:8px; flex:none; margin-inline-start:auto; }
-.lib-find + .lib-bar-r { margin-inline-start:-4px; }          /* 8px between all the tools */
-/* search · Pick for me: in the toolbar on a computer; on their own row under the status tabs on tablets and phones, where a
-   category page's + Add joins them (its header's is for computers) */
-.lib-find { display:flex; align-items:center; gap:8px; flex:0 1 auto; min-width:0; }
-.lib-find .lib-search { flex:0 1 300px; width:300px; min-width:150px; }
-.lib-find .sf-search { --sfs-h:36px; --sfs-fs:13.5px; --sfs-go:0; }
-.lib-find .sf-search-go { width:44px; justify-content:center; }      /* only the icon, at every size (owner, 18 Dec 2026) */
-.lib-find .sf-search-go span { display:none; }
-.lib-add-m { display:none; }
+/* Pick for me | Compare titles: quiet, at the other end of the title's line */
+.lib-bar-acts { display:flex; align-items:center; flex:none; margin-inline:auto -8px; }
+.lib-bar-acts > * + * { margin-inline-start:9px; position:relative; }
+.lib-bar-acts > * + *::before { content:''; position:absolute; inset-inline-start:-5px; top:50%; height:16px; margin-top:-8px; border-inline-start:1px solid var(--border-2); }
+.lib-act, .lib-bar-acts .qp-trigger { display:inline-flex; align-items:center; gap:7px; min-height:34px; height:34px; padding:0 8px; border:0; border-radius:8px; background:none; color:var(--text); font:600 13.5px var(--sans); white-space:nowrap; cursor:pointer; }
+.lib-act svg, .lib-bar-acts .qp-trigger svg { width:16px; height:16px; flex:none; color:var(--lib-green); }
+.lib-act:hover, .lib-bar-acts .qp-trigger:hover { background:var(--olive-faint); color:var(--text); }
+.lib-act[aria-pressed="true"] { background:var(--selected-bg); color:var(--lib-green); }
+.lib-act:focus-visible, .lib-bar-acts .qp-trigger:focus-visible { outline:2px solid var(--mc-focus); outline-offset:1px; }
+.lib-bar-acts .qp-trigger:disabled { opacity:.45; }
+/* one field: search · Sort · Filter (.nt-field, as on Lists and Reviews) */
+.lib-field { background:var(--lib-card); border-radius:12px; }
+.lib-find { flex:1 1 auto; min-width:0; }
+.lib-find .sf-search { --sfs-h:40px; --sfs-fs:14px; --sfs-go:0; }
+.lib-find .sf-search-input { text-overflow:ellipsis; }
+.lib-bar-r { display:flex; align-items:center; flex:none; padding-inline-end:4px; }
+.lib-field .lib-tool { height:32px; padding:0 10px; border:0; border-radius:8px; background:none; font-weight:600; margin-inline-start:9px; }
+.lib-field .lib-tool::before { content:''; position:absolute; inset-inline-start:-5px; top:50%; height:18px; margin-top:-9px; border-inline-start:1px solid var(--border-2); }
+.lib-field .lib-tool:hover, .lib-field .lib-tool.is-on { background:var(--selected-bg); }
+.lib-field .lib-tool-l { max-width:190px; overflow:hidden; text-overflow:ellipsis; }
+.lib-bar-row .lib-vt-b { height:34px; width:34px; }
+.lib-add-m { display:none; }      /* a category page's + Add: after Compare titles on tablets and phones (its header's is for computers) */
 @media (max-width:1199px) {
   .lib-add-d { display:none; }
   .lib-add-m { display:inline-flex; }
-  .lib-bar { flex-wrap:wrap; }
-  .lib-find { order:-1; flex:1 0 100%; }
-  .lib-find + .lib-bar-r { margin-inline-start:auto; }
-  .lib-find .lib-search { flex:1 1 auto; width:auto; }
-  .lib-find .sf-search { --sfs-h:44px; --sfs-fs:14px; }
-  .lib-find .qp-trigger, .lib-find .btn-add-entry { min-height:44px; }
-  .lib-find .btn-add-entry { padding:0 14px; font-size:13px; white-space:nowrap; }
+  .lib-find .sf-search { --sfs-h:44px; }
+  .lib-act, .lib-bar-acts .qp-trigger { min-height:40px; height:40px; }
+  .lib-field .lib-tool { height:38px; }
+  .lib-bar-row .lib-vt-b { height:40px; width:38px; }
+  .lib-bar-top .btn-add-entry { min-height:40px; padding:0 14px; margin-inline-start:4px; font-size:13px; white-space:nowrap; flex:none; }
 }
 .lib-tool { position:relative; display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:10px; border:1px solid var(--lib-line); background:var(--lib-card);
   color:var(--text); font:700 13px var(--sans); cursor:pointer; white-space:nowrap; }
@@ -9833,10 +9901,11 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lib-tab-l { display:flex; flex-direction:column; align-items:center; font-size:12.5px; }
   .lib-tab-l b { font-size:19px; margin:1px 0 0; }
   .lib-bar-t { font-size:16px; }
-  .lib-tool { height:38px; width:38px; padding:0; justify-content:center; }
+  .lib-tool, .lib-field .lib-tool { height:38px; width:38px; padding:0; justify-content:center; }
   .lib-tool-l { display:none; }
+  .lib-field .lib-tool { margin-inline-start:3px; } .lib-field .lib-tool::before { inset-inline-start:-2px; }
+  .lib-bar-row { gap:8px; } .lib-bar-row .lib-vt-b { width:34px; }
   .lib-tool-n { display:grid; place-items:center; position:absolute; top:-5px; inset-inline-end:-5px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:var(--olive); color:var(--text-on-brand); font:800 10px/1 var(--sans); }
-  .lib-vt-b { height:32px; }
   .lib-head .cat-page-title { font-size:30px; }
   .lib-head-r { gap:8px; }
   /* phones: exactly 3 a row (Watched, Watchlist, Dropped); Watching 2 a row so its buttons fit */
@@ -9845,9 +9914,9 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 }
 /* narrow phones: "Pick" (a dice alone confused people), and + alone on a category page */
 @media (max-width:560px) {
-  .lib-find .qp-more, .lib-find .lib-add-l { display:none; }
-  .lib-find .qp-trigger { padding:0 12px; }
-  .lib-find .btn-add-entry { width:44px; padding:0; font-size:20px; }
+  .lib-bar-acts .qp-more, .lib-act-l, .lib-bar-top .lib-add-l { display:none; }
+  .lib-act { width:40px; justify-content:center; }
+  .lib-bar-top .btn-add-entry { width:40px; padding:0; font-size:20px; }
 }
 @media (max-width:360px) { .lib-tab-l { font-size:11.5px; } }
 @media (prefers-reduced-motion:reduce) {

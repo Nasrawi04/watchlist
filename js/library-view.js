@@ -7,7 +7,7 @@
      Header ─ title, counts · + Add (category pages)
      At a glance ─ the page's stats (Library = everything, a category page = that category)
      Status tabs ─ Watching · Watched · Watchlist · Dropped, one at a time (tablist)
-     Toolbar ─ "Watching · 5 titles · sorted by …" · search · Pick for me · Sort · Filter · Grid / List / Focus (focus-view.js)
+     Toolbar ─ "Watching · 5 titles" · Pick for me · Compare titles, then search · Sort · Filter in one field · Grid / List / Focus (focus-view.js)
      The open status ─ cards, 20 at a time with "Load 20 more"
 
    Status groups (each title once): Watching = watching + up_next + paused + To Be Continued shows with
@@ -606,7 +606,7 @@ function _libGlanceBody(g){
       + (g.types && typeTotal ? '<h3 class="lg-h">By type <span>'+typeTotal+' titles</span></h3><div class="lg-type-bar" aria-hidden="true">'+g.types.map(function(t){ return t[1] ? '<i class="is-'+t[2]+'" style="flex:'+t[1]+'"></i>' : ''; }).join('')+'</div>'
         + '<ul class="lg-type-legend">'+g.types.map(function(t){ return '<li><i class="is-'+t[2]+'" aria-hidden="true"></i><span>'+t[0]+'</span><b>'+t[1]+'</b></li>'; }).join('')+'</ul>' : '')
     + '</div></div>'
-    // five finished on the left, five added on the right (owner, 28 Nov 2026); one under the other on phones
+    // five finished, five added (owner, 28 Nov 2026) in the phone's panel; the page's own card shows the latest three of each (style.css, 26 Dec 2026)
     + '<div class="lg-cols lg-recent">'
       + '<div class="lg-col lg-recent-part"><h3 class="lg-h">Recently finished '+(LIB_READONLY ? '' : '<a class="lg-link" href="diary.html">Diary <span aria-hidden="true">→</span></a>')+'</h3>'
         + (g.recent.length ? _libRecList(g.recent, function(e){ return _libDate(e.completed_at || e.completed_date); }) : '<p class="lg-none">Nothing finished yet.</p>')+'</div>'
@@ -687,22 +687,22 @@ document.addEventListener('keydown', function(ev){
   ev.preventDefault(); _libGo(LIB_TABS[j].key, true);
 });
 
-/* ── Toolbar: "Watching · 5 titles · sorted by Latest added" · search, Pick for me (.lib-find) · Sort, Filter, Grid / List / Focus.
-   The same under the status tabs on every Library (owner, 18 Dec 2026); tablets and phones: search and Pick for me on their own row ── */
+/* ── Toolbar (owner's pick "One search bar", 26 Dec 2026), the same under the status tabs on every Library:
+   "Watched · 249 titles", with Pick for me and Compare titles at the other end; then one field, as on Lists and Reviews (.nt-field):
+   search · Sort · Filter, and the Grid / List / Focus switch. The search and Pick for me are made once (_libFindHTML) and moved in. ── */
 function _libToolbarHTML(key, n){
   var t = _libTabOf(key), sort = SF.getSort(LIB_SCOPE, key), sortName = SF.sortName(LIB_SCOPE, key, sort), fc = SF.filterCount(LIB_SCOPE, key), v = _libView(key);
   if (_libTypes && _libPhone()) fc++;              // phones: the Type filter is in the Filter panel, so it counts there
-  return '<div class="lib-bar"><div class="lib-bar-l"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n+' title'+(n===1?'':'s')+' · sorted by '+_libEsc(sortName)+'</span></div>'
-    + '<div class="lib-bar-r">'
+  var view = function(k, ic, name){ return '<button type="button" class="lib-vt-b'+(v===k?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\''+k+'\')" aria-label="'+name+' view" aria-pressed="'+(v===k)+'">'+icon(ic,14)+'</button>'; };
+  return '<div class="lib-bar"><div class="lib-bar-top"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n.toLocaleString(MSSI18n.locale)+' title'+(n===1?'':'s')+'</span>'
+    + '<div class="lib-bar-acts">'
     // Compare titles: your own pages only (js/title-compare.js, loaded the first time)
-    + (LIB_CTRL ? '<button type="button" class="lib-tool lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-tool-l">Compare titles</span></button>' : '')
-    + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">Sort: '+_libEsc(sortName)+'</span></button>'
+    + (LIB_CTRL ? '<button type="button" class="lib-act lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-act-l">Compare titles</span></button>' : '')
+    + '</div>'+_libAddHTML('lib-add-m')+'</div>'
+    + '<div class="lib-bar-row"><div class="nt-field lib-field"><div class="lib-bar-r">'
+    + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'
     + '<button type="button" class="lib-tool'+(fc ? ' is-on' : '')+'" onclick="SF.openFilter(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Filter'+(fc ? ', '+fc+' on' : '')+'">'+icon('filter',15)+'<span class="lib-tool-l">Filter'+(fc ? ' ('+fc+')' : '')+'</span>'+(fc ? '<span class="lib-tool-n" aria-hidden="true">'+fc+'</span>' : '')+'</button>'
-    + '<div class="lib-vt" role="group" aria-label="View">'
-    +   '<button type="button" class="lib-vt-b'+(v==='grid'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'grid\')" aria-label="Grid view" aria-pressed="'+(v==='grid')+'">'+icon('grid',14)+'</button>'
-    +   '<button type="button" class="lib-vt-b'+(v==='list'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'list\')" aria-label="List view" aria-pressed="'+(v==='list')+'">'+icon('list',14)+'</button>'
-    +   '<button type="button" class="lib-vt-b'+(v==='focus'?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\'focus\')" aria-label="Focus view" aria-pressed="'+(v==='focus')+'">'+icon('focusview',14)+'</button>'
-    + '</div></div></div>';
+    + '</div></div><div class="lib-vt" role="group" aria-label="View">'+view('grid','grid','Grid')+view('list','list','List')+view('focus','focusview','Focus')+'</div></div></div>';
 }
 
 /* ── Empty states (mssEmpty, config.js): the existing messages, popular picks and Browse ── */
@@ -884,8 +884,8 @@ function _libAddHTML(cls){
 function _libFindHTML(){
   // "Search your TV shows" / "Search your anime" — short, no list of fields (owner, 25 Nov 2026)
   var label = LIB_READONLY && !LIB_GUEST ? 'this library' : 'your ' + (LIB_CAT ? (LIB_CAT === 'tv' ? 'TV shows' : LIB_CAT_META[LIB_CAT].label.toLowerCase()) : 'library');
-  return '<div class="lib-find"><div class="lib-search">' + SF.searchHTML(LIB_SCOPE, 'Search ' + label) + '</div>'
-    + (LIB_OWN_PAGE && typeof MSSPick !== 'undefined' ? '<span class="lib-pick">' + MSSPick.buttonHTML('_libPick()', true) + '</span>' : '') + _libAddHTML('lib-add-m') + '</div>';
+  return '<div class="lib-find"><div class="lib-search">' + SF.searchHTML(LIB_SCOPE, 'Search ' + label) + '</div></div>'
+    + (LIB_OWN_PAGE && typeof MSSPick !== 'undefined' ? '<span class="lib-pick">' + MSSPick.buttonHTML('_libPick()', true) + '</span>' : '');
 }
 /* ── Header (library.html and the category pages): kicker, title, count line, + Add (computers) ── */
 function _libHeader(lists){
@@ -947,13 +947,13 @@ function _libRender(){
     if(loading){loading.style.display='none';loading.innerHTML='';}
     el.style.display='block';
     el.querySelector('#libTop').innerHTML = top;
-    var find = el.querySelector('.lib-find'), sinp = find.querySelector('input'), pick = find.querySelector('.qp-trigger'), had = document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
+    var find = el.querySelector('.lib-find'), sinp = find.querySelector('input'), pickBox = el.querySelector('.lib-pick'), pick = pickBox && pickBox.querySelector('.qp-trigger'), had = document.activeElement === sinp, caret = had ? sinp.selectionStart : 0;
     if (pick) pick.disabled = !base.queue.length && !base.watching.some(function(e){ return e.status === 'up_next'; });
-    el.querySelector('#libFindHold').appendChild(find);   // out of the old toolbar before it's replaced
+    el.querySelector('#libFindHold').append.apply(el.querySelector('#libFindHold'), [find, pickBox].filter(Boolean));   // out of the old toolbar before it's replaced
     el.querySelector('#libSecs').innerHTML = body;
     _libFocusMount(_libTab, list);
     var tools = el.querySelector('#libSecs .lib-bar-r');
-    if (tools) { tools.before(find); if (had) { sinp.focus({ preventScroll:true }); sinp.setSelectionRange(caret, caret); } }
+    if (tools) { tools.before(find); if (pickBox) el.querySelector('#libSecs .lib-bar-acts').prepend(pickBox); if (had) { sinp.focus({ preventScroll:true }); sinp.setSelectionRange(caret, caret); } }
     if (typeof _dmBackdrops === 'function') { var pd=el.querySelector('.lib-podium'); if(pd) _dmBackdrops(pd); }
     // the podium's titles: their name artwork (nav.js mssPaintLogo)
     if (typeof mssPaintLogo === 'function') el.querySelectorAll('.lib-pod-in[data-id]').forEach(function(p){ mssPaintLogo(p.querySelector('.lib-pod-title'), (function(x){ return x && !x._season ? x : null; })(_libEntry(p.dataset.id))); });
