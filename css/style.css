@@ -9464,7 +9464,7 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 :is(.lg-type-bar, .lg-type-legend) .is-tv { background:var(--tv-solid); }
 :is(.lg-type-bar, .lg-type-legend) .is-anime { background:#7d5aa6; }
 :is(.lg-type-bar, .lg-type-legend) .is-cartoons { background:var(--olive-light); }
-.lg-rec { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
+.lg-rec { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0, 1fr); gap:2px; }   /* minmax: a long title is cut with …, it never pushes the scores out */
 .lg-rec-row { width:calc(100% + 12px); display:flex; align-items:center; gap:12px; padding:5px 6px; margin:0 -6px; border:0; border-radius:10px; background:none; color:inherit; text-align:start; cursor:pointer; font:inherit; }
 .lg-rec-row:hover { background:var(--olive-faint); }
 .lg-rec-row:focus-visible { outline:2px solid var(--mc-focus); outline-offset:1px; }
@@ -9506,7 +9506,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lg-page .lg-kpi:not(.is-avg) { padding:10px 11px; }
 .lg-page .lg-kpi:not(.is-avg) dd b { font-size:23px; }
 .lg-page .lg-kpi dt { letter-spacing:.1em; }
-.lg-page .lg-rec { grid-template-columns:1fr; }
 .lg-page .lg-cols { grid-template-columns:1fr; gap:22px; }
 .lg-page .lg-recent { margin:0; padding:0; border:0; grid-template-columns:1fr; gap:22px; }   /* five, then five */
 .lg-page .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
@@ -9531,40 +9530,43 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
 }
 
-/* The top of the page, compact (owner, 26 Dec 2026: "it's taking too much"): the same parts at under half the height. Each number
+/* The top of the page, compact (owner, 26 Dec 2026: "it's taking too much"): the same parts at a little over half the height (roomier the same day: "too compact"). Each number
    on one line; Your scores · By type · Recently finished · Recently added in one row, the latest three of each; the fingerprint
    with its two tiles beside it. (The phone's full panel, .lg-page, keeps its own layout and five of each.) */
-.lib-top :is(.lib-glance, .lib-finger) { padding:16px 20px; }
-.lib-top .lib-glance { display:grid; align-content:start; gap:14px 24px; }
+.lib-top :is(.lib-glance, .lib-finger) { padding:20px 22px; }
+.lib-top .lib-glance { display:grid; align-content:start; gap:20px 30px; }
 .lib-top .lf-head, .lib-top .lg-kpis, .lib-top .lg-recent { margin:0; }
 .lib-top .lib-finger { gap:8px; }
 .lib-top .lg-kpi, .lib-top .lg-kpi-t { flex-direction:row; align-items:center; justify-content:space-between; gap:10px; }
-.lib-top .lg-kpi { height:58px; padding:0 14px; }
+.lib-top .lg-kpi { height:72px; padding:0 16px; }
 .lib-top .lg-kpi-t { flex:1; }
 .lib-top .lg-kpi dt { line-height:1.25; }
 .lib-top .lg-kpi dd { flex-direction:row; align-items:baseline; gap:8px; }
-.lib-top .lg-kpi dd b { font-size:26px; }
-.lib-top .lg-ring, .lib-top .lg-ring-svg { width:38px; height:38px; }
-.lib-top .lg-h { min-height:18px; margin:0 0 9px; white-space:nowrap; }
+.lib-top .lg-kpi dd b { font-size:30px; }
+.lib-top .lg-ring, .lib-top .lg-ring-svg { width:48px; height:48px; }
+.lib-top .lg-h { min-height:18px; margin:0 0 12px; white-space:nowrap; }
+.lib-top .lg-bands { gap:16px; } .lib-top .lg-type-legend { margin-top:16px; row-gap:12px; }
 .lib-top .lg-link { padding-block:0; }
-.lib-top .lg-rec { gap:4px; } .lib-top .lg-rec li:nth-child(n+4) { display:none; }
-.lib-top .lg-rec-row { padding-block:1px; gap:10px; }
-.lib-top .lg-rec-poster { width:25px; height:38px; }
+.lib-top .lg-rec { gap:6px; } .lib-top .lg-rec li:nth-child(n+4) { display:none; }
+.lib-top .lg-rec-row { padding-block:2px; }
+.lib-top .lg-rec-poster { width:32px; height:48px; }
 .lib-top .lf-body { flex-direction:row; align-items:center; gap:18px; }
 .lib-top .lib-finger .lf-chart { flex:0 1 auto; }
 .lib-top .lg-kpi dd { flex:none; }
+.lib-top .lg-rec-t b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; line-height:1.18; unicode-bidi:plaintext; }   /* a long title: two lines, then … */
+[dir="rtl"] .lib-top .lg-rec-t b { text-align:right; }
 .lib-top .lg-rec-t small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.lib-top .lf-radar { width:auto; height:232px; max-width:100%; }
+.lib-top .lf-radar { width:auto; height:290px; max-width:100%; }
 .lib-top .lf-lab { font-size:12px; letter-spacing:.06em; } .lib-top .lf-val { font-size:22px; }
 .lib-top .lib-finger .lf-tiles { flex:1; min-width:0; }
 @media (min-width:861px) {
-  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); }
+  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); }
   .lib-top .lib-glance:has(> .lg-cols > .lg-col:only-child) { grid-template-columns:minmax(0, 1fr) minmax(0, 2.2fr); }
   .lib-top .lib-glance > :is(.lf-head, .lg-kpis) { grid-column:1 / -1; }
-  .lib-top .lg-cols { gap:24px; } .lib-top .lg-cols:has(> .lg-col:only-child) { grid-template-columns:minmax(0, 1fr); }
+  .lib-top .lg-cols { gap:36px; } .lib-top .lg-cols:has(> .lg-col:only-child) { grid-template-columns:minmax(0, 1fr); }
   .lib-top .lg-type-legend { grid-template-columns:1fr; }
   .lib-top .lg-recent { padding:0; border:0; }
-  .lib-top .lg-recent-part { padding-inline-start:24px; border-inline-start:1px solid var(--lib-line); margin:0; }
+  .lib-top .lg-recent-part { padding-inline-start:30px; border-inline-start:1px solid var(--lib-line); margin:0; }
   .lib-top .lg-recent-part + .lg-recent-part { padding:0; border:0; margin:0; }
 }
 @media (max-width:1500px) {      /* a laptop or a tablet: what a number already says is left out */
@@ -9573,15 +9575,19 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lib-top .lf-tile { padding:10px 12px; } .lib-top .lf-tile b { font-size:17px; }
 }
 @media (min-width:861px) and (max-width:1500px) {
-  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.3fr); column-gap:18px; }
-  .lib-top .lg-cols { gap:18px; } .lib-top .lg-recent-part { padding-inline-start:18px; }
+  .lib-top .lib-glance { grid-template-columns:minmax(0, 1fr) minmax(0, 1.35fr); column-gap:20px; }
+  .lib-top .lg-cols { gap:24px; } .lib-top .lg-recent-part { padding-inline-start:20px; }
+  .lib-top .lg-rec-row { gap:10px; }
 }
 @media (min-width:1181px) and (max-width:1500px) {
-  .lib-top .lf-radar { height:200px; } .lib-top .lf-body { gap:12px; }
+  .lib-top .lf-radar { height:216px; } .lib-top .lf-body { gap:12px; }
+  .lib-top .lg-kpi { padding:0 13px; } .lib-top .lg-kpi dd b { font-size:27px; } .lib-top .lg-ring, .lib-top .lg-ring-svg { width:42px; height:42px; }
   .lib-top .lg-kpi dt, .lib-top .lg-h, .lib-top .lf-tile small { letter-spacing:.08em; }
 }
 @media (min-width:1181px) and (max-width:1340px) {
-  .lib-top .lg-kpi { padding:0 11px; } .lib-top .lg-kpi dd b { font-size:23px; } .lib-top .lg-h { letter-spacing:.03em; gap:6px; } .lib-top .lg-link { font-size:11.5px; }
+  .lib-top .lf-radar { height:200px; }
+  .lib-top .lg-bands li { grid-template-columns:46px minmax(0, 1fr) 22px; } .lib-top .lg-bands small { display:none; }
+  .lib-top .lg-kpi { padding:0 11px; } .lib-top .lg-kpi dd b { font-size:23px; } .lib-top .lg-h { letter-spacing:.01em; gap:4px; } .lib-top .lg-link { font-size:11.5px; }
   .lib-top .lf-tile b { font-size:15px; } .lib-top .lf-tile span { display:none; }
 }
 @media (max-width:860px) {
