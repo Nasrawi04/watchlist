@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
-   title-compare.js — Compare titles (the Library and Movies / TV Shows / Anime / Cartoons; owner, 26 Dec 2026)
+   title-compare.js — Compare titles (the Library, Movies / TV Shows / Anime / Cartoons and the Library tab of every profile; owner, 26 Dec 2026)
 
-   Your own 2–6 titles side by side, to look at and compare; ratings are changed on the title's own page, not here
+   2–6 titles of one library side by side — yours, or on someone's profile theirs, with their ratings — to look at and compare; ratings are changed on the title's own page, not here
    (owner, 26 Dec 2026). (compare.html compares PEOPLE; this is not that.)
    Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
 
@@ -11,13 +11,14 @@
                    chips choose what the towers show: the final score or one rating. A rating a title doesn't have: "—".
 ═══════════════════════════════════════════════════════════════ */
 const MSSTitleCompare = (() => {
+  const theirs = () => LIB_READONLY && !LIB_GUEST;                   // someone else's library: their titles, their ratings
   const MIN = 2, MAX = 6, FINAL = 'final';
   const TICK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
   const esc = s => escHTML(s == null ? '' : String(s));
   const entry = id => _libEntry(id);
   const whole = e => !!e && !e._season && mssBySeason(e);            // a show whose seasons are rated on their own
   const canPick = e => !!e && liveScore(e) != null;                  // nothing to compare without a score
-  let picks = [], picking = false, bar = null, watch = null, ownActions = false;
+  let picks = [], picking = false, bar = null, watch = null, seen = null, ownActions = false;
   const tidy = () => { picks = picks.filter(id => entry(id)); };
 
   /* ── 1 · Picking ── */
@@ -74,7 +75,7 @@ const MSSTitleCompare = (() => {
   function toggle(id) {
     const e = entry(id); if (!e) return;
     if (picks.includes(id)) picks = picks.filter(x => x !== id);
-    else if (!canPick(e)) return showToast('You can only compare titles you’ve rated.');
+    else if (!canPick(e)) return showToast(theirs() ? 'Only titles with a score can be compared.' : 'You can only compare titles you’ve rated.');
     else if (picks.length >= MAX) return showToast('You can compare up to 6 titles. Take one out first.');
     else picks.push(id);
     drawBar(); paint();
@@ -102,11 +103,14 @@ const MSSTitleCompare = (() => {
     document.addEventListener('pointerdown', onDown, true); document.addEventListener('click', onClick, true); document.addEventListener('keydown', onKey, true);
     watch = new MutationObserver(paint);                              // a search, "Show more", another tab, a swipe in Focus: the new cards get their ticks before they show
     watch.observe(document.getElementById('libraryContent'), { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id'] });
+    // a profile: another tab (Diary, Lists…) hides the Library, and the bar goes with it
+    seen = new ResizeObserver(() => { if (picking && !document.getElementById('libraryContent').getClientRects().length) stop(); });
+    seen.observe(document.getElementById('libraryContent'));
     paint(); drawBar();
   }
   function leave() {
     if (!picking) return;
-    picking = false; watch.disconnect(); watch = null;
+    picking = false; watch.disconnect(); watch = null; seen.disconnect(); seen = null;
     document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('click', onClick, true); document.removeEventListener('keydown', onKey, true);
     document.body.classList.remove('tc-picking'); if (ownActions) delete document.body.dataset.ownActions;
     bar?.remove(); bar = null; unpaint();
@@ -183,7 +187,7 @@ const MSSTitleCompare = (() => {
     leave(); by = FINAL;
     ov = document.createElement('div'); ov.className = 'tc';
     ov.innerHTML = `<section class="tc-page" role="dialog" aria-modal="true" aria-labelledby="tcT" tabindex="-1"><div class="tc-in">
-        <header class="tc-head"><div class="tc-head-t"><h2 class="lyr-title" id="tcT">Compare titles</h2><p class="lyr-sub">Your ratings, highest first</p></div>
+        <header class="tc-head"><div class="tc-head-t"><h2 class="lyr-title" id="tcT">Compare titles</h2><p class="lyr-sub">${theirs() ? _libPro().Their : 'Your'} ratings, highest first</p></div>
           <button type="button" class="lc-btn" data-act="change">${icon('plus', 15)}<span>Change titles</span></button><button type="button" class="lyr-x" data-act="close" aria-label="Close">${icon('x', 18)}</button></header>
         <div class="tc-main"><div class="tc-by" role="group" aria-label="What the towers show"></div>
           <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div></div>

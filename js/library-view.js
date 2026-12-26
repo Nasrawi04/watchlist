@@ -696,8 +696,8 @@ function _libToolbarHTML(key, n){
   var view = function(k, ic, name){ return '<button type="button" class="lib-vt-b'+(v===k?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\''+k+'\')" aria-label="'+name+' view" aria-pressed="'+(v===k)+'">'+icon(ic,14)+'</button>'; };
   return '<div class="lib-bar"><div class="lib-bar-top"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n.toLocaleString(MSSI18n.locale)+' title'+(n===1?'':'s')+'</span>'
     + '<div class="lib-bar-acts">'
-    // Compare titles: your own pages only (js/title-compare.js, loaded the first time)
-    + (LIB_CTRL ? '<button type="button" class="lib-act lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-act-l">Compare titles</span></button>' : '')
+    // Compare titles: yours, and someone else's on their profile (owner, 26 Dec 2026); not the guests' example (js/title-compare.js, loaded the first time)
+    + (!LIB_GUEST ? '<button type="button" class="lib-act lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-act-l">Compare titles</span></button>' : '')
     + '</div>'+_libAddHTML('lib-add-m')+'</div>'
     + '<div class="lib-bar-row"><div class="nt-field lib-field"><div class="lib-bar-r">'
     + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'

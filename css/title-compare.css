@@ -7,12 +7,19 @@
 /* ── Picking: a tick on every card ── */
 .tc-card { position:relative; cursor:pointer; }
 .tc-card .msf-card__tr { visibility:hidden; }
-.tc-tick { position:absolute; z-index:6; top:8px; inset-inline-end:8px; display:grid; place-items:center; width:32px; height:32px; padding:0; border-radius:50%;
-  border:2px solid #fff; background:rgba(6,14,12,.62); color:transparent; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.35); }
-.tc-tick::after { content:''; position:absolute; inset:-8px; }
-.tc-card.is-picked .tc-tick { background:var(--olive); color:var(--text-on-brand); }
+/* a white circle inside the poster's corner, the same on a dark or a light poster; picked: green with the check (owner, 26 Dec 2026: "make the circles better") */
+.tc-tick { position:absolute; z-index:6; top:var(--tc-t, 12px); inset-inline-end:var(--tc-t, 12px); display:grid; place-items:center; width:28px; height:28px; padding:0; box-sizing:border-box; border-radius:50%;
+  border:1.5px solid rgba(18,32,26,.32); background:rgba(255,255,255,.94); color:rgba(18,32,26,.3); cursor:pointer; box-shadow:0 1px 5px rgba(0,0,0,.35); transition:background-color .16s, color .16s, border-color .16s, scale .16s; }
+.tc-tick svg { width:14px; height:14px; stroke-width:2.75; }
+.tc-tick::after { content:''; position:absolute; inset:-10px; }
+.tc-card.msf-card { --tc-t:18px; }
+.tc-card.lp-card .tc-tick { top:23px; inset-inline:23px auto; }      /* List: on the small poster, away from the score */
+@media (hover:hover) { .tc-card:not(.is-picked):hover .tc-tick { border-color:#1f4d36; color:#1f4d36; scale:1.08; } }
+.tc-card.is-picked .tc-tick { background:#1f6b45; border-color:#fff; border-width:2px; color:#fff; animation:tcTick .22s ease-out; }
+@keyframes tcTick { 0% { scale:.8; } 60% { scale:1.14; } 100% { scale:1; } }
 .tc-tick:focus-visible { outline:3px solid var(--mc-focus); outline-offset:2px; }
 .tc-card.is-picked { outline:3px solid var(--olive-light); outline-offset:3px; border-radius:var(--radius); }
+.tc-card.lp-card.is-picked { outline-offset:-3px; border-radius:18px; }      /* a List card clips what's outside it */
 .tc-card.is-off { opacity:.45; }
 .tc-card.is-off .tc-tick { visibility:hidden; }
 body.tc-picking #libraryContent { padding-bottom:130px; }
@@ -97,11 +104,13 @@ html.kb-up .tc-bar { visibility:hidden; pointer-events:none; }
 @media (max-width:700px) {
   .tc-bar { inset-inline:10px; left:10px; translate:none; width:auto; display:grid; grid-template-columns:1fr auto; gap:10px; }
   .tc-card.is-picked { outline-width:2px; outline-offset:1px; }
+  .tc-card.lp-card.is-picked { outline-offset:-2px; }
+  .tc-card.msf-card { --tc-t:12px; } .tc-card.lp-card .tc-tick { top:18px; inset-inline-start:18px; }
   .tc-slots { grid-column:1 / -1; justify-content:space-between; } .tc-slot { width:44px; height:66px; }
   .tc-bar .lc-btn { height:40px; }
   body.tc-picking #libraryContent { padding-bottom:220px; }
 }
 @media (max-width:1199px) { html:has(.tc-bar) .toast { bottom:calc(var(--bnav-top) + 42px + 150px); } }
 @media (min-width:1200px) { html:has(.tc-bar) .toast { bottom:118px; } }
-@media (prefers-reduced-motion:reduce) { .tc.open { animation:none; } .tc-col .pf-pd-b { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .tc.open, .tc-card.is-picked .tc-tick { animation:none; } .tc-tick { transition:none; } .tc-col .pf-pd-b { transition:none; } }
 @media (forced-colors:active) { .tc-chip[aria-pressed="true"], .tc-card.is-picked .tc-tick { background:Highlight; color:HighlightText; } }
