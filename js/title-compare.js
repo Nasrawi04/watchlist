@@ -9,8 +9,8 @@
                    picks. They stay through a search, a filter, a sort, another view and another status tab.
      2 · Skyline   the site's podium (.pf-pd-*, style.css): posters on towers, the highest score on the tallest one. The
                    chips choose what the towers show: the final score or one rating. A rating a title doesn't have: "—".
-     3 · Edit      your own titles: rate-form.js in a panel beside the towers, which move as you rate; under each rating are the
-                   other titles' values. Saving writes only ratings + final_score (never notes: null would wipe a review), on the
+     3 · Edit      your own titles: rate-form.js in a panel beside the towers, which move as you rate. (The other titles' values under
+                   each rating are gone: owner, 26 Dec 2026.) Saving writes only ratings + final_score (never notes: null would wipe a review), on the
                    entry as it is in the database now, for the watch the rating belongs to: what the Edit page shows.
                    A show rated season by season: one season.
 ═══════════════════════════════════════════════════════════════ */
@@ -259,28 +259,19 @@ const MSSTitleCompare = (() => {
       const s = liveScore(mssSeasonCard(e, n));
       return { label: `Season ${n}` + (s != null ? ` · ${Number(s).toFixed(2)}` : ''), icon: 'layers', onSelect: () => ov && form(`${e.id}~s${n}`) }; }) });
   }
-  const miniHTML = (e, v, key) => `<span class="tc-mini${v != null ? mssTierCls(v) : ''}" title="${esc(e.title)}">${posterHTML(e, '', '24px')}<span class="sr-only" translate="no">${esc(e.title)}: </span><b>${v == null ? '—' : text(e, key, v)}</b></span>`;
   function form(id) {
     const e = entry(id); if (!e || !ov) return;
-    const R = { ...(e.ratings || {}) }, was = liveScore(e), others = picks.filter(p => mssShowId(p) !== mssShowId(id) || (mssSeasonOfId(p) && p !== id));
+    const R = { ...(e.ratings || {}) }, was = liveScore(e);
     draft = { id, season: e._season || 0, ratings: R };
     const body = document.createElement('div'); body.className = 'tc-form';
-    body.innerHTML = `<div class="tc-now"><span class="tc-now-r"></span><div class="tc-now-t"><b>Your score</b><small></small></div><div class="tc-strip"></div></div><div class="tc-rf"></div>`;
+    body.innerHTML = `<div class="tc-now"><span class="tc-now-r"></span><div class="tc-now-t"><b>Your score</b><small></small></div></div><div class="tc-rf"></div>`;
     const rf = body.querySelector('.tc-rf'), changed = () => !same(R, e.ratings || {}), good = () => scoreOf(R, e) != null;
     const score = () => scoreOf(R, e) ?? (Object.keys(catsOf(R)).length ? null : was);
-    // under each rating: what the others got for it
-    const peers = () => rf.querySelectorAll('.rf-row').forEach(row => {
-      if (row.querySelector('.tc-peers')) return;
-      const p = document.createElement('div'); p.className = 'tc-peers';
-      p.innerHTML = others.map(o => { const x = entry(o); return miniHTML(x, value(x, row.dataset.key), row.dataset.key); }).join('');
-      row.append(p);
-    });
     const paintNow = () => {
       const s = score();
       body.querySelector('.tc-now-r').innerHTML = mssRingHTML(s, 's', e.status === 'dropped');
       body.querySelector('.tc-now small').textContent = !changed() ? (was == null ? 'Not rated yet' : 'Change a rating to see it move') : !good() ? 'Rate at least one core rating' : was != null ? `Was ${Number(was).toFixed(2)}` : 'New rating';
-      body.querySelector('.tc-strip').innerHTML = others.map(o => { const x = entry(o); return miniHTML(x, liveScore(x), FINAL); }).join('');
-      peers(); draw();
+      draw();
       h?.setPrimary?.({ disabled: !changed() || !good() });
     };
     let h = null;
@@ -293,7 +284,6 @@ const MSSTitleCompare = (() => {
     const lyr = body.closest('.lyr'); lyr?.classList.add('tc-lyr');
     lyr?.querySelectorAll('.lyr-title').forEach(t => t.setAttribute('translate', 'no'));      // a title's own name (“Your Name” is also a label)
     MSSRateForm.mount(rf, { cat: e.cat, isMovie: mssIsMovieEntry(e), genres: e.genres, ratings: R, onChange: paintNow });
-    new MutationObserver(peers).observe(rf, { childList: true, subtree: true });      // the form draws itself again when a bonus rating is added
     paintNow();
   }
   // Saves the ratings on the entry as it is in the database now (another device may have changed it) → a function that says so

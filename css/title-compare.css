@@ -113,13 +113,6 @@ html:has(.tc-lyr.is-side.open) .tc-page { margin-inline-end:440px; }
 .lyr .tc-now .tv-ring { width:60px; align-self:center; } .lyr .tc-now .tv-ring b { font-size:22px; }
 .tc-now-t b { display:block; font:600 15px/1.2 var(--serif); color:var(--text-heading); }
 .tc-now-t small { font:500 12.5px/1.35 var(--sans); color:var(--text-2); }
-.tc-strip { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px 12px; padding-top:10px; border-top:1px solid var(--border); }
-.lyr.is-side .tc-strip { display:none; }                      /* the skyline is right beside it */
-.tc-form .rf-row { row-gap:4px; }
-.tc-peers { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 12px; padding-bottom:4px; }
-.tc-mini { display:inline-flex; align-items:center; gap:5px; }
-.tc-mini :is(img, .cg-poster-ph, .poster-ph) { width:18px; height:27px; object-fit:cover; border-radius:3px; }
-.tc-mini b { font:400 16px/1 var(--bebas); letter-spacing:.02em; color:var(--st-ink, var(--st, var(--text-3))); }
 
 /* ── One title, a tower per person (Social › Compare): faces instead of posters, the rest of the comparison under them ── */
 .tc-head-p { flex:none; } .tc-head-img { width:40px; height:60px; border-radius:7px; overflow:hidden; background:var(--card-2); display:grid; place-items:center; }
