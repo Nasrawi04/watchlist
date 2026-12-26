@@ -1,0 +1,215 @@
+/* ═══════════════════════════════════════════════════════════════
+   title-compare.js — Compare titles (the Library and Movies / TV Shows / Anime / Cartoons; owner, 26 Dec 2026)
+
+   Your own 2–6 titles side by side, to look at and compare; ratings are changed on the title's own page, not here
+   (owner, 26 Dec 2026). (compare.html compares PEOPLE; this is not that.)
+   Loaded the first time the toolbar's Compare titles button is pressed (library-view.js _libCompare).
+
+     1 · Picking   every card in the open status gets a tick, in Grid, List and Focus view; a bar at the bottom holds the
+                   picks. They stay through a search, a filter, a sort, another view and another status tab.
+     2 · Skyline   the site's podium (.pf-pd-*, style.css): posters on towers, the highest score on the tallest one. The
+                   chips choose what the towers show: the final score or one rating. A rating a title doesn't have: "—".
+═══════════════════════════════════════════════════════════════ */
+const MSSTitleCompare = (() => {
+  const MIN = 2, MAX = 6, FINAL = 'final';
+  const TICK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+  const esc = s => escHTML(s == null ? '' : String(s));
+  const entry = id => _libEntry(id);
+  const whole = e => !!e && !e._season && mssBySeason(e);            // a show whose seasons are rated on their own
+  const canPick = e => !!e && liveScore(e) != null;                  // nothing to compare without a score
+  let picks = [], picking = false, bar = null, watch = null, ownActions = false;
+  const tidy = () => { picks = picks.filter(id => entry(id)); };
+
+  /* ── 1 · Picking ── */
+  const cards = () => [...document.querySelectorAll('#libPanel [data-id]')].filter(c => c.dataset.id && !c.parentElement.closest('#libPanel [data-id]'));
+  function paint() {
+    if (!picking) return;
+    tidy();
+    cards().forEach(c => {
+      const e = entry(c.dataset.id); if (!e) return;
+      const ok = canPick(e), on = picks.includes(e.id);
+      c.classList.add('tc-card'); c.classList.toggle('is-picked', on); c.classList.toggle('is-off', !ok);
+      let t = c.querySelector(':scope > .tc-tick');
+      if (!t) { t = document.createElement('button'); t.type = 'button'; t.className = 'tc-tick'; t.innerHTML = TICK; c.append(t); }
+      const s = liveScore(e), label = e.title + (s != null ? ', ' + Number(s).toFixed(2) : '');
+      if (t.getAttribute('aria-label') !== label) t.setAttribute('aria-label', label);
+      if (t.getAttribute('aria-pressed') !== String(on)) t.setAttribute('aria-pressed', on);
+      if (t.getAttribute('aria-disabled') !== String(!ok)) t.setAttribute('aria-disabled', !ok);
+      [...c.children].forEach(k => { if (k !== t && !k.inert) { k.inert = true; k.dataset.tcInert = ''; } });      // the card's own buttons rest while you pick
+    });
+    const b = document.querySelector('.lib-cmp-btn'); if (b) { b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }
+  }
+  function unpaint() {
+    document.querySelectorAll('.tc-card').forEach(c => { c.classList.remove('tc-card', 'is-picked', 'is-off'); c.querySelector(':scope > .tc-tick')?.remove(); });
+    document.querySelectorAll('[data-tc-inert]').forEach(k => { k.inert = false; delete k.dataset.tcInert; });
+    const b = document.querySelector('.lib-cmp-btn'); if (b) { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); }
+  }
+  function drawBar() {
+    if (!bar) {
+      bar = document.createElement('section'); bar.className = 'tc-bar'; bar.setAttribute('aria-label', 'Compare titles');
+      bar.innerHTML = `<div class="tc-slots"></div><p class="tc-bar-t" role="status"></p>
+        <div class="tc-bar-b"><button type="button" class="lc-btn" data-tc="cancel"><span>Cancel</span></button><button type="button" class="lc-btn is-primary" data-tc="go">${icon('compare', 15)}<span>Compare</span></button></div>`;
+      bar.addEventListener('click', ev => {
+        const x = ev.target.closest('[data-tc]'); if (!x) return;
+        if (x.dataset.tc === 'cancel') stop();
+        else if (x.dataset.tc === 'go') open();
+        else { const next = x.nextElementSibling || x.previousElementSibling; toggle(x.dataset.tc); (next?.isConnected && next.matches('button') ? next : bar.querySelector('[data-tc="cancel"]')).focus({ preventScroll: true }); }
+      });
+      document.body.append(bar);
+    }
+    const box = bar.querySelector('.tc-slots'), had = new Map([...box.querySelectorAll('button')].map(b => [b.dataset.tc, b]));
+    box.replaceChildren(...Array.from({ length: MAX }, (_, i) => {
+      const e = entry(picks[i]);
+      if (!e) { const s = document.createElement('span'); s.className = 'tc-slot'; return s; }
+      if (had.has(e.id)) return had.get(e.id);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tc-slot is-full'; b.dataset.tc = e.id;
+      b.setAttribute('aria-label', 'Remove ' + e.title); b.title = e.title;
+      b.innerHTML = posterHTML(e, '', '40px') + `<span class="tc-slot-x" aria-hidden="true">${icon('x', 12)}</span>`;
+      return b;
+    }));
+    const t = bar.querySelector('.tc-bar-t'), say = picks.length < MIN ? 'Pick 2 to 6 titles' : `${picks.length} of ${MAX} picked`;
+    if (t.textContent !== say) t.textContent = say;
+    bar.querySelector('[data-tc="go"]').disabled = picks.length < MIN;
+  }
+  function toggle(id) {
+    const e = entry(id); if (!e) return;
+    if (picks.includes(id)) picks = picks.filter(x => x !== id);
+    else if (!canPick(e)) return showToast('You can only compare titles you’ve rated.');
+    else if (picks.length >= MAX) return showToast('You can compare up to 6 titles. Take one out first.');
+    else picks.push(id);
+    drawBar(); paint();
+  }
+  // a press on a card picks it, whatever the card does by itself; a swipe (Focus view) stays a swipe
+  let down = null;
+  const onDown = ev => { down = [ev.clientX, ev.clientY]; };
+  const onClick = ev => {
+    const c = ev.target.closest?.('#libPanel .tc-card'); if (!c) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (ev.detail && down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 8) return;
+    toggle(c.dataset.id);
+  };
+  const onKey = ev => {
+    const c = ev.target.closest?.('#libPanel .tc-card');
+    if (c && ev.target === c && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); ev.stopImmediatePropagation(); return toggle(c.dataset.id); }
+    if (ev.key !== 'Escape' || ev.defaultPrevented || MSSDialog.top() || ev.target.closest?.('input, textarea')?.value) return;
+    stop();
+  };
+  function start() {
+    if (picking) return stop();
+    picking = true; tidy();
+    document.body.classList.add('tc-picking');
+    ownActions = !('ownActions' in document.body.dataset); if (ownActions) document.body.dataset.ownActions = '';   // phones: no Create button over the bar
+    document.addEventListener('pointerdown', onDown, true); document.addEventListener('click', onClick, true); document.addEventListener('keydown', onKey, true);
+    watch = new MutationObserver(paint);                              // a search, "Show more", another tab, a swipe in Focus: the new cards get their ticks before they show
+    watch.observe(document.getElementById('libraryContent'), { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id'] });
+    paint(); drawBar();
+  }
+  function leave() {
+    if (!picking) return;
+    picking = false; watch.disconnect(); watch = null;
+    document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('click', onClick, true); document.removeEventListener('keydown', onKey, true);
+    document.body.classList.remove('tc-picking'); if (ownActions) delete document.body.dataset.ownActions;
+    bar?.remove(); bar = null; unpaint();
+  }
+  function stop() { leave(); picks = []; document.querySelector('.lib-cmp-btn')?.focus({ preventScroll: true }); }
+
+  /* ── 2 · The skyline ── */
+  let ov = null, by = FINAL;
+  const value = (e, key) => key === FINAL ? liveScore(e) : mssRatingValue(whole(e) ? { ...e, ratings: mssSeasonsCats(e) } : e, key);
+  const text = (e, key, v) => key !== FINAL && !whole(e) && mssEleven(e.ratings, key) ? '11' : key === FINAL ? Number(v).toFixed(2) : mssR1(v);
+  // the ratings at least one of them has, each once (Acting and Action are two keys with one name)
+  function choices(list) {
+    const seen = new Set(), out = { core: [], bonus: [] };
+    MSS_RATING_GROUPS.forEach(g => g.items.forEach(x => {
+      if (seen.has(x.label) || !list.some(e => value(e, x.key) != null)) return;
+      seen.add(x.label); out[g.kind].push(x);
+    }));
+    return out;
+  }
+  function ringHTML(e, v) {
+    const h = mssRingHTML(v, 's', e.status === 'dropped');
+    return v == null || by === FINAL ? h : h.replace(/(<b aria-hidden="true">)[^<]*/, '$1' + text(e, by, v));
+  }
+  function chipsHTML(list) {
+    const c = choices(list), chip = (k, l) => `<button type="button" class="tc-chip" data-by="${k}" aria-pressed="${by === k}">${esc(l)}</button>`;
+    const group = (name, items) => items.length ? `<div class="tc-group" role="group" aria-label="${name}"><span class="tc-group-t" aria-hidden="true">${name}</span><div class="tc-chips">${items.map(x => chip(x.key, x.label)).join('')}</div></div>` : '';
+    return group('Overall', [{ key: FINAL, label: 'Final score' }]) + group('Core ratings', c.core) + group('Bonus ratings', c.bonus);
+  }
+  function draw() {
+    if (!ov) return;
+    tidy();
+    const list = picks.map(entry), all = choices(list);
+    if (by !== FINAL && ![...all.core, ...all.bonus].some(x => x.key === by)) by = FINAL;
+    const nav = ov.querySelector('.tc-by'), html = chipsHTML(list), on = nav.contains(document.activeElement);
+    if (nav.innerHTML !== html) { nav.innerHTML = html; if (on) nav.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); }
+
+    const rows = list.map((e, i) => ({ e, i, v: value(e, by) })).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.i - b.i);
+    const vals = rows.filter(r => r.v != null).map(r => r.v), top = Math.max(...vals), low = Math.min(...vals, top - 2);   // close scores keep close towers
+    const box = ov.querySelector('.tc-sky'), had = new Map([...box.querySelectorAll('.tc-col')].map(c => [c.dataset.tcId, c]));
+    const was = new Map([...had].map(([id, c]) => [id, c.getBoundingClientRect()]));
+    box.style.setProperty('--n', rows.length); box.dataset.n = rows.length;
+    const cols = rows.map(({ e, v }) => {
+      let c = had.get(e.id);
+      if (!c) {
+        c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = e.id;
+        c.innerHTML = `<span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 200px')}<span class="cg-rank-badge" aria-hidden="true"></span></span>
+          <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t" translate="no">${esc(e.title)}</h3><p class="tc-sub">${esc([mssTypeOf(e.cat, mssIsMovieEntry(e)).label, e.year ? String(e.year).slice(0, 4) : ''].filter(Boolean).join(' · '))}</p></div>`;
+      }
+      const rank = v == null ? 0 : 1 + vals.filter(x => x > v).length, badge = c.querySelector('.cg-rank-badge');
+      c.className = 'tc-col' + (v != null ? mssTierCls(v, { dropped: e.status === 'dropped' }) : ' is-none');
+      c.style.setProperty('--f', v == null ? 0 : Math.max(0, (v - low) / (top - low || 1)).toFixed(4));
+      badge.hidden = !rank; badge.textContent = rank || ''; badge.className = 'cg-rank-badge ' + (rank && rank <= 3 ? 'cg-rank-' + rank : 'cg-rank-other');
+      c.querySelector('.pf-pd-ring').innerHTML = ringHTML(e, v);
+      return c;
+    });
+    if (cols.some((c, i) => box.children[i] !== c) || box.children.length !== cols.length) {
+      box.replaceChildren(...cols);
+      if (!mssReducedMotion()) cols.forEach(c => { const a = was.get(c.dataset.tcId), z = c.getBoundingClientRect(); if (a && (Math.abs(a.left - z.left) > 1))
+        c.animate([{ transform: `translate(${a.left - z.left}px, ${Math.abs(a.bottom - z.bottom) > 1 ? a.bottom - z.bottom : 0}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' }); });
+    }
+    backdrop(rows[0]?.e);
+  }
+  // behind them: the backdrop of the one in front
+  async function backdrop(e) {
+    const el = ov?.querySelector('.pf-fav-bg'); if (!el || !e || el.dataset.of === e.id) return;
+    el.dataset.of = e.id;
+    let u = null; try { u = await MSSBackdrop.url(e, el); } catch {}
+    if (el.dataset.of !== e.id || !el.isConnected) return;
+    u = safeURL(u || e.poster_url); if (!u) return el.classList.remove('in');
+    const im = new Image(); im.onload = () => { if (el.dataset.of === e.id) { el.style.backgroundImage = `url("${u}")`; el.classList.add('in'); } }; im.src = u;
+  }
+  function open() {
+    if (ov || picks.length < MIN) return;
+    leave(); by = FINAL;
+    ov = document.createElement('div'); ov.className = 'tc';
+    ov.innerHTML = `<section class="tc-page" role="dialog" aria-modal="true" aria-labelledby="tcT" tabindex="-1"><div class="tc-in">
+        <header class="tc-head"><div class="tc-head-t"><h2 class="lyr-title" id="tcT">Compare titles</h2><p class="lyr-sub">Your ratings, highest first</p></div>
+          <button type="button" class="lc-btn" data-act="change">${icon('plus', 15)}<span>Change titles</span></button><button type="button" class="lyr-x" data-act="close" aria-label="Close">${icon('x', 18)}</button></header>
+        <div class="tc-by" role="group" aria-label="What the towers show"></div>
+        <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div>
+      </div></section>`;
+    ov.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.by) { by = b.dataset.by; draw(); const c = ov.querySelector('.tc-chip[aria-pressed="true"]'); c?.focus({ preventScroll: true }); c?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
+      else if (b.dataset.act === 'close') away();
+      else if (b.dataset.act === 'change') away(true);
+    });
+    document.body.append(ov);
+    MSSDialog.bind(ov, () => away());
+    MSSDialog.open(ov);
+    history.pushState({ ...(history.state || {}), msfCmp: 1 }, '');      // the phone's Back closes the comparison, not the Library
+    draw();
+  }
+  let again = false;
+  function away(change = false) { again = change; if (history.state?.msfCmp) history.back(); else shut(); }
+  function shut() {
+    if (!ov) return;
+    const o = ov; ov = null;
+    MSSDialog.close(o); o.remove();
+    if (again) start(); else { picks = []; setTimeout(() => { if (!MSSDialog.top()) document.querySelector('.lib-cmp-btn')?.focus({ preventScroll: true }); }, 0); }
+    again = false;
+  }
+  addEventListener('popstate', ev => { if (ov && !ev.state?.msfCmp) shut(); });
+
+  return { start };
+})();

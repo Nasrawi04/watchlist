@@ -694,6 +694,8 @@ function _libToolbarHTML(key, n){
   if (_libTypes && _libPhone()) fc++;              // phones: the Type filter is in the Filter panel, so it counts there
   return '<div class="lib-bar"><div class="lib-bar-l"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n+' title'+(n===1?'':'s')+' · sorted by '+_libEsc(sortName)+'</span></div>'
     + '<div class="lib-bar-r">'
+    // Compare titles: your own pages only (js/title-compare.js, loaded the first time)
+    + (LIB_CTRL ? '<button type="button" class="lib-tool lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-tool-l">Compare titles</span></button>' : '')
     + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">Sort: '+_libEsc(sortName)+'</span></button>'
     + '<button type="button" class="lib-tool'+(fc ? ' is-on' : '')+'" onclick="SF.openFilter(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Filter'+(fc ? ', '+fc+' on' : '')+'">'+icon('filter',15)+'<span class="lib-tool-l">Filter'+(fc ? ' ('+fc+')' : '')+'</span>'+(fc ? '<span class="lib-tool-n" aria-hidden="true">'+fc+'</span>' : '')+'</button>'
     + '<div class="lib-vt" role="group" aria-label="View">'
@@ -734,6 +736,10 @@ function _libEmptyHTML(key){
     dropped: { art:'dropped', title:'Nothing dropped', text:'You finish what you start. Respect.' }
   }[key];
   return mssEmpty(Object.assign({ compact:true, cls:'lib-empty', starter: key === 'dropped' ? '' : starter }, o));
+}
+async function _libCompare(){
+  await Promise.all([mssLoadStyle('css/title-compare.css'), mssLoadScript('js/panel.js'), mssLoadScript('js/title-compare.js')]);
+  if (typeof MSSTitleCompare !== 'undefined') MSSTitleCompare.start(); else showToast('Couldn’t open that. Check your connection and try again.', 'err');
 }
 function _libPick(){
   MSSPick.open({ pool:function(){ return _libBaseEntries('queue'); }, upNext:function(){ return _libBaseEntries('watching').filter(function(e){ return e.status === 'up_next'; }); }, all:function(){ return LIB_ENTRIES(); }, user:_pUser,
