@@ -152,7 +152,7 @@ const MSSTitleCompare = (() => {
       let c = had.get(e.id);
       if (!c) {
         c = document.createElement('article'); c.className = 'tc-col'; c.dataset.tcId = e.id;
-        c.innerHTML = `<span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 200px')}<span class="cg-rank-badge" aria-hidden="true"></span></span>
+        c.innerHTML = `<span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 340px')}<span class="cg-rank-badge" aria-hidden="true"></span></span>
           <div class="pf-pd-b"><span class="pf-pd-ring"></span><h3 class="pf-pd-t" translate="no">${esc(e.title)}</h3><p class="tc-sub">${esc([mssTypeOf(e.cat, mssIsMovieEntry(e)).label, e.year ? String(e.year).slice(0, 4) : ''].filter(Boolean).join(' · '))}</p></div>`;
       }
       const rank = v == null ? 0 : 1 + vals.filter(x => x > v).length, badge = c.querySelector('.cg-rank-badge');
@@ -185,8 +185,8 @@ const MSSTitleCompare = (() => {
     ov.innerHTML = `<section class="tc-page" role="dialog" aria-modal="true" aria-labelledby="tcT" tabindex="-1"><div class="tc-in">
         <header class="tc-head"><div class="tc-head-t"><h2 class="lyr-title" id="tcT">Compare titles</h2><p class="lyr-sub">Your ratings, highest first</p></div>
           <button type="button" class="lc-btn" data-act="change">${icon('plus', 15)}<span>Change titles</span></button><button type="button" class="lyr-x" data-act="close" aria-label="Close">${icon('x', 18)}</button></header>
-        <div class="tc-by" role="group" aria-label="What the towers show"></div>
-        <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div>
+        <div class="tc-main"><div class="tc-by" role="group" aria-label="What the towers show"></div>
+          <div class="tc-stage"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="tc-sky"></div></div></div>
       </div></section>`;
     ov.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b) return;
