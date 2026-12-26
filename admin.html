@@ -497,7 +497,7 @@ const ADM_NAV = [
   ['System', [['log', 'Activity log', 'clock'], ['health', 'Health', 'zap']]],
 ];
 const ADM_TABS = ADM_NAV.flatMap(([g, items]) => items.map(([k, l, i]) => [k, l, i, g]));
-const ADM_KIND = { comment: 'Comment', note_reply: 'Note reply', list_reply: 'List reply' };
+const ADM_KIND = { comment: 'Comment', note_reply: 'Review reply', list_reply: 'List reply' };
 const _admNum = n => Number(n || 0).toLocaleString(MSSI18n.locale);
 const _admFmt = d => d ? new Date(d).toLocaleDateString(MSSI18n.locale, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
 function _admAgo(d) {
@@ -558,8 +558,8 @@ function admTab(key, refresh) {
 const ADM_EV_FEATURES = [
   ['site_theme', 'Site theme', 'The event themes in Settings › Appearance'],
   ['choice_popup', 'Choice pop-up', 'Once per member, on Home, at the start of each window'],
-  ['title_skins', 'Title skins', 'Pages, panels, edit, notes, cards, list rows, score colour'],
-  ['character_replies', 'Character replies', 'Characters answer ratings and notes on the event’s titles'],
+  ['title_skins', 'Title skins', 'Pages, panels, edit, reviews, cards, list rows, score colour'],
+  ['character_replies', 'Character replies', 'Characters answer ratings and reviews on the event’s titles'],
   ['medals', 'Medals challenge', 'Counts the new film only if watched inside a window'],
   ['countdown', 'Countdown', 'On the title pages before a window starts'],
 ];
@@ -970,7 +970,7 @@ async function admOverview(refresh) {
   const tiles = V
     ? `${tile(K.signed_in[0], `Signed in · ${_admDays} days`)}${tile(K.episode_ratings[0], `Episode ratings · ${_admDays} days`)}${tile(K.diary[0], `Diary logs · ${_admDays} days`)}
        ${tile(K.lists[0], `New lists · ${_admDays} days`)}${tile(o.rated, 'Rated titles (all)')}${tile(o.friendships, 'Friendships (all)')}`
-    : `${tile(o.signed_in_7d, 'Signed in this week')}${tile(o.episode_ratings, 'Episode ratings')}${tile(o.notes, 'Notes')}
+    : `${tile(o.signed_in_7d, 'Signed in this week')}${tile(o.episode_ratings, 'Episode ratings')}${tile(o.notes, 'Reviews')}
        ${tile(o.comments, 'Comments & replies')}${tile(o.lists, 'Lists')}${tile(o.friendships, 'Friendships')}`;
   panel.innerHTML = `
     <div class="adm-bar-row">${V ? `<span class="adm-card-s">Showing</span>${_admRange('admOverview')}` : ''}</div>
@@ -1011,7 +1011,7 @@ const ADM_FEATURES = [
   ['Together', [['movie_nights', 'Movie nights'], ['movie_night_votes', 'Movie night votes'], ['polls', 'Polls'], ['poll_votes', 'Poll votes'],
                 ['challenges', 'Challenges'], ['challenge_members', 'Challenge joins'], ['episode_chat', 'Episode chat posts']]],
   ['Library & talk', [['diary_watches', 'Diary logs'], ['favorite_lists', 'Lists'], ['list_collaborators', 'List collaborators'], ['comments', 'Comments'],
-                ['note_replies', 'Note replies'], ['list_replies', 'List replies'], ['note_reactions', 'Note reactions'], ['import_batches', 'Imports']]],
+                ['note_replies', 'Review replies'], ['list_replies', 'List replies'], ['note_reactions', 'Review reactions'], ['import_batches', 'Imports']]],
   ['Site', [['notifications', 'Notifications sent']]],
 ];
 async function admSocial() {
@@ -1022,7 +1022,7 @@ async function admSocial() {
   if (error) return error.code === 'PGRST202' ? (panel.innerHTML = _admNo137('Feature use needs one more database update.')) : admError(error);
   const by = Object.fromEntries((data.rows || []).map(r => [r.key, r]));
   const max = Math.max(1, ...(data.rows || []).map(r => r.range || 0));
-  panel.innerHTML = `<div class="adm-bar-row"><span class="adm-card-s">Counts only — no message or note text is ever shown.</span>${_admRange('admSocial')}</div>
+  panel.innerHTML = `<div class="adm-bar-row"><span class="adm-card-s">Counts only — no message or review text is ever shown.</span>${_admRange('admSocial')}</div>
     <div class="adm-feats">${ADM_FEATURES.map(([g, rows]) => `<section class="adm-card" aria-label="${g}"><div class="adm-card-h"><span class="adm-card-t">${g}</span><span class="adm-card-s">${_admDays} days · all time</span></div>
       <div class="adm-feat">${rows.map(([k, l]) => { const r = by[k] || {};
         return r.total == null ? `<span class="adm-feat-l">${l}</span><span class="adm-card-s adm-feat-na">Not set up</span>`
@@ -1135,7 +1135,7 @@ async function admUser(id) {
         ${(u.flags || []).some(f => !f.reviewed) ? `<button type="button" class="adm-btn" onclick="admClearFlags('${esc(u.id)}')">Mark flags reviewed</button>` : ''}
         <button type="button" class="adm-btn danger" onclick="admDeleteUser('${esc(u.id)}', ${attrJSON(u.username)})">Delete account</button>
       </div></div>`}
-    <div class="adm-tiles">${tile(u.entries, 'Titles')}${tile(u.rated, 'Rated')}${tile(u.episode_ratings, 'Episode ratings')}${tile(u.notes, 'Notes')}${tile(u.lists, 'Lists')}${tile(u.friends, 'Friends')}${tile(u.comments, 'Comments & replies')}</div>
+    <div class="adm-tiles">${tile(u.entries, 'Titles')}${tile(u.rated, 'Rated')}${tile(u.episode_ratings, 'Episode ratings')}${tile(u.notes, 'Reviews')}${tile(u.lists, 'Lists')}${tile(u.friends, 'Friends')}${tile(u.comments, 'Comments & replies')}</div>
     <div class="adm-grid2">
       <div class="adm-card"><div class="adm-card-h"><span class="adm-card-t">By status</span></div>${_admSplit(u.by_status, ADM_STATUS)}</div>
       <div class="adm-card"><div class="adm-card-h"><span class="adm-card-t">By category</span></div>${_admSplit(u.by_cat, Object.entries(CAT_META).map(([k, m]) => [k, m.label]))}</div>
@@ -1210,14 +1210,14 @@ async function admSafety() {
    Dismiss · Remove it (the comment / poll / list…, the note's text, an uploaded poster, a
    profile photo) · Ban the person · View member. The reported person never sees who reported them. */
 let _admReports = [], _admRepShow = 'open';
-const ADM_REP_KIND = { user: 'Profile', comment: 'Comment', note_reply: 'Note reply', list_reply: 'List reply', note: 'Note', entry: 'Title pictures',
-  list: 'List', poll: 'Poll', challenge: 'Challenge', poll_comment: 'Poll comment', episode_chat: 'Episode chat', ep_note: 'Episode note', ep_note_reply: 'Episode note reply' };
+const ADM_REP_KIND = { user: 'Profile', comment: 'Comment', note_reply: 'Review reply', list_reply: 'List reply', note: 'Review', entry: 'Title pictures',
+  list: 'List', poll: 'Poll', challenge: 'Challenge', poll_comment: 'Poll comment', episode_chat: 'Episode chat', ep_note: 'Episode review', ep_note_reply: 'Episode review reply' };
 const ADM_REP_REASON = { spam: 'Spam', harassment: 'Harassment', offensive: 'Hateful / offensive', sexual: 'Sexual', copyright: 'Stolen picture / work', other: 'Other' };
 // what "Remove" takes away for each kind (admin_delete_content)
 const ADM_REP_REMOVE = { comment: ['comment', 'Remove comment'], note_reply: ['note_reply', 'Remove reply'], list_reply: ['list_reply', 'Remove reply'],
-  note: ['note', 'Remove note text'], entry: ['poster', 'Remove poster'], list: ['list', 'Delete list'], poll: ['poll', 'Delete poll'], challenge: ['challenge', 'Delete challenge'],
+  note: ['note', 'Remove review text'], entry: ['poster', 'Remove poster'], list: ['list', 'Delete list'], poll: ['poll', 'Delete poll'], challenge: ['challenge', 'Delete challenge'],
   poll_comment: ['poll_comment', 'Remove comment'], episode_chat: ['episode_chat', 'Remove message'], user: ['avatar', 'Remove photo'],
-  ep_note: ['ep_note', 'Remove note text'], ep_note_reply: ['ep_note_reply', 'Remove reply'] };
+  ep_note: ['ep_note', 'Remove review text'], ep_note_reply: ['ep_note_reply', 'Remove reply'] };
 function _admRepGroups(list) {
   const m = new Map();
   list.forEach(r => { const k = r.kind + ':' + r.target_id; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
@@ -1235,7 +1235,7 @@ function _admReportsHTML() {
   return `<div class="adm-card adm-filter adm-reports">
     <div class="adm-card-h"><span class="adm-card-t">Reports</span><span class="adm-card-s">${open ? 'what members reported — newest first' : 'closed lately'}</span>
       <button type="button" class="adm-btn adm-rep-toggle" onclick="admReportsShow('${open ? 'done' : 'open'}')">${open ? 'Show closed' : 'Show open'}</button></div>
-    ${groups.length ? groups.map(_admRepHTML).join('') : `<div class="adm-filter-txt">${open ? 'No reports waiting. When someone reports a comment, list, poll, note or person, it shows up here.' : 'Nothing closed yet.'}</div>`}
+    ${groups.length ? groups.map(_admRepHTML).join('') : `<div class="adm-filter-txt">${open ? 'No reports waiting. When someone reports a comment, list, poll, review or person, it shows up here.' : 'Nothing closed yet.'}</div>`}
   </div>`;
 }
 function _admRepHTML(g) {
@@ -1281,7 +1281,7 @@ async function admReportDone(id, status, quiet, action) {
 async function admReportRemove(id) {
   const r = _admReports.find(x => x.id === id); if (!r) return;
   const [kind, label] = ADM_REP_REMOVE[r.kind];
-  const msg = { note: 'Their note’s text is cleared — the title stays in their library.', ep_note: 'Their note’s text is cleared — their episode rating stays.', poster: 'Their uploaded poster is taken off — the title goes back to its normal poster.',
+  const msg = { note: 'Their review’s text is cleared — the title stays in their library.', ep_note: 'Their review’s text is cleared — their episode rating stays.', poster: 'Their uploaded poster is taken off — the title goes back to its normal poster.',
     avatar: 'Their profile photo is taken off.', list: 'The whole list is deleted.', poll: 'The poll, its votes and comments are deleted.' }[kind] || 'It’s deleted for everyone.';
   if (!(await showConfirm({ title: label + '?', message: msg + ' This can’t be undone.', confirmText: label.split(' ')[0], iconName: 'trash' }))) return;
   const { error } = await sb.rpc('admin_delete_content', { p_kind: kind, p_id: r.target_id });
@@ -1323,8 +1323,10 @@ async function admReportBan(id) {
 /* Flagged members: strikes = severe words, refused / removed pictures, blocked usernames */
 const ADM_STRIKES = 3;    // from here a member is shown as ready for a decision
 const ADM_FLAG = { severe: 'Severe words', mild: 'Mild language', username: 'Blocked username', image: 'Picture' };
+// the database still says "note" for a review (its own word)
+const _admSrc = s => String(s || '').replace(/^note on /, 'review of ').replace(/\bnote\b/, 'review');
 const _admFlagLine = f => `<div class="adm-flagline${f.reviewed ? ' done' : ''}"><span class="adm-kind${f.level === 'mild' ? '' : ' warn'}">${ADM_FLAG[f.level] || esc(f.level)}</span>
-    <span class="adm-meta"><span>${esc(f.source)}</span><span>${_admAgo(f.created_at)}</span></span>
+    <span class="adm-meta"><span>${esc(_admSrc(f.source))}</span><span>${_admAgo(f.created_at)}</span></span>
     ${f.excerpt ? `<span class="adm-quote adm-excerpt" translate="no">${_admMarked(f.excerpt, f.words)}</span>` : ''}${_admHitWords(f.words)}</div>`;
 function _admFlaggedHTML(list) {
   const open = list.filter(u => u.open > 0 && !u.banned);
@@ -1389,7 +1391,7 @@ async function admUnban(id, username) {
   admUser(id);
 }
 async function admDeleteUser(id, username) {
-  if (!(await showConfirm({ title: `Delete @${username}’s account?`, message: 'Their profile, library, ratings, notes, lists and replies are deleted for good. This can’t be undone.', confirmText: 'Delete account', iconName: 'trash' }))) return;
+  if (!(await showConfirm({ title: `Delete @${username}’s account?`, message: 'Their profile, library, ratings, reviews, lists and replies are deleted for good. This can’t be undone.', confirmText: 'Delete account', iconName: 'trash' }))) return;
   const { error } = await sb.rpc('admin_delete_user', { p_user: id });
   if (error) { console.error(error); showToast(/ADMIN/.test(error.message || '') ? 'Admins can’t be deleted here.' : 'Couldn’t delete. Try again.', 'err'); return; }
   showToast(`@${username}’s account was deleted.`);
@@ -1426,7 +1428,7 @@ function _admFilterHTML(sc) {
         <input class="field-input" id="admRen-${esc(u.id)}" placeholder="New username" aria-label="New username for @${esc(u.username)}" autocomplete="off" spellcheck="false">
         <button type="button" class="adm-btn on" onclick="admRename('${esc(u.id)}')">Rename</button>
         <button type="button" class="adm-btn" onclick="admUser('${esc(u.id)}')">View</button></div>`).join('')}
-    <div class="adm-filter-row"><span class="adm-filter-txt">${posts ? `<b>${posts}</b> saved ${posts === 1 ? 'post still has' : 'posts still have'} a blocked word (names, bios, notes, replies, lists).` : 'No saved posts have a blocked word.'}</span>
+    <div class="adm-filter-row"><span class="adm-filter-txt">${posts ? `<b>${posts}</b> saved ${posts === 1 ? 'post still has' : 'posts still have'} a blocked word (names, bios, reviews, replies, lists).` : 'No saved posts have a blocked word.'}</span>
       ${posts ? `<span class="adm-actions"><button type="button" class="adm-btn" aria-expanded="false" aria-controls="admUnstarred" onclick="admShowUnstarred(this)">Show them</button><button type="button" class="adm-btn on" onclick="admCleanUp()">Star them out now</button></span>` : ''}</div>
     <div id="admUnstarred" hidden></div>
     <div class="adm-filter-row" style="display:block">
@@ -1455,7 +1457,7 @@ async function admShowUnstarred(btn) {
   if (error) { console.error(error); box.innerHTML = '<div class="adm-filter-txt">Couldn’t load them. Check that migration 041 has been run.</div>'; return; }
   box.dataset.loaded = '1';
   box.innerHTML = `<div class="adm-unstarred">${data.map(r => `<div class="adm-flagline">${_admAv(r)}
-      <span class="adm-meta"><b translate="no" style="color:var(--text)">@${esc(r.username || '?')}</b><span>${esc(r.source)}</span></span>
+      <span class="adm-meta"><b translate="no" style="color:var(--text)">@${esc(r.username || '?')}</b><span>${esc(_admSrc(r.source))}</span></span>
       <span class="adm-quote adm-excerpt" translate="no">${_admMarked(r.text, r.hits)}</span>${_admHitWords(r.hits)}</div>`).join('')}</div>`;
 }
 async function admCheckWord() {
@@ -1517,7 +1519,7 @@ async function admRename(id) {
   admSafety();
 }
 async function admCleanUp() {
-  if (!(await showConfirm({ title: 'Star out blocked words?', message: 'Every saved name, bio, note, reply and list with a blocked word gets it replaced with stars. This can’t be undone.', confirmText: 'Star them out', iconName: 'eyeOff', danger: false }))) return;
+  if (!(await showConfirm({ title: 'Star out blocked words?', message: 'Every saved name, bio, review, reply and list with a blocked word gets it replaced with stars. This can’t be undone.', confirmText: 'Star them out', iconName: 'eyeOff', danger: false }))) return;
   const { data, error } = await sb.rpc('admin_censor_existing');
   if (error) { console.error(error); showToast('Couldn’t clean up. Try again.', 'err'); return; }
   showToast(`Cleaned ${data} ${data === 1 ? 'post' : 'posts'}.`);
@@ -1600,8 +1602,9 @@ async function admFeedbackDel(id) {
 /* ── Activity log (192): every important admin action, written by the database itself — who, what, to whom, when ──
    Filter by kind (Accounts · Posts & pictures · Site) and by admin; 50 at a time. Nobody can edit or delete it. */
 let _admLog = { group: null, admin: null, rows: [], admins: [], more: false };
-const ADM_LOG_KIND = { comments: 'comment', note_replies: 'note reply', list_replies: 'list reply', poll_comments: 'poll comment', episode_chat: 'Episode Chat message',
-  polls: 'poll', favorite_lists: 'list', challenges: 'challenge', ep_note_replies: 'episode note reply' };
+const ADM_LOG_KIND = { comments: 'comment', note_replies: 'review reply', list_replies: 'list reply', poll_comments: 'poll comment', episode_chat: 'Episode Chat message',
+  polls: 'poll', favorite_lists: 'list', challenges: 'challenge', ep_note_replies: 'episode review reply' };
+const ADM_LOG_WHAT = k => ({ note: 'review', note_reply: 'review reply', ep_note: 'episode review', ep_note_reply: 'episode review reply' }[k] || k || 'post');
 const ADM_LOG_FB = { new: 'New', planned: 'Planned', done: 'Done', declined: 'Not planned' };
 function _admLogLine(r) {
   const d = r.details || {}, who = r.target_name ? (r.target_exists ? `<a class="adm-link" href="profile-view.html?u=${encodeURIComponent(r.target_name)}" target="_blank" rel="noopener" translate="no">@${esc(r.target_name)}</a>` : `<b translate="no">@${esc(r.target_name)}</b> (deleted)`) : 'a member';
@@ -1612,10 +1615,10 @@ function _admLogLine(r) {
     warned: ['info', `warned ${who}${why(d.reason)}${d.note ? q(d.note) : ''}`, 1], member_deleted: ['trash', `deleted the account of ${who}`, 1],
     renamed: ['user', `renamed <b translate="no">@${esc(d.from || '?')}</b> to ${who}`], official_on: ['shield', `made ${who} an official account`], official_off: ['shield', `made ${who} an ordinary account`],
     photo_removed: ['image', `removed the profile photo of ${who}`, 1], banner_removed: ['image', `removed the profile backdrop of ${who}`, 1],
-    content_removed: ['trash', `removed a ${ADM_LOG_KIND[d.kind] || 'post'} by ${who}${q(d.excerpt)}`, 1], note_removed: ['trash', `removed the note ${d.title ? 'on' + title : d.episode ? 'on ' + esc(d.episode) : ''} by ${who}${q(d.excerpt)}`, 1],
+    content_removed: ['trash', `removed a ${ADM_LOG_KIND[d.kind] || 'post'} by ${who}${q(d.excerpt)}`, 1], note_removed: ['trash', `removed the review ${d.title ? 'on' + title : d.episode ? 'on ' + esc(d.episode) : ''} by ${who}${q(d.excerpt)}`, 1],
     poster_removed: ['image', `removed the poster${d.title ? ' on' + title : ''} uploaded by ${who}`, 1], backdrop_removed: ['image', `removed the backdrop${d.title ? ' on' + title : ''} uploaded by ${who}`, 1],
     flag_cleared: ['check', `cleared a flag on ${who}${q(d.excerpt)}`], picture_ok: ['check', `approved a picture by ${who}`], picture_removed: ['image', `removed a picture by ${who}`, 1],
-    report_actioned: ['flag', `acted on a report about a ${esc(d.kind || 'post')} by ${who}${why(d.reason)}`], report_dismissed: ['flag', `dismissed a report about a ${esc(d.kind || 'post')} by ${who}${why(d.reason)}`],
+    report_actioned: ['flag', `acted on a report about a ${esc(ADM_LOG_WHAT(d.kind))} by ${who}${why(d.reason)}`], report_dismissed: ['flag', `dismissed a report about a ${esc(ADM_LOG_WHAT(d.kind))} by ${who}${why(d.reason)}`],
     word_added: ['plus', `added the blocked word <b>“${esc(d.word || '')}”</b> (${esc(d.level || '')})`], word_removed: ['x', `removed the blocked word <b>“${esc(d.word || '')}”</b>`],
     admin_added: ['shield', `made ${who} an admin`, 1], admin_removed: ['shield', `removed ${who} as an admin`, 1], birth_date_set: ['calendar', `set the date of birth of ${who}`],
     feedback_removed: ['trash', `removed the post${title} by ${who} from Ideas &amp; bugs`, 1],

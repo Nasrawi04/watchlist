@@ -402,7 +402,7 @@ const MSSImport = (() => {
     return `<p class="settings-desc">Check the list, change anything you like, and tick what to import. <b>Nothing is saved until you confirm.</b></p>
       <p class="imp-rule">${icon('info', 14)}<span>Suggested ratings: stars × 2, so 3.5 ★ becomes 7.0. Scores out of 10 stay the same. Change any of them, or tap Edit to score one with the full criteria.</span></p>
       ${S.watchlist ? `<label class="imp-opt"><input type="checkbox" data-opt="withWatchlist"${S.withWatchlist ? ' checked' : ''}> Include my watchlist (${S.watchlist})</label>` : ''}
-      ${S.reviews ? `<label class="imp-opt"><input type="checkbox" data-opt="withReviews"${S.withReviews ? ' checked' : ''}> Include my reviews as private notes (${S.reviews})</label>` : ''}
+      ${S.reviews ? `<label class="imp-opt"><input type="checkbox" data-opt="withReviews"${S.withReviews ? ' checked' : ''}> Include my reviews, kept private (${S.reviews})</label>` : ''}
       <div class="imp-filters" role="group" aria-label="Show">${FILTERS.filter(([k]) => k === 'all' || c[k]).map(([k, label]) => `<button type="button" class="imp-filter${S.filter === k ? ' on' : ''}" aria-pressed="${S.filter === k}" data-filter="${k}">${label} <b>${c[k]}</b></button>`).join('')}</div>
       <div class="imp-bulk"><button type="button" class="imp-link" data-act="all">Tick all shown</button><button type="button" class="imp-link" data-act="none">Untick all shown</button></div>
       <ul class="imp-list">${list.slice(0, S.shown).map(r => rowHTML(r, S.rows.indexOf(r))).join('')}</ul>

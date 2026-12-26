@@ -3,7 +3,7 @@
   "doom": {
     "name": "Doctor Doom",
     "mark": "D",
-    "label": { "low": "Displeased", "mid": "Observing", "high": "Impressed", "note": "On your note" },
+    "label": { "low": "Displeased", "mid": "Observing", "high": "Impressed", "note": "On your review" },
     "low": [
       "A %S%? Doom has toppled kingdoms over smaller insults.",
       "You dare score this a %S%. Doom will remember your username.",
@@ -22,14 +22,14 @@
     ],
     "note": [
       "Doom has read your words. Doom finds them tolerable.",
-      "Your note is filed in the archives of Doom.",
+      "Your review is filed in the archives of Doom.",
       "Bold words. Doom respects bold words."
     ]
   },
   "dune": {
     "name": "Paul Atreides",
     "mark": "P",
-    "label": { "low": "Unconvinced", "mid": "Calm", "high": "Moved", "note": "On your note" },
+    "label": { "low": "Unconvinced", "mid": "Calm", "high": "Moved", "note": "On your review" },
     "low": [
       "I have walked every path ahead. In none of them is this a %S%.",
       "The desert is patient. It will wait for you to rate it higher.",
@@ -48,7 +48,7 @@
     ],
     "note": [
       "Your words are written in the sand. They will outlast the wind.",
-      "A thoughtful note. The desert listens.",
+      "A thoughtful review. The desert listens.",
       "Carefully written. As all things on Arrakis must be."
     ]
   }

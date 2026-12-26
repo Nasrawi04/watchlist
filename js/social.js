@@ -502,7 +502,7 @@ const MSSShare = (() => {
     const box = document.getElementById('recMine');
     if (!box || (score == null && !note)) return;
     myEntry = { score, note };
-    const what = score != null && note ? 'score and note' : score != null ? 'score' : 'note';
+    const what = score != null && note ? 'score and review' : score != null ? 'score' : 'review';
     box.innerHTML = `<label class="rec-mine"><input type="checkbox" id="recMineOn"> <span>Include my ${what}</span></label>`;
   }
   function drawFriends(q) {

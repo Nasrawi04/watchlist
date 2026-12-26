@@ -19,11 +19,11 @@
 <script src="js/i18n.js"></script>
 <title>Profile — MyScreenFolio</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="A member’s MyScreenFolio profile: favourites, stats, lists, notes and medals.">
+<meta name="description" content="A member’s MyScreenFolio profile: favourites, stats, lists, reviews and medals.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Profile — MyScreenFolio">
-<meta property="og:description" content="A member’s MyScreenFolio profile: favourites, stats, lists, notes and medals.">
+<meta property="og:description" content="A member’s MyScreenFolio profile: favourites, stats, lists, reviews and medals.">
 <meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -337,7 +337,7 @@ mssSkeleton.define('pvprofile', function() {
 // The tab bar — the title page's (also drawn in the loading skeleton); counts once their titles are in
 function _pvTabsHTML(active, n) {
   n = n || {};
-  return MSSProfile.tabsHTML([[0, 'Overview', ''], [1, 'Library', n[1] || ''], [6, 'Diary', ''], [2, 'Lists', n[2] || ''], [3, 'Notes', n[3] || ''], [4, 'Episodes', ''], [5, 'Showcase', '']],
+  return MSSProfile.tabsHTML([[0, 'Overview', ''], [1, 'Library', n[1] || ''], [6, 'Diary', ''], [2, 'Lists', n[2] || ''], [3, 'Reviews', n[3] || ''], [4, 'Episodes', ''], [5, 'Showcase', '']],
     active || 0, ((_pvProfile && (_pvProfile.display_name || _pvProfile.username)) || 'Their') + '’s profile');
 }
 function renderProfile() {
@@ -375,9 +375,9 @@ function renderProfile() {
     document.getElementById('pfHeadBox').insertAdjacentHTML('beforeend', '<div class="pv-locked pf-locked fade-up">'
       + '<span class="pv-locked-ic">' + icon('lock', 26) + '</span>'
       + '<div class="pv-locked-title">This account is private</div>'
-      + '<div class="pv-locked-text">' + (_pvRel === 'requested' ? 'Your request is waiting — once @' + escHTML(un) + ' accepts, ' + _pvPro().their + ' titles, ratings, lists and notes show here.'
+      + '<div class="pv-locked-text">' + (_pvRel === 'requested' ? 'Your request is waiting — once @' + escHTML(un) + ' accepts, ' + _pvPro().their + ' titles, ratings, lists and reviews show here.'
           : MSSFollow.shut(_pvUserId, _pvRel) ? '@' + escHTML(un) + ' isn’t taking new followers right now.'
-          : 'Follow @' + escHTML(un) + ' to see ' + _pvPro().their + ' titles, ratings, lists and notes. ' + _pvPro().They + '’ll get a request to let you in.') + '</div></div>');
+          : 'Follow @' + escHTML(un) + ' to see ' + _pvPro().their + ' titles, ratings, lists and reviews. ' + _pvPro().They + '’ll get a request to let you in.') + '</div></div>');
     return;
   }
   // Episodes: how many shows they've rated episodes of

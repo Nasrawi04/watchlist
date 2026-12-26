@@ -149,7 +149,7 @@ const MSSNight = (() => {
     const id = n.id, R = reviews[id];
     const wrap = (inner, sub = '') => `<section class="mn-after" id="mnA-${id}" aria-label="After the movie"><div class="mn-after-head">${icon('film', 14)} After the movie${sub}</div>${inner}</section>`;
     if (!R || R === 'loading') return wrap(`<div class="page-loading" style="padding:1rem"><div class="spinner"></div></div>`);
-    if (R.error || !R.length) return wrap(`<div class="mn-hl"><span>${icon('ratingStar', 12)} Watched it? Rate it and add a note — everyone here sees each other’s take.</span></div>`);
+    if (R.error || !R.length) return wrap(`<div class="mn-hl"><span>${icon('ratingStar', 12)} Watched it? Rate it and add a review — everyone here sees each other’s take.</span></div>`);
     return R.length > 1 ? wrap(afterMany(n, R)) : wrap(movieTakes(n, R[0], 0), ` <small>${rateCount(R[0])}</small>`);
   }
   const rateCount = r => { const ppl = r.people || []; return `${ppl.filter(p => scoreOf(p.entry) != null).length} of ${ppl.length} rated`; };
@@ -176,7 +176,7 @@ const MSSNight = (() => {
             ${p.score != null ? `<span class="mn-take-score${p === hi && rated.length > 1 ? ' top' : ''}">${mssR1(p.score)}</span>` : `<span class="mn-take-score none">—</span>`}</${top}>
           ${note ? (mssIsSpoiler(e) && !p.me ? mssSpoilerHTML(quote, { compact: true, id: e.id, e }) : quote) : ''}
           ${tags ? `<span class="mn-tags">${tags}</span>` : ''}
-          ${p.me && (!e || p.score == null) ? `<span class="mn-take-cta">${icon('ratingStar', 12)} ${e ? 'Rate it & add a note' : 'Log it & rate it'}</span>` : ''}
+          ${p.me && (!e || p.score == null) ? `<span class="mn-take-cta">${icon('ratingStar', 12)} ${e ? 'Rate it & add a review' : 'Log it & rate it'}</span>` : ''}
         </div>`;
     };
     const table = cmpOpen[key] ? cmpTable(rated) : '';
@@ -186,7 +186,7 @@ const MSSNight = (() => {
           <span>${icon('trophy', 12)} Loved it most: <b translate="no">${who(hi)}</b> ${mssR1(hi.score)}</span>
           <span>${spread < 1 ? `${icon('check', 12)} You all agree` : `${icon('zap', 12)} Split by <b>${mssR1(spread)}</b> — ${esc(who(lo))} ${mssR1(lo.score)}`}</span>
         </div>` : rated.length === 1 ? `<div class="mn-hl"><span>${icon('ratingStar', 12)} ${who(rated[0])} rated it first — your turn.</span></div>`
-        : `<div class="mn-hl"><span>${icon('ratingStar', 12)} Watched it? Rate it and add a note — everyone here sees each other’s take.</span></div>`}
+        : `<div class="mn-hl"><span>${icon('ratingStar', 12)} Watched it? Rate it and add a review — everyone here sees each other’s take.</span></div>`}
       <div class="mn-takes">${people.map(take).join('')}</div>
       ${rated.length ? `<button type="button" class="fm-btn mn-cmp-btn" aria-expanded="${!!cmpOpen[key]}" onclick="MSSNight._cmp(${attrJSON(id)}, ${j})">${icon('compare', 14)} ${cmpOpen[key] ? 'Hide' : 'Compare'} ratings</button>` : ''}
       ${table}</div>`;
@@ -240,7 +240,7 @@ const MSSNight = (() => {
         const q = `<blockquote class="mn-take-note"><small translate="no">${esc(r.pick?.title)}</small>“${esc(words.slice(0, 40).join(' '))}${words.length > 40 ? '…' : ''}”</blockquote>`;
         return mssIsSpoiler(e) && !p.me ? mssSpoilerHTML(q, { compact: true, id: e.id, e }) : q;
       }).join('');
-      const cta = p.me && done < R.length ? `<span class="mn-take-cta">${icon('ratingStar', 12)} Tap a movie to rate it and add a note</span>` : '';
+      const cta = p.me && done < R.length ? `<span class="mn-take-cta">${icon('ratingStar', 12)} Tap a movie to rate it and add a review</span>` : '';
       return `<div class="mn-am-row${p.me ? ' me' : ''}">
           <span class="mn-take-top">${av(p, 30)}<span class="mn-take-who"><b translate="no">${who}</b><small>Rated ${done} of ${R.length}</small></span></span>
           <div class="mn-am-cells" style="--cols:${cols}">${cells}</div>${notes}${cta}</div>`;

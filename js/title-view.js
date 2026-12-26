@@ -105,8 +105,8 @@ const MSSViews = (() => {
   const newWatchNote = t => t.own && hasReview(t.e) && mssNoteWatchOf(t.e) < mssCurrentWatch(t.e);
   const editLabel = t => {
     const s = shownNote(t);
-    if (!s.current) return `Edit ${mssWatchLabel(s.watch)} note`;      // an earlier watch's note (msf-v262)
-    return newWatchNote(t) ? `Write ${mssWatchLabel(mssCurrentWatch(t.e))} note` : null;
+    if (!s.current) return `Edit ${mssWatchLabel(s.watch)} review`;      // an earlier watch's note (msf-v262)
+    return newWatchNote(t) ? `Write ${mssWatchLabel(mssCurrentWatch(t.e))} review` : null;
   };
   /* A note for every watch, each edited on its own (msf-v262): t.editW = the watch the editor writes — the one
      showing when it's an earlier watch's, else the watch you're on (a fresh note) or the current note's.
@@ -320,9 +320,9 @@ const MSSViews = (() => {
       if (rd && canList()) add('Add to list', 'layers', () => act('list'));
       if (it.tmdb_id) add('Recommend', 'send', () => act('recommend'));
       recPrefItems(t, add);
-      add(hasReview(e) ? 'Edit review' : rd ? 'Write a review' : 'Write a note', 'edit', () => act('editReview'));
-      if (hasReview(e)) add(t.pinned ? 'Unpin note' : 'Pin note', 'pin', () => act('pin'));   // one pinned note: the top of your Notes (Notes redesign)
-      if (hasReview(e) && t.pinned && t.watches?.length > 1) add('Pin another watch’s note', 'pin', () => act('repin'));   // msf-v268
+      add(hasReview(e) ? 'Edit review' : 'Write a review', 'edit', () => act('editReview'));
+      if (hasReview(e)) add(t.pinned ? 'Unpin review' : 'Pin review', 'pin', () => act('pin'));   // one pinned note: the top of your Notes (Notes redesign)
+      if (hasReview(e) && t.pinned && t.watches?.length > 1) add('Pin another watch’s review', 'pin', () => act('repin'));   // msf-v268
       if (!it.tmdb_id) add('Discover', 'compass', () => act('discover'));   // a linked title has Discover in the bar (owner, 14 Nov 2026)
       if (!isMovie(t) && it.tmdb_id) add('Episode chart', 'episodes', () => { location.href = `episodes.html?show=${Number(it.tmdb_id)}`; });
       if (typeof createShareCard === 'function') add('Discover card', 'idCard', () => act('discoverCard'));
@@ -550,7 +550,7 @@ const MSSViews = (() => {
     return `${prio}<section class="tv-sec tv-vis">${mssTitleVisHTML('tvVis', t.e.visibility, '_tvVisPick', { entryId: t.e.id })}</section>`;
   }
   // Who can view this note: under At a glance, above the favourite character (saved straight away, saveNoteVis)
-  const noteVisHTML = t => t.e && t.own ? `<section class="tv-sec tv-vis">${_mssVisHTML('note', 'tvRevVis', t.e.note_visibility, { entryId: t.e.id, label: 'Who can view this note', hide: 'note' })}</section>` : '';
+  const noteVisHTML = t => t.e && t.own ? `<section class="tv-sec tv-vis">${_mssVisHTML('note', 'tvRevVis', t.e.note_visibility, { entryId: t.e.id, label: 'Who can view this review', hide: 'note' })}</section>` : '';
 
   /* My Ratings: each group with its average and full-width bars; bonus groups two by two */
   // a season anthology (config.js mssBySeason): every season with its score, above the averaged categories
@@ -656,7 +656,7 @@ const MSSViews = (() => {
     const e = t.e, w = t.editW ?? editWatchOf(t), saved = editSaved(t), fresh = !saved.notes.trim(), txt = t.draft ?? saved.notes;
     const many = mssCurrentWatch(e) > 1 || !!t.watches;
     return `<div class="tv-editor">
-      ${many ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>${fresh ? `Writing your <b>${esc(mssWatchLabel(w))}</b> note.${hasReview(e) ? ' Your other watches’ notes stay as they are.' : ''}` : `Your <b>${esc(mssWatchLabel(w))}</b> note — only this watch’s note changes.`}</span></p>` : ''}
+      ${many ? `<p class="tv-watch-note" role="note">${icon('refresh', 13)} <span>${fresh ? `Writing your <b>${esc(mssWatchLabel(w))}</b> review.${hasReview(e) ? ' Your other watches’ reviews stay as they are.' : ''}` : `Your <b>${esc(mssWatchLabel(w))}</b> review — only this watch’s review changes.`}</span></p>` : ''}
       ${MSSRich.toolbarHTML('tvNote', `<p class="mss-rt-end tv-count" id="tvNoteCount" aria-live="polite"></p>`)}
       <textarea class="tv-textarea" id="tvNote" aria-label="Your review" placeholder="${e.status === 'dropped' ? 'Why did you drop it? What made you stop…' : fresh ? `What did you think this time? Anything new you noticed…` : 'What did you think? Favourite moments, hot takes, anything…'}">${esc(txt)}</textarea>
       ${t.restored ? `<p class="tv-restored" role="status">${icon('refresh', 13)} Your unsaved draft from ${esc(t.restored)} is back. <button type="button" class="tv-link" data-a="discardDraft">Discard it</button></p>` : ''}
@@ -675,14 +675,14 @@ const MSSViews = (() => {
           <span class="tv-by-txt"><b translate="no">${p.username ? '@' + esc(p.username) : 'You'}</b><small>Season ${t.season}${e.completed_date ? ' · ' + fmtDate(e.completed_date) : ''}</small></span></header>
         ${!t.own && mssIsSpoiler(e) ? mssSpoilerHTML(body, { id: `${t.e.id}:s${t.season}`, e: t.e }) : body}
         <footer class="tv-sheet-foot"><span class="tv-sheet-meta">${w} ${w === 1 ? 'word' : 'words'} · ${Math.max(1, Math.round(w / 220))} min read</span></footer>
-      </div>${t.own ? `<div class="tv-review-own">${B('editReview', 'Edit note', 'edit', 'is-main')}</div>` : ''}</article>`;
+      </div>${t.own ? `<div class="tv-review-own">${B('editReview', 'Edit review', 'edit', 'is-main')}</div>` : ''}</article>`;
   }
   function reviewHTML(t, m) {
     const e = t.e;
     if (t.editing) return `<article class="tv-review">${editorHTML(t)}</article>`;
     if (seasonE(t) && hasReview(seasonE(t))) return seasonReviewHTML(t);
-    if (seasonE(t)) return mssEmpty({ art: 'notes', compact: true, title: `No note for Season ${t.season}`, text: t.own ? 'Write what you thought of this season.' : '',
-      actions: t.own ? [{ label: 'Write note', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'editReview\')' }] : [] });
+    if (seasonE(t)) return mssEmpty({ art: 'notes', compact: true, title: `No review for Season ${t.season}`, text: t.own ? 'Write what you thought of this season.' : '',
+      actions: t.own ? [{ label: 'Write review', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'editReview\')' }] : [] });
     if (!hasReview(e)) return mssEmpty({ art: 'notes', compact: true, title: 'No review yet', text: 'Write what you thought: favourite moments, hot takes, anything.',
       actions: [{ label: 'Write review', icon: 'edit', primary: true, onclick: 'MSSViews._act(\'editReview\')' }] });
     const p = t.own ? me(t) : (t.profile || {});
@@ -700,7 +700,7 @@ const MSSViews = (() => {
       <div class="tv-chiprow">${reviewChips(t)}${spoilerCtl}</div>
       ${!t.own && mssIsSpoiler(s) ? mssSpoilerHTML(body, { id: `${e.id}${s.current ? '' : ':' + s.watch}`, e }) : body}
       ${t.noteView ? (t.own ? `<footer class="tv-review-end">${reactHTML(t)}</footer>` : '')
-        : `<footer class="tv-review-end">${reactHTML(t)}${t.own ? `<span class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} note`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</span>` : ''}</footer>`}
+        : `<footer class="tv-review-end">${reactHTML(t)}${t.own ? `<span class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} review`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</span>` : ''}</footer>`}
       ${m === 'page' ? '' : noteVisHTML(t)}
     </article>`;
   }
@@ -724,11 +724,11 @@ const MSSViews = (() => {
         ${!t.own && mssIsSpoiler(s) ? mssSpoilerHTML(body, { id: `${e.id}${s.current ? '' : ':' + s.watch}`, e }) : body}
         <footer class="tv-sheet-foot"><span class="tv-sheet-meta">${w} ${w === 1 ? 'word' : 'words'} · ${mins} min read</span>${showReact && s.current ? reactHTML(t) : ''}</footer>
       </div>
-      ${t.own && !t.noteView ? `<div class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} note`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</div>` : ''}
-      ${t.own && s.current ? `<section class="tv-note-set" aria-label="Note settings">
+      ${t.own && !t.noteView ? `<div class="tv-review-own">${IB('deleteNote', s.current ? 'Delete review' : `Delete ${mssWatchLabel(s.watch)} review`, 'trash', 'is-danger')}${B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main')}</div>` : ''}
+      ${t.own && s.current ? `<section class="tv-note-set" aria-label="Review settings">
         <div class="tv-set-spoiler">${mssSpoilerToggleHTML('tvSpoiler', e)}<small>Blurred for others until they tap</small></div>
         <div class="tv-set-div" aria-hidden="true"></div>
-        ${_mssVisHTML('note', 'tvRevVis', e.note_visibility, { entryId: e.id, label: 'Who can view this note', hide: 'note' })}
+        ${_mssVisHTML('note', 'tvRevVis', e.note_visibility, { entryId: e.id, label: 'Who can view this review', hide: 'note' })}
       </section>` : ''}
     </article>`;
   }
@@ -781,7 +781,7 @@ const MSSViews = (() => {
     const a = (href, label, tab) => `<a class="tv-cm-src" href="${esc(href)}"${tab ? ` data-a="tab" data-tab="${tab}"` : ''}>${esc(label)}</a>`;
     const rd = ratingDesign(t);
     if (c.src === 'rating') return rd ? a(pageURL(t, 'ratings'), 'From Ratings', 'ratings') : '<span class="tv-cm-src">On this title</span>';
-    if (c.src === 'note') return rd ? a(pageURL(t, 'review'), 'From Review', 'review') : '<span class="tv-cm-src">From Notes</span>';
+    if (c.src === 'note') return rd ? a(pageURL(t, 'review'), 'From Review', 'review') : '<span class="tv-cm-src">From Reviews</span>';
     if (c.src === 'list') return a(`list-view.html?list=${encodeURIComponent(c.list_id)}&item=${encodeURIComponent(t.e.id)}`, `From List · ${c.list_title || 'a list'}`);
     const show = encodeURIComponent(t.it.tmdb_id || '');
     return a(+c.episode ? `episode.html?show=${show}&s=${c.season}&e=${c.episode}` : `season.html?show=${show}&s=${c.season}`, `From Episode · S${c.season}${+c.episode ? ` E${c.episode}` : ''}`);
@@ -860,7 +860,7 @@ const MSSViews = (() => {
     if (t.o?.otd) return row(`${B('otdDiary', 'View in Diary', 'calendar')}<span class="tv-foot-gap"></span>${B('otdRewatch', 'Rewatch', 'refresh', 'is-main')}`);
     if (t.tab === 'comments' && m !== 'page') return composerHTML(t);
     // a note: Edit note + Discover (yours), likes + Discover (someone else's), ⋯ (owner, 14 Nov 2026)
-    if (t.noteView) return row(`${t.own ? B('editReview', editLabel(t) || 'Edit note', 'edit', 'is-main' + (phone ? ' is-grow' : '')) : reactHTML(t)}${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}<span class="tv-foot-gap"></span>${more}`);
+    if (t.noteView) return row(`${t.own ? B('editReview', editLabel(t) || 'Edit review', 'edit', 'is-main' + (phone ? ' is-grow' : '')) : reactHTML(t)}${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}<span class="tv-foot-gap"></span>${more}`);
     if (rd && t.tab === 'review' && phone && !seasonE(t)) return hasReview(e) || t.own ? row(`${reactHTML(t)}${t.own ? B('editReview', hasReview(e) ? 'Edit review' : 'Write review', 'edit', 'is-main is-grow') : ''}`) : '';
     if (rd && t.own) {
       const finished = ['completed', 'ongoing'].includes(shown(t).status);
@@ -1407,7 +1407,7 @@ const MSSViews = (() => {
   async function howSeasons(t, root) {
     const whole = mssWholeScore(t.e);
     const go = await showConfirm({ title: `Rate ${t.e.title} season by season`, iconName: 'ratingStar', danger: false, cancelText: 'Later', confirmText: 'See my seasons',
-      message: ['Each season has its own card in your Library, with its own score, note and dates.', 'Tap a season to rate it with the full form.',
+      message: ['Each season has its own card in your Library, with its own score, review and dates.', 'Tap a season to rate it with the full form.',
         whole != null ? `The show’s score becomes the average of your seasons. Your ${mssR1(whole)} stays until you rate one.` : 'The show’s score is the average of your seasons.'].join('\n\n') });
     if (!go || T !== t) return;
     const box = root.querySelector('.tv-seasons');
@@ -1599,7 +1599,7 @@ const MSSViews = (() => {
       case 'discardDraft': { dropDraft(e); t.draft = editSaved(t).notes; t.restored = null; return paint(); }
       case 'pin': {
         await mssLoadScript('js/note-popup.js');
-        if (t.pinned) { await MSSNote.setPin(null); showToast('Unpinned. Your latest note is at the top of your Notes again.'); }
+        if (t.pinned) { await MSSNote.setPin(null); showToast('Unpinned. Your latest review is at the top of your Reviews again.'); }
         else await MSSNote.pinOrAsk(e, { prefer: shownNote(t).watch });   // a note on 2+ watches: asks which one (msf-v268)
         return;
       }
@@ -1678,7 +1678,7 @@ const MSSViews = (() => {
       await loadWatches(t);
       t.watch = t.watches?.some(x => x.watch === w && !x.current) ? w : null;   // keep showing the watch you wrote
       const many = mssCurrentWatch(e) > 1 || !!t.watches;
-      mssEntrySaved(e, { kind: 'note', msg: many ? `Saved your ${mssWatchLabel(w)} note!` : typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!', undo: async () => {
+      mssEntrySaved(e, { kind: 'note', msg: many ? `Saved your ${mssWatchLabel(w)} review!` : typeof MSSEgg !== 'undefined' ? MSSEgg.savedMsg(e, 'Saved!') : 'Saved!', undo: async () => {
         await mssSaveWatchNote(e, w, was.notes, { spoiler: was.spoiler });
         t.o.onNoteSaved?.(e);
         await loadWatches(t);
@@ -1695,9 +1695,9 @@ const MSSViews = (() => {
     const e = t.e, s = shownNote(t);
     const prev = s.current ? t.watches?.filter(x => !x.current).pop() : null;   // the earlier watch's note that would take its place
     const many = mssCurrentWatch(e) > 1 || !!t.watches;
-    if (!(await showConfirm({ title: many ? `Delete your ${mssWatchLabel(s.watch)} note?` : 'Delete this review?', confirmText: 'Delete', iconName: 'trash',
-      message: prev ? `Your ${mssWatchLabel(s.watch)} note on “${e.title || 'this title'}” will be removed. Your ${mssWatchLabel(prev.watch)} note becomes the latest again.`
-        : !s.current ? `Your ${mssWatchLabel(s.watch)} note on “${e.title || 'this title'}” will be removed. Your other watches’ notes stay as they are.`
+    if (!(await showConfirm({ title: many ? `Delete your ${mssWatchLabel(s.watch)} review?` : 'Delete this review?', confirmText: 'Delete', iconName: 'trash',
+      message: prev ? `Your ${mssWatchLabel(s.watch)} review of “${e.title || 'this title'}” will be removed. Your ${mssWatchLabel(prev.watch)} review becomes the latest again.`
+        : !s.current ? `Your ${mssWatchLabel(s.watch)} review of “${e.title || 'this title'}” will be removed. Your other watches’ reviews stay as they are.`
         : `Your review of “${e.title || 'this title'}” will be removed. Its likes go with it.` }))) return;
     try {
       await mssSaveWatchNote(e, s.watch, '', {});
@@ -1706,7 +1706,7 @@ const MSSViews = (() => {
       if (typeof MSSNote !== 'undefined') MSSNote.unpinIfGone(e);
       t.o.onNoteSaved?.(e);
       if (hasReview(e)) await loadWatches(t); else t.watches = null;
-      showToast(!s.current ? `Your ${mssWatchLabel(s.watch)} note is deleted.` : hasReview(e) ? `Deleted. Your ${mssWatchLabel(mssNoteWatchOf(e))} note is the latest again.` : 'Review deleted.');
+      showToast(!s.current ? `Your ${mssWatchLabel(s.watch)} review is deleted.` : hasReview(e) ? `Deleted. Your ${mssWatchLabel(mssNoteWatchOf(e))} review is the latest again.` : 'Review deleted.');
       if (t === T) paint();
     } catch (err) { console.error('Review delete:', err); showToast('Couldn’t delete that — try again.', 'err'); }
   }

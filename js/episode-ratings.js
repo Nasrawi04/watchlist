@@ -259,9 +259,9 @@ const MSSEp = (() => {
         </div>
       </div>
       <div class="lyr-sec"><h4 class="lyr-sec-h">Tags</h4>${tags}</div>
-      <div class="lyr-sec ep-note"><h4 class="lyr-sec-h"><label for="mssEpNote">${season ? 'Review' : 'Note'}</label></h4>
+      <div class="lyr-sec ep-note"><h4 class="lyr-sec-h"><label for="mssEpNote">Review</label></h4>
         <div id="mssEpNoteTools"></div>
-        <textarea class="field-input" id="mssEpNote" rows="4" placeholder="${season ? 'Your review of this season…' : 'Add a note about this episode…'}" oninput="MSSEp._note(this)">${esc(st.note || '')}</textarea>
+        <textarea class="field-input" id="mssEpNote" rows="4" placeholder="${season ? 'Your review of this season…' : 'Your review of this episode…'}" oninput="MSSEp._note(this)">${esc(st.note || '')}</textarea>
         <div class="ep-hint" id="mssEpNoteCount">${(st.note || '').trim().split(/\s+/).filter(Boolean).length} / ${NOTE_WORDS} words</div>
         ${mssEpNoteVisHTML('mssEpNoteVis', st.noteVis, '_mssEpNoteVis')}
       </div>
@@ -472,7 +472,7 @@ const MSSEp = (() => {
     if (!rows.length) return;
     const eps = rows.filter(r => r.episode_number > 0).length, seasons = rows.length - eps;
     const what = [eps ? `${eps} episode rating${eps === 1 ? '' : 's'}` : '', seasons ? `${seasons} season rating${seasons === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ');
-    const ok = await showConfirm({ title: 'Remove all your ratings?', message: `This removes your ${what} for ${e.title}. Notes and tags on them go too.`, confirmText: 'Remove all', iconName: 'trash' });
+    const ok = await showConfirm({ title: 'Remove all your ratings?', message: `This removes your ${what} for ${e.title}. Reviews and tags on them go too.`, confirmText: 'Remove all', iconName: 'trash' });
     if (!ok) return;
     const { error: er } = await sb.from('episode_ratings').delete().eq('entry_id', e.id).eq('user_id', uid());
     if (er) { console.error('Remove all ratings:', er); showToast('Couldn’t remove them — try again.', 'err'); return; }

@@ -1024,7 +1024,7 @@ const MSSDiaryPage = (() => {
       ...(isMovie(r) ? [] : [{ label: 'Seasons', icon: 'layers', onSelect: () => seasonsPanel(r) }]),
       { divider: true },
       { label: 'Remove from Diary', icon: 'trash', danger: true, onSelect: async () => {
-        const ok = await showConfirm({ title: 'Remove from your Diary?', message: `${label} — ${rows.length > 1 ? plural(rows.length, 'watch', 'watches') : 'this watch'}. Your library, ratings and notes stay as they are.`, confirmText: 'Remove' });
+        const ok = await showConfirm({ title: 'Remove from your Diary?', message: `${label} — ${rows.length > 1 ? plural(rows.length, 'watch', 'watches') : 'this watch'}. Your library, ratings and reviews stay as they are.`, confirmText: 'Remove' });
         if (!ok) return;
         const { error } = await sb.from('diary_watches').delete().in('id', rows.map(x => x.id));
         if (error) { showToast('Couldn’t remove that — try again.', 'err'); return; }
@@ -1104,7 +1104,7 @@ const MSSDiaryPage = (() => {
       // which watch (when it's been watched more than once) · the seasons · how many (the words are translated with the sentence: i18n.js)
       const nos = new Set(on.map(g => g.no)), lead = whole ? 'The whole show' : new Set(groups.map(g => g.no)).size > 1 && nos.size === 1 ? mssWatchLabel(on[0].no) : '';
       const what = [lead, seasons.length ? seasonsText(seasons) : '', whole ? plural(n, 'watch', 'watches') : plural(n, 'episode')].filter(Boolean).join(' · ');
-      if (!await showConfirm({ title: 'Remove from your Diary?', message: `“${r.title}” — ${what}. They stop counting in your Rewind and Diary stats. The show stays in your library: its status, progress, ratings and notes don’t change. This can’t be undone.`, confirmText: 'Remove', iconName: 'trash' })) return;
+      if (!await showConfirm({ title: 'Remove from your Diary?', message: `“${r.title}” — ${what}. They stop counting in your Rewind and Diary stats. The show stays in your library: its status, progress, ratings and reviews don’t change. This can’t be undone.`, confirmText: 'Remove', iconName: 'trash' })) return;
       // one request, so it's all of them or none
       const runs = [...new Set(on.map(g => g.no))].flatMap(no => {
         const mine = on.filter(g => g.no === no), s = mine.filter(g => g.season != null).map(g => g.season);

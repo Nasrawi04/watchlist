@@ -21,8 +21,8 @@ const MSSReport = (() => {
     ['other', 'Something else', 'Tell us below'],
   ];
   const WHAT = { user: 'this person', comment: 'this comment', note_reply: 'this reply', list_reply: 'this reply',
-    note: 'this note', entry: 'these pictures', list: 'this list', poll: 'this poll', challenge: 'this challenge', poll_comment: 'this comment', episode_chat: 'this message',
-    ep_note: 'this note', ep_note_reply: 'this reply' };
+    note: 'this review', entry: 'these pictures', list: 'this list', poll: 'this poll', challenge: 'this challenge', poll_comment: 'this comment', episode_chat: 'this message',
+    ep_note: 'this review', ep_note_reply: 'this reply' };
   let cur = null;   // { kind, id }
 
   // a side panel S (sheet on phones): the reasons, a note, Send report (on until a reason is picked)

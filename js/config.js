@@ -1774,7 +1774,7 @@ const MSSRich = (() => {
     ed.className = `${ta.className} mss-rte`;
     ed.contentEditable = 'true';
     ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true');
-    ed.setAttribute('aria-label', ta.getAttribute('aria-label') || ta.placeholder || 'Note');
+    ed.setAttribute('aria-label', ta.getAttribute('aria-label') || ta.placeholder || 'Review');
     ed.setAttribute('translate', 'no'); ed.spellcheck = true;
     ed.dataset.placeholder = ta.placeholder || '';
     ta.after(ed);
@@ -2483,7 +2483,7 @@ const MSSSaves = (() => {
   let off = false, loading = null;
   const has = (kind, id) => ids[kind].has(String(id));
   const look = (on, size, label) => icon(on ? 'bookmarkFilled' : 'bookmark', size) + (label ? `<span>${on ? 'Saved' : 'Save'}</span>` : '');
-  const aria = (kind, on) => on ? 'Remove from Saved' : kind === 'list' ? 'Save this list' : 'Save this note';
+  const aria = (kind, on) => on ? 'Remove from Saved' : kind === 'list' ? 'Save this list' : 'Save this review';
   function btnHTML(kind, id, owner, { cls = '', size = 14, label = false } = {}) {
     if (!id || !owner || owner === window._navUser?.id) return '';
     if (window._navUser) load();
@@ -2525,7 +2525,7 @@ const MSSSaves = (() => {
   }
   async function toggle(kind, id, quiet) {
     const key = `${kind}:${id}`;
-    if (mssGuestGate(kind === 'list' ? 'save lists' : 'save notes') || !window._navUser?.id || busy.has(key)) return;
+    if (mssGuestGate(kind === 'list' ? 'save lists' : 'save reviews') || !window._navUser?.id || busy.has(key)) return;
     busy.add(key);
     try {
       await load();                                  // a tap before your saves arrived still does the right thing
@@ -2534,7 +2534,7 @@ const MSSSaves = (() => {
       const { error } = on ? await sb.from(t).insert({ [c]: id, user_id: me }) : await sb.from(t).delete().eq(c, id).eq('user_id', me);
       if (error && error.code !== '23505') { set(kind, id, !on); throw error; }
       if (quiet) return;
-      if (on) showToast(kind === 'list' ? 'Saved. Find it in Lists › Saved.' : 'Saved. Find it in Notes › Saved.');
+      if (on) showToast(kind === 'list' ? 'Saved. Find it in Lists › Saved.' : 'Saved. Find it in Reviews › Saved.');
       else showUndoToast('Removed from Saved.', () => toggle(kind, id, true));
     } catch (err) { if (quiet) throw err; _mssReactFail(err); }   // quiet: Undo, which says so itself
     finally { busy.delete(key); }
@@ -2789,7 +2789,7 @@ async function mssCopyShareLink(kind, id, fresh) {
 // The note "Who can view" dropdown (note editor, title edit page) + its private link
 // buttons (entryId: the title the note is on — no link before it's saved)
 const MSS_NOTE_VIS = [
-  ['anyone', 'globe', 'Anyone', 'Everyone can read it — it shows in Community notes.'],
+  ['anyone', 'globe', 'Anyone', 'Everyone can read it — it shows in Community reviews.'],
   ['friends', 'users', 'Friends', 'Only your friends can read it.'],
   ['link', 'lock', 'Private', 'Only people you send it to, or who have the link.']];
 // Who can see a title (073) — same control, its own three choices
@@ -4270,7 +4270,7 @@ const mssSkeleton = (() => {
     'movies.html': 'Pulling your library…', 'anime.html': 'Pulling your library…', 'cartoons.html': 'Pulling your library…',
     'discover.html': 'Finding something to watch…', 'discover-list.html': 'Finding something to watch…', 'releases.html': 'Checking what’s coming out…', 'episode-guide.html': 'Lining up the episodes…', 'upcoming-seasons.html': 'Checking what’s coming back…', 'friends.html': 'Catching up with your friends…', 'activity.html': 'Catching up with your friends…', 'compare.html': 'Lining up your tastes…', 'blend.html': 'Mixing your tastes…', 'movie-night.html': 'Dimming the lights…', 'challenges.html': 'Checking the scoreboard…', 'polls.html': 'Counting the votes…', 'episode-chat.html': 'Catching up on the chat…', 'messages.html': 'Checking your messages…',
     'title.html': 'Fetching the details…', 'person.html': 'Fetching the details…', 'episodes.html': 'Lining up the episodes…', 'lists.html': 'Gathering the lists…',
-    'list-view.html': 'Gathering the list…', 'notes.html': 'Gathering the notes…', 'profile.html': 'Loading the profile…', 'profile-view.html': 'Loading the profile…',
+    'list-view.html': 'Gathering the list…', 'notes.html': 'Gathering the reviews…', 'profile.html': 'Loading the profile…', 'profile-view.html': 'Loading the profile…',
     'ratings.html': 'Lining up the ratings…', 'cabinet.html': 'Polishing the trophies…' };
   const MORE = ['Dusting off the posters…', 'Rewinding the tape…', 'Almost there…'];
   let slowT = 0, slowIv = 0, slowAt = 0, chip = null;
@@ -5312,7 +5312,7 @@ const MSS_GUEST = {
   messages: { art: 'inbox', title: 'Your friends need to hear about this show', text: 'Private chats about what you’re watching, with every recommendation one tap from your watchlist.',
     perks: ['Chat with friends one to one', 'Send titles and lists right in the chat', 'Open a recommendation in one tap'] },
   notifications: { art: 'bell', title: 'Nothing to report, because you’re not here yet', text: 'Join, and this fills up with new releases, likes, replies and friends who want your opinion.',
-    perks: ['New releases from your watchlist', 'Likes and replies on your notes', 'Friends, followers and list invites'] },
+    perks: ['New releases from your watchlist', 'Likes and replies on your reviews', 'Friends, followers and list invites'] },
 };
 function mssGuestEmpty(page) {
   return mssEmpty({ ...MSS_GUEST[page], cls: 'mss-es-guest fade-up', actions: [
@@ -5523,7 +5523,7 @@ const MSS_JOIN = {
   export: { eyebrow: 'You · Export', ...MSS_GUEST.export },
   settings: { eyebrow: 'Settings', art: 'person', title: 'Settings come with your folio', text: 'Your profile, privacy, notifications and how MSF looks for you. The Light / Dark switch in the footer works for everyone.',
     perks: ['Choose who sees your profile', 'Pick the notifications you want', 'Your folio follows you to every device'] },
-  action: { eyebrow: 'Free account', art: 'watchlist', text: 'It’s free: track what you watch, rate it, write notes, make lists and join the conversation.',
+  action: { eyebrow: 'Free account', art: 'watchlist', text: 'It’s free: track what you watch, rate it, write reviews, make lists and join the conversation.',
     perks: ['Track movies, shows, anime and cartoons', 'Rate every episode and see your stats', 'No ads, and your data is never sold'] },
 };
 function _mssJoinBody(J, href) {
@@ -5662,8 +5662,8 @@ function mssDroppedPopup(entry, { onWhy, onLater } = {}) {
   const had = !!String(entry.notes || '').trim();
   _mssDoneCard(entry, {
     kind: 'dropped', chipIcon: 'drop', chip: 'Moved to Dropped',
-    msg: had ? 'Want to add why you stopped? Your note shows on the title’s Community page, marked Dropped.'
-      : 'What made you stop? Say it in a note — it shows on the title’s Community page, marked Dropped, so others know.',
+    msg: had ? 'Want to add why you stopped? Your review shows on the title’s Community page, marked Dropped.'
+      : 'What made you stop? Say it in a review — it shows on the title’s Community page, marked Dropped, so others know.',
     primary: { go: 'why', icon: 'notebook', label: 'Why did you drop it?' }, secondary: { go: 'later', label: 'Not now' },
     focus: '[data-go="why"]',
     onGo: go => go === 'why' ? onWhy : onLater, onDismiss: onLater });
@@ -5698,7 +5698,7 @@ function mssRewatchDonePopup(entry, { onRating, onNote, onClose } = {}) {
     after: `<div class="mss-rw-meta">${track}</div>`,
     actions: `<div class="mss-rw-acts">
         ${tile('rating', 'ratingStar', 'Update Rating', score != null ? `Currently ★ ${score.toFixed(2)}` : 'Not rated yet', true)}
-        ${tile('note', 'notebook', 'Update Note', hasNote ? 'Edit this watch’s note' : 'Add one for this watch')}
+        ${tile('note', 'notebook', 'Update Review', hasNote ? 'Edit this watch’s review' : 'Add one for this watch')}
       </div>`,
     focus: '[data-go="rating"]',
     onGo: go => ({ rating: onRating, note: onNote }[go]), onDismiss: onClose });

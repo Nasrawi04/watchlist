@@ -9,7 +9,7 @@ const _NAV_PAGE_NAMES = { 'index.html': 'Home', 'discover.html': 'Discover', 'li
   'discover-list.html': 'Discover', 'releases.html': 'Release Calendar', 'episode-guide.html': 'Episode Guide', 'upcoming-seasons.html': 'Upcoming Seasons', 'episodes.html': 'Episodes', 'title.html': 'Title', 'person.html': 'Person', 'item.html': 'Title',
   'season.html': 'Season', 'episode.html': 'Episode', 'lists.html': 'Lists', 'list-view.html': 'List', 'profile.html': 'Profile',
   'profile-view.html': 'Profile', 'user.html': 'Profile', 'friends.html': 'Friends', 'activity.html': 'Activity', 'diary.html': 'Diary',
-  'ratings.html': 'Ratings', 'notes.html': 'Notes', 'movies.html': 'Movies', 'tv-shows.html': 'TV Shows', 'anime.html': 'Anime',
+  'ratings.html': 'Ratings', 'notes.html': 'Reviews', 'movies.html': 'Movies', 'tv-shows.html': 'TV Shows', 'anime.html': 'Anime',
   'cartoons.html': 'Cartoons', 'notifications.html': 'Notifications', 'messages.html': 'Messages', 'challenges.html': 'Challenges',
   'title-ratings.html': 'Ratings', 'export.html': 'Export', 'export-studio.html': 'Export Studio', 'compare.html': 'Compare', 'blend.html': 'Blend', 'movie-night.html': 'Movie Night', 'polls.html': 'Polls', 'detail.html': 'Edit' };
 const _navFile = u => (u.pathname.split('/').pop() || 'index.html');
@@ -976,7 +976,7 @@ const SHELL_TABS = [
     ]],
     ['Made by you', [
       { label: 'Lists', icon: 'layers', href: 'lists.html', sub: _VIEWS('lists.html'), card: 'list', info: 'Yours, friends’, community' },
-      { label: 'Notes', icon: 'notebook', href: 'notes.html', sub: _VIEWS('notes.html'), card: 'note', info: 'Your thoughts on what you watch' },
+      { label: 'Reviews', icon: 'notebook', href: 'notes.html', sub: _VIEWS('notes.html'), card: 'note', info: 'Your thoughts on what you watch' },
     ]],
   ] },
 ];
@@ -988,7 +988,7 @@ const SHELL_AREA_TABS = {
   lib:    [['Library', ['library.html', 'movies.html', 'tv-shows.html', 'anime.html', 'cartoons.html']], ['Episodes', ['episodes.html']], ['Diary', ['diary.html']]],
   social: [['People', ['friends.html', 'activity.html', 'compare.html', 'blend.html']],
            ['Together', ['movie-night.html', 'challenges.html', 'polls.html', 'episode-chat.html']], ['Messages', ['messages.html']]],
-  you:    [['Profile', ['profile.html']], ['Lists', ['lists.html']], ['Notes', ['notes.html']], ['Medals', ['cabinet.html']]],
+  you:    [['Profile', ['profile.html']], ['Lists', ['lists.html']], ['Reviews', ['notes.html']], ['Medals', ['cabinet.html']]],
 };
 const _shellItems = t => (t?.groups || []).flatMap(([, items]) => items);
 // Social in three sections — People · Together · Messages (the desktop tab bar, social-nav.js)
@@ -1841,10 +1841,10 @@ function _dmListBd(box) {
 }
 function _dmNoteCard() {
   const n = _shellSum?.note;
-  if (!n) return _dmPlain('Notes', 'No notes yet', 'Write what you thought of anything you watch.', '', _dmGo('notes.html?add=1', 'Write a note', true));
+  if (!n) return _dmPlain('Reviews', 'No reviews yet', 'Write what you thought of anything you watch.', '', _dmGo('notes.html?add=1', 'Write a review', true));
   const raw = String(n.text || ''), txt = MSSRich.plain(raw, { cut: raw.length >= 160 }).trim();      // the database sends its first 160 characters
-  return _dmHero(n, 'Your latest note', `${_dmHeroTitle('notes.html', n.title)}<span class="dm-quote" translate="no">“${escHTML(txt.slice(0, 120))}${txt.length > 120 || raw.length >= 160 ? '…' : ''}”</span>`,
-    `<a class="dm-btn is-ghost" href="notes.html">All notes ${icon('arrowRight', 13)}</a>`);
+  return _dmHero(n, 'Your latest review', `${_dmHeroTitle('notes.html', n.title)}<span class="dm-quote" translate="no">“${escHTML(txt.slice(0, 120))}${txt.length > 120 || raw.length >= 160 ? '…' : ''}”</span>`,
+    `<a class="dm-btn is-ghost" href="notes.html">All reviews ${icon('arrowRight', 13)}</a>`);
 }
 function _dmEpsCard() {
   const r = _shellSum?.ep_rating;
@@ -1878,7 +1878,7 @@ function _dmExportCard() {
   const tile = (fmt, ic, l) => `<a class="dm-ex-t" href="${mssStudioURL({ format: fmt, ...(fmt === 'backup' ? { what: 'all', step: 'options' } : { step: 'what' }) })}"><span class="dm-ex-ic" aria-hidden="true">${icon(ic, 18)}</span>${l}</a>`;
   return `<div class="dm-card-in dm-plain dm-export"><div class="dm-eyebrow">Export</div>
       <div class="dm-plain-t">Take your folio anywhere</div>
-      <div class="dm-plain-s">${n != null ? `All ${Number(n).toLocaleString(MSSI18n.locale)} titles, ` : ''}your scores and notes — pick a format to start.</div>
+      <div class="dm-plain-s">${n != null ? `All ${Number(n).toLocaleString(MSSI18n.locale)} titles, ` : ''}your scores and reviews — pick a format to start.</div>
       <div class="dm-ex">${tile('pdf', 'download', 'PDF')}${tile('image', 'image', 'Image')}${tile('csv', 'list', 'Spreadsheet')}${tile('backup', 'layers', 'Full backup')}</div>
       <div class="dm-acts">${_dmGo('export.html', 'Open Export', true)}</div></div>`;
 }
@@ -1934,7 +1934,7 @@ async function _dmMovieDone(btn, id) {
 const SHELL_GUEST_CARD = {
   lib: ['Your library', 'Look around freely. With a free account it fills with everything you watch, down to the episode, and Diary keeps every watch by day.'],
   social: ['Social', 'Search people and open their profiles from Friends. Following, Activity, Compare and the rest come with a free account.'],
-  you: ['You', 'Read Community lists and notes, and preview your profile. Medals and Export come with a free account.'],
+  you: ['You', 'Read Community lists and reviews, and preview your profile. Medals and Export come with a free account.'],
 };
 function _dmGuestCard(k) {
   const [h, p] = SHELL_GUEST_CARD[k] || SHELL_GUEST_CARD.lib;
@@ -2035,7 +2035,7 @@ function _shellPage(id, title, onClose) {
 }
 
 /* ═════════ Create: + Add in the header (desktop), the round + bottom-right (phones / tablets) ═════════ */
-const SHELL_CREATE = [['title', 'film', 'Add a title', 'Search TMDB or type it in'], ['note', 'edit', 'Write a note', 'Pick a title from your library'],
+const SHELL_CREATE = [['title', 'film', 'Add a title', 'Search TMDB or type it in'], ['note', 'edit', 'Write a review', 'Pick a title from your library'],
   ['list', 'layers', 'New list', 'Opens List Studio'], ['poll', 'poll', 'New poll', 'Ask your friends']];
 function _shellFabEl() {
   const b = document.createElement('button');
@@ -4010,7 +4010,7 @@ function _notifTimeAgo(d) {
    (stretched over the row); clicking marks it read. A friend's watchlist adds in one day group become one row. */
 const _NF_KIND = { friend_started: 'watched', friend_episode: 'watched', friend_finished: 'watched', friend_dropped: 'watched',
   friend_watchlist: 'watchlist', friend_queued: 'watchlist', friend_note: 'notes', friend_rated: 'ratings', friend_list: 'lists', friend_poll: '' };
-const _NF_KINDS = [['watched', 'Watched'], ['watchlist', 'Watchlist'], ['notes', 'Notes'], ['ratings', 'Ratings'], ['lists', 'Lists']];
+const _NF_KINDS = [['watched', 'Watched'], ['watchlist', 'Watchlist'], ['notes', 'Reviews'], ['ratings', 'Ratings'], ['lists', 'Lists']];
 const _NF_SYSTEM = new Set(['new_episode', 'new_release', 'on_this_day', 'achievement', 'report_actioned', 'moderation_notice', 'new_sign_in', 'sign_in_failed', 'site_news']);
 const _nfFriends = n => n.type in _NF_KIND;
 function _nfMatch(n, f) {
@@ -4597,8 +4597,8 @@ function _notifDroppedAt(m) {
 }
 
 // Reports (087) — to the people who reported it, and to the person it belonged to
-const _NOTIF_MOD_WHAT = { comment: 'comment', note_reply: 'reply', list_reply: 'reply', note: 'note', entry: 'poster', list: 'list',
-  poll: 'poll', poll_comment: 'poll comment', episode_chat: 'episode chat message', user: 'profile', ep_note: 'note', ep_note_reply: 'reply' };
+const _NOTIF_MOD_WHAT = { comment: 'comment', note_reply: 'reply', list_reply: 'reply', note: 'review', entry: 'poster', list: 'list',
+  poll: 'poll', poll_comment: 'poll comment', episode_chat: 'episode chat message', user: 'profile', ep_note: 'review', ep_note_reply: 'reply' };
 const _NOTIF_MOD_WHY = { spam: 'spam', harassment: 'harassment', offensive: 'hateful or offensive content', sexual: 'sexual content', copyright: 'using someone else’s picture or work', other: 'breaking the community rules' };
 function _notifModText(n) {
   const m = n.meta || {}, what = _NOTIF_MOD_WHAT[m.kind] || 'post';
@@ -4631,9 +4631,9 @@ function _notifRatedText(m, who, t, actor) {
     + (m.prev != null ? ` (was ${_notifScore(m.prev)})` : '') + (m.rewatch ? ' after a rewatch' : '');
 }
 function _notifNoteText(m, who, t, actor) {
-  if (m.note_kind === 'updated') return `${who} updated ${MSSPeople.pro(actor).their} note on ${t}${m.rewatch ? _notifWatchNo(m) : ''}`;
-  if (m.rewatch) return `${who} wrote a new note on ${t}${_notifWatchNo(m)}`;
-  return `${who} wrote a note on ${t}`;
+  if (m.note_kind === 'updated') return `${who} updated ${MSSPeople.pro(actor).their} review of ${t}${m.rewatch ? _notifWatchNo(m) : ''}`;
+  if (m.rewatch) return `${who} wrote a new review of ${t}${_notifWatchNo(m)}`;
+  return `${who} wrote a review of ${t}`;
 }
 // Merged friend activity (msf-v258, sql/166): finished + rated + note within an hour come as ONE ping —
 // type friend_finished (a finish in it) or friend_note (rating + note), meta.score = the rating in it,
@@ -4642,7 +4642,7 @@ function _notifActivityText(n, m, who, t) {
   const their = MSSPeople.pro(n.actor).their, star = () => `★ ${_notifMetaScore(m)}`;
   const was = m.prev != null ? ` (was ${_notifScore(m.prev)})` : '';
   const movie = m.cat === 'movies' || m.media_type === 'movie' || m.tmdb_type === 'movie';
-  const notePart = m.note_kind === 'updated' ? `updated ${their} note` : m.rewatch ? 'wrote a new note' : 'shared a note';
+  const notePart = m.note_kind === 'updated' ? `updated ${their} review` : m.rewatch ? 'wrote a new review' : 'shared a review';
   const parts = [];
   let head;
   if (n.type === 'friend_finished') {
@@ -4702,14 +4702,14 @@ function _notifShortText(n) {
 // Comments, replies and likes (066) — what happened, and where tapping it goes
 function _notifSocialText(n, who) {
   const m = n.meta || {}, t = `<b translate="no">${escHTML(m.title || (m.kind === 'list' ? 'a list' : 'a title'))}</b>`;
-  // episode and season notes (108): "your note on One Piece · S1 E3" / "your review of One Piece · Season 1"
+  // episode and season notes (108): "your review of One Piece · S1 E3" / "your review of One Piece · Season 1"
   if (m.kind === 'ep_note' || m.kind === 'ep_note_reply') {
-    const at = `${t} · ${+m.episode ? `S${escHTML(m.season)} E${escHTML(m.episode)}` : `Season ${escHTML(m.season)}`}`, w = +m.episode ? 'note on' : 'review of';
+    const at = `${t} · ${+m.episode ? `S${escHTML(m.season)} E${escHTML(m.episode)}` : `Season ${escHTML(m.season)}`}`, w = 'review of';
     if (n.type === 'like') return m.kind === 'ep_note' ? `${who} liked your ${w} ${at}` : `${who} liked your reply about ${at}`;
     return `${who} replied to your ${w} ${at}`;
   }
-  if (n.type === 'like') return m.kind === 'list' ? `${who} liked your list “${t}”` : m.kind === 'note_reply' ? `${who} liked your reply on a note about ${t}` : `${who} liked your note on ${t}`;
-  return m.kind === 'reply' ? `${who} replied to your comment on ${t}` : m.kind === 'note_reply' ? `${who} replied to your note on ${t}` : `${who} commented on your ${t}`;
+  if (n.type === 'like') return m.kind === 'list' ? `${who} liked your list “${t}”` : m.kind === 'note_reply' ? `${who} liked your reply on a review about ${t}` : `${who} liked your review of ${t}`;
+  return m.kind === 'reply' ? `${who} replied to your comment on ${t}` : m.kind === 'note_reply' ? `${who} replied to your review of ${t}` : `${who} commented on your ${t}`;
 }
 function _notifSocialHref(n) {
   const m = n.meta || {};

@@ -521,13 +521,13 @@ function _tpCommunityHTML() {
   return `<div class="tv-cols tp-comm" style="grid-template-columns:minmax(0,1fr)">
     <div id="tpRatings" class="tp-comm-rt"><div class="td-notes-loading">Loading ratings…</div></div>
     <section class="tv-sec tp-favs-sec" id="tpFavs" hidden></section>
-    <section class="tv-sec"><div class="tp-comm-h"><h2>Notes <span id="tdNotesCount"></span></h2>
+    <section class="tv-sec"><div class="tp-comm-h"><h2>Reviews <span id="tdNotesCount"></span></h2>
       <div class="td-notes-controls">
         <button class="td-notes-sort-btn active" data-sort="popular" onclick="_tdSetNotesSort('popular')">Most popular</button>
         <button class="td-notes-sort-btn" data-sort="least_popular" onclick="_tdSetNotesSort('least_popular')">Least popular</button>
         <button class="td-notes-sort-btn" data-sort="newest" onclick="_tdSetNotesSort('newest')">Newest</button>
       </div></div>
-      <div id="tdNotesList"><div class="td-notes-loading">Loading notes…</div></div></section>
+      <div id="tdNotesList"><div class="td-notes-loading">Loading reviews…</div></div></section>
     <section class="tv-sec"><div class="tp-comm-h"><h2>Lists <span id="tdListsCount"></span></h2></div>
       <div id="tdLists"><div class="td-notes-loading">Loading lists…</div></div></section>
   </div>`;
@@ -1212,7 +1212,7 @@ function _tpRateHTML() {
     <div class="tp-rate-acts">
       <button type="button" class="tv-btn is-main" onclick="_tpRateSave()">${icon('check', 16)}<span>Save</span></button>
       <button type="button" class="tv-btn" onclick="_tpRateClose()">Cancel</button>
-      <button type="button" class="tv-btn" onclick="_tpRateMore()" title="Tags and a note">More…</button>
+      <button type="button" class="tv-btn" onclick="_tpRateMore()" title="Tags and a review">More…</button>
     </div></div>`;
 }
 function _tpRateSlide(v) {
@@ -1362,7 +1362,7 @@ async function _tdLoadNotes() {
     _tdNoteLink();
   } catch (err) {
     console.error('Load notes error:', err);
-    wrap.innerHTML = '<div class="td-notes-empty">Couldn\'t load notes right now.</div>';
+    wrap.innerHTML = '<div class="td-notes-empty">Couldn\'t load reviews right now.</div>';
   }
 }
 // A notification about a note (066) links here with &note=<entry id> → open the note, once
@@ -1372,7 +1372,7 @@ function _tdNoteLink() {
   url.searchParams.delete('note');
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
   const n = _tdNotesRaw.find(x => x.entry_id === note);
-  if (!n) { showToast('That note isn’t here anymore.', 'err'); return; }
+  if (!n) { showToast('That review isn’t here anymore.', 'err'); return; }
   _tpTab('community', false);
   _tdOpenNote(n.entry_id);
 }
@@ -1388,7 +1388,7 @@ function _tdRenderNotes() {
   if (count) count.textContent = _tdNotesRaw.length || '';
   _tpCommN.notes = _tdNotesRaw.length; _tpCommCount();
   if (!_tdNotesRaw.length) {
-    wrap.innerHTML = mssEmpty({ compact: true, art: 'notes', title: 'No notes yet', text: 'Nobody’s said anything about this one. Rate it and leave the first note.' });
+    wrap.innerHTML = mssEmpty({ compact: true, art: 'notes', title: 'No reviews yet', text: 'Nobody’s said anything about this one. Rate it and leave the first review.' });
     return;
   }
   const sorted = [..._tdNotesRaw].sort((a, b) => {

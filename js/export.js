@@ -442,7 +442,7 @@ const MSSPdf = (() => {
       if (n0.note) {
         cy += 2.5;
         if (n0.spoiler && priv.hideSpoilers) {
-          font('Manrope', 7.6); if (draw) { ink(P.text3); pdf.text('Note hidden — it has spoilers.', bx0 + 3, cy + 3); } cy += 4.5;
+          font('Manrope', 7.6); if (draw) { ink(P.text3); pdf.text('Review hidden — it has spoilers.', bx0 + 3, cy + 3); } cy += 4.5;
         } else {
           font('Manrope', 8);
           let lines = pdf.splitTextToSize(safe(n0.note.replace(/\n+/g, ' ')), bw - 4);
@@ -567,7 +567,7 @@ const MSSPdf = (() => {
       });
       y += 27;
       if (yr.genres.length) { head('MOST WATCHED GENRES', 'titles finished', 28); barRows(yr.genres.slice(0, 8), null, true); y += 4; }
-      const hl = [[yr.episodes, 'Episodes'], [yr.notes, 'Notes written'], [yr.medals.length, 'Medals earned'], [yr.rewatch ? yr.rewatch.n : 0, yr.rewatch ? `Rewatches · ${safe(yr.rewatch.e.title).slice(0, 18)}` : 'Rewatches']];
+      const hl = [[yr.episodes, 'Episodes'], [yr.notes, 'Reviews written'], [yr.medals.length, 'Medals earned'], [yr.rewatch ? yr.rewatch.n : 0, yr.rewatch ? `Rewatches · ${safe(yr.rewatch.e.title).slice(0, 18)}` : 'Rewatches']];
       head('HIGHLIGHTS', '', 34);
       const tw3 = (CW - 3 * 4) / 4;
       hl.forEach(([v, l], k) => {

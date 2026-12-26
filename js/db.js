@@ -417,7 +417,7 @@ async function mssSaveSeason(e, n, patch = {}, move = false) {
 }
 async function mssRemoveSeason(v, o = {}) {
   const show = _mssShowOf(v), n = v._season;
-  if (!(await showConfirm({ title: `Remove "${mssSeasonTitle(show, n)}"?`, message: 'Its rating, note and progress go. Your other seasons and your Diary stay as they are.', confirmText: 'Remove', iconName: 'trash' }))) return false;
+  if (!(await showConfirm({ title: `Remove "${mssSeasonTitle(show, n)}"?`, message: 'Its rating, review and progress go. Your other seasons and your Diary stay as they are.', confirmText: 'Remove', iconName: 'trash' }))) return false;
   try {
     const { data, error } = await sb.rpc('remove_season', { p_entry: show.id, p_season: n });
     if (error) throw error;
@@ -824,7 +824,7 @@ function mssSeasonActions(v, o = {}) {
   if (st === 'queue') { add('upnext', 'Up next', 'skipForward', () => MSSProgress.upNext(v, ch)); add('doneQ', 'Mark watched', 'check', () => MSSProgress.finishShow(v, ch)); }
   if (st === 'up_next') add('watchlist', 'Back to Watchlist', 'bookmark', () => MSSProgress.toWatchlist(v, ch));
   if (st === 'dropped') add('pickup', 'Pick back up', 'play', () => MSSDrop.pickUp(v, { onChange: ch }));
-  add('details', 'Status, dates and note', 'edit', () => form());
+  add('details', 'Status, dates and review', 'edit', () => form());
   if (['watching', 'paused'].includes(st) && typeof MSSEp !== 'undefined') add('rateEp', 'Rate episodes', 'episodes', () => MSSEp.rate(show, n, Math.max(1, v.episode || 1)));
   if (typeof MSSList !== 'undefined') add('list', 'Add to list', 'layers', () => MSSList.addTo(mssSeasonCard(show, n)));
   if (o.open) add('open', 'Open title', 'info', () => o.open(v));

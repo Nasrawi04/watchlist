@@ -1114,7 +1114,7 @@ async function egCopyImage() {
   } catch (err) { console.error('Copy image:', err); showToast('Couldn’t copy the image here — use Save image instead.', 'err'); }
 }
 function egCSV() {
-  const rows = [['Show', 'Season', 'Episode', 'Title', 'Score', 'Band', 'Tags', 'Note', 'Rated']];
+  const rows = [['Show', 'Season', 'Episode', 'Title', 'Score', 'Band', 'Tags', 'Review', 'Rated']];
   Object.values(S.mine).filter(r => seasonsIn(EX.sel).includes(r.season_number)).sort((a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number).forEach(r => {
     const ep = r.episode_number ? (S.eps[r.season_number] || []).find(x => x.n === r.episode_number) : null;
     rows.push([S.show.name, r.season_number, r.episode_number || 'Season', r.episode_number ? (ep?.name || '') : `Season ${r.season_number}`, mssR1(Number(r.score)), MSSEp.band(r.score).name, (r.tags || []).join('; '), MSSRich.plain(r.note), (r.updated_at || '').slice(0, 10)]);

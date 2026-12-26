@@ -138,7 +138,7 @@ const MSSMedal = (() => {
     cartoons:       { name: 'Cartoon fan',       em: 'cartoons', shape: 'splat', en: ['#37A58F', '#156A5D', '#052B27'],  about: 'Cartoons you’ve watched.' },
     genres:         { name: 'Genres explored',   em: 'compass', shape: 'compass', en: ['#3C5FA6', '#20386E', '#0A1430'],   about: 'Different genres among what you’ve watched — there are 24.' },
     lists:          { name: 'Lists made',        em: 'list', shape: 'hex', en: ['#7C8A34', '#4C581C', '#1B2108'],      about: 'Lists you’ve made.' },
-    notes:          { name: 'Notes written',     em: 'note', shape: 'seal', en: ['#9C2F2B', '#651719', '#280607'],      about: 'Titles you’ve written a note on.' },
+    notes:          { name: 'Reviews written',     em: 'note', shape: 'seal', en: ['#9C2F2B', '#651719', '#280607'],      about: 'Titles you’ve reviewed.' },
     challenges:     { name: 'Challenges joined', em: 'trophy', shape: 'crest', en: ['#C0792A', '#7E4812', '#331A04'],    about: 'Challenges you’ve joined — friends’ and official.' },
   };
   const LEVEL = [null, ['bronze', 'Bronze'], ['silver', 'Silver'], ['gold', 'Gold'], ['green', 'Green']];

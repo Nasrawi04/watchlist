@@ -69,8 +69,8 @@ const LV = () => MSSMedal.LEVEL;
 const TABS = [['all', 'All'], ['ach', 'Achievements'], ['official', 'Official'], ['challenge', 'Challenges'], ['secret', 'Secrets']];
 const SORTS = [['close', 'Closest to next'], ['new', 'Newest'], ['rare', 'Rarest'], ['az', 'A–Z']];
 const UNITS = { watched: 'titles', episodes: 'episodes', episodes_rated: 'episodes rated', rated: 'titles rated', hours: 'hours', shows: 'shows', anime: 'anime',
-  cartoons: 'cartoons', genres: 'genres', lists: 'lists', notes: 'notes', challenges: 'challenges' };
-const unitOf = (k, n) => { const u = UNITS[k] || ''; return Number(n) === 1 ? ({ titles: 'title', episodes: 'episode', hours: 'hour', shows: 'show', cartoons: 'cartoon', genres: 'genre', lists: 'list', notes: 'note', challenges: 'challenge' })[u] || u.replace(/s( rated)?$/, '$1') : u; };
+  cartoons: 'cartoons', genres: 'genres', lists: 'lists', notes: 'reviews', challenges: 'challenges' };
+const unitOf = (k, n) => { const u = UNITS[k] || ''; return Number(n) === 1 ? ({ titles: 'title', episodes: 'episode', hours: 'hour', shows: 'show', cartoons: 'cartoon', genres: 'genre', lists: 'list', notes: 'review', challenges: 'challenge' })[u] || u.replace(/s( rated)?$/, '$1') : u; };
 const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; };
 
 async function cabLoad() {
@@ -302,8 +302,8 @@ async function cabSortMenu(btn) {
 // While it loads: the summary, Next up and ladder cards as blocks (mssSkeleton)
 mssSkeleton.define('cabinet', () => `<div class="cab-head"><div><div class="cab-eyebrow" data-skel-keep>Your medals</div><h1 class="cab-title" data-skel-keep>Achievement Cabinet</h1><div class="cab-sub">Every medal you’ve earned</div></div></div>
   <section class="cab-sum"><div class="cab-sum-main"><p class="cab-big"><b>33</b><span>medals</span></p><span class="cab-stack"><i style="flex:1"></i></span></div>${'<div class="cab-sum-cell"><p class="cab-mid"><b>29</b></p><b class="cab-sum-l">Achievement levels</b></div>'.repeat(3)}</section>
-  <section class="cab-sec"><div class="cab-sec-head"><h2 class="cab-sec-title" data-skel-keep>Next up</h2></div><div class="cab-next">${'<span class="cab-nx"><span class="cab-nx-m skel"></span><span class="cab-nx-t"><b>Notes written</b><small>42 more notes to Gold</small></span></span>'.repeat(3)}</div></section>
-  <section class="cab-sec"><ul class="cab-ladders">${'<li><span class="cab-ld"><span class="cab-ld-m skel"></span><span class="cab-ld-t"><b>Notes written</b><span class="cab-ld-lv">Silver · 50</span><small>58 / 100</small></span></span></li>'.repeat(6)}</ul></section>`);
+  <section class="cab-sec"><div class="cab-sec-head"><h2 class="cab-sec-title" data-skel-keep>Next up</h2></div><div class="cab-next">${'<span class="cab-nx"><span class="cab-nx-m skel"></span><span class="cab-nx-t"><b>Reviews written</b><small>42 more reviews to Gold</small></span></span>'.repeat(3)}</div></section>
+  <section class="cab-sec"><ul class="cab-ladders">${'<li><span class="cab-ld"><span class="cab-ld-m skel"></span><span class="cab-ld-t"><b>Reviews written</b><span class="cab-ld-lv">Silver · 50</span><small>58 / 100</small></span></span></li>'.repeat(6)}</ul></section>`);
 
 document.addEventListener('DOMContentLoaded', () => {
   initPage(async user => {

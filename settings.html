@@ -196,7 +196,7 @@
             <div class="set-row">
               <span class="set-ic is-danger" data-ic="trash"></span>
               <div class="set-txt"><div class="set-name">Delete account</div>
-                <div class="set-desc">Deletes your library, ratings, notes, lists, comments, friends and profile for good. Want a copy first? <a href="#data/setMyData">Download your data</a>.</div></div>
+                <div class="set-desc">Deletes your library, ratings, reviews, lists, comments, friends and profile for good. Want a copy first? <a href="#data/setMyData">Download your data</a>.</div></div>
               <div class="set-ctl"><button type="button" class="set-btn is-danger" onclick="openDeleteAccount()">Delete account…</button></div>
             </div>
           </div>
@@ -244,13 +244,13 @@
             <div class="set-row" id="setPrivate">
               <span class="set-ic" data-ic="lock"></span>
               <div class="set-txt"><div class="set-name" id="privLabel">Private account</div>
-                <div class="set-desc" id="privDesc">Only people you approve can follow you and see your library, lists and notes. Friends stay friends.</div></div>
+                <div class="set-desc" id="privDesc">Only people you approve can follow you and see your library, lists and reviews. Friends stay friends.</div></div>
               <div class="set-ctl"><button type="button" class="push-switch" id="privSwitch" role="switch" aria-checked="false" aria-labelledby="privLabel" aria-describedby="privDesc" onclick="togglePrivateAccount()"><span aria-hidden="true"></span></button></div>
             </div>
             <div class="set-row" id="setOnTitles" hidden>
               <span class="set-ic" data-ic="star"></span>
               <div class="set-txt"><div class="set-name" id="ontL">Show me on title pages</div>
-                <div class="set-desc" id="ontD">Let followers you approved see your rating and note on a title’s page. Off, your score still counts in the average, without your name.</div></div>
+                <div class="set-desc" id="ontD">Let followers you approved see your rating and review on a title’s page. Off, your score still counts in the average, without your name.</div></div>
               <div class="set-ctl"><button type="button" class="push-switch" id="ontSwitch" role="switch" aria-checked="false" aria-labelledby="ontL" aria-describedby="ontD" onclick="toggleOnTitles()"><span aria-hidden="true"></span></button></div>
             </div>
             <div class="set-row" id="setFollowers">
@@ -261,7 +261,7 @@
             </div>
             <div class="set-row set-row-wrap" id="setReplies">
               <span class="set-ic" data-ic="reply"></span>
-              <div class="set-txt"><div class="set-name" id="repL">Who can reply to your content?</div><div class="set-desc" id="repDesc">Your titles, notes, lists, polls and comments. Replies already there stay.</div></div>
+              <div class="set-txt"><div class="set-name" id="repL">Who can reply to your content?</div><div class="set-desc" id="repDesc">Your titles, reviews, lists, polls and comments. Replies already there stay.</div></div>
               <div class="set-ctl">
                 <div class="pn-toggle set-seg rep-toggle" role="radiogroup" aria-labelledby="repL" aria-describedby="repDesc">
                   <button type="button" class="pn-toggle-btn" role="radio" aria-checked="true" data-rp="anyone" onclick="setReplies('anyone')">Anyone</button>
@@ -431,7 +431,7 @@
             </div>
             <div class="set-row" id="setCharReplies" hidden>
               <span class="set-ic" data-ic="comment"></span>
-              <div class="set-txt"><div class="set-name" id="crLabel">Character replies</div><div class="set-desc" id="crDesc">On Dune: Part Three and Avengers: Doomsday, a character answers when you save a rating or a note.</div></div>
+              <div class="set-txt"><div class="set-name" id="crLabel">Character replies</div><div class="set-desc" id="crDesc">On Dune: Part Three and Avengers: Doomsday, a character answers when you save a rating or a review.</div></div>
               <div class="set-ctl"><button type="button" class="push-switch" id="crSwitch" role="switch" aria-checked="true" aria-labelledby="crLabel" aria-describedby="crDesc" onclick="toggleCharReplies()"><span aria-hidden="true"></span></button></div>
             </div>
           </div>
@@ -1365,7 +1365,7 @@ async function togglePrivateAccount() {
   const sw = document.getElementById('privSwitch'); if (!sw || !_sUser) return;
   const on = sw.getAttribute('aria-checked') !== 'true';
   if (!on) {
-    const ok = await showConfirm({ title: 'Make your account public?', message: 'Anyone can follow you and see your public titles, ratings, lists and notes. Anyone waiting on a follow request is let in.', confirmText: 'Go Public', iconName: 'users', danger: false });
+    const ok = await showConfirm({ title: 'Make your account public?', message: 'Anyone can follow you and see your public titles, ratings, lists and reviews. Anyone waiting on a follow request is let in.', confirmText: 'Go Public', iconName: 'users', danger: false });
     if (!ok) return;
   }
   sw.disabled = true;

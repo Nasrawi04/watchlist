@@ -53,7 +53,7 @@ const MSSHome = (() => {
     medals:    { t: 'Medal progress',          d: 'Your challenges and how close you are' },
     goal:      { t: 'Year goal',               d: 'Titles finished this year against your target' },
     favs:      { t: 'Top Favorites',           d: 'Your profile’s Top Favorites — your #1, top 3 or all 5, in the design you like', def: 'M', count: [1, 3, 5], look: true },
-    notes:     { t: 'Recent notes',            d: 'Your latest reviews and notes' },
+    notes:     { t: 'Recent reviews',            d: 'Your latest reviews' },
     recs:      { t: 'Recommended for you',     d: 'Picked from your favourites, top scores and favourite people' },
     viewed:    { t: 'Recently viewed',         d: 'Titles you opened lately' },
     otd:       { t: 'On this day',             d: 'What you finished on this date in earlier years' },
@@ -572,8 +572,8 @@ const MSSHome = (() => {
   function wNotes() {
     const n = { S: 1, M: 2, L: 3 }[L.size.notes] || 2;
     const list = all().filter(e => e.notes && String(e.notes).trim()).sort(byUpdated).slice(0, n);
-    const h = head('notes', '', more('notes.html', 'All notes'));
-    if (!list.length) return h + empty('notes', 'No notes yet', 'Write a few words about something you watched and it shows here.');
+    const h = head('notes', '', more('notes.html', 'All reviews'));
+    if (!list.length) return h + empty('notes', 'No reviews yet', 'Write a few words about something you watched and it shows here.');
     return h + `<div class="mh-notes">${list.map(e => MSSNote.cardHTML(e, { open: `MSSHome.act.open(${attrJSON(e.id)}, 'note')` })).join('')}</div>`;
   }
 

@@ -34,7 +34,7 @@ const MSSTabs = (() => {
     addedDate: e => MSSNote.watchedDate(e),
     presets: {
       added: { header: 'Date', opts: [['newest', 'Latest'], ['oldest', 'Earliest']] },
-      length: { header: 'Note Length', opts: [['note_long', 'Longest'], ['note_short', 'Shortest']] },
+      length: { header: 'Review Length', opts: [['note_long', 'Longest'], ['note_short', 'Shortest']] },
       likes: { header: 'Likes', opts: [['likes_most', 'Most Liked'], ['likes_least', 'Least Liked']] },
     },
     sorts: () => ['added', 'alpha', 'length', 'ratings', 'likes'],
@@ -53,8 +53,8 @@ const MSSTabs = (() => {
     const all = withNotes();
     if (!all.length) {
       N.el.innerHTML = N.owner
-        ? empty('notes', 'No notes yet', 'Hot takes, favourite scenes, that one line you can’t stop quoting. Write one from any title.', [{ label: 'Go to Notes', href: 'notes.html', primary: true }])
-        : empty('notes', 'No notes yet', `${possessive(N.name)} hot takes are still under wraps.`);
+        ? empty('notes', 'No reviews yet', 'Hot takes, favourite scenes, that one line you can’t stop quoting. Write one from any title.', [{ label: 'Go to Reviews', href: 'notes.html', primary: true }])
+        : empty('notes', 'No reviews yet', `${possessive(N.name)} hot takes are still under wraps.`);
       return;
     }
     const list = SF.list('tabNotes', 'all');
@@ -66,7 +66,7 @@ const MSSTabs = (() => {
     // someone else's: like, dislike and save from the card
     const card = it => MSSNote.itemHTML(N.owner ? it : { ...it, like_count: N.counts[it.id]?.like || 0, dislike_count: N.counts[it.id]?.dislike || 0 }, { counts: N.counts[it.id],
       react: N.owner ? null : { mine: N.counts[it.id]?.mine, fn: 'MSSTabs._reactNote' }, open: `MSSTabs._openNote(${attrJSON(it.id)})`, blur: !N.owner });
-    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Notes' : `${possessive(N.name)} Notes`, list.length, SF.bar('tabNotes', 'all'), 'note')}</div>`
+    N.el.innerHTML = `<div class="mss-toolbar">${mssToolbarHTML(N.owner ? 'Your Reviews' : `${possessive(N.name)} Reviews`, list.length, SF.bar('tabNotes', 'all'), 'review')}</div>`
       + (list.length
         ? (top ? MSSNote.featuredHTML(top, { open: `MSSNote._sel(${attrJSON(top.id)}, ${topW});MSSTabs._openNote(${attrJSON(top.id)})`, pinned: top.id === N.pin?.id, blur: !N.owner }) : '')
           + `<div class="nc-grid">${rest.slice(0, N.show).map(card).join('')}</div>${MSSNote.more(rest.length - N.show, 'MSSTabs._moreNotes()')}`

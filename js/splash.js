@@ -148,7 +148,7 @@ html.msf-splash { overflow:hidden; }
           <img class="msf-i-logo" src="icons/logo-dark.svg" alt="MyScreenFolio">
           <div class="msf-i-eyebrow">Your screen portfolio</div>
           <h1 class="msf-i-head" id="msfIntroT" tabindex="-1">Everything you watch, <em>in one folio.</em></h1>
-          <ul class="msf-i-feats"><li>Track shows, movies, anime and every episode</li><li>Rate what you finish and rank your favourites</li><li>Share lists and notes, compare taste with friends</li></ul>
+          <ul class="msf-i-feats"><li>Track shows, movies, anime and every episode</li><li>Rate what you finish and rank your favourites</li><li>Share lists and reviews, compare taste with friends</li></ul>
           <div class="msf-i-acts"><a class="msf-i-btn is-main" href="login.html#signup">Create your folio <span aria-hidden="true">→</span></a><a class="msf-i-btn" href="login.html">Sign in</a></div>
           <button type="button" class="msf-i-skip" data-skip>Just looking? <u>Browse as a guest</u> <span aria-hidden="true">→</span></button>
           <div class="msf-i-credit">Free · Movies, TV, anime and cartoons · Data from TMDB</div>

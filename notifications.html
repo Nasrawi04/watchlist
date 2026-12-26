@@ -152,7 +152,7 @@ async function npSide() {
     </section>
     <section class="ntf-card" aria-labelledby="npSumT">
       <h2 class="ntf-card-h" id="npSumT">In your last ${_notifItems.length}</h2>
-      ${[['watched', 'Watched'], ['watchlist', 'Watchlist adds'], ['notes', 'Notes'], ['ratings', 'Ratings'], ['lists', 'Lists'], ['you', 'For you']].map(([f, l]) =>
+      ${[['watched', 'Watched'], ['watchlist', 'Watchlist adds'], ['notes', 'Reviews'], ['ratings', 'Ratings'], ['lists', 'Lists'], ['you', 'For you']].map(([f, l]) =>
         `<button type="button" class="ntf-sum${_nfFilter === f ? ' on' : ''}" data-f="${f}" aria-pressed="${_nfFilter === f}" onclick="_nfSetFilter('${f}')"><span>${l}</span><b>${c(f)}</b></button>`).join('')}
     </section>`;
   // the two receive switches fill in once the settings are loaded

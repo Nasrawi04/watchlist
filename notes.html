@@ -10,13 +10,13 @@
 <script src="js/consent.js"></script>
 <script src="js/splash.js"></script>
 <script src="js/i18n.js"></script>
-<title>Notes — MyScreenFolio</title>
+<title>Reviews — MyScreenFolio</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Notes and reviews by you, your friends and the MyScreenFolio community.">
+<meta name="description" content="Reviews by you, your friends and the MyScreenFolio community.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Notes — MyScreenFolio">
-<meta property="og:description" content="Notes and reviews by you, your friends and the MyScreenFolio community.">
+<meta property="og:title" content="Reviews — MyScreenFolio">
+<meta property="og:description" content="Reviews by you, your friends and the MyScreenFolio community.">
 <meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -41,12 +41,12 @@
   <!-- Header -->
   <div class="cat-page-header lib-head nt-head fade-up">
     <div class="lib-head-l">
-      <div class="lib-kicker" id="notesKicker">You · Notes</div>
-      <h1 class="cat-page-title">Notes</h1>
-      <div class="cat-page-sub" id="notesPageSub"><span class="skel-txt">00 notes · 0,000 words · 000 per note · 0 likes</span></div>
+      <div class="lib-kicker" id="notesKicker">You · Reviews</div>
+      <h1 class="cat-page-title">Reviews</h1>
+      <div class="cat-page-sub" id="notesPageSub"><span class="skel-txt">00 reviews · 0,000 words · 000 per review · 0 likes</span></div>
     </div>
     <div class="lib-head-r">
-      <button type="button" class="btn-add-entry nt-write" onclick="openNotesSearchPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Write a note</button>
+      <button type="button" class="btn-add-entry nt-write" onclick="openNotesSearchPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Write a review</button>
     </div>
   </div>
 
@@ -57,7 +57,7 @@
       <div class="nt-search" id="notesSearch"></div>
       <div class="nt-bar" id="notesBar"></div>
     </div>
-    <button type="button" class="nt-pen" onclick="openNotesSearchPopup()" aria-label="Write a note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+    <button type="button" class="nt-pen" onclick="openNotesSearchPopup()" aria-label="Write a review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
   </div>
   <div class="nt-banner" id="notesUserFilterBanner" style="display:none;"></div>
   <div id="nuDropdown" class="username-dropdown"></div>
@@ -132,7 +132,7 @@ async function _notesOpenLink() {
     const { data } = await sb.from('entries').select('*').eq('id', id).maybeSingle();
     e = data ? (await mssWithPrivateNotes([data]))[0] : null;
   }
-  if (!e || !(e.notes || '').trim()) { showToast('This note is private, or it doesn’t exist anymore.', 'err'); return; }
+  if (!e || !(e.notes || '').trim()) { showToast('This review is private, or it doesn’t exist anymore.', 'err'); return; }
   const own = _notesUser && e.user_id === _notesUser.id;
   const profile = own ? null : (await sb.from('profiles').select('id, username, display_name, avatar_url').eq('id', e.user_id).maybeSingle()).data || {};
   MSSViews.open(e, own ? { start: 'note', note: true, own: true } : { start: 'note', note: true, profile });
@@ -160,7 +160,7 @@ async function loadNotesPage() {
 
 // The tabs above the toolbar (Mine with its count)
 function _notesViews() {
-  document.getElementById('notesViews').innerHTML = mssViewTabsHTML('Whose notes', _notesMode, 'setNotesMode',
+  document.getElementById('notesViews').innerHTML = mssViewTabsHTML('Whose reviews', _notesMode, 'setNotesMode',
     _notesUser ? _notesEntries.filter(e => e.notes && e.notes.trim()).length : null);
 }
 
@@ -174,12 +174,12 @@ function _notesTools() {
           type="search" name="mss-notes-search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" data-1p-ignore data-lpignore="true" data-form-type="other"
           oninput="this.value=this.value.replace(/[^a-zA-Z0-9_ ]/g,'');_nuSearch(this.value);" onkeydown="_nuKeydown(event)" data-recents="notes-community">
         <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button></div></div>`
-    : SF.searchHTML(scope, { friends: 'Search your friends’ notes…', saved: 'Search your saved notes…', liked: 'Search notes you liked…' }[_notesMode] || 'Search your notes…');
+    : SF.searchHTML(scope, { friends: 'Search your friends’ reviews…', saved: 'Search your saved reviews…', liked: 'Search reviews you liked…' }[_notesMode] || 'Search your reviews…');
   document.getElementById('notesBar').innerHTML = SF.bar(scope, 'all');
 }
 const _notesFiltering = scope => !!(SF.query(scope) || SF.filterCount(scope, 'all'));
 
-const _NOTE_LEN_PRESET = { length: { header: 'Note Length', opts: [['note_long', 'Longest'], ['note_short', 'Shortest']] } };
+const _NOTE_LEN_PRESET = { length: { header: 'Review Length', opts: [['note_long', 'Longest'], ['note_short', 'Shortest']] } };
 const _noteLenCompare = {
   note_long:  (a, b) => MSSNote.words(b.notes) - MSSNote.words(a.notes),
   note_short: (a, b) => MSSNote.words(a.notes) - MSSNote.words(b.notes),
@@ -238,7 +238,7 @@ SF.register('notesSocial', {
   choiceFilters: () => [{
     key: 'type', label: 'Type', options: [['', 'All Types'], ['tv', 'TV Shows'], ['movie', 'Movies']], test: (n, v) => n.tmdb_type === v,
   }, {
-    key: 'owner', label: 'Whose Notes',
+    key: 'owner', label: 'Whose Reviews',
     options: [['', 'Everyone'], ['others', 'Other People'], ['mine', 'Mine']],
     test: (n, v) => v === 'mine' ? n.user_id === _notesUser?.id : n.user_id !== _notesUser?.id,
   }],
@@ -250,7 +250,7 @@ mssSkeleton.define('notes-page', () => {
   const others = _notesMode !== 'mine';
   const n = Math.min(Math.max(mssSkeleton.shape({ mine: 'notes', friends: 'notes_f', community: 'notes_c', saved: 'notes_s', liked: 'notes_l' }[_notesMode])?.n ?? 4, 1), 6);
   const note = { id: '', entry_id: '', title: 'Sample title', cat: 'tv', genres: ['Drama'], year: 2024, username: 'username', final_score: 8,
-    completed_date: '2026-01-01', status: 'completed', ratings: { story: 8 }, notes: 'A sample note, long enough to run across the card the way a real one does, and on to a second line.' };
+    completed_date: '2026-01-01', status: 'completed', ratings: { story: 8 }, notes: 'A sample review, long enough to run across the card the way a real one does, and on to a second line.' };
   const card = () => MSSNote.cardHTML(note, { author: others ? note : null });
   return `${!others ? '<div class="nf-card is-skel" aria-hidden="true"></div>' : ''}<div class="nc-grid">${Array.from({ length: n }, card).join('')}</div>`.replace(/ onclick="[^"]*"/g, '');
 });
@@ -268,7 +268,7 @@ function _notesGrid(list, card) {
 }
 const _notesNoMatch = scope => mssEmpty({ compact: true, art: SF.query(scope) ? 'search' : 'filter',
   title: SF.query(scope) ? `No luck with “${SF.query(scope)}”` : 'Nothing matches these filters',
-  text: SF.query(scope) ? 'Nothing in these notes matches. Try another word.' : 'Your filters are a little too picky. Loosen one and try again.',
+  text: SF.query(scope) ? 'Nothing in these reviews matches. Try another word.' : 'Your filters are a little too picky. Loosen one and try again.',
   actions: [{ label: SF.query(scope) ? 'Clear search' : 'Clear filters', icon: 'x', primary: true,
     onclick: SF.query(scope) ? `SF._search('${scope}', '', true)` : `SF.clearFilters('${scope}', 'all'); SF.refresh('${scope}', 'all')` }] });
 
@@ -282,12 +282,12 @@ function renderNotesPage() {
   const avgWords = nNotes ? Math.round(totalWords / nNotes) : 0;
   const likes = withNotes.reduce((t, e) => t + (_notesReactionCounts[e.id]?.like || 0), 0);
   _notesViews();
-  document.getElementById('notesPageSub').textContent = `${_nWord(nNotes, 'note')} · ${_nWord(totalWords, 'word')} · ${avgWords} per note · ${_nWord(likes, 'like')}`;
+  document.getElementById('notesPageSub').textContent = `${_nWord(nNotes, 'review')} · ${_nWord(totalWords, 'word')} · ${avgWords} per review · ${_nWord(likes, 'like')}`;
 
   if (!withNotes.length) {
-    wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No notes yet',
+    wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No reviews yet',
       text: 'Hot takes, favourite scenes, that one line you can’t stop quoting. Write it down before you forget it.',
-      actions: [{ label: 'Write a note', icon: 'plus', onclick: 'openNotesSearchPopup()', primary: true }] });
+      actions: [{ label: 'Write a review', icon: 'plus', onclick: 'openNotesSearchPopup()', primary: true }] });
     return;
   }
   mssSkeleton.shape('notes', { n: withNotes.length });
@@ -319,13 +319,13 @@ function _notesOpen(id, edit) {
 }
 
 function setNotesMode(mode) {
-  if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ notes', saved: 'save notes', liked: 'like notes' }[mode] || 'keep your own notes')) return;
+  if (mode !== 'community' && mssGuestGate({ friends: 'see your friends’ reviews', saved: 'save reviews', liked: 'like reviews' }[mode] || 'keep your own reviews')) return;
   _notesShow = _notesBack && _notesBack.mode === mode && mode === _notesMode ? _notesBack.n : MSSNote.PAGE;   // (the first draw, coming back)
   _notesBack = null;
   _notesMode = mode;
   mssSetView(mode);
   _notesViews();
-  document.getElementById('notesKicker').textContent = { mine: 'You · Notes', friends: 'Friends · Notes', community: 'Community · Notes', saved: 'Saved · Notes', liked: 'Liked · Notes' }[mode];
+  document.getElementById('notesKicker').textContent = { mine: 'You · Reviews', friends: 'Friends · Reviews', community: 'Community · Reviews', saved: 'Saved · Reviews', liked: 'Liked · Reviews' }[mode];
   _notesTools();
   if (mode !== 'community' && _notesTitle) _nuForgetTitle();
   if (mode === 'community') {
@@ -393,11 +393,11 @@ function renderFriendsNotes() {
   const wrap = document.getElementById('notesPageContent'), all = _friendsNotes || [];
   _notesViews();
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-  document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'note'), _nWord(new Set(all.map(e => e.user_id)).size, 'friend'),
+  document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'review'), _nWord(new Set(all.map(e => e.user_id)).size, 'friend'),
     _nWord(new Set(all.map(e => e.tmdb_id ? `${e.tmdb_type}:${e.tmdb_id}` : (e.title || '').trim().toLowerCase())).size, 'title'),
     `${all.filter(e => new Date(e.updated_at).getTime() >= weekAgo).length} this week`].join(' · ');
   mssSkeleton.shape('notes_f', { n: all.length });
-  if (!all.length) { wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No notes from friends yet', text: 'Your friends are keeping their hot takes to themselves. For now.' }); return; }
+  if (!all.length) { wrap.innerHTML = mssEmpty({ art: 'notes', title: 'No reviews from friends yet', text: 'Your friends are keeping their hot takes to themselves. For now.' }); return; }
   const list = SF.list('notesFriends', 'all');
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesFriends'); return; }
   wrap.innerHTML = _notesGrid(list, it => MSSNote.itemHTML(_notesWithReacts(it), { author: _friendsNotesWho[it.user_id] || {}, blur: true, open: `_openFriendNote(${attrJSON(it.id)})`,
@@ -487,14 +487,14 @@ function renderKeptNotes() {
   const k = _notesMode, wrap = document.getElementById('notesPageContent'), all = _keptShown(k), scope = _NOTES_SCOPE[k];
   if (!_isKept(k) || !_kept[k]) return;
   _notesViews();
-  document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'note'), _nWord(new Set(all.map(e => e.user_id)).size, 'writer'),
+  document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'review'), _nWord(new Set(all.map(e => e.user_id)).size, 'writer'),
     _nWord(new Set(all.map(e => e.tmdb_id ? `${e.tmdb_type}:${e.tmdb_id}` : (e.title || '').trim().toLowerCase())).size, 'title')].join(' · ');
   mssSkeleton.shape(k === 'saved' ? 'notes_s' : 'notes_l', { n: all.length });
   if (!all.length) {
     wrap.innerHTML = mssEmpty({ art: 'notes', ...(k === 'saved'
-      ? { title: 'No saved notes yet', text: 'Read something worth keeping? Tap the bookmark on a note and it waits for you here. Only you can see what you save.' }
-      : { title: 'No liked notes yet', text: 'Tap the thumbs up on a note, or double-tap its card, and it shows up here.' }),
-      actions: [{ label: 'Read Community notes', icon: 'globe', onclick: "setNotesMode('community')", primary: true }] });
+      ? { title: 'No saved reviews yet', text: 'Read something worth keeping? Tap the bookmark on a review and it waits for you here. Only you can see what you save.' }
+      : { title: 'No liked reviews yet', text: 'Tap the thumbs up on a review, or double-tap its card, and it shows up here.' }),
+      actions: [{ label: 'Read Community reviews', icon: 'globe', onclick: "setNotesMode('community')", primary: true }] });
     return;
   }
   const list = SF.list(scope, 'all');
@@ -637,7 +637,7 @@ async function _nuSearch(val) {
         return '<div class="ud-item" data-i="' + i + '" onmousedown="_nuSelectResult(' + i + ')">'
           + avatarHTML
           + '<div class="ud-info"><div class="ud-username">' + highlighted + '</div>'
-          + '<div class="ud-display">Community notes</div></div>'
+          + '<div class="ud-display">Community reviews</div></div>'
           + '<span class="ud-type-tag">Title</span></div>';
       }).join('');
     } catch (e) {
@@ -711,7 +711,7 @@ async function _nuLoadTitleNotes(title) {
 
   const banner = document.getElementById('notesUserFilterBanner');
   banner.style.display = 'flex';
-  banner.innerHTML = `<span>Showing notes for "${esc(title)}"</span><button onclick="_nuClearFilter()">Clear</button>`;
+  banner.innerHTML = `<span>Showing reviews for "${esc(title)}"</span><button onclick="_nuClearFilter()">Clear</button>`;
 
   try {
     const { data: entries, error } = await sb.from('entries')
@@ -760,7 +760,7 @@ async function _nuLoadTitleNotes(title) {
       }
     }
 
-    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} note${_socialNotesRaw.length !== 1 ? 's' : ''} for "${title}"`;
+    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} review${_socialNotesRaw.length !== 1 ? 's' : ''} for "${title}"`;
     renderSocialNotes();
   } catch (err) {
     console.error('Load title notes error:', err);
@@ -783,7 +783,7 @@ async function _nuLoadTmdbNotes() {
   wrap.innerHTML = `<div class="page-loading" data-skel="notes-page"></div>`;
   const banner = document.getElementById('notesUserFilterBanner');
   banner.style.display = 'flex';
-  banner.innerHTML = `<span>Showing notes for <a href="title.html?id=${t.id}&type=${t.type}" translate="no">${esc(t.name)}</a></span><button onclick="_nuClearFilter()">Clear</button>`;
+  banner.innerHTML = `<span>Showing reviews for <a href="title.html?id=${t.id}&type=${t.type}" translate="no">${esc(t.name)}</a></span><button onclick="_nuClearFilter()">Clear</button>`;
   document.getElementById('notesUserSearchInput').value = '';
   try {
     const [{ data, error }, { data: one }] = await Promise.all([
@@ -800,7 +800,7 @@ async function _nuLoadTmdbNotes() {
       _socialNotesMyReactions = {};
       (mine || []).forEach(r => { _socialNotesMyReactions[r.entry_id] = r.is_like ? 'like' : 'dislike'; });
     }
-    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} note${_socialNotesRaw.length !== 1 ? 's' : ''} for "${t.name}"`;
+    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} review${_socialNotesRaw.length !== 1 ? 's' : ''} for "${t.name}"`;
     renderSocialNotes();
   } catch (err) {
     console.error('Load title notes error:', err);
@@ -814,7 +814,7 @@ async function _nuLoadUserNotes() {
 
   const banner = document.getElementById('notesUserFilterBanner');
   banner.style.display = 'flex';
-  banner.innerHTML = `<span>Showing notes by @${esc(_nuFilterUser.username)}</span><button onclick="_nuClearFilter()">Clear</button>`;
+  banner.innerHTML = `<span>Showing reviews by @${esc(_nuFilterUser.username)}</span><button onclick="_nuClearFilter()">Clear</button>`;
 
   try {
     const { data: entries, error } = await sb.from('entries')
@@ -853,7 +853,7 @@ async function _nuLoadUserNotes() {
       }
     }
 
-    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} note${_socialNotesRaw.length !== 1 ? 's' : ''} from @${_nuFilterUser.username}`;
+    document.getElementById('notesPageSub').textContent = `${_socialNotesRaw.length} review${_socialNotesRaw.length !== 1 ? 's' : ''} from @${_nuFilterUser.username}`;
     renderSocialNotes();
   } catch (err) {
     console.error('Load user notes error:', err);
@@ -869,7 +869,7 @@ function renderSocialNotes() {
   _notesViews();
   if (!searching) {
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'note'), _nWord(new Set(all.map(n => n.user_id)).size, 'writer'),
+    document.getElementById('notesPageSub').textContent = [_nWord(all.length, 'review'), _nWord(new Set(all.map(n => n.user_id)).size, 'writer'),
       _nWord(new Set(all.map(n => n.tmdb_id ? `${n.tmdb_type}:${n.tmdb_id}` : (n.title || '').trim().toLowerCase())).size, 'title'),
       `${all.filter(n => new Date(n.created_at).getTime() >= weekAgo).length} this week`].join(' · ');
   }
@@ -877,9 +877,9 @@ function renderSocialNotes() {
   if (!searching) mssSkeleton.shape('notes_c', { n: list.length });
   if (!all.length) {
     wrap.innerHTML = searching
-      ? mssEmpty({ art: 'search', title: 'No notes here', text: 'Nothing public matches that search yet. Try someone else, or another title.',
+      ? mssEmpty({ art: 'search', title: 'No reviews here', text: 'Nothing public matches that search yet. Try someone else, or another title.',
           actions: [{ label: 'Clear search', icon: 'x', onclick: '_nuClearFilter()' }] })
-      : mssEmpty({ art: 'notes', title: 'No public notes yet', text: 'The floor is yours. Say something brave about a finale.' });
+      : mssEmpty({ art: 'notes', title: 'No public reviews yet', text: 'The floor is yours. Say something brave about a finale.' });
     return;
   }
   if (!list.length) { wrap.innerHTML = _notesNoMatch('notesSocial'); return; }
@@ -916,11 +916,11 @@ function reactToSocialNote(entryId, isLike) {
    title's own panel opens, writing its review / note in place (title-view.js) ── */
 let _notesSearchPanel = null, _notesPick = null, _notesActiveId = -1, _notesSearchResultsList = [];
 async function openNotesSearchPopup() {
-  if (mssGuestGate('write notes')) return;
+  if (mssGuestGate('write reviews')) return;
   _notesActiveId = -1;
   _notesSearchResultsList = [];
   await mssLoadScript('js/panel.js');
-  const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Write a note',
+  const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Write a review',
     body: `<div class="lyr-search"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="text" id="notesSearchInput" class="lyr-field" placeholder="Search your library…" aria-label="Search your library" autocomplete="off" enterkeyhint="search" data-recents="notes-add" oninput="_notesPageSearch(this.value)" onkeydown="_notesPageSearchKeydown(event)"></div>
       <div id="notesSearchResults" aria-live="polite"></div>`,
@@ -947,7 +947,7 @@ function _notesPageSearch(query) {
   if (!q) { resultsEl.innerHTML = ''; return; }
   if (!_notesSearchResultsList.length) { resultsEl.innerHTML = `<p class="lyr-rows-msg">No matches in your library.</p>`; return; }
   resultsEl.innerHTML = `<ul class="lyr-rows">${_notesSearchResultsList.map((e, i) => mssRowHTML({ img: e.poster_url, title: e.title,
-    sub: (CAT_META[e.cat]?.label || '') + (e.year ? ' · ' + e.year : ''), tag: e.notes && e.notes.trim() ? 'Has Note' : '', attrs: `data-i="${i}" onclick="_notesPageSearchPick(${i})"` })).join('')}</ul>`;
+    sub: (CAT_META[e.cat]?.label || '') + (e.year ? ' · ' + e.year : ''), tag: e.notes && e.notes.trim() ? 'Has Review' : '', attrs: `data-i="${i}" onclick="_notesPageSearchPick(${i})"` })).join('')}</ul>`;
 }
 
 function _notesPageSearchKeydown(e) {

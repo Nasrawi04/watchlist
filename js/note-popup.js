@@ -95,7 +95,7 @@ const MSSNote = (() => {
   const watchSel = id => sel[id] ?? null;
   function switchHTML(ws, id, big) {
     const short = ws.length > 3;                          // 4+ watches: 1st · 2nd · 3rd · 4th (full name on hover)
-    return `<div class="nw-switch${big ? ' is-big' : ''}" role="tablist" aria-label="Notes by watch" onclick="event.stopPropagation()" onkeydown="MSSNote._watchKey(event)">
+    return `<div class="nw-switch${big ? ' is-big' : ''}" role="tablist" aria-label="Reviews by watch" onclick="event.stopPropagation()" onkeydown="MSSNote._watchKey(event)">
       ${ws.map((x, i) => `<button type="button" role="tab" class="nw-tab" data-wi="${i}" data-watch="${x.watch}" aria-selected="${!!x.current}" tabindex="${x.current ? 0 : -1}"
         title="${esc(mssWatchLabel(x.watch))}${x.current ? ' · latest' : ''}" onclick="MSSNote._pickWatch(this)">${x.current ? '<i class="nw-dot" aria-hidden="true"></i>' : ''}${esc(short ? mssWatchLabel(x.watch, true) : mssWatchLabel(x.watch))}</button>`).join('')}
     </div>`;
@@ -178,7 +178,7 @@ const MSSNote = (() => {
       ? `<span class="nc-reacts">${btn(true)}${btn(false)}${MSSSaves.btnHTML('note', id, n.user_id, { cls: 'snote-react-btn' })}${replies ? `<button type="button" class="snote-react-btn" onclick='event.stopPropagation();${replies}(${attrJSON(id)}, ${attrJSON(n.username || '')})'>${icon('reply', 14)} Replies</button>` : ''}</span>`
       : `<span class="nc-count" aria-label="${c.like} likes, ${c.dislike} dislikes">${icon('thumbsUp', 13)}<b>${c.like}</b>${icon('thumbsDown', 13)}<b>${c.dislike}</b></span>`;
     const by = author ? `<div class="nc-author">${avatar(author)}<span translate="no">@${esc(author.username || 'user')}</span></div>` : '';
-    return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} ${tagged ? esc(mssWatchLabel(watchTag)) + ' ' : ''}note on ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}${tagged ? ` data-watch="${watchTag}"` : ''}>
+    return `<article class="nc-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read ${author ? '@' + esc(author.username || 'user') + '’s' : 'the'} ${tagged ? esc(mssWatchLabel(watchTag)) + ' ' : ''}review of ${esc(n.title)}"${react ? ' data-dbl-like' : ''}${age}${ws ? ` data-nid="${esc(id)}"` : ''}${tagged ? ` data-watch="${watchTag}"` : ''}>
       ${poster(n, 'nc-poster')}
       <div class="nc-main">
         ${by}
@@ -252,15 +252,15 @@ const MSSNote = (() => {
     const frame = MSSBackdrop.style(e, false, 'big');
     const text = ws ? watchTexts(ws, e.id, e, 'nf-text', blur) : `<p class="nf-text" translate="no">${esc(excerpt(e.notes))}</p>`;
     const ring = s != null && typeof MSSViews !== 'undefined' ? MSSViews.ring(s, '', e.status === 'dropped') : s != null ? mssScoreHTML(s, { cls: 'nf-score' }) : '';
-    return `<article class="nf-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read the ${pinned ? 'pinned' : 'latest'} note on ${esc(e.title)}"${ws ? ` data-nid="${esc(e.id)}"` : ''}>
+    return `<article class="nf-card${ws ? ' has-watches' : ''}" onclick="${open}" role="button" tabindex="0" ${enterKey} aria-label="Read the ${pinned ? 'pinned' : 'latest'} review of ${esc(e.title)}"${ws ? ` data-nid="${esc(e.id)}"` : ''}>
       ${bd || art ? `<span class="msf-row__art nf-art${bd ? ' is-bd' : ''}"${bd ? ` data-bd="${esc(bd)}"` : ''}${art ? ` data-poster="${esc(art)}"` : ''}${!bd && art ? ` style="background-image:url('${art}')"` : frame ? ` style="${esc(frame)}"` : ''} aria-hidden="true"></span>` : ''}
       <span class="nf-shade" aria-hidden="true"></span>
       ${poster(e, 'nf-poster')}
       <div class="nf-body">
-        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned note` : 'Latest note'}${!ws && mssRewatchCount(e) > 1 ? ` · ${esc(mssWatchLabel(e._nw ?? mssNoteWatchOf(e)))}` : ''}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
+        <p class="nf-label">${pinned ? `${icon('pin', 11)} Pinned review` : 'Latest review'}${!ws && mssRewatchCount(e) > 1 ? ` · ${esc(mssWatchLabel(e._nw ?? mssNoteWatchOf(e)))}` : ''}${watchedDate(e) ? ` · ${esc(date(watchedDate(e), true))}` : ''}</p>
         <h2 class="nf-title" translate="no">${esc(e.title)}</h2>
         ${ws ? switchHTML(ws, e.id, true) + text : blur && sp ? mssSpoilerHTML(text, { compact: true, id: e.id, e }) : text}
-        <span class="nf-link">Read the full note · <span data-nw-words>${w}</span> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span> <span aria-hidden="true">→</span></span>
+        <span class="nf-link">Read the full review · <span data-nw-words>${w}</span> <span data-nw-wl>${w === 1 ? 'word' : 'words'}</span> <span aria-hidden="true">→</span></span>
       </div>
       ${ring ? `<div class="nf-ring">${ring}</div>` : ''}
     </article>`;
@@ -310,9 +310,9 @@ const MSSNote = (() => {
     const ws = Object.keys(notes).map(Number).sort((a, b) => b - a);
     if (watch == null && ws.length > 1) {
       const first = ws.includes(Number(o.prefer)) ? Number(o.prefer) : ws[0], order = [first, ...ws.filter(w => w !== first)];
-      const pick = await showConfirm({ title: 'Which note do you want to pin?', danger: false, iconName: 'pin', confirmText: 'Pin this note', cancelText: 'Cancel',
-        message: `You wrote a note on ${ws.length} watches of ${e.title || 'this title'}.`,
-        choices: order.map(w => [String(w), mssWatchLabel(w) + (notes[w].current ? ' · latest note' : ''), excerpt(notes[w].notes).slice(0, 90)]) });
+      const pick = await showConfirm({ title: 'Which review do you want to pin?', danger: false, iconName: 'pin', confirmText: 'Pin this review', cancelText: 'Cancel',
+        message: `You reviewed ${ws.length} watches of ${e.title || 'this title'}.`,
+        choices: order.map(w => [String(w), mssWatchLabel(w) + (notes[w].current ? ' · latest review' : ''), excerpt(notes[w].notes).slice(0, 90)]) });
       if (!pick) return false;
       watch = Number(pick);
     }
@@ -321,12 +321,12 @@ const MSSNote = (() => {
     if (cur.id && cur.id !== e.id) {
       const { data: old } = await sb.from('entries').select('title, notes, note_visibility').eq('id', cur).maybeSingle();
       // a Friends / Private note's text lives elsewhere (069), so its entries.notes is empty
-      if (old && (has(old) || old.note_visibility !== 'anyone') && !(await showConfirm({ title: `Pin ${e.title || 'this note'} instead?`, danger: false, iconName: 'pin',
-        message: `Your note on ${old.title || 'another title'} is pinned now. Only one note can be pinned at a time.`,
-        confirmText: `Pin ${e.title || 'this note'}`, cancelText: `Keep ${old.title || 'the current pin'}` }))) return false;
+      if (old && (has(old) || old.note_visibility !== 'anyone') && !(await showConfirm({ title: `Pin ${e.title || 'this review'} instead?`, danger: false, iconName: 'pin',
+        message: `Your review of ${old.title || 'another title'} is pinned now. Only one review can be pinned at a time.`,
+        confirmText: `Pin ${e.title || 'this review'}`, cancelText: `Keep ${old.title || 'the current pin'}` }))) return false;
     }
     await setPin(e, pin);
-    showToast(`${pin ? mssWatchLabel(pin) + ' note' : 'Note'} pinned. It’s at the top of your Notes.`);
+    showToast(`${pin ? mssWatchLabel(pin) + ' review' : 'Review'} pinned. It’s at the top of your Reviews.`);
     return true;
   }
   // a note's text was deleted: it can't stay pinned

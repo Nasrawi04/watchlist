@@ -54,7 +54,7 @@ const MSSEgg = (() => {
       placeholder: 'Shh… keep it down.',
       onType: box => { splice(box); stamp(box, [['Rule #1', 'You just broke it.'], ['Rule #2', 'Yep. That one too.']]); },
       confirm: { title: 'Breaking the rules?', stamp: 'Rule #1', ok: 'Break them', cancel: 'Keep quiet',
-        message: 'Posting this note means talking about it — that’s rule #1 and rule #2 gone. Save it anyway?' },
+        message: 'Posting this review means talking about it — that’s rule #1 and rule #2 gone. Save it anyway?' },
       saved: 'Saved. Nobody talks about it.',
       spoiler: { title: 'The first rule of Fight Club', sub: 'You do not talk about Fight Club. Tap to break it.',
         cardSub: 'You do not talk about Fight Club.', tag: 'Rule #1', toggle: 'Mark as spoiler — Rule #1' },

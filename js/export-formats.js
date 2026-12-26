@@ -64,7 +64,7 @@ const MSSFormats = (() => {
       if (gs.some(g => g.kind === 'bonus')) out.push('Bonus ratings: ' + gs.filter(g => g.kind === 'bonus').map(line).join(' · ')); }
     if (o.include?.highlights && k === 'watched') { const c = MSSPdf.chips(e); if (c.length) out.push(c.map(x => `${x.lbl}: ${x.v}`).join(' · ')); }
     const n = note(e, o);
-    if (n) out.push(`My note: “${n.replace(/\n{2,}/g, '\n').trim()}”`);
+    if (n) out.push(`My review: “${n.replace(/\n{2,}/g, '\n').trim()}”`);
     return out.join('\n');
   }
   function ai(list, o) {
@@ -116,7 +116,7 @@ const MSSFormats = (() => {
     // one column per rating, in the rating order; Acting / Voice Acting and Action & Spectacle are one column each
     const cats = mssRatingSortOptions();
     const H = ['Title', 'Year', 'Type', 'Status', 'Score', ...cats.map(c => c.label), 'Fav character', 'Fav episode', 'Fav season', 'Least fav character', 'Least fav episode', 'Least fav season',
-      'Genres', 'Watched on', 'Added on', 'Times watched', 'Season', 'Episode', 'Episodes watched', 'Total episodes', 'Note', 'TMDB ID', 'TMDB type'];
+      'Genres', 'Watched on', 'Added on', 'Times watched', 'Season', 'Episode', 'Episodes watched', 'Total episodes', 'Review', 'TMDB ID', 'TMDB type'];
     const rows = list.map(e => {
       const s = sc(e);
       const f = e.ratings?._favorites || {}, l = e.ratings?._lowlights || f._lowlights || {};

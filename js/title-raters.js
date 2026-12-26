@@ -180,14 +180,14 @@ const MSSRaters = (() => {
     const sub = [at && disp !== '@' + name ? '@' + name : '', dropped(e) ? mssDroppedLabel(e) : e.status === 'ongoing' ? 'To Be Continued' : 'Watched', dropped(e) ? '' : date].filter(Boolean).join(' · ');
     return mssProfileLinkHTML({ id: e.user_id, username: p.username }, `<span class="tv-av">${av ? `<img src="${av}" alt="" loading="lazy">` : esc(name[0].toUpperCase())}</span><span class="tp-rt-who"><span class="tp-rt-nm"><b>${esc(disp)}</b>${tag}</span><small translate="yes">${esc(sub)}</small></span>`);
   }
-  const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${dropped(e) ? ', dropped — it doesn’t count' : ''}${hasNote(e) ? ', with a note' : ''}`;
+  const openLabel = (e, d) => `Open ${d.me && e.user_id === d.me ? 'your' : '@' + (e._p.username || 'member') + '’s'} rating, ${two(score(e))}${dropped(e) ? ', dropped — it doesn’t count' : ''}${hasNote(e) ? ', with a review' : ''}`;
   const hitHTML = (e, d) => (typeof MSSViews === 'undefined' ? '' : `<button type="button" class="tp-rt-hit" data-rt="open" data-id="${esc(e.id)}" aria-label="${esc(openLabel(e, d))}"></button>`);
   const rowCls = (e, d) => `${d.me && e.user_id === d.me ? ' is-you' : d.friends.has(e.user_id) ? ' is-friend' : ''}${typeof MSSViews === 'undefined' ? '' : ' is-open'}`;
   const plain = s => MSSRich.plain(s).replace(/\s+/g, ' ').trim();
   // a rating as a full row: rank, who, their note's opening (spoilers stay hidden), how far from the average, the score
   function rowHTML(e, d) {
     const s = score(e), mine = d.me && e.user_id === d.me, diff = d.avg != null && !dropped(e) ? s - d.avg : null;
-    const note = hasNote(e) ? (mssIsSpoiler(e) && !mine ? `<p class="tp-rtr-note is-spoiler">${mssSpoilerTag(e)} <span>Their note has spoilers — open it to read</span></p>`
+    const note = hasNote(e) ? (mssIsSpoiler(e) && !mine ? `<p class="tp-rtr-note is-spoiler">${mssSpoilerTag(e)} <span>Their review has spoilers — open it to read</span></p>`
       : `<p class="tp-rtr-note">${icon('notebook', 13)}<span>${esc(plain(e.notes).slice(0, 220))}</span></p>`) : '';
     return `<li class="tp-rtr${rowCls(e, d)}">${hitHTML(e, d)}
       ${dropped(e) ? `<span class="tp-rtr-rank is-dropped" title="Dropped — doesn’t count">${icon('drop', 14)}</span>` : `<span class="tp-rtr-rank" title="Rank by score">#${d.rank[e.id]}</span>`}
@@ -199,7 +199,7 @@ const MSSRaters = (() => {
      profile); the photo and name are a link straight to the profile. ── */
   function cardHTML(e, d) {
     return `<li class="tp-rt-card${rowCls(e, d)}">${hitHTML(e, d)}${whoHTML(e, d)}
-      ${hasNote(e) ? `<span class="tp-rt-hasnote" title="Wrote a note" aria-hidden="true">${icon('notebook', 14)}</span>` : ''}${mssRingHTML(score(e), 's', dropped(e))}</li>`;
+      ${hasNote(e) ? `<span class="tp-rt-hasnote" title="Wrote a review" aria-hidden="true">${icon('notebook', 14)}</span>` : ''}${mssRingHTML(score(e), 's', dropped(e))}</li>`;
   }
   // See all → the Ratings page, newest first (owner)
   const fullHref = () => 'title-ratings.html?' + new URLSearchParams({ type: st.q.type, id: st.q.tmdbId, t: st.q.title || '', sort: 'new' });
@@ -232,7 +232,7 @@ const MSSRaters = (() => {
     const n = x => `${x} rating${x === 1 ? '' : 's'}`;
     if (f === 'sort') return [['for', 'For you', 'users', 'You, your friends, then everyone'], ['high', 'Highest', 'trophy', 'Best score first'],
       ['low', 'Lowest', 'thumbsDown', 'Worst score first'], ['new', 'Newest', 'clock', 'Most recently watched first']];
-    if (f === 'who') return [['all', 'Everyone', 'users', n(c('all'))], ['friends', 'Friends', 'heart', n(c('friends'))], ['notes', 'With a note', 'notebook', n(c('notes'))],
+    if (f === 'who') return [['all', 'Everyone', 'users', n(c('all'))], ['friends', 'Friends', 'heart', n(c('friends'))], ['notes', 'With a review', 'notebook', n(c('notes'))],
       ...(st.q.type === 'movie' ? [] : [['going', 'Still watching', 'play', n(c('going'))]]), ['dropped', 'Dropped', 'drop', n(c('dropped'))]].filter(o => o[0] === 'all' || o[0] === st.who || c(o[0]));
     return [['any', 'Any score', 'ratingStar', n(b('any'))], ['top', '8 and up', 'trophy', n(b('top'))], ['mid', '5 – 8', 'star', n(b('mid'))], ['low', 'Under 5', 'thumbsDown', n(b('low'))]]
       .filter(o => o[0] === 'any' || o[0] === st.band || b(o[0]));

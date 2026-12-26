@@ -19,11 +19,11 @@
 <script src="js/i18n.js"></script>
 <title>Profile — MyScreenFolio</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="Your MyScreenFolio profile: favourites, stats, lists, notes and medals.">
+<meta name="description" content="Your MyScreenFolio profile: favourites, stats, lists, reviews and medals.">
 <meta property="og:site_name" content="MyScreenFolio">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Profile — MyScreenFolio">
-<meta property="og:description" content="Your MyScreenFolio profile: favourites, stats, lists, notes and medals.">
+<meta property="og:description" content="Your MyScreenFolio profile: favourites, stats, lists, reviews and medals.">
 <meta property="og:image" content="https://myscreenfolio.com/icons/share-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -113,7 +113,7 @@
 /* ── State ── */
 var _pUser = null, _pProfile = null, _pEntries = [], _activeTab = 0;
 // the tab bar (the title page's): drawn straight away, the counts arrive with your library
-var _PF_TABS = [[0, 'Overview'], [1, 'Library'], [7, 'Diary'], [2, 'Lists'], [3, 'Notes'], [5, 'Episodes'], [6, 'Showcase']];
+var _PF_TABS = [[0, 'Overview'], [1, 'Library'], [7, 'Diary'], [2, 'Lists'], [3, 'Reviews'], [5, 'Episodes'], [6, 'Showcase']];
 (function() {
   var t = parseInt(new URLSearchParams(location.search).get('tab'), 10);
   document.getElementById('pfTabsBox').outerHTML = MSSProfile.tabsHTML(_PF_TABS.map(function(x){ return [x[0], x[1], '']; }), _PF_TABS.some(function(x){ return x[0] === t; }) ? t : 0, 'Your profile');
@@ -185,7 +185,7 @@ async function _profGuest() {
 function _profGuestTab(n) {
   var E = {
     2: ['lists', 'lists.html', 'Your lists live here', 'Top 10s, comfort rewatches, guilty pleasures. Until you make your own, browse the community’s.', 'Browse Community lists', 'lists.html?view=community'],
-    3: ['notes', 'notes.html', 'Your notes live here', 'What you really thought of that finale. Until you write your own, read the community’s.', 'Read Community notes', 'notes.html?view=community'],
+    3: ['notes', 'notes.html', 'Your reviews live here', 'What you really thought of that finale. Until you write your own, read the community’s.', 'Read Community reviews', 'notes.html?view=community'],
     5: ['episodes', 'episodes.html', 'Your episode ratings live here', 'Rate every episode and see each show on one chart. You can already look up any show’s episodes.', 'Look up a show', 'episodes.html'],
     7: ['episodes', 'diary.html', 'Your diary lives here', 'Every movie and episode on the day you watched it, by day, week and month. It fills in as you watch.', 'Open the Diary', 'diary.html'],
     6: ['medal', '', 'Your showcase lives here', 'Medals, top picks and the cards you make, arranged the way you like. It fills up as you watch.', '', ''],

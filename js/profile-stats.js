@@ -18,7 +18,7 @@ const MSSProfileStats = (() => {
     ['episodes',  'Episodes',           'Episodes watched'],
     ['avg',       'Average score',      'Across your watched, rated titles'],
     ['lists',     'Lists',              'Lists you made'],
-    ['notes',     'Notes',              'Titles with a note or review'],
+    ['notes',     'Reviews',              'Titles with a review'],
     ['movietime', 'Movie time',         'Time spent on watched movies'],
     ['eptime',    'Episode time',       'Time spent on episodes (each show’s usual episode length)'],
     ['totaltime', 'Total time',         'Movies and episodes together'],

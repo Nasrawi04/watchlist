@@ -477,9 +477,9 @@ const MSSShowPage = (() => {
     if (!P.user || !P.entry) return '';
     const mine = P.notes?.find(n => n.user_id === P.user.id);
     const body = mine ? noteCardHTML(mine)
-      : `<div class="sp-oneline">${icon('edit', 16)}<span><b>No note yet</b><small>${canRate(P.s, ep) ? 'Rate it and say what stood out.' : 'Add a note after you watch.'}</small></span>
+      : `<div class="sp-oneline">${icon('edit', 16)}<span><b>No review yet</b><small>${canRate(P.s, ep) ? 'Rate it and say what stood out.' : 'Add a review after you watch.'}</small></span>
           ${canRate(P.s, ep) ? B('Write', '', `onclick="MSSShowPage._rate(${P.s}, ${P.e}, true)"`, 'is-main') : ''}</div>`;
-    return sec('Your note', body, mine ? `<span class="sp-sec-note">${esc({ friends: 'Friends', private: 'Only you' }[mine.visibility] || 'Anyone')}${mine.spoiler ? ' · Spoiler' : ''}</span>` : '', 'sp-mynote', 'spMyNote');
+    return sec('Your review', body, mine ? `<span class="sp-sec-note">${esc({ friends: 'Friends', private: 'Only you' }[mine.visibility] || 'Anyone')}${mine.spoiler ? ' · Spoiler' : ''}</span>` : '', 'sp-mynote', 'spMyNote');
   }
   async function drawEpisode() {
     const { show, season: sn, s, e } = P, eps = sn.episodes, ep = eps.find(x => x.n === e);
@@ -538,7 +538,7 @@ const MSSShowPage = (() => {
      A note on something you haven't watched yet is blurred (tap to reveal), and so is one marked
      as a spoiler — never your own. */
   const NOTE_SORTS = [['popular', 'Popular'], ['newest', 'Newest'], ['oldest', 'Oldest']];
-  const what = () => P.e == null ? 'review' : 'note';
+  const what = () => 'review';
   async function loadNotes() {
     try {
       const { data, error } = await sb.rpc('get_episode_notes', { p_tmdb_id: P.show.id, p_season: P.s, p_episode: P.e ?? 0, p_upto: P.e == null ? P.season.episodes.length || 1 : null });
@@ -585,7 +585,7 @@ const MSSShowPage = (() => {
   }
   // Reviews (a season) / Notes (an episode): Popular · Newest · Oldest and Write — one line when there are none yet
   function notesHTML() {
-    const title = P.e == null ? 'Reviews' : 'Notes';
+    const title = 'Reviews';
     return `<section class="tv-sec sp-notes" id="spNotes" aria-labelledby="spNotesT">
       <div class="tv-sec-h"><h3 id="spNotesT">${title}<span class="sp-notes-count" id="spNotesCount"></span></h3>${writeBtnHTML()}</div>
       <div class="pn-toggle sp-notes-sort" role="group" aria-label="Sort ${title.toLowerCase()}" hidden>${NOTE_SORTS.map(([k, l]) =>
@@ -615,7 +615,7 @@ const MSSShowPage = (() => {
     if (sort) sort.hidden = others.length < 2;
     const label = P.e == null ? mssSeasonLabel(P.s, P.season.name) : 'this episode';
     list.innerHTML = others.length ? `<div class="nc-grid">${sortedNotes().filter(n => others.includes(n)).map(noteCardHTML).join('')}</div>`
-      : `<p class="sp-oneline-t">${icon('edit', 14)}<span>${P.e == null ? `No reviews yet — be the first to review <span translate="no">${esc(label)}</span>.` : 'No notes from anyone else yet.'}</span></p>`;
+      : `<p class="sp-oneline-t">${icon('edit', 14)}<span>${P.e == null ? `No reviews yet — be the first to review <span translate="no">${esc(label)}</span>.` : 'No reviews from anyone else yet.'}</span></p>`;
     if (P.e != null) { const box = document.getElementById('spMyNote'); const ep = P.season.episodes.find(x => x.n === P.e); if (box && ep) box.outerHTML = myNoteHTML(ep); }
   }
   function sortNotes(k) { P.noteSort = k; paintNotes(); }
@@ -625,7 +625,7 @@ const MSSShowPage = (() => {
   }
   // Like / dislike: tap again to take it back
   async function react(id, like) {
-    if (!P.user) { mssJoin('react to notes'); return; }
+    if (!P.user) { mssJoin('react to reviews'); return; }
     const n = P.notes.find(x => x.rating_id === id); if (!n) return;
     const want = like ? 'like' : 'dislike', had = n.my_reaction;
     try {

@@ -160,8 +160,8 @@
 
   // the save toast's words (config.js mssEntrySaved)
   const SAVED = {
-    dune: { note: 'Note saved — written in the sand.', rating: 'Ratings saved — the desert remembers.', entry: 'Saved — written in the sand.' },
-    doom: { note: 'Note saved. Locked in.', rating: 'Ratings saved. Locked in.', entry: 'Saved. Locked in.' },
+    dune: { note: 'Review saved — written in the sand.', rating: 'Ratings saved — the desert remembers.', entry: 'Saved — written in the sand.' },
+    doom: { note: 'Review saved. Locked in.', rating: 'Ratings saved. Locked in.', entry: 'Saved. Locked in.' },
   };
   const savedLine = (skin, kind) => skinsOn() ? SAVED[skin]?.[kind] || null : null;
   // Character replies moved to js/character-replies.js (msf-v270): on for good, not only while Dunesday is live

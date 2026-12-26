@@ -209,7 +209,7 @@ const MSSStudio = (() => {
   }
   function epCSV() {
     const d = epData(), q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-    const rows = [['Show', 'Season', 'Episode', 'Title', 'Score', 'Band', 'Tags', ...(S.include.notes ? ['Note'] : []), 'Rated']];
+    const rows = [['Show', 'Season', 'Episode', 'Title', 'Score', 'Band', 'Tags', ...(S.include.notes ? ['Review'] : []), 'Rated']];
     d?.seasons.forEach(sn => sn.rows.forEach(r => rows.push([d.show.title, sn.n, r.e, r.name, mssR1(r.score), r.band, r.tags.join('; '), ...(S.include.notes ? [r.note] : []), (r.at || '').slice(0, 10)])));
     return '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n');
   }
@@ -347,7 +347,7 @@ const MSSStudio = (() => {
       const s = (SORTS[kindOf()].find(x => x[0] === S.sort) || [])[1];
       if (s) out.push(S.sort === 'manual' ? (S.what === 'list' ? 'list order' : 'as picked') : `by ${s.toLowerCase()}`);
       if (S.limit && !mixed() && !fmt('image')) out.push(`${S.sort === 'score' ? 'top' : 'first'} ${S.limit}`);
-      if (fmt('pdf') && S.include.notes) out.push('with notes');
+      if (fmt('pdf') && S.include.notes) out.push('with reviews');
     }
     if (fmt('ai')) out.push(S.ai.length === 'short' ? 'short' : 'full');
     if ((fmt('pdf') || fmt('image')) && !isCard()) out.push(cine() ? 'cinematic' : S.theme);
@@ -399,22 +399,22 @@ const MSSStudio = (() => {
     // Images (episode charts and export-image.js): Create Card's three styles, Cinematic included; PDFs Dark / Light
     const look = () => sec('Look', seg('Look', [['dark', 'Dark'], ['light', 'Light'], ...(fmt('image') || isEps() ? [['backdrop', 'Cinematic']] : [])], cine() ? 'backdrop' : S.theme, v => `MSSStudio._set('theme','${v}')`));
     const anon = () => sw(S.privacy.anon, "MSSStudio._tog('privacy','anon')", 'Leave my name off', 'No name or @username anywhere in the file');
-    const spoil = () => sw(S.privacy.hideSpoilers, "MSSStudio._tog('privacy','hideSpoilers')", 'Hide spoiler notes', 'Notes you marked as spoilers say “hidden” instead');
+    const spoil = () => sw(S.privacy.hideSpoilers, "MSSStudio._tog('privacy','hideSpoilers')", 'Hide spoiler reviews', 'Reviews you marked as spoilers say “hidden” instead');
     const cover = l => sec(l, `<input class="xs-input" id="xsTitle" maxlength="60" placeholder="${esc(title())}" value="${esc(S.title)}" aria-label="${l}" oninput="MSSStudio._title(this.value)">`, 'optional');
     const include = (pdf) => switches([watchedish && sw(S.include.breakdown, "MSSStudio._tog('include','breakdown')", 'Rating breakdown', 'Every category you rated, as bars'),
       watchedish && sw(S.include.highlights, "MSSStudio._tog('include','highlights')", 'Highlights', 'Favourite and least favourite character, episode, season'),
-      sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Notes', single() ? 'The whole note' : 'Your note on each title'),
+      sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Reviews', single() ? 'The whole review' : 'Your review of each title'),
       pdf && k !== 'watching' && sw(S.include.dates, "MSSStudio._tog('include','dates')", 'Dates', k === 'watchlist' ? 'When you added it' : 'When you watched it')]);
     const scores = () => sec('Data source', seg('Data source', [['mine', 'My Ratings'], ['tmdb', 'TMDB'], ['community', 'MSF']], S.epSrc, v => `MSSStudio._epSet('epSrc','${v}')`));
-    const epNotes = () => sec('Include', switches([sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Episode notes', 'What you wrote about each episode')]));
+    const epNotes = () => sec('Include', switches([sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Episode reviews', 'What you wrote about each episode')]));
     const M = [], X = [];   // main, more
 
-    if (isAll()) M.push(sec('What’s in it', info('shield', `Every title in your library with all its ratings, highlights and notes, your lists, your episode ratings and your Diary (every watch and its day) — one file to keep somewhere safe.`)));
-    else if (isCard()) M.push(sec('Next', info('idCard', `Create Card opens with ${cardEntry() ? `<b translate="no">${esc(cardEntry().title)}</b>` : 'the title you pick'}: ${!cardEntry() || liveScore(cardEntry()) != null ? 'your poster, scores and note on a card — then choose Card or Discover Card, light or dark.' : 'it isn’t rated yet, so it’s a Discover Card — poster, synopsis, cast. Rate it for the full card.'}`)));
+    if (isAll()) M.push(sec('What’s in it', info('shield', `Every title in your library with all its ratings, highlights and reviews, your lists, your episode ratings and your Diary (every watch and its day) — one file to keep somewhere safe.`)));
+    else if (isCard()) M.push(sec('Next', info('idCard', `Create Card opens with ${cardEntry() ? `<b translate="no">${esc(cardEntry().title)}</b>` : 'the title you pick'}: ${!cardEntry() || liveScore(cardEntry()) != null ? 'your poster, scores and review on a card — then choose Card or Discover Card, light or dark.' : 'it isn’t rated yet, so it’s a Discover Card — poster, synopsis, cast. Rate it for the full card.'}`)));
     else if (fmt('letterboxd')) {
       const n = lbList().length;
       M.push(sec('What’s in it', info('film', `<b>${n} watched ${n === 1 ? 'movie' : 'movies'}</b> with your score as a rating (rounded to a whole number out of 10), each day you watched it from your Diary and whether it was a rewatch. Shows aren’t on Letterboxd, so they’re left out. Import it at letterboxd.com → Settings → Import &amp; Export.`)),
-        sec('Include', switches([sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Notes as reviews', 'Each note becomes that movie’s review'), sw(S.privacy.hideSpoilers, "MSSStudio._tog('privacy','hideSpoilers')", 'Leave out spoiler notes', 'Notes you marked as spoilers aren’t sent')])));
+        sec('Include', switches([sw(S.include.notes, "MSSStudio._tog('include','notes')", 'Reviews', 'Each review goes with its movie'), sw(S.privacy.hideSpoilers, "MSSStudio._tog('privacy','hideSpoilers')", 'Leave out spoiler reviews', 'Reviews you marked as spoilers aren’t sent')])));
     } else if (fmt('pdf')) {
       if (isTaste()) M.push(sec('What’s in it', info('activity', 'Worked out from your scores: your average and how generous you are, the genres and decades you score highest, the rating categories you’re kindest and toughest on, how your scores spread from 1 to 10, movies vs shows and your top 5.')));
       else if (isYear()) M.push(sec('What’s in it', info('clock', `Your ${S.year || 'year'}: month by month, your top titles, the first and the last, your genres and highlights.${yearCompare() ? ' ' + esc(yearCompare()) : ''}`)));
@@ -443,7 +443,7 @@ const MSSStudio = (() => {
       }
     } else if (fmt('ai')) {
       if (!special()) M.push(sec('Length', seg('Length', [['short', 'Short'], ['full', 'Full']], S.ai.length, v => `MSSStudio._ai('length','${v}')`),
-        S.ai.length === 'short' ? 'one line per title — fits any chat' : 'every rating, highlight and note'));
+        S.ai.length === 'short' ? 'one line per title — fits any chat' : 'every rating, highlight and review'));
       M.push(sec('For the AI', `${switches([sw(S.ai.promptOn, "MSSStudio._ai('promptOn')", 'Start with a request', 'What you want the AI to do — edit it below')])}
         ${S.ai.promptOn ? `<textarea class="xs-input es-prompt" id="xsPrompt" rows="4" maxlength="1500" aria-label="Your request to the AI" oninput="MSSStudio._prompt(this.value)">${esc(S.ai.prompt ?? defaultPrompt())}</textarea>` : ''}`));
       if (titles) { if (!mixed()) M.push(cats()); M.push(order()); if (!mixed()) M.push(many()); }
@@ -679,7 +679,7 @@ const MSSStudio = (() => {
   }
   function backupHTML() {
     return `<div class="es-paper"><div class="es-bk">${[['Titles', S.all.length], ['Watched', S.all.filter(WHAT.watched.test).length], ['Watchlist', S.all.filter(WHAT.watchlist.test).length],
-      ['With notes', S.all.filter(e => e.notes && e.notes.trim()).length], ...(S.diary ? [['Diary watches', S.diary.length]] : [])].map(([l, v]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div>
+      ['With reviews', S.all.filter(e => e.notes && e.notes.trim()).length], ...(S.diary ? [['Diary watches', S.diary.length]] : [])].map(([l, v]) => `<span><b>${v}</b><small>${l}</small></span>`).join('')}</div>
       <p class="es-hint">Your lists and episode ratings are added when you download.</p></div>`;
   }
   // the text formats: the real text (the first part) — so you see exactly what you get
@@ -881,7 +881,7 @@ const MSSStudio = (() => {
       sub = [`PNG${S.imgBytes ? `, ~${kb(S.imgBytes)}` : ''}`, d ? `${d[0]} × ${d[1]}` : cv?.width > 1 ? `${cv.width} × ${cv.height}` : '', special() ? '' : kicker().replace(/^.*? · /, '').toLowerCase()].filter(Boolean).join(' · ');
     } else if (fmt('ai')) { main = `For an AI · ${isTaste() ? 'your taste' : isYear() ? `your ${S.year}` : isEps() ? `${epData().count} episodes` : nTitles(n)}`; sub = `About ${Math.max(1, Math.round((S.textBytes || 0) / 1000))}k characters · copied, or as a .md file`; }
     else if (fmt('csv')) { main = `Spreadsheet · ${isEps() ? `${epData().count} episodes` : nTitles(n)}`; sub = `.csv, ~${kb(S.textBytes || 0)} · one row each`; }
-    else if (fmt('letterboxd')) { const m = lbList().length; main = `Letterboxd · ${m} ${m === 1 ? 'movie' : 'movies'}`; sub = `.csv, ~${kb(S.textBytes || 0)}${(S.textBytes || 0) > 1e6 ? ' · over Letterboxd’s 1 MB limit — turn off notes' : ''}`; }
+    else if (fmt('letterboxd')) { const m = lbList().length; main = `Letterboxd · ${m} ${m === 1 ? 'movie' : 'movies'}`; sub = `.csv, ~${kb(S.textBytes || 0)}${(S.textBytes || 0) > 1e6 ? ' · over Letterboxd’s 1 MB limit — turn off reviews' : ''}`; }
     else if (fmt('backup')) { main = `Full backup · ${nTitles(S.all.length)}`; sub = `.json · ~${kb(new Blob([JSON.stringify(S.all)]).size)} + your lists, episode ratings and Diary`; }
     $('esFileT').innerHTML = `<b>${main}</b><small>${sub}</small>`;
     const L = goLabel();
@@ -987,7 +987,7 @@ const MSSStudio = (() => {
         const txt = textOf(list), name = fmt('letterboxd') ? `myscreenfolio-letterboxd-${today()}.csv` : `myscreenfolio-${slug()}${isEps() ? '-episodes' : ''}.csv`;
         const blob = new Blob([txt], { type: 'text/csv;charset=utf-8' });
         saveBlob(blob, name);
-        return done({ head: 'Saved', name, size: blob.size, blob, type: 'text/csv', note: fmt('letterboxd') ? (txt.length > 1e6 ? 'It’s over Letterboxd’s 1 MB limit — turn off notes and try again.' : 'Import it on Letterboxd: Settings → Import & Export.') : '' });
+        return done({ head: 'Saved', name, size: blob.size, blob, type: 'text/csv', note: fmt('letterboxd') ? (txt.length > 1e6 ? 'It’s over Letterboxd’s 1 MB limit — turn off reviews and try again.' : 'Import it on Letterboxd: Settings → Import & Export.') : '' });
       }
       // the full backup: your lists and episode ratings are fetched first
       const me = window._navUser?.id;

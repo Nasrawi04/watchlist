@@ -20,7 +20,7 @@ const MSSMyData = (() => {
   async function download(btn, status) {
     if (busy) return;
     const ok = await showConfirm({ title: 'Download my data?', iconName: 'download', danger: false, confirmText: 'Download', cancelText: 'Cancel',
-      message: 'You’ll get one file with everything MSF keeps about you, including your email, date of birth and private notes. Keep it somewhere safe, and don’t download it on a shared device.' });
+      message: 'You’ll get one file with everything MSF keeps about you, including your email, date of birth and private reviews. Keep it somewhere safe, and don’t download it on a shared device.' });
     if (ok !== true || busy) return;
     busy = true;
     const label = btn.textContent, say = status.textContent;

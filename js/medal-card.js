@@ -26,7 +26,7 @@ const MSSMedalCard = (() => {
   const L = () => MSSMedal.LEVEL;
   const UNIT = { watched: ['title', 'titles'], episodes: ['episode', 'episodes'], episodes_rated: ['episode rated', 'episodes rated'], rated: ['title rated', 'titles rated'],
     hours: ['hour', 'hours'], shows: ['show', 'shows'], anime: ['anime', 'anime'], cartoons: ['cartoon', 'cartoons'], genres: ['genre', 'genres'],
-    lists: ['list', 'lists'], notes: ['note', 'notes'], challenges: ['challenge', 'challenges'] };
+    lists: ['list', 'lists'], notes: ['review', 'reviews'], challenges: ['challenge', 'challenges'] };
   const unit = (k, n) => (UNIT[k] || ['', ''])[Number(n) === 1 ? 0 : 1];
 
   /* ── data, cached for the page ── */

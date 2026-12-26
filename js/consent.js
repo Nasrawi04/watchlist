@@ -131,7 +131,7 @@ const MSSConsent = (() => {
   /* ── The choices popup (banner › Choose…, footer › Cookie settings, Settings › Privacy, cookies.html) ── */
   const ROWS = [
     ['necessary', 'Necessary', 'Keeps you signed in, keeps your account and messages secure, checks your age group, and remembers settings you change on purpose (Light / Dark, language) and messages you’ve already closed. MSF can’t work without it.', 'lock'],
-    ['prefs', 'Remember my choices', 'Recent searches, the views and sorts you pick, unsent note drafts, your Home layout and where you were in setup — on this device.', 'bookmark'],
+    ['prefs', 'Remember my choices', 'Recent searches, the views and sorts you pick, unsent review drafts, your Home layout and where you were in setup — on this device.', 'bookmark'],
     ['speed', 'Faster pages', 'Copies of title details, posters and summaries — and of your own library and Diary — kept on this device, so pages open without asking again.', 'zap'],
     ['outside', 'Extra sources', 'Searching also asks AniList (an anime database) for more anime, and exported images can fetch posters through wsrv.nl. Your search words and IP address reach them.', 'globe'],
   ];

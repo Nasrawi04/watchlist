@@ -419,7 +419,7 @@ const MSSImage = (() => {
       const big = [{ v: num(yv.titles), l: 'Titles finished' }, { v: num(yv.hours), l: 'Hours watched' }, yv.avg != null ? { v: two(yv.avg), l: 'Average score', sc: yv.avg } : null].filter(Boolean);
       secs.push({ h: cells(g, Z, S, big, M, 0, w, true, false), drop: 0, draw: yy => cells(g, Z, S, big, M, yy, w, true) });
       const small = [{ v: num(yv.movies), l: yv.movies === 1 ? 'Movie' : 'Movies' }, { v: num(yv.shows), l: yv.shows === 1 ? 'Show' : 'Shows' }, { v: num(yv.episodes), l: 'Episodes' },
-        yv.medals.length ? { v: num(yv.medals.length), l: yv.medals.length === 1 ? 'Medal' : 'Medals' } : { v: num(yv.notes), l: yv.notes === 1 ? 'Note' : 'Notes' }];
+        yv.medals.length ? { v: num(yv.medals.length), l: yv.medals.length === 1 ? 'Medal' : 'Medals' } : { v: num(yv.notes), l: yv.notes === 1 ? 'Review' : 'Reviews' }];
       secs.push({ h: cells(g, Z, S, small, M, 0, w, false, false), drop: 1, draw: yy => cells(g, Z, S, small, M, yy, w, false) });
       // highlights: label + value, two columns (only what really happened)
       const hl = [yv.busiest?.n ? ['Busiest month', `${monthName(yv.busiest.m)} · ${yv.busiest.n} ${yv.busiest.n === 1 ? 'title' : 'titles'}`] : null,

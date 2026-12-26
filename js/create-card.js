@@ -200,13 +200,13 @@ function _ccOptsHTML() {
   const has = o => ['character', 'episode', 'season'].some(k => String(o?.[k] || '').trim());
   let html = '';
   const items = _ccWatchItems(e);
-  if (items.length > 1) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Watch</h3><div class="mss-wpick-row">${mssWatchPickHTML(items, { sel: _ccWatchSel(e) ?? items[items.length - 1].watch, group: 'ccWatch', label: _cc.card === 'notes' ? 'Which watch’s note' : 'Which watch’s rating' })}</div></div>`;
+  if (items.length > 1) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Watch</h3><div class="mss-wpick-row">${mssWatchPickHTML(items, { sel: _ccWatchSel(e) ?? items[items.length - 1].watch, group: 'ccWatch', label: _cc.card === 'notes' ? 'Which watch’s review' : 'Which watch’s rating' })}</div></div>`;
   if (_cc.card === 'notes') {
     const priv = _ccPrivate(e), shown = !priv || _cc.showPrivate, spoil = mssIsSpoiler(_ccWatchEntry(e));
     const rows = [];
-    if (priv) rows.push(sw(_cc.showPrivate, 'showPrivate', 'Show my note', `Your note is ${e.note_visibility === 'friends' ? 'Friends-only' : 'Private'} — it stays off the card unless you turn this on`));
-    if (shown && spoil) rows.push(sw(_cardPriv.hideSpoiler, 'hideSpoiler', 'Cover spoilers', `Your note is marked as a spoiler — ${typeof MSSEgg !== 'undefined' && MSSEgg.spoiler(e) ? 'covered by the first rule' : 'blurred on the card'}`));
-    if (rows.length) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Your note</h3><div class="xs-switches">${rows.join('')}</div></div>`;
+    if (priv) rows.push(sw(_cc.showPrivate, 'showPrivate', 'Show my review', `Your review is ${e.note_visibility === 'friends' ? 'Friends-only' : 'Private'} — it stays off the card unless you turn this on`));
+    if (shown && spoil) rows.push(sw(_cardPriv.hideSpoiler, 'hideSpoiler', 'Cover spoilers', `Your review is marked as a spoiler — ${typeof MSSEgg !== 'undefined' && MSSEgg.spoiler(e) ? 'covered by the first rule' : 'blurred on the card'}`));
+    if (rows.length) html += `<div class="lyr-sec cc-sec"><h3 class="lyr-sec-h">Your review</h3><div class="xs-switches">${rows.join('')}</div></div>`;
   }
   const show = [];
   if ((_cc.card === 'ratings' || _cc.card === 'transmission') && has(f)) show.push(sw(_ccPrefs.fav, 'fav', 'Favourites', 'Your favourite character, episode and season'));
@@ -1034,7 +1034,7 @@ function _ccBuildNotes(e, A, Z, S) {
   // one card, always: the note gets smaller (down to min) to fit, and is only shortened when even that isn't enough
   const sizes = Z.key === 'a4' ? { max: 30, min: 16 } : { max: 32, min: 18 };
   const first = _ccCanvas(Z);
-  const hb = _ccHeader(first.ctx, e, A, Z, S, _ccHeadOpts(Z, `MY NOTE · ${_ccTypeLabel(e)}`, true));
+  const hb = _ccHeader(first.ctx, e, A, Z, S, _ccHeadOpts(Z, `MY REVIEW · ${_ccTypeLabel(e)}`, true));
   let y = hb + _CC_GAP.head * T;
   const rowH = _ccScoreRow(first.ctx, e, Z, S, y, 0);
   y += rowH + (rowH ? _CC_GAP.row * T : 0);
@@ -1046,10 +1046,10 @@ function _ccBuildNotes(e, A, Z, S) {
   const words = typeof MSSNote !== 'undefined' ? MSSNote.words(e.notes || '') : String(e.notes || '').trim().split(/\s+/).filter(Boolean).length;
   const spoilTag = () => (typeof MSSEgg !== 'undefined' && MSSEgg.spoiler(e) ? MSSEgg.spoiler(e).tag : 'Spoilers').toUpperCase();
   const noteHead = (c, num) => {
-    const lf = `700 ${15 * T}px ${CC_MAN}`, lw = _ccW(c, 'MY NOTE', lf, 3 * T);
+    const lf = `700 ${15 * T}px ${CC_MAN}`, lw = _ccW(c, 'MY REVIEW', lf, 3 * T);
     const tagW = spoil && !covered && !priv ? _ccW(c, spoilTag(), `700 ${12 * T}px ${CC_MAN}`, 1.6 * T) + 20 * T + 16 * T : 0;
     // the same section head as every card: label · rule · how long it is (not for a hidden note)
-    _ccSecHead(c, 'My note', num || (priv || covered ? '' : `${words} ${words === 1 ? 'word' : 'words'}`), M, headY, W - M * 2, S, T, tagW);
+    _ccSecHead(c, 'My review', num || (priv || covered ? '' : `${words} ${words === 1 ? 'word' : 'words'}`), M, headY, W - M * 2, S, T, tagW);
     if (spoil && !covered && !priv) {   // shown: the SPOILERS tag (warning colours, like the site's spoiler tag)
       const egg = typeof MSSEgg !== 'undefined' ? MSSEgg.spoiler(e) : null, tf = `700 ${12 * T}px ${CC_MAN}`, tag = (egg ? egg.tag : 'Spoilers').toUpperCase();
       const tw = _ccW(c, tag, tf, 1.6 * T) + 20 * T, tx = M + lw + 16 * T, th = 26 * T, ty = headY + 15 * T / 2 - th / 2 + 1;
@@ -1068,7 +1068,7 @@ function _ccBuildNotes(e, A, Z, S) {
   if (priv) {   // Friends-only / Private: off the card until it's turned on
     noteHead(ctx, '');
     const mf = `500 ${24 * T}px ${CC_MAN}`;
-    _ccWrapWords(ctx, `Your note is ${e.note_visibility === 'friends' ? 'Friends-only' : 'Private'}. Turn on “Show my note” to put it on this card.`, mf, textW)
+    _ccWrapWords(ctx, `Your review is ${e.note_visibility === 'friends' ? 'Friends-only' : 'Private'}. Turn on “Show my review” to put it on this card.`, mf, textW)
       .forEach((ln, i) => _ccTxt(ctx, ln, textX, textTop + 30 * T + i * 40 * T, mf, S.muted));
     return [{ canvas: first.canvas }];
   }

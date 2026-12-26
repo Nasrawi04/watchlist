@@ -60,7 +60,7 @@ const MSSHideFrom = (() => {
     const s = S[id], el = box(id); if (!s?.ready || !el) return;
     const mine = [...s.sel].filter(who);
     if (!friends.length) { el.innerHTML = `<p class="mss-hide-none">${icon('users', 13)} You don't have friends on MSF yet — when you do, you can hide it from some of them here.</p>`; return; }
-    const n = mine.length, thing = s.kind === 'note' ? 'note' : 'title';
+    const n = mine.length, thing = s.kind === 'note' ? 'review' : 'title';
     const rows = friends.filter(f => !s.q || f.username.toLowerCase().includes(s.q.toLowerCase()));
     el.innerHTML = `
       <button type="button" class="mss-hide-btn${n ? ' has' : ''}" aria-expanded="${s.open}" aria-controls="${id}HideList" onclick="MSSHideFrom._toggle('${id}')">
@@ -114,7 +114,7 @@ const MSSHideFrom = (() => {
   }
   async function save(id, entry) {
     const s = S[id]; if (!s) return;
-    const ids = [...s.sel].filter(who), thing = s.kind === 'note' ? 'note' : 'title';
+    const ids = [...s.sel].filter(who), thing = s.kind === 'note' ? 'review' : 'title';
     const { error } = await sb.rpc('set_entry_hidden', { p_entry: entry || s.entry, p_kind: s.kind, p_users: ids });
     if (error) { console.error('Hide from friends:', error); showToast('Couldn’t save who it’s hidden from — try again.', 'err'); return false; }
     if (!entry) showToast(ids.length ? `This ${thing} is hidden from ${noun(ids.length)}.` : `All your friends can see this ${thing} again.`);

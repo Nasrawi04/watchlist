@@ -207,7 +207,7 @@ function _frEmptyHTML(ic, title, text) {
 function _frGuestHTML() {
   const page = location.pathname.split('/').pop().replace('.html', '') || 'friends';
   if (page !== 'friends') return mssGuestEmpty(page);
-  return mssEmpty({ art: 'search', title: 'Find people worth following', text: 'Search above by @username to open anyone’s profile: their library, favourites, lists and notes. Following them comes with a free account.',
+  return mssEmpty({ art: 'search', title: 'Find people worth following', text: 'Search above by @username to open anyone’s profile: their library, favourites, lists and reviews. Following them comes with a free account.',
     actions: [{ label: 'Create a free account', icon: 'sparkles', href: 'login.html#signup', primary: true }, { label: 'Sign in', href: 'login.html' }] });
 }
 
@@ -231,7 +231,7 @@ const _FR_ACT = {
   episode:   { verb: 'watched',                  color: '#2a6f6a', ic: 'tv',      label: 'Episode' },
   up_next:   { verb: 'lined up',                 color: '#264e78', ic: 'skipForward', label: 'Up Next' },
   watchlist: { verb: uid => `added to ${MSSPeople.pro(uid).their} watchlist`, color: '#6b6b6b', ic: 'bookmark', label: 'Watchlist' },
-  note:      { verb: 'wrote a note on',          color: '#7a3e78', ic: 'notebook', label: 'Note' },
+  note:      { verb: 'wrote a review of',          color: '#7a3e78', ic: 'notebook', label: 'Review' },
   list:      { verb: 'made a list',              color: '#3d5a80', ic: 'layers',  label: 'New List' },
   rated_ep:  { verb: 'rated',                    color: '#1f4d2b', ic: 'ratingStar', label: 'Episode Rating' },
   dropped:   { verb: 'dropped',                  color: '#6e5a55', ic: 'drop',    label: 'Dropped' },   // 071

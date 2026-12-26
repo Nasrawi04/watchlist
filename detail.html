@@ -279,7 +279,7 @@
           </div>
 
           <div class="tv-box de-danger" id="dDeleteBox" hidden>
-            <span class="de-set-t"><b id="dDeleteT">Delete entry</b><small id="dDeleteS">Removes it from your library with its ratings, notes and progress. You can undo it for a few seconds.</small></span>
+            <span class="de-set-t"><b id="dDeleteT">Delete entry</b><small id="dDeleteS">Removes it from your library with its ratings, reviews and progress. You can undo it for a few seconds.</small></span>
             <button type="button" class="tv-btn de-del" onclick="doDelete()"><span data-ic="trash" data-s="15"></span><span id="dDeleteB">Delete</span></button>
           </div>
         </div>
@@ -307,11 +307,11 @@
       <div class="de-cols">
         <div class="de-col">
           <div class="tv-box de-box" id="dNotesSection">
-            <div class="de-box-h"><h2 class="de-eyebrow">Personal notes</h2><small id="dNotesSub">Shown on the title page as your review</small></div>
+            <div class="de-box-h"><h2 class="de-eyebrow">Your review</h2><small id="dNotesSub">Shown on the title page</small></div>
             <div class="mss-wpick-row de-wpick" id="deWatchNote" hidden></div>
             <div id="deNoteEditor">
               <div id="dNotesTools"></div>
-              <textarea class="de-input de-textarea is-note" id="dNotes" placeholder="Your thoughts…" aria-label="Personal notes" oninput="_notesUpdateWordCount()"></textarea>
+              <textarea class="de-input de-textarea is-note" id="dNotes" placeholder="Your thoughts…" aria-label="Your review" oninput="_notesUpdateWordCount()"></textarea>
               <div class="list-desc-count" id="dNotesCount">0 / 500 words</div>
               <button type="button" class="tv-btn is-main de-save de-kb-save" data-de="save" onmousedown="event.preventDefault()"><span data-ic="check" data-s="16"></span><span class="de-save-l">Save changes</span></button>
               <div id="dNoteVisWrap"></div>
@@ -492,11 +492,11 @@ function _deLabels() {
   _deEl('deShared').hidden = !n;
   T('deBadgeT', `${_deSz?.isNew ? 'Adding' : 'Editing'} Season ${n}`, 'Editing entry');
   T('dCLabel', 'Finished on', 'Watched on');
-  T('dNotesSub', `For Season ${n}`, 'Shown on the title page as your review');
+  T('dNotesSub', `For Season ${n}`, 'Shown on the title page');
   T('dFavsSub', 'Pick from this season’s cast and episodes', 'Pick from the cast, episodes and seasons');
   T('dRewatchL', 'Times watched (whole show)', 'Times watched');
   T('dDeleteT', 'Remove this season', 'Delete entry');
-  T('dDeleteS', 'Its rating, note and progress go. Your other seasons stay as they are.', 'Removes it from your library with its ratings, notes and progress. You can undo it for a few seconds.');
+  T('dDeleteS', 'Its rating, review and progress go. Your other seasons stay as they are.', 'Removes it from your library with its ratings, reviews and progress. You can undo it for a few seconds.');
   T('dDeleteB', 'Remove', 'Delete');
   if (!_deEl('dStartedWrap').children.length) mssDateFields(_deEl('dStartedWrap'), 'dS_', { label: 'Started on', oldest: 1900, onChange: () => _deChanged() });
 }
@@ -1040,8 +1040,8 @@ function _detNoteHint() {
   const has = w => { const d = _deND[w]; return d ? !!d.notes.trim() : !!_deNW[w]; };
   const withNote = Array.from({ length: n }, (_, i) => i + 1).filter(has), top = withNote.length ? Math.max(...withNote) : null;
   const items = Array.from({ length: n }, (_, i) => i + 1).map(w => ({ watch: w, latest: w === top, empty: !has(w) }));
-  box.innerHTML = mssWatchPickHTML(items, { sel: _deNSel, group: 'deNote', label: 'Which watch’s note', add: 'No note' })
-    + (has(_deNSel) ? `<button type="button" class="tv-link de-note-clear" onclick="_deNoteClear()">${icon('trash', 13)} Clear ${escHTML(mssWatchLabel(_deNSel))} note</button>` : `<small>Writing your ${escHTML(mssWatchLabel(_deNSel))} note</small>`);
+  box.innerHTML = mssWatchPickHTML(items, { sel: _deNSel, group: 'deNote', label: 'Which watch’s review', add: 'No review' })
+    + (has(_deNSel) ? `<button type="button" class="tv-link de-note-clear" onclick="_deNoteClear()">${icon('trash', 13)} Clear ${escHTML(mssWatchLabel(_deNSel))} review</button>` : `<small>Writing your ${escHTML(mssWatchLabel(_deNSel))} review</small>`);
 }
 // the box → _deND (what you changed on the watch showing)
 function _deNoteKeep() {
@@ -1063,7 +1063,7 @@ function _deNoteClear() {
   document.getElementById('dNotes').value = '';
   const sp = document.getElementById('dNotesSpoiler'); if (sp) sp.checked = false;
   _notesUpdateWordCount(); _deNoteKeep(); _detNoteHint(); _deChanged();
-  showToast(`${mssWatchLabel(_deNSel)} note cleared — Save to keep it. Your other watches’ notes stay as they are.`);
+  showToast(`${mssWatchLabel(_deNSel)} review cleared — Save to keep it. Your other watches’ reviews stay as they are.`);
 }
 // every watch's note as it would be saved (for unsaved-changes)
 function _deNoteAll() {
@@ -2306,7 +2306,7 @@ const _dePhoneMQ = matchMedia('(max-width: 767px)');
 const _dePhone = () => _dePhoneMQ.matches;
 const _DE_SECTION = { queue: 'Watchlist', up_next: 'Up Next', watching: 'Watching', paused: 'Taking a Break', completed: 'Watched', ongoing: 'To Be Continued', dropped: 'Dropped' };
 const _DE_PAGES = { 'index.html': 'Home', 'library.html': 'Library', 'tv-shows.html': 'TV Shows', 'movies.html': 'Movies', 'anime.html': 'Anime', 'cartoons.html': 'Cartoons',
-  'diary.html': 'Diary', 'lists.html': 'Lists', 'list-view.html': 'List', 'discover.html': 'Discover', 'notes.html': 'Notes', 'ratings.html': 'Ratings', 'profile.html': 'Profile',
+  'diary.html': 'Diary', 'lists.html': 'Lists', 'list-view.html': 'List', 'discover.html': 'Discover', 'notes.html': 'Reviews', 'ratings.html': 'Ratings', 'profile.html': 'Profile',
   'export.html': 'Export', 'title.html': 'Title', 'episodes.html': 'Episodes', 'activity.html': 'Activity', 'season.html': 'Season', 'episode.html': 'Episode', 'detail.html': 'Edit' };
 
 function _deInit() {
@@ -2654,8 +2654,8 @@ const _FR_TARGETS = {
   top:   ["Library: your Top 3", 1029 / 516, "Library › Watched, sorted by Highest — the big #1 card of your top 3 (at #2 or #3 the same framing shows a wider, shorter slice) — on a computer or tablet"],
   topph: ["Library: your Top 3", 366 / 250, "Library › Watched, sorted by Highest — your top 3, on a phone"],
   // Create Card (js/create-card.js): the backdrop across the top of the card, in every style — one framing per size
-  ccwall: ["Create Card: Wallpaper", 1080 / 700, "Create card › the picture across the top of the Wallpaper card (1080 × 1920) — Ratings, Notes and Discover, every style"],
-  cca4:   ["Create Card: A4", 1240 / 615, "Create card › the picture across the top of the A4 card — Ratings, Notes and Discover, every style"],
+  ccwall: ["Create Card: Wallpaper", 1080 / 700, "Create card › the picture across the top of the Wallpaper card (1080 × 1920) — Ratings, Reviews and Discover, every style"],
+  cca4:   ["Create Card: A4", 1240 / 615, "Create card › the picture across the top of the A4 card — Ratings, Reviews and Discover, every style"],
 };
 const _deBdPaintEl = (el, p) => MSSBdTools.paint(el, p);
 const _deBdWhere = () => _dePhone() ? "phone" : "desk";

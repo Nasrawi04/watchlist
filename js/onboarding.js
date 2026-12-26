@@ -123,7 +123,7 @@ const MSSOnboarding = (() => {
         vis: () => phone() ? `<div style="position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center">${ph('nas-ratings', '--w:min(49vw, 190px);position:relative;margin-inline-end:24vw')}${ring('position:absolute;right:6px;top:50%;width:min(38vw, 150px);height:min(38vw, 150px);transform:translateY(-50%)')}</div>`
           : `<div class="ob-rate">${tablet() ? '' : ph('nas-ratings', '--w:min(16vw, 230px);position:relative')}<div class="ob-rcard"><h3>Core ratings <span>9 of 9</span></h3>${rr(RATE)}<h3>Bonus ratings <span>3 added</span></h3>${rr(BONUS, true, RATE.length)}</div>${ring()}</div>` },
       { label: 'Your entertainment, your way', copy: `<span class="ob-eyebrow">Your profile</span><h1>Your entertainment, your way.</h1>
-          <p>Your Top 5, lists, notes and stats — your taste, on show.</p>${chips([['star', 'Top Favorites'], ['list', 'Lists'], ['notebook', 'Notes']])}`,
+          <p>Your Top 5, lists, reviews and stats — your taste, on show.</p>${chips([['star', 'Top Favorites'], ['list', 'Lists'], ['notebook', 'Reviews']])}`,
         vis: () => phone() ? ph('n1-favs', '--w:min(51vw, 200px);left:8%;top:6%') + ph('nas-lists', '--w:min(44vw, 170px);right:6%;bottom:6%')
           : tablet() ? pair('n1-favs', 'nas-lists') : lap('n1-favs', '--w:min(56vw, 800px);left:0;top:50%;transform:translateY(-56%)') + ph('nas-lists', '--w:min(14vw, 200px);right:-10px;bottom:4%') },
       { label: 'Find your next favourite', copy: `<span class="ob-eyebrow">Discover</span><h1>Find your next favourite.</h1>
