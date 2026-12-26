@@ -70,7 +70,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
   const phone = () => page.classList.toggle('is-phone', mq.matches); phone();
   if (!id) { $('rtHero').remove(); body.innerHTML = mssEmpty({ compact: true, art: 'watched', title: 'Nothing to show', text: 'This link is missing its title.' }); return; }
   const back = `title.html?type=${type}&id=${id}`;
-  let title = p.get('t') || '', d = null, r = null;   // d: TMDB's details · r: MSSRaters.stats (the numbers)
+  let title = p.get('t') || '', d = null, r = null, wait = true;   // wait: the ratings are still on their way · d: TMDB's details · r: MSSRaters.stats (the numbers)
 
   /* MSF's average in the circle (owner, 22 Dec 2026), over You · Friends (if any) · Rated, then Highest · Middle · Lowest */
   const two = v => Number(v).toFixed(2);
@@ -94,7 +94,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
           <div class="tv-chips tp-chips">${chips.map(x => `<span class="tv-chip">${escHTML(x)}</span>`).join('')}</div>
           <div class="tv-acts tp-acts"><a class="tv-btn is-main" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a></div>
         </div>
-        <div class="tp-scores"><div class="tp-mine">${mssRingHTML(r?.avg != null ? Number(mssR2(r.avg)) : null, 'l')}<small>${r?.avg != null ? 'MSF score' : 'No MSF ratings yet'}</small></div><div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
+        <div class="tp-scores"><div class="tp-mine">${wait ? mssRingLoadingHTML('l') : mssRingHTML(r?.avg != null ? Number(mssR2(r.avg)) : null, 'l')}<small>${wait || r?.avg != null ? 'MSF score' : 'No MSF ratings yet'}</small></div><div class="tp-tiles${n}">${T}</div>${R ? `<p class="tp-aud">${R}</p>` : ''}</div>
       </div>
       <div class="tp-tiles tp-tiles-ph${n}">${T}</div>${R ? `<p class="tp-aud tp-aud-ph">${R}</p>` : ''}
       <a class="tv-btn is-main tp-rth-back-ph" href="${back}" onclick="return mssGoBackTo(this)">${icon('back', 16)}<span>Back to ${escHTML(title || 'the title')}</span></a>`;
@@ -125,7 +125,7 @@ initPageGuest(async () => {   // the site bar + auth, as on title.html
     .then(x => { if (x && x.success !== false) { d = x; title = (type === 'movie' ? x.title : x.name) || title; draw(); } });
   if (!title) await details;   // the link didn't say its name (older entries are found by it)
   MSSRaters.mount(body, { tmdbId: id, type, title, poster: d?.poster_path ? 'https://image.tmdb.org/t/p/w342' + d.poster_path : null },
-    { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band'), onData: x => { r = MSSRaters.stats(x); hero(); backdrop(); } });
+    { full: true, sort: p.get('sort'), who: p.get('who'), band: p.get('band'), onData: x => { r = MSSRaters.stats(x); wait = false; hero(); backdrop(); } }).then(() => { if (wait) { wait = false; hero(); backdrop(); } });   // couldn’t load: no shimmer left behind
 });
 if ('serviceWorker' in navigator) {
   (window.mssWhenQuiet || (f => f()))(() => { navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed:', e)); });

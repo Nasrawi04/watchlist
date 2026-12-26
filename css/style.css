@@ -4737,6 +4737,7 @@ a.egh-sum-c:focus-visible { outline:2px solid var(--olive-light); outline-offset
     background-attachment:scroll !important; background-size:300% 100% !important; animation-name:mssSweepEl !important; }
   .has-skel :is([class*="poster"], .skel-cover:not(.skel-round)).skel { background-size:min(34px, 34%) auto, 300% 100% !important; background-attachment:scroll, scroll !important; animation-name:mssSweepPlayEl !important; }
   .skel-txt { background:var(--aw-sweep) 150% 0 / 300% 100% no-repeat scroll, var(--skel-bg) !important; animation-name:mssSweepEl !important; }
+  .tv-ring-sk { background-attachment:scroll !important; background-size:300% 100% !important; animation-name:mssSweepEl !important; }
 }
 @keyframes mssSweepEl { from { background-position:-50% 0; } to { background-position:150% 0; } }
 @keyframes mssSweepPlayEl { from { background-position:50% 46%, -50% 0; } to { background-position:50% 46%, 150% 0; } }
@@ -4889,7 +4890,7 @@ html:has(#toast.visible) .mss-slow { bottom:calc(28px + 64px); }
 .mss-slow-logo::after { transform:rotateY(180deg); }
 @keyframes mssLogoTurn { 0%, 20% { transform:perspective(160px) rotateY(0deg); } 100% { transform:perspective(160px) rotateY(360deg); } }
 @media(prefers-reduced-motion:reduce) {
-  .mss-img-fx :is([class*="poster"], [class*="still"], [class*="backdrop"], [class*="photo"], [class*="avatar"], [class*="cast"], [class*="cover"], [class*="thumb"], .fr-av), .page-loading::before, .page-loading::after, .skel, .skel-txt, .skel-ghost, .page-loading *, .mss-arrive, .mss-arrive *, .mss-slow-logo { animation:none !important; }
+  .mss-img-fx :is([class*="poster"], [class*="still"], [class*="backdrop"], [class*="photo"], [class*="avatar"], [class*="cast"], [class*="cover"], [class*="thumb"], .fr-av), .page-loading::before, .page-loading::after, .skel, .skel-txt, .skel-ghost, .tv-ring-sk, .page-loading *, .mss-arrive, .mss-arrive *, .mss-slow-logo { animation:none !important; }
   .mss-slow { transform:translate(-50%, 0); transition:opacity .12s linear; } .mss-slow-tx { transition:opacity .12s linear; }
 }
 /* ── Right-to-left content language (MSSLang, config.js — Arabic, Hebrew,
@@ -8606,6 +8607,8 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .tv-ring-track { stroke:rgba(255,255,255,.18); }
 .tv-ring-fill { stroke:var(--ring); stroke-linecap:round; }
 .tv-ring.is-empty .tv-ring-fill { display:none; }   /* no score: no dot (a round cap at zero length) */
+.tv-ring-sk { display:block; width:1.35em; height:.62em; margin-top:-.08em; border-radius:.12em; background:var(--aw-sweep-dark) 100vw 0 / 300vw 100vh no-repeat fixed, rgba(255,255,255,.16);   /* its score on the way (mssRingLoadingHTML) */
+  animation:mssSweep 2.1s var(--aw-ease) infinite; }
 .tv-ring b { position:relative; font:400 40px/1 var(--bebas); color:var(--ring); letter-spacing:.01em; padding-top:.08em; }   /* Bebas sits a touch high: nudged to the optical centre */
 .tv-ring.is-s { width:74px; } .tv-ring.is-s circle { stroke-width:8; } .tv-ring.is-s b { font-size:26px; }
 .tv-ring.is-l { width:156px; } .tv-ring.is-l b { font-size:54px; }

@@ -19,7 +19,7 @@
 ═══════════════════════════════════════════════════════════════ */
 function esc(s) { return escHTML(s); }   // config.js
 
-let _tdUser = null, _tdType = null, _tdId = null, _tdDetail = null, _tdOwnEntry = null, _tdMss = { avg: null, count: 0 };
+let _tdUser = null, _tdType = null, _tdId = null, _tdDetail = null, _tdOwnEntry = null, _tdMss = { avg: null, count: 0, loading: true };   // loading: MSF's average is still on its way
 let _tdTab = 'overview', _tdFriendAvg = null;
 const _tpPhoneMQ = matchMedia('(max-width: 767px)');
 const _tpPhone = () => _tpPhoneMQ.matches;
@@ -107,7 +107,7 @@ async function loadTitle() {
   // an event's title skin adds its own blocks (events/<slug>/: the countdown, your history)
   document.dispatchEvent(new CustomEvent('mss:title-shown', { detail: { root: c, type: _tdType, id: Number(_tdId) } }));
 
-  getTmdbAvgScore(Number(_tdId), _tdType, titleForMatch, yearForMatch).then(s => { _tdMss = s; _tpPaintTiles(); }).catch(() => {});
+  getTmdbAvgScore(Number(_tdId), _tdType, titleForMatch, yearForMatch).then(s => { _tdMss = s; }, () => { _tdMss = { avg: null, count: 0 }; }).then(_tpPaintTiles);
   _tpLoadAud();
   if (!_tpMovie()) _tdLoadEpScores();
   _tdLoadNotes();
@@ -280,9 +280,10 @@ async function _tpLoadAud() {
   _tpPaintAud();
 }
 // The circle is MyScreenFolio's average (owner, 22 Dec 2026: the community's score leads, not your own); mssR2: never rounded up
-const _tpMsfRing = size => mssRingHTML(_tdMss.avg != null ? Number(mssR2(_tdMss.avg)) : null, size);
+const _tpMsfRing = size => _tdMss.loading ? mssRingLoadingHTML(size) : mssRingHTML(_tdMss.avg != null ? Number(mssR2(_tdMss.avg)) : null, size);
 function _tpMsfHTML() {
   const m = _tdMss;
+  if (m.loading) return `<div class="tp-mine tp-msf">${_tpMsfRing('l')}<small>MSF score</small></div>`;
   return `<div class="tp-mine tp-msf" title="${m.count ? `MyScreenFolio average · ${m.count} rating${m.count === 1 ? '' : 's'} (who rated: Community)` : 'No MyScreenFolio ratings yet'}">
     ${_tpMsfRing('l')}<small>${m.count ? `MSF score · ${m.count}` : 'No MSF ratings yet'}</small></div>`;
 }
@@ -550,7 +551,7 @@ function _tdBuildHTML(d, mssScore, ownEntry) {
       <section class="tp-panel" id="tpPanel-community" role="tabpanel" aria-labelledby="tpTab-community" tabindex="-1" hidden>${_tpCommunityHTML()}</section>
       ${_tpBarHTML(ownEntry)}
     </div>`;
-  } finally { if (!mssScore) _tdMss = was; }
+  } finally { _tdMss = was; }   // only this drawing's: the loading sample's must never stay on as the title's
 }
 
 /* ── after drawing: the backdrop, tabs, the slim bar, phone / desktop ── */
@@ -1466,7 +1467,7 @@ mssSkeleton.define('title', () => {
     credits: { cast: people, crew: [{ id: 0, job: 'Director', name: 'Director name' }] }, aggregate_credits: { cast: people }, created_by: [{ id: 0, name: 'Creator name' }], networks: [{ name: 'Network' }],
     seasons: tv ? [1, 2, 3].map(n => ({ season_number: n, name: 'Season ' + n, episode_count: 10, air_date: '2024-01-01' })) : [] };
   let html;
-  try { html = _tdBuildHTML(d, { avg: 8.1, count: 12 }, null); }
+  try { html = _tdBuildHTML(d, { avg: null, count: 0, loading: true }, null); }
   finally { _tdType = was.type; _tdUser = was.user; document.title = was.title; }
   // the sample's heading isn't a real <h1> (search engines would read "Sample title here" next to the title's own); .tv-title sets its look
   return html.replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep')

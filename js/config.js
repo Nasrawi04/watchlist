@@ -5910,6 +5910,11 @@ function mssRingHTML(v, size, dropped) {
       <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tv-ring-track" cx="50" cy="50" r="${r}"/><circle class="tv-ring-fill" cx="50" cy="50" r="${r}" stroke-dasharray="${(c * f).toFixed(2)} ${c.toFixed(2)}"/></svg>
       <b aria-hidden="true">${has ? two : '—'}</b></div>`;
 }
+// …while its score is on the way: the empty track with a shimmering bar where the number goes. Never a sample number
+function mssRingLoadingHTML(size) {
+  return `<div class="tv-ring is-empty is-loading${size ? ' is-' + size : ''}" role="img" aria-label="Loading…">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="tv-ring-track" cx="50" cy="50" r="44"/></svg><b aria-hidden="true"><span class="tv-ring-sk"></span></b></div>`;
+}
 function scoreBadge(score, size) {
   const clr = scoreColor(score);
   if (!clr) return '';
