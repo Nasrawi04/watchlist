@@ -70,7 +70,7 @@ Your screen portfolio. Track everything you watch, rate it properly, curate it, 
     - Narrative Intrigue: Plot Twist Execution · Intellectual Engagement
     - Emotional Resonance & Relationships: Emotional Impact · Comfort & Feel-Good Appeal · Romantic Chemistry · Protagonist–Antagonist Dynamic
     - Atmosphere & Genre Appeal: Suspense & Tension · Horror Effectiveness · Humour & Comedy
-    - Creative Identity & Sound: Originality & Uniqueness · Music & Soundtrack · CGI & Visual Effects (TV shows and movies)
+    - Creative Identity & Sound: Originality & Uniqueness · Music & Soundtrack · Sound & Dialogue Clarity (TV shows and movies) · CGI & Visual Effects (TV shows and movies)
     - Entertainment & Spectacle: Action & Spectacle · Memorable Dialogue & Quotes · Rewatchability · Binge Appeal (shows)
   - The one list every page reads is `MSS_RATING_GROUPS` in `js/config.js`.
 - **Final score:** 70% the core average + 20% Overall Enjoyment + 10% the bonus average. With no bonus ratings, Enjoyment counts 30%; with no Enjoyment, the bonus average does. A show rated by season takes the average of its season scores.

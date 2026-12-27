@@ -254,9 +254,11 @@ const MSSSearchPage = (() => {
     const sortOn = isTitle();
     $('srSort').hidden = !sortOn;
     $('srSort').innerHTML = `${icon('sort', 15)}<span class="sf-icon-btn-label">${esc(SORTS.find(s => s[0] === S.sort)[1])}</span>`;
+    $('srSort').setAttribute('aria-label', 'Sort: ' + SORTS.find(s => s[0] === S.sort)[1]);      // phones hide the words
     $('srSort').classList.toggle('active', !!S.sort);
     $('srHide').hidden = !window._navUser || !sortOn;
     $('srHide').innerHTML = `${icon('filter', 15)}<span class="sf-icon-btn-label">${S.hide ? 'Hiding: ' + esc(HIDES.find(h => h[0] === S.hide)[1].replace(/^Hide /, '')) : 'Hide…'}</span>`;
+    $('srHide').setAttribute('aria-label', $('srHide').textContent.trim());
     $('srHide').classList.toggle('active', !!S.hide);
     $('srView').innerHTML = sortOn ? mssGridSwitchHTML(S.view, 'MSSSearchPage.view', true) : '';
   }

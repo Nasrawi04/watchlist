@@ -81,6 +81,7 @@
         <h2 class="hp-pick-t" id="hpPickT">${mode === 'back' ? 'Harry Potter is back. The same look?' : mode === 'change' ? 'Event theme' : 'The new series is here. Want the Harry Potter look?'}</h2>
         <p class="hp-pick-m" id="hpPickM">Changes MSF’s look for the premiere week. The Harry Potter Challenge counts whichever you pick, Normal too. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'hpPickT')}
+        <p class="hp-pick-m hp-pick-fan">${MSF_FAN_NOTICE}</p>
         <button type="button" class="hp-go">Use ${esc(nameOf(picked))}</button>
       </div>`;
     const go = ov.querySelector('.hp-go');

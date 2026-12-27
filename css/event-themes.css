@@ -41,6 +41,7 @@
 .mss-evt-opt:hover { border-color: var(--border-strong); }
 .mss-evt-opt[aria-checked="true"] { border-color: var(--border-selected); outline: 2px solid var(--border-selected); outline-offset: -1px; background: var(--selected-bg); }
 .mss-evt-opt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.mss-evt-opt[aria-checked="true"]:focus-visible { outline-width: 4px; }   /* the picked one already has a ring */
 .mss-evt-opt .mss-evt-sw { position: relative; display: block; height: 64px; overflow: hidden; border-bottom: 1px solid var(--border-default); }
 .mss-evt-sw[data-o="normal"] { background: linear-gradient(135deg, var(--p-ivory-brand) 0 50%, var(--p-forest-brand) 50%); }
 .mss-evt-sw[data-o="normal"]::after { content: ""; position: absolute; left: 50%; top: -12%; width: 2px; height: 124%; background: var(--p-brass-400); transform: rotate(45deg); }
@@ -56,6 +57,7 @@
 .mss-evt-go:hover { background: var(--action-primary-hover); }
 .mss-evt-go:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 /* Settings › Appearance › Theme: every theme there is, to keep */
+.mss-evt-fan { margin: 4px 0 0; font: 500 12px/1.5 'Manrope', var(--sans); color: var(--text-supporting); }
 .mss-evt-set { display: flex; flex-direction: column; gap: 10px; }
 .mss-lib .mss-evt-g { margin-top: 12px; }
 .mss-lib .mss-evt-sw { height: 88px; }

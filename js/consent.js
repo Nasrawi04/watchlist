@@ -127,6 +127,16 @@ const MSSConsent = (() => {
     document.body.appendChild(banner);
   }
   function hideBanner() { banner?.remove(); banner = null; }
+  // Tab reaches something underneath a banner (this one, or nav.js's "policies changed"): the banner steps aside until focus moves on
+  document.addEventListener('focusin', ev => {
+    const b = document.querySelector('.ck-banner'); if (!b) return;
+    const look = () => {
+      const e = ev.target; if (document.activeElement !== e || !e.getBoundingClientRect) return;
+      const r = e.getBoundingClientRect(), q = b.getBoundingClientRect();
+      b.classList.toggle('is-aside', !b.contains(e) && e.matches(':focus-visible') && r.bottom > q.top && r.top < q.bottom && r.right > q.left && r.left < q.right);
+    };
+    look(); setTimeout(look, 350);      // again once the page has scrolled to it
+  });
 
   /* ── The choices popup (banner › Choose…, footer › Cookie settings, Settings › Privacy, cookies.html) ── */
   const ROWS = [

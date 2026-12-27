@@ -357,6 +357,9 @@ const MSSEvents = (() => {
   const optId = o => o.look.normal ? 'normal' : `${o.slug}:${o.look.key}`;
   const nowId = () => { const c = current(); return c ? `${c.slug}:${c.look.key}` : 'normal'; };
   const nowName = () => { const c = current(); return c ? (themed().length > 1 && !c.kept ? `${find(c.slug).name} · ${c.look.name}` : c.look.name) : 'Normal'; };
+  // looks named after somebody's film or series: whose they are, right where you pick one (Christmas is nobody's)
+  const FILMS = ['dunesday', 'harry-potter'];
+  const fanHTML = opts => opts.some(o => FILMS.includes(o.slug)) ? `<p class="mss-evt-fan">${MSF_FAN_NOTICE}</p>` : '';
   function sharedHTML(opts, cur, labelledBy) {
     const groups = [], first = opts.some(o => optId(o) === cur) ? cur : opts[0] && optId(opts[0]);   // where Tab lands
     opts.forEach(o => { const g = o.look.normal ? '' : o.slug; let x = groups.find(y => y.g === g); if (!x) groups.push(x = { g, opts: [] }); x.opts.push(o); });
@@ -405,6 +408,7 @@ const MSSEvents = (() => {
           <button type="button" class="dp-close" aria-label="Close">${icon('x', 18)}</button></div>
         <p class="mss-evt-m" id="mssEvtPickM">One look at a time, for the whole site. Change it any time ${signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${sharedHTML(options(), picked, 'mssEvtPickT')}
+        ${fanHTML(options())}
         <button type="button" class="mss-evt-go">Use ${esc(optName(picked))}</button>
       </div>`;
     const go = ov.querySelector('.mss-evt-go');
@@ -427,7 +431,7 @@ const MSSEvents = (() => {
   async function settings(el) {
     await registry();
     sharedCss();
-    const html = `<div class="mss-evt-set mss-lib">${sharedHTML(library(), nowId(), 'setThemesT')}</div>`;
+    const html = `<div class="mss-evt-set mss-lib">${sharedHTML(library(), nowId(), 'setThemesT')}${fanHTML(library())}</div>`;
     if (el._html !== html) {
       el._html = html; el.innerHTML = html; el.style.minHeight = 0;     // the room it kept while loading (css/settings.css)
       wire(el.querySelector('.mss-evt-opts'), keep);

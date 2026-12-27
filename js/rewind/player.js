@@ -65,7 +65,7 @@ const MSSRewind = (() => {
     const ctl = el('div', 'rw-ctl'), back = el('button', 'rw-back', null, { 'aria-label': 'Back', type: 'button' }), more = el('button', 'rw-more', 'Explore all stats', { type: 'button' }), next = el('button', 'rw-next', null, { type: 'button' });
     back.innerHTML = icon('M15 5l-7 7 7 7'); const word = el('span', '', 'Next'); next.append(word); next.insertAdjacentHTML('beforeend', icon('M9 5l7 7-7 7')); ctl.append(back, more, next);
     const mark = el('img', 'rw-logo', null, { src: 'icons/logo-dark.svg', alt: '' }); const tools = el('div', 'rw-tools'), keep = el('button', 'rw-save', null, { 'aria-label': 'Save this picture', title: 'Save this picture', type: 'button' }), snd = el('button', 'rw-sound', null, { type: 'button' }), told = el('p', 'rw-told', null, { role: 'status' });
-    keep.innerHTML = icon('M12 3v12M7 10.5l5 5 5-5M4 20h16'); tools.append(snd, keep, x); root.append(canvas, marks, says, mark, bars, tools, ctl, told);
+    keep.innerHTML = icon('M12 3v12M7 10.5l5 5 5-5M4 20h16'); tools.append(snd, keep, x); root.append(el('h1', 'rw-sr', input.year + ' Rewind'), canvas, marks, says, mark, bars, tools, ctl, told);
     const heard = on => { snd.innerHTML = icon(on ? 'M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11' : 'M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'); snd.setAttribute('aria-label', on ? 'Turn the music off' : 'Turn the music on'); snd.title = on ? 'Music on' : 'Music off'; }, music = MSSRewindSound.make({ changed: heard }); if (music) { heard(music.on); snd.onclick = () => music.toggle(); } else snd.remove();
 
     let eng = null, at = -1, lay = null, follow = [];
@@ -215,7 +215,7 @@ const MSSRewind = (() => {
         box.append(top, tabs, body); root.append(box); show(names[0]); box.getBoundingClientRect();
         box.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...box.querySelectorAll('button:not([tabindex="-1"]),[tabindex="0"]')], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
       }
-      box.inert = false; box.classList.add('on'); changed(true); box.querySelector('.rw-next').focus({ preventScroll: true });
+      box.inert = false; box.classList.add('on'); changed(true); const f = () => box.querySelector('.rw-next').focus({ preventScroll: true }); f(); setTimeout(() => { if (api.on && !box.contains(document.activeElement)) f(); }, 60);      // with Reduce Motion it can't take the focus until it shows
     }
     function close() { if (!api.on) return; api.on = false; box.classList.remove('on'); box.inert = true; changed(false); }
     return api;

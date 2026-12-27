@@ -241,6 +241,7 @@ body { background:var(--bg); min-height:100dvh; }
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 </head>
 <body>
+<a class="skip-link" href="#authMain">Skip to content</a>
 
 <main class="au">
 
@@ -264,7 +265,7 @@ body { background:var(--bg); min-height:100dvh; }
   </section>
 
   <!-- The form -->
-  <section class="au-side">
+  <section class="au-side" id="authMain" tabindex="-1" aria-label="Sign in or create an account">
     <div class="au-card">
       <!-- Sign in · Create account -->
       <div class="au-tabs" id="auTabs" role="tablist" aria-label="Sign in or create an account">

@@ -221,17 +221,17 @@ function _ppScoresHTML(it) {
     : e ? `<span class="eg-chip tp-chip-none pp-chip" title="In your library, not rated yet">—<small>You</small></span>`
     : `<button type="button" class="eg-chip tp-chip-rate pp-chip pp-add" onclick="_ppAdd('${it.k}')" aria-label="Add ${t} to your library">+<small>Add</small></button>`;
   const msfChip = msf != null
-    ? `<button type="button" class="eg-chip pp-chip${_ppBand(msf)}" onclick="_ppScore('${it.k}')" aria-haspopup="dialog" aria-label="MyScreenFolio ${mssR1(msf)} — see the breakdown for ${t}" title="MyScreenFolio · ${_ppN(_ppMsf.get(it.k).count)} rating${_ppMsf.get(it.k).count === 1 ? '' : 's'}">${mssR1(msf)}<small>MSF</small></button>`
-    : `<button type="button" class="eg-chip tp-chip-none pp-chip" onclick="_ppScore('${it.k}')" aria-haspopup="dialog" aria-label="No MyScreenFolio score yet for ${t} — see the breakdown" title="${_ppMsf.has(it.k) ? 'No MyScreenFolio ratings yet' : 'Loading…'}">—<small>MSF</small></button>`;
+    ? `<button type="button" class="eg-chip pp-chip${_ppBand(msf)}" onclick="_ppScore('${it.k}')" aria-label="MyScreenFolio ${mssR1(msf)} — see the breakdown for ${t}" title="MyScreenFolio · ${_ppN(_ppMsf.get(it.k).count)} rating${_ppMsf.get(it.k).count === 1 ? '' : 's'}">${mssR1(msf)}<small>MSF</small></button>`
+    : `<button type="button" class="eg-chip tp-chip-none pp-chip" onclick="_ppScore('${it.k}')" aria-label="No MyScreenFolio score yet for ${t} — see the breakdown" title="${_ppMsf.has(it.k) ? 'No MyScreenFolio ratings yet' : 'Loading…'}">—<small>MSF</small></button>`;
   const tmChip = tm
-    ? `<button type="button" class="eg-chip pp-chip${_ppBand(tm)}" onclick="_ppScore('${it.k}')" aria-haspopup="dialog" aria-label="TMDB ${tm} from ${_ppN(it.vc)} votes — see how MyScreenFolio rates ${t}" title="TMDB · ${_ppN(it.vc)} votes">${tm}<small>TMDB</small></button>`
+    ? `<button type="button" class="eg-chip pp-chip${_ppBand(tm)}" onclick="_ppScore('${it.k}')" aria-label="TMDB ${tm} from ${_ppN(it.vc)} votes — see how MyScreenFolio rates ${t}" title="TMDB · ${_ppN(it.vc)} votes">${tm}<small>TMDB</small></button>`
     : `<span class="eg-chip tp-chip-none pp-chip" title="Not enough votes on TMDB yet">—<small>TMDB</small></span>`;
   const bar = (v, cls, label) => v != null ? `<span class="pp-cmp ${cls}" title="${label} ${label === 'You' ? Number(v).toFixed(2) : mssR1(Number(v))}"><i style="width:${Math.max(2, Math.min(100, v * 10))}%"></i></span>` : '';
   const bars = bar(you, 'is-you', 'You') + bar(msf, 'is-msf', 'MSF') + bar(tm ? Number(tm) : null, 'is-tmdb', 'TMDB');
   return `${bars ? `<button type="button" class="pp-cmps" onclick="_ppScore('${it.k}')" tabindex="-1" aria-hidden="true">${bars}</button>` : '<span class="pp-cmps is-empty" aria-hidden="true"></span>'}
     <span class="pp-scores-r">${youChip}${msfChip}${tmChip}</span>`;
 }
-const _ppSeenHTML = it => _ppSeen.has(it.k) ? `<span class="pp-seen" title="You’ve watched this" aria-label="Watched">${icon('check', 14)}</span>` : '';
+const _ppSeenHTML = it => _ppSeen.has(it.k) ? `<span class="pp-seen" role="img" title="You’ve watched this" aria-label="Watched">${icon('check', 14)}</span>` : '';
 // one row: year (or rank) · poster · title + roles / character · ✓ · bars · You · MSF · TMDB (far right)
 function _ppRowHTML(it, lead, o = {}) {
   const ph = _ppPoster(it.poster, 'w185');
@@ -315,13 +315,13 @@ function _ppYouBoxHTML() {
   const what = D.layout === 'timeline' ? (films[0]?.media === 'tv' ? 'titles' : 'films') : 'titles';
   if (D.layout === 'timeline') {
     const pct = films.length ? Math.round(seen / films.length * 100) : 0;
-    return `<div class="pp-you"><h3 translate="no">You &amp; ${esc(short)}</h3>
+    return `<div class="pp-you"><h2 translate="no">You &amp; ${esc(short)}</h2>
       <p class="pp-you-big"><b>${seen} / ${films.length}</b><span>${what} seen</span></p>
       <span class="pp-you-bar" role="img" aria-label="${pct}% seen"><i style="width:${pct}%"></i></span>
       <div class="pp-you-tiles">${tile(two(avg), 'Your avg', avg == null ? ' is-none' : '')}${tile(queue, 'Watchlist')}${tile(Math.max(0, films.length - films.filter(it => _ppMineOf(it)).length), 'Not added')}</div></div>`;
   }
   const sorted = rated.slice().sort((a, b) => b[1] - a[1]), best = sorted[0], low = sorted.length > 1 ? sorted[sorted.length - 1] : null;
-  return `<div class="pp-you"><h3 translate="no">You &amp; ${esc(short)}</h3>
+  return `<div class="pp-you"><h2 translate="no">You &amp; ${esc(short)}</h2>
     <p class="pp-you-big"><b>${seen}</b><span>${what} seen${queue ? ` · ${queue} on watchlist` : ''}</span></p>
     <div class="pp-you-tiles">${tile(two(avg), 'Your avg', avg == null ? ' is-none' : '')}${tile(one(best?.[1] ?? null), 'Best', best ? '' : ' is-none')}${tile(one(low?.[1] ?? null), 'Lowest', low ? '' : ' is-none')}</div>
     ${best ? `<p class="pp-you-foot"><span>Best: <b translate="no">${esc(best[0].title)}</b></span>${low ? `<span>Lowest: <b translate="no">${esc(low[0].title)}</b></span>` : ''}</p>` : ''}</div>`;
@@ -857,6 +857,7 @@ mssSkeleton.define('pp-page', () => {
   const was = { p: _ppP, d: _ppD, user: _ppUser };
   try {
     _ppP = p; _ppD = _ppMake(p); _ppUser = null;
-    return _ppPageHTML(p, _ppD).replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep');
+    return _ppPageHTML(p, _ppD).replace(/ id="[^"]*"/g, '').replace(/class="(tv-tab[^"]*|tv-sec-h)"/g, 'class="$1" data-skel-keep')
+      .replace(/<h1\b/g, '<div').replace(/<\/h1>/g, '</div>');      // the sample's heading isn't a real <h1> (as on the title page)
   } finally { _ppP = was.p; _ppD = was.d; _ppUser = was.user; }
 });

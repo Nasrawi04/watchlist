@@ -92,6 +92,7 @@
         <h2 class="dd-pick-t" id="ddPickT">${mode === 'back' ? 'Dunesday is back. Same side of the screen?' : mode === 'change' ? 'Event theme' : 'It’s Dunesday week. Pick your side of the screen.'}</h2>
         <p class="dd-pick-m" id="ddPickM">Changes MSF’s look while the event is on. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'ddPickT')}
+        <p class="dd-pick-m dd-pick-fan">${MSF_FAN_NOTICE}</p>
         <button type="button" class="dd-pick-go">Use ${nameOf(picked)}</button>
       </div>`;
     const go = ov.querySelector('.dd-pick-go');

@@ -160,6 +160,7 @@ html:root:is([data-event-theme="hp-hall"], [data-event-theme="hp-night"]) body::
 .hp-pick-x { position: absolute; top: 22px; inset-inline-end: 22px; z-index: 2; color: #F6EBD2; background: rgba(7,10,26,.62); border-color: var(--hp-line); }
 .hp-pick-x:hover { background: #070A1A; color: #F6EBD2; }
 .hp-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 2px; }
+.hp-pick-fan { margin-top: 4px; font-size: 12px; }
 .hp-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 6px 2px 0; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer;
   border: 1px solid #D8B25E; background: #D8B25E; color: #1A0D06; font: 700 15px/1.2 'Manrope', var(--sans); }
 .hp-go:hover { background: #E6C77E; }

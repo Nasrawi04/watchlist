@@ -25,5 +25,7 @@
 @media (max-width:640px) {
   .sf-search.sr-bar { --sfs-h:48px; --sfs-fs:15px; }
   .sr-bar-row .lv-bar-l { flex-basis:100%; }
+  .sr-bar-row .vt-btn { width:44px; height:44px; } .sr-bar-row .vt-btn svg { width:16px; height:16px; }
+  .sr-bar-row .sf-icon-btn { min-width:44px; min-height:44px; justify-content:center; }
   .sr-sec-h h2 { font-size:20px; }
 }

@@ -60,6 +60,7 @@
 .dd-pick-x:hover { background: #050905; color: var(--p-ivory-50); }
 .dd-pick .dd-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 2px; }
 /* the one primary button: ivory on the stage, as on the Dunesday block */
+.dd-pick-fan { margin-top: 4px; font-size: 12px; }
 .dd-pick-go { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 6px 2px 0; padding: 0 18px; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
   border: 1px solid var(--p-ivory-brand); background: var(--p-ivory-brand); color: var(--p-charcoal-pine); font: 700 15px/1.2 'Manrope', var(--sans); }
 .dd-pick-go:hover { background: var(--p-ivory-50); }

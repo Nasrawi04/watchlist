@@ -693,7 +693,7 @@ const MSSProfile = (() => {
       <div class="lyr-search pf-idp-q"><span class="lyr-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input id="pfIdnQ" class="lyr-field" type="search" placeholder="Search genres…" aria-label="Search genres…" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
       <div id="pfIdnAll"></div>`;
-    document.getElementById('pfIdnTop').innerHTML = `<button type="button" class="mss-choice" data-idn="auto" aria-pressed="${!now.length}" aria-checked="${!now.length}"><span class="pf-idp-m" aria-hidden="true">${auto.name ? idEmblem(auto.key, 48) : icon('sparkles', 22)}</span>
+    document.getElementById('pfIdnTop').innerHTML = `<button type="button" class="mss-choice" data-idn="auto" aria-pressed="${!now.length}"><span class="pf-idp-m" aria-hidden="true">${auto.name ? idEmblem(auto.key, 48) : icon('sparkles', 22)}</span>
         <span class="mss-choice-t"><b>Automatic</b><small>${auto.name ? `<span>${esc(auto.name)}</span> · ` : ''}<span>From what you watch and how you rate it</span></small></span></button>
       <h3 class="pf-ph-h">Or pick your genres</h3><p class="pf-muted pf-look-note">Up to three. The first one gives you your name.</p>
       ${now.length ? `<ol class="pf-idp-mine">${now.map((g, i) => `<li><span class="pf-idp-n" aria-hidden="true">${i + 1}</span><span class="pf-idp-m" aria-hidden="true">${idEmblem(g, 48)}</span><span class="pf-idp-t"><b>${esc(by(g).label)}</b><small>${esc(by(g).name)}</small></span>

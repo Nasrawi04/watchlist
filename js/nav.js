@@ -1142,6 +1142,11 @@ function injectChrome() {
   const toastEl = document.getElementById('toast') || Object.assign(document.createElement('div'), { className: 'toast', id: 'toast' });
 
   const first = document.body.firstChild;
+  // "Skip to content": the first Tab stop on every page, past the menus to the page's own <main>
+  const skip = Object.assign(document.createElement('a'), { className: 'skip-link', href: '#main', textContent: 'Skip to content' });
+  skip.onclick = e => { e.preventDefault(); const m = document.querySelector('main'); if (!m) return; m.tabIndex = -1; m.focus({ preventScroll: true }); scrollTo(0, 0); };
+  const mainEl = document.querySelector('main'); if (mainEl) skip.href = '#' + (mainEl.id ||= 'main');      // no #main in the address: some pages use it
+  document.body.insertBefore(skip,       first);
   document.body.insertBefore(toastEl,    first);
   document.body.insertBefore(confirmEl,  first);
   document.body.insertBefore(bottomNavEl, first);
@@ -2427,7 +2432,8 @@ function _shellFooterEl() {
       </div>
     </div>
     <div class="ft-bottom"><span>Created by <b translate="no">Mohammad &amp; Narimaan</b> · © 2026 MyScreenFolio</span>
-      <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="ft-tmdb">Movie &amp; TV data from <b>TMDB</b>. This product uses the TMDB API but is not endorsed or certified by TMDB.</a></div>`;
+      <a href="https://www.themoviedb.org" target="_blank" rel="noopener" class="ft-tmdb">Movie &amp; TV data from <b>TMDB</b>. This product uses the TMDB API but is not endorsed or certified by TMDB.</a>
+      <p class="ft-fan">${MSF_FAN_NOTICE}</p></div>`;
   return f;
 }
 

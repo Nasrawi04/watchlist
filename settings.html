@@ -37,7 +37,7 @@
 <link rel="stylesheet" href="css/settings.css">
 </head>
 <body>
-<div class="page-wrap set-wrap">
+<main class="page-wrap set-wrap">
   <div class="set-shell" id="setShell">
 
     <!-- The sections: who you're signed in as, search, the 3 groups, Sign out. On phones it's the first screen. -->
@@ -62,7 +62,7 @@
       <button type="button" class="set-signout" onclick="handleLogout()"><span data-ic="arrowRight" aria-hidden="true"></span>Sign out</button>
     </nav>
 
-    <main class="set-main" id="setMain">
+    <div class="set-main" id="setMain">
 
       <!-- ══ My Profile ══ -->
       <div class="set-page" id="page-profile" data-sections="profile" hidden>
@@ -86,7 +86,7 @@
             </div>
             <div class="set-pf-body">
               <div class="set-pf-shape" id="setPhotoShape">
-                <h3 class="set-label" id="phShapeH">Show my photo as</h3>
+                <h2 class="set-label" id="phShapeH">Show my photo as</h2>
                 <div class="mss-choices" role="radiogroup" aria-labelledby="phShapeH">
                   <button type="button" role="radio" class="mss-choice" data-shape="poster" onclick="_photoShape('poster')">
                     <span class="mss-choice-pic" aria-hidden="true"></span><span class="mss-choice-t"><b>Poster</b><small>Tall, like a title’s poster</small></span></button>
@@ -519,9 +519,9 @@
         <section class="set-pane" aria-labelledby="pgT-devices" id="devicesHome"></section>
       </div>
 
-    </main>
+    </div>
   </div>
-</div>
+</main>
 
 <div class="confirm-overlay" id="delAccOverlay">
   <div class="confirm-card is-typed" role="alertdialog" aria-modal="true" aria-labelledby="delAccTitle" aria-describedby="delAccMsg">
@@ -607,7 +607,7 @@ function _whoPaint() {
   document.getElementById('setAcctAv').innerHTML = _avatarHTML(p);
   document.getElementById('setAcctName').textContent = name;
   document.getElementById('setAcctHandle').textContent = handle;
-  document.getElementById('setAcct').setAttribute('aria-label', `${name}${handle ? ' ' + handle : ''} · View your profile`);
+  document.getElementById('setAcct').setAttribute('aria-label', `${name}${handle ? ' ' + handle : ''} · View profile`);
   document.getElementById('pfName').textContent = name;
   document.getElementById('pfHandle').textContent = handle;
 }

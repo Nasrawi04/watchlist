@@ -370,7 +370,7 @@ const MSSHome = (() => {
         <div class="mh-pick-body"><small class="mh-pick-k">Tonight’s pick</small><h3 class="mh-pick-t" translate="no">${esc(e.title)}</h3>
           <p class="mh-pick-sub">${esc([e.year ? String(e.year).slice(0, 4) : '', t.label, mssMetaOf(e).long].filter(Boolean).join(' · '))}</p>
           ${why.length ? `<ul class="mh-pick-why">${why.map(r => `<li>${icon(r[0], 13)}<span>${esc(r[1])}</span></li>`).join('')}</ul>` : ''}</div></div>
-      <div class="mh-pick-acts">${guest ? join('Get started') : btn('is-primary', 'Start', 'Start watching ' + e.title, `MSSHome.act.start(${id})`, 'play')}${btn('', 'Again', 'Pick another title', 'MSSHome.again()', 'refresh-cw')}</div>`;
+      <div class="mh-pick-acts">${guest ? join('Get started') : btn('is-primary', 'Start', 'Start watching ' + e.title, `MSSHome.act.start(${id})`, 'play')}${btn('', 'Again', 'Again: pick another title', 'MSSHome.again()', 'refresh-cw')}</div>`;
   }
   function again() { rollPick(); draw('pick'); const b = document.querySelector('#mhw-pick .mh-pick-acts .lc-btn:last-child'); b?.focus(); }
   async function pickPanel() {

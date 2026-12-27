@@ -590,14 +590,14 @@ function _libScoreCls(s){ return mssTierCls(s); }
 function _libGlanceBody(g){
   var loc = MSSI18n.locale, timeLabel = _libMixedCat ? 'Watch time' : 'Movie time';
   var days = g.mins >= 1440 ? '≈ ' + (g.mins / 1440).toFixed(1) + ' days' : 'of movies';
-  var kpi = function(l, v, sub){ return '<div class="lg-kpi"><dt>'+l+'</dt><dd><b>'+_libEsc(v)+'</b>'+(sub ? '<small>'+_libEsc(sub)+'</small>' : '')+'</dd></div>'; };
+  var kpi = function(l, v, sub){ return '<dl class="lg-kpi"><dt>'+l+'</dt><dd><b>'+_libEsc(v)+'</b>'+(sub ? '<small>'+_libEsc(sub)+'</small>' : '')+'</dd></dl>'; };   // each tile its own dl: the average's has its ring beside it, which one shared dl can't hold
   var tiles = [[LIB_CAT !== 'movies', kpi('Episodes', g.eps.toLocaleString(loc), 'watched')], [LIB_CAT !== 'tv', kpi(timeLabel, _libFmtMins(g.mins), days)],
     [true, kpi('Rated 9+', g.nine, g.rated ? Math.round(g.nine / g.rated * 100) + '% of rated' : 'none rated yet')], [true, kpi('Titles', g.titles.toLocaleString(loc), (g.done || 0) + ' watched')]]
     .filter(function(t){ return t[0]; }).slice(0, 3).map(function(t){ return t[1]; }).join('');
-  var avgTile = '<div class="lg-kpi is-avg"><span class="lg-ring">'+_libRing(g.avg, 60)+'</span><span class="lg-kpi-t"><dt>Avg score</dt><dd><b class="'+mssTierCls(g.avg).trim()+'">'+(g.avg == null ? '—' : g.avg.toFixed(2))+'</b><small>'+g.rated+' rated</small></dd></span></div>';
+  var avgTile = '<div class="lg-kpi is-avg"><span class="lg-ring">'+_libRing(g.avg, 60)+'</span><dl class="lg-kpi-t"><dt>Avg score</dt><dd><b class="'+mssTierCls(g.avg).trim()+'">'+(g.avg == null ? '—' : g.avg.toFixed(2))+'</b><small>'+g.rated+' rated</small></dd></dl></div>';
   var maxB = Math.max.apply(null, g.bands.map(function(b){ return b[1]; }).concat([1]));
   var typeTotal = g.types ? g.types.reduce(function(a, t){ return a + t[1]; }, 0) : 0;
-  return '<dl class="lg-kpis">'+avgTile+tiles+'</dl>'
+  return '<div class="lg-kpis">'+avgTile+tiles+'</div>'
     + '<div class="lg-cols">'
     + '<div class="lg-col">'
       + '<h3 class="lg-h">'+((LIB_READONLY && !LIB_GUEST) ? _libPro().Their+' scores' : 'Your scores')+' <span>'+g.rated+' rated</span></h3>'

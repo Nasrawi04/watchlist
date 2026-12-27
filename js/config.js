@@ -3469,6 +3469,8 @@ function mssCommentsStripHTML(onclick) {
 /* The List · Grid · Focus switch above a list of titles (a list, the Ratings curve's page, Discover lists, Browse Results);
    fn: a global function's name, called with 'list' | 'grid' | 'focus'; noFocus: List and Grid only (Search).
    The Library has its own look for it (library-view.js). */
+/* The fan-project notice: the footer (nav.js) and wherever a film or series theme is picked (js/events.js, events/) */
+const MSF_FAN_NOTICE = 'MyScreenFolio is an independent fan project. It isn’t affiliated with, endorsed or sponsored by any studio, network or rights holder. Titles, characters and logos belong to their owners.';
 function mssGridSwitchHTML(view, fn, noFocus) {
   return [['list', 'List view', 'list'], ['grid', 'Grid view', 'grid'], ...(noFocus ? [] : [['focus', 'Focus view', 'focusview']])].map(([v, l, ic]) =>
     `<button type="button" class="vt-btn${view === v ? ' active' : ''}" onclick="${fn}('${v}')" title="${l}" aria-label="${l}" aria-pressed="${view === v}">${icon(ic, 13)}</button>`).join('');
@@ -4794,7 +4796,7 @@ const MSSDialog = (() => {
     if (ev.key !== 'Tab') return;
     const card = cardOf(ov), active = document.activeElement;
     if (active && active !== document.body && !card.contains(active)) return;   // focus is somewhere else on purpose
-    const items = [...card.querySelectorAll(FOCUSABLE)].filter(visible);
+    const items = [...card.querySelectorAll(FOCUSABLE)].filter(el => visible(el) && el.tabIndex >= 0);   // only what Tab stops at: counting a tabindex=-1 one as the last let Tab out of the popup
     if (!items.length) { ev.preventDefault(); focusEl(card); return; }
     const first = items[0], last = items[items.length - 1];
     const outside = !card.contains(active);              // nothing focused yet (body)

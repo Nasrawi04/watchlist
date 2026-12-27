@@ -401,12 +401,13 @@ button.set-nav { width:100%; border:0; background:none; text-align:start; cursor
 @media (max-width:900px) {
   .set-wrap { padding-inline:clamp(14px, 4vw, 24px); }
   .set-shell { grid-template-columns:minmax(0, 1fr); min-height:0; }
-  .set-rail { position:static; max-height:none; overflow:visible; padding:16px 0 0; border:0; gap:12px; }
+  .set-rail { position:static; z-index:auto; max-height:none; overflow:visible; padding:16px 0 0; border:0; gap:12px; }
   .set-main { display:none; padding:12px 0 0; }
   .set-shell.is-open .set-main { display:block; }
   .set-shell.is-open .set-rail { display:none; }
   /* the top bar has the name and the one Back (nav.js): the page's own title is kept for screen readers only */
   .set-back, .set-door-page .set-back { display:none; }
+  .set-root-head { display:block; }   /* or phones have no heading at all */
   .set-root-head, .set-head { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .set-lede, .set-trail { display:none; }
   .set-acct { min-height:64px; }

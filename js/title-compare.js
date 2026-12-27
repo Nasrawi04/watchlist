@@ -34,6 +34,7 @@ const MSSTitleCompare = (() => {
       const e = entry(c.dataset.id); if (!e) return;
       const ok = canPick(e), on = picks.includes(e.id);
       c.classList.add('tc-card'); c.classList.toggle('is-picked', on); c.classList.toggle('is-off', !ok);
+      if (c.getAttribute('role') === 'button') { c.dataset.tcRole = c.getAttribute('tabindex') ?? ''; c.setAttribute('role', 'group'); c.removeAttribute('tabindex'); }   // the tick is the button while you pick
       let t = c.querySelector(':scope > .tc-tick');
       if (!t) { t = document.createElement('button'); t.type = 'button'; t.className = 'tc-tick'; t.innerHTML = TICK; c.append(t); }
       const s = liveScore(e), label = e.title + (s != null ? ', ' + Number(s).toFixed(2) : '');
@@ -45,7 +46,8 @@ const MSSTitleCompare = (() => {
     const b = document.querySelector('.lib-cmp-btn'); if (b) { b.classList.add('is-on'); b.setAttribute('aria-pressed', 'true'); }
   }
   function unpaint() {
-    document.querySelectorAll('.tc-card').forEach(c => { c.classList.remove('tc-card', 'is-picked', 'is-off'); c.querySelector(':scope > .tc-tick')?.remove(); });
+    document.querySelectorAll('.tc-card').forEach(c => { c.classList.remove('tc-card', 'is-picked', 'is-off'); c.querySelector(':scope > .tc-tick')?.remove();
+      if (c.dataset.tcRole != null) { c.setAttribute('role', 'button'); if (c.dataset.tcRole) c.setAttribute('tabindex', c.dataset.tcRole); delete c.dataset.tcRole; } });
     document.querySelectorAll('[data-tc-inert]').forEach(k => { k.inert = false; delete k.dataset.tcInert; });
     const b = document.querySelector('.lib-cmp-btn'); if (b) { b.classList.remove('is-on'); b.setAttribute('aria-pressed', 'false'); }
   }

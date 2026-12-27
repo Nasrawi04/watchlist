@@ -611,7 +611,7 @@ const MSSChallenges = (() => {
               <input id="chfQ" data-recents="titles" type="search" class="sf-search-input" placeholder="Search movies and shows to add…" aria-label="Search movies and shows to add" autocomplete="off" spellcheck="false" enterkeyhint="search"
                 oninput="this.closest('.sf-search').classList.toggle('has-q', !!this.value);MSSChallenges._q(this.value)" onkeydown="if(event.key==='Enter')event.preventDefault()">
               <button type="button" class="sf-search-clear" aria-label="Clear search" onclick="const i=this.parentElement.querySelector('input');i.value='';i.dispatchEvent(new Event('input'));i.focus()">${icon('x', 14)}</button>
-              <button type="button" class="sf-search-go" onclick="const i=this.parentElement.querySelector('input');MSSChallenges._q(i.value);i.focus()">${icon('search', 16)}<span>Search</span></button>
+              <button type="button" class="sf-search-go" aria-label="Search" onclick="const i=this.parentElement.querySelector('input');MSSChallenges._q(i.value);i.focus()">${icon('search', 16)}<span>Search</span></button>
             </div><div class="mn-hits" id="chfHits"></div></div>
           <div id="chfChosen"></div>
         </div>

@@ -322,7 +322,7 @@
 .cp-listsec .fr-sec-title { margin-bottom:12px; }
 .cp-pairs { list-style:none; margin:0; padding:4px 14px; border-radius:16px; background:var(--card); border:0.5px solid var(--border); }
 .cp-pair { display:grid; grid-template-columns:36px minmax(0, 1fr) 54px 64px 46px; align-items:center; gap:12px; padding:10px 0; cursor:pointer; }
-.cp-pair + .cp-pair { border-top:0.5px solid var(--border); }
+.cp-row + .cp-row .cp-pair { border-top:0.5px solid var(--border); }
 .cp-pair:hover .cp-pair-title { color:var(--olive-light); }
 .cp-pair:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; border-radius:8px; }
 .cp-pair-poster { width:36px; height:54px; border-radius:4px; position:relative; overflow:hidden; background:var(--bg-3); }
