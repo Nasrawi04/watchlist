@@ -118,7 +118,6 @@ const MSSHome = (() => {
   /* ══ Data ══ */
   const D = { entries: null, friends: null, sched: null, newEps: {}, recs: null, viewed: null, medals: null, otd: null, pick: null, pickSkip: new Set(), wl: null };
   const isMovie = e => mssIsMovieEntry(e);
-  const doneAt = e => e.completed_at || e.completed_date || '';
   const ymd = d => { const x = new Date(d); return isNaN(x) ? null : x; };
   const byUpdated = (a, b) => String(b.updated_at || b.created_at || '') > String(a.updated_at || a.created_at || '') ? 1 : -1;
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -143,7 +142,7 @@ const MSSHome = (() => {
     const eps = list.filter(e => !isMovie(e) && e.status !== 'queue').reduce((a, e) =>
       a + (mssSeasonsWatched(e).length ? mssAnthologyEpsNow(e)   // an anthology: only the seasons you watched
         : (e.status === 'completed' || e.status === 'ongoing') ? (Number(e.total_eps) || Number(e.watched) || 0) : (Number(e.watched) || 0)), 0);
-    const now = new Date(), month = done.filter(e => { const d = ymd(doneAt(e)); return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); }).length;
+    const month = done.filter(e => { return mssDoneDay(e).slice(0, 7) === mssToday().slice(0, 7); }).length;
     const year = MSSGoal.count(list);   // the Year goal's count — the same one your Profile shows (year-goal.js)
     return { avg: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, rated: scores.length, scores, done: done.length, eps,
       queue: list.filter(e => e.status === 'queue').length, month, year };
@@ -382,7 +381,7 @@ const MSSHome = (() => {
   function wRated() {
     const list = all().flatMap(e => mssWholeScore(e) != null ? [e] : mssSeasonCards([e]))   // (a show you scored before its seasons had scores: still one card)
       .filter(e => (e.status === 'completed' || e.status === 'ongoing') && liveScore(e) != null)
-      .sort((a, b) => String(doneAt(b) || b.updated_at || '') > String(doneAt(a) || a.updated_at || '') ? 1 : -1).slice(0, 8);
+      .sort((a, b) => String(mssDoneKey(b) || b.updated_at || '') > String(mssDoneKey(a) || a.updated_at || '') ? 1 : -1).slice(0, 8);
     const h = head('rated', '', more('library.html?sec=watched', 'Watched'));
     if (!list.length) return h + empty('watched', 'Nothing rated yet', 'Rate a title you’ve finished and your latest scores line up here.');
     // a rail like Friends activity — the same gaps, the rest scroll (owner, 27 Nov 2026)

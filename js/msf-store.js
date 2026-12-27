@@ -172,8 +172,12 @@ const MSFStore = (() => {
   }
   // back to a tab after a while (the laptop woke up, you were on your phone): check, and redraw what changed
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && rows && !fresh()) sync().then(ch => { if (ch) announce(); }).catch(() => {});
+    if (document.visibilityState === 'visible') catchUp();
   });
+  // …at once when another tab changed something meanwhile, or Back brought this page back as it was before you changed
+  // something on the next one (a day in the Diary: the Library showed the old one until a reload — owner, 27 Dec 2026)
+  addEventListener('pageshow', ev => { if (ev.persisted) catchUp(); });
+  function catchUp() { if (rows && (dirtyHere || dirtyFlag() || !fresh())) sync().then(ch => { if (ch) announce(); }).catch(() => {}); }
   function forget(id) {
     if (id && id === uid) { rows = null; meta = null; }
     try { indexedDB.deleteDatabase(dbName(id)); } catch {}

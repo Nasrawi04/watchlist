@@ -23,12 +23,10 @@ const MSSGoal = (() => {
   const clean = g => g && Number(g.n) > 0 ? { year: Number(g.year) || thisYear(), n: Math.min(9999, Math.round(Number(g.n))) } : null;
   const active = g => { const x = clean(g); return x && x.year === thisYear() ? x : null; };
 
-  const doneAt = e => e.completed_at || e.completed_date || '';
   function count(entries, y = thisYear()) {
     return (entries || []).filter(e => {
       if (e.status !== 'completed' && e.status !== 'ongoing') return false;
-      const d = new Date(doneAt(e));
-      return !isNaN(d) && d.getFullYear() === y;
+      return mssDoneDay(e).slice(0, 4) === String(y);                       // the day it was watched (config.js), not its moment in UTC
     }).length;
   }
   function stats(done, n) {

@@ -518,8 +518,7 @@ function _libGlance(list){
     .map(function(b){ return [b[0], scores.filter(b[1]).length, mssTierCls(b[2]).trim()]; });
   var types = !LIB_CAT ? [['Movies','movies'],['TV Shows','tv'],['Anime','anime'],['Cartoons','cartoons']].map(function(t){ return [t[0], list.filter(function(e){ return e.cat === t[1]; }).length, t[1]]; })
     : _libMixedCat ? [['Shows', list.filter(function(e){ return !mssIsMovieEntry(e); }).length, 'tv'], ['Movies', list.filter(mssIsMovieEntry).length, 'movies']] : null;
-  var recent = done.slice().sort(function(a, b){ return String(b.completed_at || b.completed_date || '') > String(a.completed_at || a.completed_date || '') ? 1 : -1; })
-    .filter(function(e){ return e.completed_at || e.completed_date; }).slice(0, 5);
+  var recent = done.slice().filter(mssDoneDay).sort(function(a, b){ return mssDoneKey(b).localeCompare(mssDoneKey(a)); }).slice(0, 5);
   // Recently added (owner, 28 Nov 2026 — as Letterboxd / Serializd): what you watched and rated (unrated ones are left out), by the day you logged it on MSF,
   // so a film from ten years ago that you rate today is at the top even though it isn't a recent finish
   var added = done.filter(function(e){ return e.created_at && liveScore(e) != null; }).sort(function(a, b){ return String(b.created_at) > String(a.created_at) ? 1 : -1; }).slice(0, 5);
@@ -610,7 +609,7 @@ function _libGlanceBody(g){
     // five finished, five added (owner, 28 Nov 2026) in the phone's panel; the page's own card shows the latest three of each (style.css, 26 Dec 2026)
     + '<div class="lg-cols lg-recent">'
       + '<div class="lg-col lg-recent-part"><h3 class="lg-h">Recently finished '+(LIB_READONLY ? '' : '<a class="lg-link" href="diary.html">Diary <span aria-hidden="true">→</span></a>')+'</h3>'
-        + (g.recent.length ? _libRecList(g.recent, function(e){ return _libDate(e.completed_at || e.completed_date); }) : '<p class="lg-none">Nothing finished yet.</p>')+'</div>'
+        + (g.recent.length ? _libRecList(g.recent, function(e){ return _libDate(mssDoneDay(e)); }) : '<p class="lg-none">Nothing finished yet.</p>')+'</div>'
       + '<div class="lg-col lg-recent-part"><h3 class="lg-h">Recently added</h3>'
         + ((g.added || []).length ? _libRecList(g.added, function(e){ return 'Added ' + _libAddedDate(e.created_at); }) : '<p class="lg-none">Nothing added yet.</p>')+'</div>'
     + '</div>';

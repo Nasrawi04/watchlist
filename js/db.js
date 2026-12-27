@@ -250,6 +250,7 @@ async function saveEntry(payload, userId, existingId) {
   if (payload.note_visibility) record.note_visibility = payload.note_visibility;
   // notes left out (undefined): the saved note isn't touched at all — whoever can see it (msf-v267; NULL would clear an Anyone note, 069)
   if (payload.notes === undefined && existingId) delete record.notes;
+  if (payload.completed_date === undefined && existingId) delete record.completed_date;   // left out: the saved day stays (the Edit page, sql/200)
   if (payload.visibility) record.visibility = payload.visibility;               // who can see this title (073)
 
   if (existingId) {

@@ -91,7 +91,7 @@ const MSSSchedule = (() => {
   const latest = (d, before = '~') => [d.last, d.next].filter(x => x?.air && x.air <= ymd(new Date()) && x.air < before).sort((a, b) => b.s - a.s || b.n - a.n)[0];
   // The day you'd seen all there was: the day you finished, or the day you said so here if that's later (an old favourite added or
   // marked today with a 2020 date: everything out by today is seen). progress_at: the database's, when its status or place last changed
-  const doneDay = e => [e.completed_at || e.completed_date, e.progress_at, e.created_at, e.ratings?._caught?.on].filter(Boolean).map(x => ymd(new Date(x))).sort().pop() || '';
+  const doneDay = e => [mssDoneDay(e), ...[e.progress_at, e.created_at, e.ratings?._caught?.on].filter(Boolean).map(x => ymd(new Date(x)))].sort().pop() || '';
   /* A Watched show with a new season since (owner, 18 Dec 2026) → { s, n, air: the latest episode, caught: { s, n } where you were,
      sizes: aired episodes by season, more: how many are new } or null. A season that started after doneDay; or, for shows TMDB
      keeps as one long season (anime), episodes after a break of 45 days or more — never just the last weeks of a season. */

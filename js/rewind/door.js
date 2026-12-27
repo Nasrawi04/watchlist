@@ -15,7 +15,7 @@ const MSSRewindDoor = (() => {
   }
   /* three of the year's best, for the fan of cards */
   function posters(entries, YEAR) {
-    const year = e => String(e.completed_at || e.completed_date || '').slice(0, 4) === String(YEAR), has = (entries || []).filter(e => e.poster_url && !e._show), mine = has.filter(year);
+    const year = e => mssDoneDay(e).slice(0, 4) === String(YEAR), has = (entries || []).filter(e => e.poster_url && !e._show), mine = has.filter(year);
     return (mine.length >= 3 ? mine : has).slice().sort((a, b) => (Number(b.final_score) || 0) - (Number(a.final_score) || 0)).slice(0, 3).map(e => safeURL(String(e.poster_url).replace(/(image\.tmdb\.org\/t\/p\/)[^/]+/, '$1w342'))).filter(Boolean);
   }
   function html(entries, preview, YEAR, home) {

@@ -753,12 +753,25 @@ async function _deWDFetch(id) {
   (data || []).forEach(r => { if (!out[r.rewatch_no]) out[r.rewatch_no] = { id: r.id, date: r.watched_date, time: r.watched_at ? _deWDHHMM(r.watched_at) : null }; });
   return out;
 }
+// …and a show whose last episode was never marked as its finish (To Be Continued; finished again after a new season): that
+// episode is the title's day, as in the database (_diary_finish, sql/200)
+async function _deWDRows(e) {
+  const out = await _deWDFetch(e.id), k = mssRewatchCount(e);
+  if (mssIsMovieEntry(e) || !['completed', 'ongoing'].includes(e.status) || Array.isArray(e.ratings?._seasons_watched) || Object.keys(e.ratings?._seasons || {}).length) return out;
+  const { data, error } = await sb.from('diary_watches').select('id, season, episode, completes_title, watched_date, watched_at').eq('entry_id', e.id).eq('rewatch_no', k)
+    .order('season', { ascending: false, nullsFirst: true }).order('episode', { ascending: false }).order('completes_title', { ascending: false }).order('created_at', { ascending: false }).limit(1);
+  if (error) throw error;
+  const l = data?.[0], s = Number(e.season) || 0;
+  if (l && l.season != null && !l.completes_title && (e.status === 'ongoing' || (s && (l.season > s || (l.season === s && Number(e.episode) && l.episode >= Number(e.episode))))))
+    out[k] = { id: l.id, date: l.watched_date, time: l.watched_at ? _deWDHHMM(l.watched_at) : null };
+  return out;
+}
 async function _deWDLoad(e) {
   if (_deK?.wd.ok) { _deWD = _deK.wd; return _deWDRender(false, _deK.rows); }      // back from a season: as you left it
   const W = _deWD = { saved: {}, ids: {}, on: false, n: 0, count: e?.id ? mssRewatchCount(e) : 1 };
   if (!e?.id || _deSz) return _deWDRender();
   try {
-    const rows = await _deWDFetch(e.id);
+    const rows = await _deWDRows(e);
     if (_deWD !== W) return;
     _deWD.ids = Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, r.id]));
     _deWD.saved = Object.fromEntries(Object.entries(rows).map(([k, r]) => [k, { date: r.date, time: r.time }]));
@@ -767,6 +780,8 @@ async function _deWDLoad(e) {
   await _deWDRender(true);
   if (_deWD !== W) return;
   W.ok = true; W.shown = _deWDRead();                          // the rows as first shown: _deWDSave adds only a watch you changed
+  const day = W.on && W.saved[W.n]?.date;                       // the Diary's day is the title's (owner, 27 Dec 2026)
+  if (day && day !== _parseCompletedDate()) { mssDateSet('dC', day, true); if (_deSaved) _deSaved.watchedOn = day; }
   if (_deSaved) { _deSaved.wd = _deWDState(); _deChanged(); }    // read from the Diary — not your changes
 }
 // draw the rows (keeps what you've typed); fresh: from what's saved
@@ -780,7 +795,7 @@ async function _deWDRender(fresh, rows) {
   if (typeof MSSDiary === 'undefined') await mssLoadScript('js/diary.js');
   if (_deWD !== W) return;
   const latestIso = _parseCompletedDate();
-  const val = k => k === n ? { date: keep[k]?.date || latestIso, time: keep[k] ? keep[k].time : _deWD.saved[k]?.time || null }   // the latest: the title's Watched on
+  const val = k => k === n ? { date: keep[k]?.date || (fresh && _deWD.saved[k]?.date) || latestIso, time: keep[k] ? keep[k].time : _deWD.saved[k]?.time || null }   // the latest: the title's Watched on — the Diary's day first
     : keep[k] || _deWD.saved[k] || { date: null, time: null };
   const vals = {}; for (let k = 1; k <= n; k++) vals[k] = val(k);
   _deWD.n = n;
@@ -825,14 +840,19 @@ async function _deWDRenumber(e, count) {
     if (error) throw error;
   }
 }
-async function _deWDSave(e) {
+// you left the latest watch's day as it was on a title already finished: the save says nothing about it, so a page opened
+// before you changed that day in the Diary can't put the old one back
+const _deWDSame = status => !!(_detId && _deWD.on && _deWD.ok && _detEntry?.completed_date && _deWD.shown?.[_deWD.n]?.date && _deWDIso(_deWD.n) === _deWD.shown[_deWD.n].date
+  && ['completed', 'ongoing'].includes(status) && ['completed', 'ongoing'].includes(_originalStatus));
+async function _deWDSave(e, same) {
   if (!_deWD.on || !e?.id) return;
   if (mssRewatchCount(e) < (_deWD.count || 1)) await _deWDRenumber(e, mssRewatchCount(e));
-  const ids = await _deWDFetch(e.id).catch(() => ({}));          // as the Diary has them now (the save may have just logged one, 112)
+  const ids = await _deWDRows(e).catch(() => ({}));          // as the Diary has them now (the save may have just logged one, 112)
   // an empty time keeps the Diary's own (a watch logged just now keeps its time) — unless you cleared one that was saved
   const now = _deWDRead(), want = k => ({ date: now[k].date || null, time: now[k].time || (_deWD.saved[k]?.time ? null : ids[k]?.time || null) });
   // a watch the Diary doesn't have, and you left as it was, stays out of it (you may have removed it there; its day here is only the title's Watched on)
-  const left = k => !ids[k] && !!_deWD.shown?.[k] && JSON.stringify(_deWD.shown[k]) === JSON.stringify(now[k]);
+  // same (_deWDSame): nothing moved in this save, so any watch you left as it was keeps what the Diary has now
+  const left = k => (same || !ids[k]) && !!_deWD.shown?.[k] && JSON.stringify(_deWD.shown[k]) === JSON.stringify(now[k]);
   const changed = Object.keys(now).map(Number).filter(k => !left(k)).filter(k => want(k).date !== (ids[k]?.date || null) || want(k).time !== (ids[k]?.time || null));
   for (const k of changed) {
     const { date, time } = want(k), at = date && time ? new Date(`${date}T${time}:00`).toISOString() : null, id = ids[k]?.id;
@@ -2196,7 +2216,7 @@ async function _deSaveShow(quiet) {
     notes:         noteEdits ? undefined : noteText,   // left out: the saved note isn't touched (NULL would clear an Anyone note, 069) — per watch below
     note_visibility: document.getElementById('dNoteVis')?.value,
     visibility:    document.getElementById('dTitleVis')?.value,
-    completed_date: _parseCompletedDate(),
+    completed_date: _deWDSame(status) ? undefined : _parseCompletedDate(),      // left out: the saved day isn't touched
     ratings:       ratingsWithType,
     tmdb_id:       _pendingTmdbId,
     tmdb_type:     _pendingTmdbType,
@@ -2213,14 +2233,15 @@ async function _deSaveShow(quiet) {
     // what it was before this save — Undo saves that back (a title you're adding for the first time has nothing to go back to)
     const before = _detId && _detEntry ? { ..._detEntry } : null, scoreBefore = _deSavedScore, notesBefore = _detNotesSaved;
     if (_detId && (_detEntry?.status === 'ongoing' || mssBack(_detEntry)) && !isMovie && !_deSz && !mssIsAnthology(_detEntry) && _dePosOn()) await mssSavePlace(_detEntry, _detUser.id);   // your place first, so the Diary logs only what you watch from here
-    const saved = await saveEntry(payload, _detUser.id, _detId);
+    const sameDay = _deWDSame(status), saved = await saveEntry(payload, _detUser.id, _detId);
     _detId = saved.id;
+    if (before && sameDay) before.completed_date = saved.completed_date;      // Undo: not a day you've changed in the Diary since
     _detEntry = { ..._detEntry, ...saved, notes: saved.notes ?? _detEntry?.notes };
     // each watch's note you changed, on its own (the others never touched)
     for (const w of noteWs) await mssSaveWatchNote(_detEntry, w, noteEdits[w].notes, { spoiler: noteEdits[w].spoiler });
     if (noteWs.length) await _deNoteInit(_detEntry, _deNSel);
     // each watch's day and time → its watch in the Diary (msf-v263)
-    await _deWDSave(_detEntry).catch(err => { console.error('Watch dates:', err); showToast('Saved — but a watch’s day didn’t save. Try again.', 'err'); });
+    await _deWDSave(_detEntry, sameDay).catch(err => { console.error('Watch dates:', err); showToast('Saved — but a watch’s day didn’t save. Try again.', 'err'); });
     if (status === 'queue' && _deEl('dPrio')) await MSSPriority.set(_detEntry, _deEl('dPrio').value || null)   // Watchlist priority (sql/144)
       .catch(err => { console.error('Watchlist priority:', err); showToast('Saved — but its priority didn’t save. Try again.', 'err'); });
     _originalStatus = status; // update so re-saves don't re-trigger popup

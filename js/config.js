@@ -203,7 +203,7 @@ function mssReloadKept() { mssMarkReturn(); location.reload(); }
 const _MSS_READ_RPC = /\/rest\/v1\/rpc\/(get_|is_|search|check|list_|count_|admin_(find|overview|user_detail|recent|flagged|picture_queue|unstarred|language_requests|title)|(session_alive|mss_my_status|my_age|member_medal|shell_summary|msg_unread_count|challenge_finishes|challenge_pick_options)\b)/;
 // Writes that can change your titles → MSFStore catches up: those tables (directly, or through their diary / episode
 // triggers) and the only database functions that change them (found in sql/: imports, linking to TMDB, two admin tools)
-const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
+const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|save_season|remove_season|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
 async function _mssFetch(input, init = {}) {
   const url = typeof input === 'string' ? input : input?.url || String(input);
   const method = String(init.method || input?.method || 'GET').toUpperCase();
@@ -3367,6 +3367,15 @@ function mssSeasonPicks(e, n, own = true) {
   return { _favorites: r._favorites || from(F), _lowlights: r._lowlights || from(L) };
 }
 const mssSeasonTitle = (e, n) => `${e?.title || ''} S${n}`;
+/* The day a title was watched, 'YYYY-MM-DD' ('' = none): completed_date, your own calendar day, the same one the Diary has (sql/200).
+   Never cut it out of completed_at: that's a moment in UTC, so a film at 1 am in Dubai would read as the day before.
+   mssDoneKey: for sorting by it — the day, then the moment on that day */
+function mssDoneDay(e) {
+  if (e?.completed_date) return String(e.completed_date).slice(0, 10);
+  const d = e?.completed_at ? new Date(e.completed_at) : null;
+  return d && !isNaN(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+}
+const mssDoneKey = e => { const d = mssDoneDay(e); return d && d + ' ' + (e.completed_at ? new Date(e.completed_at).toISOString() : ''); };
 function mssSeasonCard(e, n) {
   const st = mssSeasonState(e, n) || { status: 'queue', episode: 0 }, row = _mssSeasonRow(e, n) || {}, size = _mssSizes(e)[n - 1] || 0, R = e.ratings || {};
   const at = !['completed', 'ongoing'].includes(e.status) && (Number(e.season) || 1) === n, keep = {};
