@@ -4400,7 +4400,7 @@ const MSSOrder = (() => {
   const watchedOn = e => String(e?.completed_date || e?.completed_at || '').slice(0, 10) || null;
   const releasedOn = e => String(e?.released || e?.release_date || e?.first_air_date || e?.year || '').slice(0, 10) || null;
   // The value a mode sorts by (null = unknown → last); desc = bigger first. Ratings: the list owner's own
-  // score, else TMDB's (a Discover pick, or a title they haven't rated — MSSList.tmdbScore, list-popup.js)
+  // score, else TMDB's for a Discover pick (MSSList.tmdbScore, list-popup.js); a library title they haven't rated has none
   function orderValue(e, mode) {
     if (mode === 'highest' || mode === 'lowest') {
       const v = liveScore(e) ?? (typeof MSSList !== 'undefined' ? MSSList.tmdbScore(e) : null);

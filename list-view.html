@@ -107,8 +107,8 @@ const _lvViewKey = 'msf_list_view_' + (_lvListId || '');
 let _lvView = (() => { try { const v = localStorage.getItem(_lvViewKey); return v === 'list' || v === 'focus' ? v : 'grid'; } catch { return 'grid'; } })();
 const _lvOwn = () => !!_lvUser && !!_lvList && _lvList.user_id === _lvUser.id;
 const _lvIsTmdbOnly = e => typeof e.id === 'string' && e.id.startsWith('tmdb:');
-// A title's score on a list: the list owner's own rating, else TMDB's (one added from Discover, or one they
-// haven't rated) — on the cards, in Sort › Ratings and its rank numbers, and in the Score filter
+// A title's score on a list: the list owner's own rating, TMDB's for one added from Discover, none for a library
+// title they haven't rated (owner, 27 Dec 2026) — on the cards, in Sort › Ratings and its rank numbers, and in the Score filter
 const _lvMine = e => _lvIsTmdbOnly(e) ? null : liveScore(e);
 const _lvTmdb = e => _lvMine(e) == null ? MSSList.tmdbScore(e) : null;
 const _lvScore = e => _lvMine(e) ?? MSSList.tmdbScore(e);
@@ -296,7 +296,7 @@ function _lvHero() {
   $('lvDesc').textContent = l.description || '';
   $('lvDesc').hidden = !l.description;
   // Stats: titles · average (when there are ratings) · ordered by · updated (the last saved edit — sql/124)
-  const scores = _lvItems.map(_lvScore).filter(v => v != null);   // their own scores, TMDB's for the rest
+  const scores = _lvItems.map(_lvScore).filter(v => v != null);   // their own scores, TMDB's for Discover picks
   const avg = scores.length ? scores.reduce((a, b) => a + Number(b), 0) / scores.length : null;
   const order = l.sort_mode && l.sort_mode !== 'picked' ? MSSList.orderLabel(l.sort_mode) : own ? 'Your order' : `@${p.username || 'user'}’s order`;
   const stat = (k, v) => `<div class="lh-stat"><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -550,8 +550,6 @@ async function _lvLoad() {
     }
     await MSSList.hydrate([list]);
     const look = id => MSSList.isTmdbId(id) ? MSSList.tmdb(id) : map[id];
-    // ordered by rating: TMDB's scores for their unrated titles first, so those slot in by score (not last)
-    if (list.sort_mode === 'highest' || list.sort_mode === 'lowest') await MSSList.loadScores(entryIds.map(id => map[id]).filter(e => e && liveScore(e) == null)).catch(() => {});
     // A list set to an order (Ratings Highest, Date Watched…) shows in it even if a score changed since it was
     // last saved; your own is saved that way too (db.js keeps it so from now on)
     if (MSSOrder.reorder(list, list.sort_mode, id => look(id) || null) && _lvOwn())
@@ -670,8 +668,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (_lvParams.get('edit') && (_lvOwn() || _lvShared)) return _lvEdit(list);
     _lvShow();
     _lvHandleJoinLink();
-    // TMDB's scores for the titles the owner hasn't rated (Discover picks already have theirs): then drawn again
-    MSSList.loadScores(_lvItems.filter(e => _lvMine(e) == null)).then(got => { if (got) { _lvHero(); _lvRenderGrid(); } }, () => {});
   });
 });
 </script>

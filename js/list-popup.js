@@ -22,8 +22,8 @@
    MSSList.tmdb(id) resolves those from a device cache (14 days, shared by
    every page), and MSSList.hydrate(lists) fetches any that are missing —
    resolves true when something new arrived (re-render then).
-   Each lookup keeps TMDB's score too: MSSList.tmdbScore(e) — for a Discover pick,
-   or (after MSSList.loadScores(entries)) a library title nobody has rated.
+   Each lookup keeps TMDB's score too: MSSList.tmdbScore(e), for a Discover pick only —
+   a library title shows its owner's rating or none (owner, 27 Dec 2026).
 ═══════════════════════════════════════════════════════════════ */
 
 const MSSList = (() => {
@@ -80,15 +80,9 @@ const MSSList = (() => {
     for (let i = 0, n = Math.max(0, ...all.map(x => x.length)); i < n; i++) all.forEach(x => { const id = x[i]; if (isTmdbId(id) && stale(id) && !pending.has(id)) need.add(id); });
     return fetchAll(need);
   }
-  // TMDB's score for a list item: a Discover pick's own, or a library title's (by its TMDB id) once loadScores has it
-  const keyOf = e => !e ? null : isTmdbId(e.id) ? e.id
-    : e.tmdb_id ? `tmdb:${e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv')}:${Number(e.tmdb_id)}` : null;
-  const tmdbScore = e => { const k = keyOf(e); return (k && cache[k]?.tmdb_score) ?? null; };
-  function loadScores(entries) {
-    const need = new Set();
-    (entries || []).forEach(e => { const k = keyOf(e); if (k && stale(k) && !pending.has(k)) need.add(k); });
-    return fetchAll(need);
-  }
+  // TMDB's score for a Discover pick; a library title has its owner's rating or none
+  const tmdbScore = e => (isTmdbId(e?.id) && cache[e.id]?.tmdb_score) || null;
+  const loadScores = () => Promise.resolve(false);   // only for a list page kept from before 27 Dec 2026, which still asks
 
   /* ── Pieces ── */
   // Ranked (green) or Collection (the other kind — was "Unranked"); a list that's neither shows none

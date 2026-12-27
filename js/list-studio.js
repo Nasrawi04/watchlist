@@ -53,7 +53,7 @@ const MSSListStudio = (() => {
       list, isNew: !list, shared: !!list?._collab, official: !!(list ? list.official : window._navUserProfile?.is_official),
       title: list?.title || '', desc: list?.description || '', ranked: list ? list.ranked ?? null : null, collab: false, vis: list?.visibility || 'anyone',
       ids: (list?.items || []).slice(), mode, auto: mode !== 'picked',
-      src: 'library', q: '', f: { sort: 'highest', status: 'watched', type: '', genre: '', onlySel: false }, shown: SHOW_STEP,
+      src: 'library', q: '', f: { sort: 'highest', status: 'all', type: '', genre: '', onlySel: false }, shown: SHOW_STEP,   // all: Up Next, Watchlist… can be added too (owner, 27 Dec 2026)
       disc: null, busy: false,
     };
     S.start = JSON.stringify(snap());
@@ -196,7 +196,7 @@ const MSSListStudio = (() => {
     const sortCur = PICK_SORTS.map(([h, o]) => o.filter(x => x[0] === f.sort).map(x => `${h}: ${x[1]}`)[0]).find(Boolean);
     $('lsTools').innerHTML = `<div class="ls-tools">
         <div class="ls-dd"><span class="ls-dd-l">Sort</span>${SF.dd('lsDD-sort', esc(sortCur), false, PICK_SORTS.map(([h, o]) => `<div class="sf-dd-subgroup-label">${h}</div>` + o.map(([v, l]) => opt('sort', v, l)).join('')).join(''))}</div>
-        ${dd('status', 'Status', [['watched', 'Watched'], ['watching', 'Watching'], ['watchlist', 'Watchlist'], ['all', 'All Titles']])}
+        ${dd('status', 'Status', [['all', 'All Titles'], ['watched', 'Watched'], ['watching', 'Watching'], ['watchlist', 'Watchlist']])}
         ${dd('type', 'Type', [['', 'All Types'], ['tv', 'TV Shows'], ['movies', 'Movies'], ['anime', 'Anime'], ['cartoons', 'Cartoons']])}
         ${dd('genre', 'Genre', [['', 'All Genres'], ...genres.map(g => [g, g])])}
       </div>
