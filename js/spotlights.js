@@ -52,7 +52,7 @@ const MSSSpotlights = [
     accent: '#D98A52', glow: 'rgba(200,60,50,.34)', light: { accent: '#9A4E22', glow: 'rgba(170,70,40,.20)' } },
   { key: 'christmas-2026', name: 'Christmas 2026', eyebrow: 'Christmas', done: 'Merry Christmas. Your cabinet just got a little more festive.', confetti: ['#FFFFFF', '#F2CB72', '#C8303C', '#3F8A4E', '#FFF1C8'],
     accent: '#F2CB72', glow: 'rgba(242,203,114,.34)', light: { accent: '#1E4D36', glow: 'rgba(176,138,58,.24)' } },   // the Christmas looks' gold and pine
-  { key: 'harry-potter-2026', name: 'Harry Potter 2026', eyebrow: 'New series · Dec 25', done: 'Eight films, a new first chapter, and a medal that stays.', confetti: ['#E2BC62', '#7A1F2B', '#1F5A3F', '#1C3264', '#FFF1C8'],
+  { key: 'harry-potter-2026', name: 'Wizarding Night 2026', eyebrow: 'New series · Dec 25', done: 'Eight films, a new first chapter, and a medal that stays.', confetti: ['#E2BC62', '#7A1F2B', '#1F5A3F', '#1C3264', '#FFF1C8'],
     accent: '#E2BC62', glow: 'rgba(226,188,98,.34)', light: { accent: '#7A1F2B', glow: 'rgba(122,31,43,.20)' } },
 ];
 

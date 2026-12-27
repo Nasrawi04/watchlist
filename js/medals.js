@@ -158,8 +158,8 @@ const MSSMedal = (() => {
       about: 'Five Avengers films, the last one, Doomsday, during Dunesday week 2026. Bolted steel round a cracked green window, and the light still on.' },
     'christmas-2026': { name: 'Christmas 2026',   // 171: drawn in METAL
       about: 'A Christmas classic, watched between 24 and 26 December 2026. A little gold for the cabinet, to bring out every December.' },
-    'harry-potter-2026': { name: 'Harry Potter 2026',   // 183: drawn in METAL
-      about: 'All eight films, and the new series in your library the week it began, in December 2026. A medal for the whole story so far.' },
+    'harry-potter-2026': { name: 'Wizarding Night 2026',   // 183: drawn in METAL
+      about: 'All eight Harry Potter films, and the new series in your library the week it began, in December 2026. A medal for the whole story so far.' },
   };
   const SCENE = {
     // a jack-o'-lantern under a full moon, bats overhead

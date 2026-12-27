@@ -36,8 +36,8 @@
         <span class="hp-sw" data-o="${esc(v)}" aria-hidden="true"></span>
         <span class="hp-opt-txt"><b>${esc(name)}</b><small>${esc(sub || '')}</small></span><span class="hp-radio" aria-hidden="true">${icon('check', 12)}</span></button>`).join('')}</div>`;
   }
-  // the medal on its own night (its stage and scene, js/medals.js), HARRY POTTER in antique gold
-  const heroHTML = size => `<div class="${MSSMedal.stageCls(MEDAL)} hp-hero" style="${escHTML(MSSMedal.stage(MEDAL))}" aria-hidden="true"><span>${MSSMedal.official(MEDAL, { size })}</span><span class="hp-name" translate="no">Harry Potter</span></div>`;
+  // the medal on its own night (its stage and scene, js/medals.js), WIZARDING NIGHT in antique gold
+  const heroHTML = size => `<div class="${MSSMedal.stageCls(MEDAL)} hp-hero" style="${escHTML(MSSMedal.stage(MEDAL))}" aria-hidden="true"><span>${MSSMedal.official(MEDAL, { size })}</span><span class="hp-name" translate="no">Wizarding Night</span></div>`;
   function wireOpts(box, onPick) {
     const pick = (b, focus) => {
       box.querySelectorAll('.hp-opt').forEach(x => { const sel = x === b; x.setAttribute('aria-checked', sel); x.tabIndex = sel ? 0 : -1; });
@@ -78,8 +78,8 @@
         <button type="button" class="dp-close hp-pick-x" aria-label="Close">${icon('x', 18)}</button>
         ${heroHTML(130)}
         <span class="hp-pick-k">Event theme${end ? ` · until ${short(end)}` : ''}</span>
-        <h2 class="hp-pick-t" id="hpPickT">${mode === 'back' ? 'Harry Potter is back. The same look?' : mode === 'change' ? 'Event theme' : 'The new series is here. Want the Harry Potter look?'}</h2>
-        <p class="hp-pick-m" id="hpPickM">Changes MSF’s look for the premiere week. The Harry Potter Challenge counts whichever you pick, Normal too. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
+        <h2 class="hp-pick-t" id="hpPickT">${mode === 'back' ? 'Wizarding Night is back. The same look?' : mode === 'change' ? 'Event theme' : 'The new series is here. Want the Wizarding Night look?'}</h2>
+        <p class="hp-pick-m" id="hpPickM">Changes MSF’s look for the premiere week. The Wizard Challenge counts whichever you pick, Normal too. Change it any time ${MSSEvents.signedIn() ? 'in Settings › Appearance' : 'at the bottom of any page'}.</p>
         ${optsHTML(picked, 'hpPickT')}
         <p class="hp-pick-m hp-pick-fan">${MSF_FAN_NOTICE}</p>
         <button type="button" class="hp-go">Use ${esc(nameOf(picked))}</button>
@@ -109,8 +109,8 @@
       if (!el) { el = document.createElement('button'); el.type = 'button'; el.id = 'hpChip'; el.className = 'hp-chip'; el.onclick = () => MSSEvents.ask(); right.prepend(el); }
       const end = run()?.[1], n = end ? daysLeft(end) : null;
       const when = n == null ? 'preview' : n <= 1 ? 'last day' : `${n} days left`;
-      el.innerHTML = `<span class="hp-chip-n" translate="no">Harry Potter</span><span class="hp-chip-d">${when}</span>`;
-      el.setAttribute('aria-label', `Harry Potter, ${when}. Change the event theme`);
+      el.innerHTML = `<span class="hp-chip-n" translate="no">Wizarding Night</span><span class="hp-chip-d">${when}</span>`;
+      el.setAttribute('aria-label', `Wizarding Night, ${when}. Change the event theme`);
     }
   }
   let waiting = null;
@@ -143,7 +143,7 @@
     if (document.getElementById('hpBanner')) return;
     const html = `<a class="hp-banner" id="hpBanner" href="challenges.html">
         <span class="hp-banner-m" aria-hidden="true">${MSSMedal.official(MEDAL, { size: 48 })}</span>
-        <span class="hp-banner-t"><span class="hp-banner-k">Harry Potter${d != null ? ` · ${d <= 1 ? 'last day' : d + ' days left'}` : ''}</span>
+        <span class="hp-banner-t"><span class="hp-banner-k">Wizarding Night${d != null ? ` · ${d <= 1 ? 'last day' : d + ' days left'}` : ''}</span>
           <span class="hp-banner-h">${joined ? 'All eight films watched and the series in your library' : 'Join: all eight films watched, the series in your library'}</span></span>
         <span class="hp-banner-n" aria-label="${n} of ${goal}">${n}/${goal}</span></a>`;
     grid.insertAdjacentHTML('beforebegin', html);

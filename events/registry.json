@@ -73,14 +73,14 @@
       "skins": []
     },
     "harry-potter": {
-      "name": "Harry Potter",
-      "about": "The HBO series' premiere week and the Harry Potter Challenge, 25–31 December 2026",
+      "name": "Wizarding Night",
+      "about": "The HBO series' premiere week and the Wizard Challenge, 25–31 December 2026",
       "default": "harry-potter",
       "swatch": "hp-sw",
       "themes": [
         {
           "key": "harry-potter",
-          "name": "Harry Potter",
+          "name": "Wizarding Night",
           "sub": "Great Hall in light mode, Castle at Night in dark",
           "force": null,
           "light": "hp-hall",
