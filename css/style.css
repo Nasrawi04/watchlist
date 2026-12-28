@@ -9848,14 +9848,15 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   font:400 17px/1 var(--bebas); letter-spacing:.4px; text-decoration:underline dotted; text-underline-offset:4px; text-decoration-color:var(--text-3); }
 .lc-ep:hover { border-color:var(--mc-bdh); }
 :is(.lc-btn, .lc-ep):focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
-/* on the standard card: one compact row under the details — never stretched across the card */
-.msf-card .lc-row { justify-content:center; gap:4px; width:100%; }
+/* on the standard card: one row under the details, as wide as Start / Resume: the S·E button fills the middle, clear gaps (owner, 28 Dec 2026: too close together) */
+.msf-card .lc-row { gap:8px; width:100%; }
 .msf-card .lc-btn, .msf-card .lc-ep { height:30px; border-radius:8px; font-size:12px; }
-.msf-card .lc-btn.lc-ic, .msf-card .lc-btn.lc-more { width:30px; min-width:30px; }
+.msf-card .lc-btn.lc-ic { width:36px; min-width:36px; }
+.msf-card .lc-btn.lc-more { width:30px; min-width:30px; }
 .msf-card .lc-btn:not(.lc-ic):not(.lc-more) { flex:1 1 auto; min-width:0; padding:0 8px; }
 .msf-card .lc-btn:not(.lc-ic):not(.lc-more) span { overflow:hidden; text-overflow:ellipsis; }
-.msf-card .lc-ep { font-size:15px; padding:0 6px; }
-@container msfcard (max-width:160px) { .lc-fit { display:none; } }
+.msf-card .lc-ep { flex:1 1 auto; min-width:0; font-size:16px; padding:0 4px; text-align:center; white-space:nowrap; }
+@container msfcard (max-width:160px) { .lc-fit { display:none; } .msf-card .lc-row { gap:6px; } .msf-card .lc-btn.lc-ic { width:32px; min-width:32px; } }
 @container msfcard (max-width:120px) { .msf-card .lc-btn:not(.lc-ic):not(.lc-more) svg { display:none; } }
 
 /* the Library's empty status: compact, with popular picks */
