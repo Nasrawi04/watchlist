@@ -372,7 +372,7 @@ function _libCard(e, o){
   if (tag) c.over = (c.over || '') + '<div class="msf-card__br lib-pbr" aria-hidden="true">' + tag + '</div>';
   if (o.controls) {
     c.attrs = null; c.onclick = "_libOpen('" + e.id + "')";
-    if (c.progress && e.status === 'watching') c.progress = Object.assign({}, c.progress, { badge:'' });   // the S·E button says it
+    if (c.progress && e.status === 'watching') c.progress = Object.assign({}, c.progress, { badge:_libSE(e) });   // the same place as its S·E button
   }
   var html = MSSCard.poster(c);
   // the card with buttons is a wrapper: give it the id too (focus, ?focus=)
