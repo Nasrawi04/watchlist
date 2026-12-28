@@ -345,11 +345,19 @@ function _trimNotes(text) {
   var words = text.trim().split(/\s+/);
   return words.length > 150 ? words.slice(0, 150).join(' ') + '…' : text;
 }
-function _libRatingBadge(e,key){
-  var val=mssRatingValue(e,key);
-  if(val==null)return '<div class="cg-score-badge cg-score-none">-</div>';
-  var cls='ep-band-'+mssScoreTier(val).key;   // the rating scale's tier: its fill + text
-  return '<div class="cg-score-badge '+cls+'">★ '+val.toFixed(2)+'</div>';
+/* Sorted by one rating (Sort › Specific Rating; owner, 28 Dec 2026): that rating is a badge on every card, and
+   the rest of the card stays as it always is. List: a coloured tab on the card's top edge, with the rating's name. Grid: only
+   the number, in the poster's top right corner. */
+function _libBand(v){ return v == null ? 'is-none' : 'ep-band-' + mssScoreTier(v).key; }   // the rating scale's tier: its fill + text
+function _libRateTab(e, key){
+  var v = mssRatingValue(e, key);
+  return '<div class="lp-rate ' + _libBand(v) + '"><span>' + _libEsc(mssRatingSortLabel(key)) + '</span><b>' + (v == null ? 'Not rated' : v.toFixed(2)) + '</b></div>';
+}
+function _libRateCard(e, key){
+  var v = mssRatingValue(e, key);
+  return { cls:'is-rate',
+    rankHTML:'<span class="lib-rate ' + _libBand(v) + '" aria-hidden="true">' + (v == null ? '—' : v.toFixed(2)) + '</span>',
+    labelExtra: mssRatingSortLabel(key) + ' ' + (v == null ? 'not rated' : v.toFixed(2)) };
 }
 // the type tag is left off where the whole page is one type (Movies, TV Shows)
 function _libCardOpts(e, o){
@@ -466,12 +474,13 @@ function _libProg(e, main, opts){
   } else if (st === 'watching' || st === 'up_next') {
     lines = '<div class="lp-next">'+_libEsc([m.long, st === 'up_next' ? (movie || !e.episode ? 'Not started' : 'On '+_libSE(e)) : 'Started'].filter(Boolean).join(' · '))+'</div>';
   } else if (st === 'completed' || st === 'ongoing') {
-    // Watched: your score (or the sorted rating), rank, details · your review · favourites · Comments
+    // Watched: your score, rank, details · your review · favourites · Comments
     // (To Be Continued: + when the next episode airs, if TMDB has a date)
-    var o = opts || {}, sv = o.value !== undefined ? o.value : liveScore(e), nx = st === 'ongoing' && _libSched[id] && _libSched[id].next;
+    var o = opts || {}, sv = liveScore(e), nx = st === 'ongoing' && _libSched[id] && _libSched[id].next;
     var note = e.notes && !mssIsSpoiler(e) ? '<p class="lp-note">&ldquo;'+_libEsc(_trimNotes(MSSRich.plain(e.notes)))+'&rdquo;</p>' : '';
     // the score: a ring on the right of the card (ring, below), so the details here are runtime / seasons only
-    ring = '<div class="lp-ringbox">'+mssScoreRing(sv)+'</div>';
+    ring = '<div class="lp-ringbox">'+mssScoreRing(sv)+'</div>'
+      + (o.rate ? _libRateTab(e, o.rate) : '');
     metaT = m.long;   // runtime / seasons: in the badge row, as Discover's genres
     lines = (st === 'ongoing' ? '<div class="lp-count">'+(nx && nx.air ? 'Next: S'+nx.s+' E'+nx.n+' · '+_libEsc(_libDate(nx.air)) : 'Waiting for new episodes')+'</div>' : '')
       // your review, favourites and Comments sit at the bottom, so the title and score stay in the same place on every card
@@ -482,7 +491,7 @@ function _libProg(e, main, opts){
   }
   var ctrls = _libCtrls(e, 'prog'), bdKey = e.tmdb_id || (e.ratings && e.ratings._backdrop) ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
   var label = [e.title, year, t.label, ne ? 'new episode out' : st === 'ongoing' ? 'To Be Continued' : (MSS_STATUS[st] || [])[0], opts && opts.rank ? 'rank ' + opts.rank : ''].filter(Boolean).join(', ');
-  return '<article class="lp-card'+(main?' is-main':'')+(st==='dropped'?' is-dropped':'')+(st==='completed'||st==='ongoing'?' is-done':'')+'" data-id="'+id+'"'+mssSkinAttr(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id)+' onclick="if(!event.target.closest(\'button,a\'))_libOpen(\''+id+'\')">'
+  return '<article class="lp-card'+(main?' is-main':'')+(st==='dropped'?' is-dropped':'')+(st==='completed'||st==='ongoing'?' is-done':'')+(opts&&opts.rate?' is-rate':'')+'" data-id="'+id+'"'+mssSkinAttr(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id)+' onclick="if(!event.target.closest(\'button,a\'))_libOpen(\''+id+'\')">'
     + (bdKey || art ? '<span class="msf-row__art lp-art'+(bdKey?' is-bd':'')+'"'+(bdKey?' data-bd="'+_libEsc(bdKey)+'"':'')+(art?' data-poster="'+_libEsc(art)+'"':'')+(!bdKey&&art?' style="background-image:url(\''+art+'\')"':bdKey&&MSSBackdrop.style(e,false,main?'big':'card')?' style="'+_libEsc(MSSBackdrop.style(e,false,main?'big':'card'))+'"':'')+' aria-hidden="true"></span>' : '')
     + '<span class="lp-shade" aria-hidden="true"></span>'
     + '<button type="button" class="lp-poster" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" tabindex="-1">'+posterHTML(e,'',main?'(max-width:640px) 94px, 140px':'(max-width:640px) 110px, 150px')+(opts && opts.rank ? '<span class="cg-rank-badge '+(opts.rank===1?'cg-rank-1':opts.rank===2?'cg-rank-2':opts.rank===3?'cg-rank-3':'cg-rank-other')+'" aria-hidden="true">'+opts.rank+'</span>' : '')+'</button>'
@@ -878,9 +887,9 @@ function _libSectionHTML(key, list){
   }
   if (key === 'completed') {
     var pod = _libPodiumOn() && list.length >= 3, from = pod ? 3 : 0; n = _libCount(key, list.length, from);
-    var o = function(e, i){ return rk ? { rankHTML:_libRatingBadge(e, rk) } : ranked ? { rank:SF.rank(e, i) } : {}; };
-    // list: the Watching card's design, with the sorted rating (a specific rating) or the rank (highest / lowest)
-    var lo = function(e, i){ return rk ? { value: mssRatingValue(e, rk) } : ranked ? { rank: SF.rank(e, i) } : {}; };
+    var o = function(e, i){ return rk ? _libRateCard(e, rk) : ranked ? { rank:SF.rank(e, i) } : {}; };
+    // list: the Watching card's design, with the sorted rating's tab (a specific rating) or the rank (highest / lowest)
+    var lo = function(e, i){ return rk ? { rate: rk } : ranked ? { rank: SF.rank(e, i) } : {}; };
     for (i = from; i < n; i++) { e = list[i]; html += wrap(e, grid ? _libCard(e, o(e, i)) : _libProg(e, false, lo(e, i))); }
     return (pod ? _libPodiumHTML(list.slice(0,3)) + (list.length > 3 ? '<div class="lib-rest-head"><span>Everything else</span><span class="section-pill">#4 – #'+list.length+'</span></div>' : '') : '')
       + (grid ? '<div class="msf-grid lib-grid">' : '<div class="lp-grid">') + html + '</div>' + _libMoreHTML(key, n, list.length);

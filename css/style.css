@@ -3921,16 +3921,6 @@ button.rc-col:focus-visible { outline:2px solid var(--olive-light); outline-offs
 
 .fv-rank-poster .cg-rank-badge::after { display:none; }
 
-/* Score badge — same positioning as ranking badge. */
-.cg-score-badge {
-  position:absolute; top:7px; inset-inline-start:7px; z-index:2;
-  padding:4px 9px; border-radius:5px; min-width:38px; text-align:center;
-  font-family:var(--bebas); font-size:17px; font-weight:400; letter-spacing:0.3px;
-   line-height:1.5;
-}
-
-/* its colour: the rating scale's tier (.ep-band-<key>, css/theme.css) */
-.cg-score-none { background:rgba(120,120,120,0.55); color:#fff; }
 
 
 /* ═════════════════════════════════════════════════════════════
@@ -4103,7 +4093,7 @@ body { font-size:15px; }
   .btn-add-entry { white-space:nowrap; }
 
 
-  /* ── List cards: compact ── */  .cg-score-badge { font-size:8px; padding:2px 5px; min-width:24px; top:5px; inset-inline-start:5px; }
+  /* ── List cards: compact ── */
   /* Items 3/4/5: always show controls on mobile, scaled down */  .btn-add-entry { font-size:11px; padding:7px 10px; }
 
   /* Resume button — icon only on mobile (hide text label, make circular) */
@@ -4163,7 +4153,6 @@ body { font-size:15px; }
   .page-stat { padding:.65rem .5rem; }
   .page-stat-num { font-size:18px; }
   .page-stat-label { font-size:8px; letter-spacing:.5px; }
-  .cg-score-badge { font-size:7px; padding:1px 4px; min-width:20px; }
 
   .accordion-inner { padding:10px; }
   .sort-bar { gap:3px; padding:6px 10px 8px; margin-bottom:10px; margin-inline-start:-10px; margin-inline-end:-10px; }
@@ -8283,7 +8272,7 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .msf-card.is-dropped .msf-card__poster img { filter:grayscale(.75) brightness(.85); }
 
 /* corners: rank (top-left, MSF's tab), rewatch + status (top-right), type (bottom-left) */
-.msf-card__poster .cg-rank-badge, .msf-card__poster .cg-score-badge { z-index:3; }
+.msf-card__poster .cg-rank-badge { z-index:3; }
 .msf-card__tr { position:absolute; top:clamp(5px, 2cqi + 3px, 8px); inset-inline-end:clamp(5px, 2cqi + 3px, 8px); z-index:3;
   display:flex; align-items:center; justify-content:flex-end; gap:4px; max-width:calc(100% - 38px); }
 .msf-card__tr .rewatch-badge { gap:3px; padding:clamp(2px, 1.6cqi, 4px) clamp(6px, 3.3cqi + 2px, 10px); font-size:clamp(9.5px, 1.4cqi + 7.8px, 11px); }
@@ -8506,7 +8495,6 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .msf-row__poster .img-fallback, .msf-row__poster .msf-card__letter { position:absolute; inset:0; display:grid; place-items:center; background:var(--mc-po); color:var(--mc-y); font-family:var(--bebas); font-size:clamp(26px, 2vw + 16px, 40px); }
 .msf-row__poster .cg-rank-badge { min-width:24px; height:24px; font-size:14px; padding-block:0; padding-inline:5px 6px; border-end-end-radius:8px; z-index:2; }
 .msf-row__poster .cg-rank-badge::after { display:none; }
-.msf-row__poster .cg-score-badge { top:4px; inset-inline-start:4px; font-size:12px; padding:2px 6px; min-width:0; }
 .msf-row.is-dropped .msf-row__poster img { filter:grayscale(.75) brightness(.85); }
 .msf-row__body { flex:1; min-width:0; display:flex; flex-direction:column; gap:clamp(4px, .3vw + 3px, 7px); padding-block:2px; }
 .msf-row__line1 { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-width:0; }
@@ -9825,6 +9813,18 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lp-ringbox { flex:none; align-self:center; display:grid; place-items:center; margin-inline-start:auto; }
 .lp-ring.tv-ring { --tv-green:var(--p-forest-300); --tv-gold:var(--p-score-top-dark); width:72px; border-radius:50%;
   background:rgba(12,20,14,.62); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 4px 16px rgba(0,0,0,.28); }
+/* Sorted by one rating (owner, 28 Dec 2026): its name and number on a tab in the tier's colour; the ring stays the title's score */
+.lp-rate { position:absolute; z-index:2; top:0; inset-inline-end:0; display:flex; align-items:center; gap:10px; max-width:calc(100% - 150px); padding:6px 16px 5px 14px; border-end-start-radius:14px;
+  background:var(--st-fill); color:var(--st-on); font:800 12.5px/1.2 'Manrope',var(--sans); }
+.lp-rate > b { flex:none; font:400 21px/1 var(--bebas); letter-spacing:.3px; padding-top:2px; }
+:is(.lp-rate, .lib-rate).ep-band-masterpiece { background:linear-gradient(135deg, #F3DC8A 0%, #C9A227 100%); }   /* no dark end: the number sits there */
+:is(.lp-rate, .lib-rate).is-none { background:#5B6570; color:#fff; }
+.lp-rate.is-none > b { font:600 12px/1 'Manrope',var(--sans); letter-spacing:0; padding:4px 0; }
+.lp-card.is-rate .lp-body { padding-block:28px; }      /* a long title never runs under the tab; the body stays centred */
+/* …in grid view: just the number, in the poster's top right corner (rewatches move to the left) */
+.lib-rate { position:absolute; z-index:3; top:0; inset-inline-end:0; min-width:28px; box-sizing:border-box; padding:clamp(5px, 1.6cqi + 2px, 7px) clamp(7px, 2.6cqi + 3px, 11px) clamp(3px, 1.4cqi + 1px, 5px); border-end-start-radius:clamp(8px, 4cqi + 2px, 12px);
+  background:var(--st-fill); color:var(--st-on); font:400 clamp(16px, 4.4cqi + 11px, 22px)/1 var(--bebas); letter-spacing:.3px; text-align:center; }
+.msf-card.is-rate .msf-card__tr { inset-inline:clamp(5px, 2cqi + 3px, 8px) auto; }
 .lp-ring.tv-ring circle { stroke-width:8; }
 .lp-ring.tv-ring b { font-size:24px; }
 .lp-ring.tv-ring.is-empty b { color:rgba(255,255,255,.6); }   /* the list popup's .lp-meta (1rem under it) isn't meant for the cards */
@@ -9881,11 +9881,18 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lib-tab { padding:9px 7px; gap:7px; }
   .lib-tab-ic { width:30px; height:30px; }
 }
+/* tablets and phones: a sorted rating's tab is a strip across the top of the card, so a long name fits on one line */
+@media (max-width:1000px) {
+  .lp-rate { inset-inline-start:0; max-width:none; justify-content:space-between; padding:5px 14px 4px; border-radius:0; }
+  .lp-card.is-rate .lp-body { padding-block:4px; }
+  .lp-card.lp-card.is-rate { padding-top:44px; }
+}
 /* phones */
 @media (max-width:700px) {
   .lp-grid { grid-template-columns:1fr; }
   .lp-card, .lp-card.is-main { padding:12px; gap:12px; border-radius:16px; }
   .lp-ring.tv-ring { width:54px; } .lp-ring.tv-ring circle { stroke-width:9; } .lp-ring.tv-ring b { font-size:19px; }
+  .lp-card.is-rate .lp-poster { max-width:94px; }      /* it never widens and squeezes a long title up under the strip */
   .lp-poster { width:70px; border-radius:8px; }
   .lp-card:not(.is-main) .lp-poster { min-width:94px; }
   .lp-card.is-done .lp-tail { padding-top:0; gap:3px; }
