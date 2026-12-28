@@ -9729,7 +9729,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 
 /* the progress card: poster · backdrop · kicker + tag · title · what's next · progress · buttons */
 .lp-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px 16px; }
-.lp-grid.lp-top { margin-bottom:var(--msf-rgap, 16px); }   /* grid view: the main Watching card above the grid */
 .lp-card { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; gap:16px; min-width:0; padding:16px; border-radius:18px;
   background:var(--lib-card); border:1px solid var(--lib-line); color:var(--text); cursor:pointer; transition:border-color var(--trans) var(--ease), transform var(--trans) var(--ease); }
 .lp-card.is-main { grid-column:1 / -1; padding:24px 28px; gap:28px; min-height:260px; border-radius:22px; }   /* the one you're on: bigger than the rest */

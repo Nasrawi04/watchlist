@@ -15,7 +15,7 @@
    To Be Continued (owner, 13 Nov 2026): a show you're caught up on sits in Watched with its TBC tag; once an
    episode past your progress has aired (mssNewEpisodes / MSSSchedule.newOut) it moves to Watching as Up next
    with Start. Nothing is written for that move — Start does it (MSSProgress). Caught up again → back to Watched.
-   Inside Watching: the title you progressed last (updated_at) is the main card, then Watching, Up next, Taking a break.
+   Inside Watching: the title you progressed last (updated_at) comes first (the big card, in list view), then Watching, Up next, Taking a break.
 
    Set before this file loads (defaults = your own Library page):
      window.LIB_SCOPE    = 'lib' | 'cat' | 'prof' | 'pv'   Sort & Filter scope ('cat' = a category page)
@@ -405,8 +405,8 @@ function _libCtrls(e, where){
       + '<button type="button" class="lc-ep" onclick="event.stopPropagation();_libEp(\'' + id + '\')" aria-label="' + _libEsc(_libSE(e) + ', open the episode panel for ' + t) + '" title="Open the episode">' + _libEsc(_libSE(e)) + '</button>'
       + _libBtn('lc-ic is-primary', '', 'Add one episode, ' + t, "_libStep('" + id + "',1)", 'plus')
       + _libBtn('lc-ic lc-fit', '', 'Taking a break, ' + t, "_libPause('" + id + "')", 'pause');
-    skip = ['minus', 'pause'];
-    return '<div class="lc-row">' + out + (grid ? '' : more()) + '</div>';
+    skip = grid ? ['minus'] : ['minus', 'pause'];   // a narrow grid card drops its pause button, so ⋯ keeps it
+    return '<div class="lc-row">' + out + more() + '</div>';
   }
   if (st === 'watching') { skip = ['done']; return '<div class="lc-row">' + _libBtn('is-primary', 'Mark watched', 'Mark watched, ' + t, "_libDoneMovie('" + id + "')", 'check') + more() + '</div>'; }
   if (st === 'up_next' || ne) { skip = ['start']; return '<div class="lc-row">' + _libBtn('is-primary', 'Start', 'Start watching ' + t, "_libStart('" + id + "')", 'play') + more() + '</div>'; }
@@ -771,7 +771,7 @@ function _libCols(key){
   probe.remove();
   return _libColsAt[key]=Math.max(1,n||(grid?6:2));
 }
-// how many cards to draw: extra (the big Watching card, the top 3) + whole rows
+// how many cards to draw: extra (list view's big Watching card, the top 3) + whole rows
 function _libCount(key,len,extra){
   extra=extra||0;
   var view=_libView(key)==='grid'?'grid':'list', f=SF.filterState(LIB_SCOPE,key), sig=[SF.query(LIB_SCOPE),SF.getSort(LIB_SCOPE,key),JSON.stringify(f),view].join('|');
@@ -866,14 +866,14 @@ function _libSectionHTML(key, list){
   var sort = SF.getSort(LIB_SCOPE, key), ranked = key === 'completed' && (sort === 'highest' || sort === 'lowest'), rk = sort.indexOf('rating:') === 0 ? sort.slice(7) : null;
   var wrap = function(e, h){ return _libAge(e, h.replace(/^(\s*<[a-z]+)( class=")/i, '$1$2lib-item ')); };
   if (key === 'watching') {
-    // the main card (the one you progressed last) stays the big list card on top, in grid view too
+    // grid view: every title is a grid card (owner, 28 Dec 2026). List view: the one you progressed last is the big card on top
     var main = _libMainId(list), top = '', start = 0;
-    // only one title in Watching (Up next and Taking a break too): always the big card
-    if ((main && list[0] && list[0].id === main) || list.length === 1) { top =wrap(list[0], _libProg(list[0], true)); start = 1; }
+    // (only one title in Watching, Up next and Taking a break too: always the big card)
+    if (!grid && ((main && list[0] && list[0].id === main) || list.length === 1)) { top = wrap(list[0], _libProg(list[0], true)); start = 1; }
     n = _libCount(key, list.length, start);
     for (i = start; i < n; i++) { e = list[i];
       html += wrap(e, grid ? _libCard(e, { controls: _libCtrls(e, 'grid') }) : _libProg(e, false)); }
-    if (grid) return (top ? '<div class="lp-grid lp-top">' + top + '</div>' : '') + (html ? '<div class="msf-grid lib-grid is-watch">' + html + '</div>' : '') + _libMoreHTML(key, n, list.length);
+    if (grid) return '<div class="msf-grid lib-grid is-watch">' + html + '</div>' + _libMoreHTML(key, n, list.length);
     return '<div class="lp-grid">' + top + html + '</div>' + _libMoreHTML(key, n, list.length);
   }
   if (key === 'completed') {

@@ -158,7 +158,7 @@ const MSS_GUIDE = [
   { id: 'grid-list', s: 'library', t: 'Grid and list views',
     what: 'See titles as poster cards in a grid, or as rows in a list. A third view shows one big poster at a time (Focus view).',
     why: 'Grids for browsing, lists for detail, Focus view for the posters themselves.',
-    how: ['Use the grid / list / focus switch above the titles.', 'In either view, open a title and use ‹ › at the top of its panel (or the ← → keys) to go to the one before or after it.', 'Your choice is remembered for each status, separately for phones and for bigger screens — so you can keep List on your phone and Grid on your laptop.'],
+    how: ['Use the grid / list / focus switch above the titles.', 'In either view, open a title and use ‹ › at the top of its panel (or the ← → keys) to go to the one before or after it.', 'Under Watching, List shows the title you progressed last as a big card on top. Grid shows every title as the same poster card, that one first.', 'Your choice is remembered for each status, separately for phones and for bigger screens — so you can keep List on your phone and Grid on your laptop.'],
     where: [['Library', 'library.html']], k: 'grid list view layout cards rows switch next previous title arrows phone laptop device remember', rel: ['focus-view', 'sort-filter'] },
   { id: 'focus-view', s: 'library', t: 'Focus view: one big poster at a time',
     what: 'A third way to see any list of titles: one large poster, and nothing around it. The title, year, TMDB and MSF scores and a short overview appear on the poster when you ask for them.',
