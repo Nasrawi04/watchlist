@@ -5029,6 +5029,21 @@ html:has(#toast.visible) .mss-slow { bottom:calc(28px + 64px); }
 html.mss-scroll-locked, html.mss-scroll-locked body { overscroll-behavior:none; }
 html.mss-scroll-locked [role="dialog"] { overscroll-behavior:contain; }
 
+/* ── Pull-to-refresh (nav.js): a badge that slides out from under the top bar; nothing else on the page moves ── */
+html, body { overscroll-behavior-y:none; }   /* no browser bounce or second refresh behind it */
+.ptr { --ptr-top:0px; --ptr-y:0px; --ptr-p:0; position:fixed; z-index:405; left:50%; top:max(var(--ptr-top), env(safe-area-inset-top)); width:44px; height:44px; margin:-48px 0 0 -22px; pointer-events:none; }   /* 405: under the top bar (410) */
+.ptr-badge { position:relative; width:44px; height:44px; border-radius:50%; background:var(--surface-dropdown); color:var(--action-primary-bg); transform:translateY(var(--ptr-y)); opacity:0;
+  transition:transform .28s var(--layer-in), opacity .2s, background .15s, color .15s; }
+.ptr.is-pulling .ptr-badge { transition:background .15s, color .15s; opacity:min(1, calc(var(--ptr-p) * 3)); }
+.ptr.is-busy .ptr-badge { opacity:1; }
+.ptr-ring { position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); border-radius:50%; box-shadow:inset 0 0 0 1px var(--border-strong); }
+.ptr-ring circle { fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:calc(100 - 100 * var(--ptr-p)); }
+.ptr-ic { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; transform:rotate(calc(var(--ptr-p) * 270deg)); }
+.ptr.is-ready:not(.is-busy) .ptr-badge { background:var(--action-primary-bg); color:var(--text-on-primary); }
+.ptr.is-busy .ptr-ring { animation:spin .8s linear infinite; }
+.ptr.is-busy .ptr-ring circle { stroke-dashoffset:70; }
+@media (prefers-reduced-motion: reduce) { .ptr-badge { transition:none; } .ptr-ic { transform:none; } .ptr.is-busy .ptr-ring { animation-duration:2.4s; } }
+
 /* ── "Add to List" picker (list-popup.js → MSSList.addTo): your lists, one under another ── */
 .la-list { display:flex; flex-direction:column; gap:12px; padding:8px 0 12px; }
 .la-card { position:relative; display:flex; flex-direction:column; width:100%; text-align:start; font:inherit; color:inherit; cursor:pointer; }

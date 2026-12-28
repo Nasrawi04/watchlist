@@ -2693,141 +2693,96 @@ document.addEventListener('keydown', e => {
 });
 
 /* ══════════════════════════════════════════
-   Pull-to-refresh
-   Page drags down naturally, loading bar on release
+   Pull-to-refresh (phones / tablets)
+   The page and the top bar never move: a round badge (.ptr, style.css) slides out from under the
+   top bar and its ring fills as you pull. Full ring = let go to refresh; push back up to cancel.
+   (It used to drag every part of the page down one by one, which tore fixed parts away from the edges.)
 ══════════════════════════════════════════ */
 (function() {
-  const MAX_PULL  = 85;
-  let startY = null, startX = 0, currentY = 0, pulling = false, triggered = false;
+  const NEED = 150, DROP = 64;             // finger travel for a full ring · how far the badge comes down
+  let startY = null, startX = 0, pulled = 0, pulling = false, busy = false, el = null;
 
-  // Loading bar at top
-  const bar = document.createElement('div');
-  bar.id = 'ptr-bar';
-  document.body.insertBefore(bar, document.body.firstChild);
-
-  const style = document.createElement('style');
-  style.textContent = `
-    body { overscroll-behavior-y: none; }
-
-    /* Top loading bar */
-    #ptr-bar {
-      position: fixed;
-      top: 0; left: 0;
-      width: 0%;
-      height: 2px;
-      background: var(--olive-light);
-      z-index: 99999;
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-    #ptr-bar.ptr-loading {
-      opacity: 1;
-      animation: ptr-load 0.6s ease forwards;
-    }
-    @keyframes ptr-load {
-      0%   { width: 0%; }
-      40%  { width: 60%; }
-      70%  { width: 80%; }
-      100% { width: 95%; }
-    }
-
-    /* Page content drags */
-    body.ptr-pulling > *:not(#ptr-bar) {
-      transform: translateY(var(--ptr-y, 0px));
-      transition: none;
-    }
-    body.ptr-snap > *:not(#ptr-bar) {
-      transform: translateY(0);
-      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-  `;
-  document.head.appendChild(style);
-
-  function setTranslate(px) {
-    document.body.style.setProperty('--ptr-y', px + 'px');
+  function badge() {
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'ptr';
+    el.innerHTML = `<div class="ptr-badge" aria-hidden="true"><svg class="ptr-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" pathLength="100"/></svg><span class="ptr-ic">${icon('refresh', 18)}</span></div><span class="sr-only" role="status"></span>`;
+    document.body.appendChild(el);
+    return el;
+  }
+  function draw() {
+    const p = Math.min(pulled / NEED, 1), over = Math.max(pulled - NEED, 0);
+    const b = badge();
+    b.style.setProperty('--ptr-p', p.toFixed(3));
+    b.style.setProperty('--ptr-y', (p * DROP + Math.min(over * 0.08, 12)).toFixed(1) + 'px');   // a little give past the end
+    b.classList.toggle('is-ready', p >= 1);
+  }
+  function rest() {                        // back under the top bar
+    startY = null; pulling = false; pulled = 0;
+    if (!el) return;
+    el.classList.remove('is-pulling', 'is-ready', 'is-busy');
+    el.style.setProperty('--ptr-y', '0px');
+    el.style.setProperty('--ptr-p', '0');
+    el.querySelector('[role="status"]').textContent = '';
   }
 
   document.addEventListener('touchstart', e => {
+    if (busy) return;
+    if (e.touches.length > 1) { rest(); return; }                          // a pinch is never a pull
     startY = null;                          // only a touch that starts on the page itself can pull
     if (window.scrollY > 0) return;
     if (_mssLocks.size || MSSDialog.top() || e.target.closest('.hc-card, .modal-wrap, [class*="overlay"], .bnav')) return;
     startY = e.touches[0].clientY;
     startX = e.touches[0].clientX;
     pulling = false;
-    triggered = false;
   }, { passive: true });
 
   document.addEventListener('touchmove', e => {
-    if (triggered || startY == null) return;
+    if (busy || startY == null) return;
     // A popup pins the page (scrollY reads 0 then) — its swipes are never a pull-to-refresh
-    if (_mssLocks.size || window.scrollY > 0) return;
-    currentY = e.touches[0].clientY;
-    const diff = currentY - startY;
-    // A sideways swipe (a row of chips, a shelf) is never a pull: let it go before it's claimed, or the
-    // preventDefault below would stop the row scrolling (iPhone, at the top of a page — the Notifications chips)
-    const dx = Math.abs(e.touches[0].clientX - startX);
-    if (!pulling && dx < 8 && Math.abs(diff) < 8) return;                 // too small to tell yet
-    if (!pulling && dx > Math.abs(diff)) { startY = null; return; }
-    // a list that can still scroll up (an open dropdown, a long box) keeps the swipe — it's not a pull
-    if (!pulling && diff > 0 && typeof _mssCanScroll === 'function' && _mssCanScroll(e.target, 0, diff)) { startY = null; return; }
-    // Only claim the gesture once it's confirmed as a genuine downward
-    // pull. Calling preventDefault() unconditionally here (even before
-    // checking direction) was meant to close a small timing gap with the
-    // native pull-to-refresh gesture, but it also blocked the browser's
-    // default scroll-down behavior on every page load (scrollY starts at
-    // 0 everywhere) — breaking normal scrolling entirely. Correctness of
-    // scrolling matters far more than shaving that native-gesture edge case.
-    if (diff <= 0) return;
-    e.preventDefault();
-    pulling = true;
-    const pull = Math.min(diff * 0.42, MAX_PULL);
-    document.body.classList.add('ptr-pulling');
-    document.body.classList.remove('ptr-snap');
-    setTranslate(pull);
+    if (_mssLocks.size || (!pulling && window.scrollY > 0)) { rest(); return; }
+    const diff = e.touches[0].clientY - startY;
+    if (!pulling) {
+      // A sideways swipe (a row of chips, a shelf) is never a pull: let it go before it's claimed, or the
+      // preventDefault below would stop the row scrolling (iPhone, at the top of a page — the Notifications chips)
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      if (dx < 8 && Math.abs(diff) < 8) return;                            // too small to tell yet
+      // Up is ordinary scrolling and must stay the browser's: only a clear downward pull is claimed
+      if (diff <= 0 || dx > diff) { startY = null; return; }
+      // a list that can still scroll up (an open dropdown, a long box) keeps the swipe — it's not a pull
+      if (_mssCanScroll(e.target, 0, diff)) { startY = null; return; }
+      pulling = true;
+      badge().style.setProperty('--ptr-top', Math.max(document.getElementById('mainNav')?.getBoundingClientRect().bottom || 0, 0) + 'px');
+      el.classList.add('is-pulling');
+    }
+    if (e.cancelable) e.preventDefault();
+    pulled = Math.max(diff, 0);
+    draw();
   }, { passive: false });
 
+  document.addEventListener('touchcancel', () => { if (!busy) rest(); });
   document.addEventListener('touchend', () => {
-    if (!pulling) return;
-    const diff = currentY - startY;
-    const pull = Math.min(diff * 0.42, MAX_PULL);
-    if (pull >= MAX_PULL && !triggered) {
-      triggered = true;
-      // Snap page back up
-      document.body.classList.remove('ptr-pulling');
-      document.body.classList.add('ptr-snap');
-      setTranslate(0);
-      // Show loading bar
-      bar.classList.add('ptr-loading');
-      setTimeout(() => {
-        // Failsafe: reg.update() is a network call and can hang or fail —
-        // never let that leave the page stuck on the loading bar forever.
-        // Whatever happens with the service-worker check, the reload
-        // fires within 1.5s no matter what.
-        let done = false;
-        const doReload = () => { if (!done) { done = true; window.location.reload(true); } };
-        setTimeout(doReload, 1500);
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistration().then(reg => {
-            if (reg && reg.waiting) {
-              reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-            }
-            if (reg) {
-              reg.update().then(doReload).catch(doReload);
-            } else {
-              doReload();
-            }
-          }).catch(doReload);
-        } else {
-          doReload();
-        }
-      }, 300);
-    } else {
-      document.body.classList.remove('ptr-pulling');
-      document.body.classList.add('ptr-snap');
-      setTranslate(0);
-      setTimeout(() => document.body.classList.remove('ptr-snap'), 300);
-    }
-    pulling = false;
+    if (busy || !pulling) return;
+    if (pulled < NEED) { rest(); return; }
+    busy = true;
+    el.classList.remove('is-pulling');
+    el.classList.add('is-busy');
+    el.style.setProperty('--ptr-y', DROP + 'px');
+    el.querySelector('[role="status"]').textContent = 'Updating…';
+    // The new-version check is a network call that can hang or fail: the reload comes within 1.5s no matter what
+    let done = false;
+    const reload = () => {
+      if (done) return;
+      done = true;
+      window.location.reload();
+      setTimeout(() => { busy = false; rest(); }, 8000);                   // still here: you chose to stay (unsaved changes)
+    };
+    setTimeout(reload, 1500);
+    const shown = new Promise(r => setTimeout(r, 350));                    // long enough to see it start
+    const check = 'serviceWorker' in navigator
+      ? navigator.serviceWorker.getRegistration().then(reg => { reg?.waiting?.postMessage({ type: 'SKIP_WAITING' }); return reg?.update(); }).catch(() => {})
+      : null;
+    Promise.all([shown, check]).then(reload);
   });
 })();
 /* ══════════════════════════════════════════
