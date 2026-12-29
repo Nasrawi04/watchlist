@@ -23,7 +23,7 @@
                 (MSSBackdrop.url; framed with MSSBackdrop.pos ccwall / cca4 — Adjust framing has a place for each size) — never another image.
                 The look's colour comes from that same picture (no backdrop: from the poster).
    Panel: MSSPanel L (a full page with a bottom bar on phones) — preview, then
-   Card · Size · Style, then the card's own switches; only Copy image · Save image (every size).
+   Card · Size · Style, then the card's own switches; Copy image · Save image · Share image (every size).
    Opened from My Entry (title-view.js → Create card / Discover card) and the Export Studio:
      createShareCard(id | entry, page, onlyThatPage)   page: 1 Ratings · 2 Notes · 3 Discover
 ══════════════════════════════════════════════════════════════ */
@@ -236,15 +236,17 @@ function _ccClick(ev) {
   _drawCard();
 }
 
-// (not offered any more — the footer is Copy image · Save image only; kept for the Export Studio / older callers)
 const _ccCanCopy = () => !!(navigator.clipboard?.write && typeof ClipboardItem !== 'undefined');
 const _ccCanShare = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'], { type: 'image/png' })], 'x.png', { type: 'image/png' })] }); } catch { return false; } };
 function _ccFooter() {
-  // Only two buttons, every size (owner, 17 Nov 2026): Copy image · Save image — no Share, no PDF, no Cancel (the panel's ✕ closes it)
+  // Copy image · Save image · Share image, every size (owner, 29 Dec 2026: Share so nobody has to save and send it) — no PDF,
+  // no Cancel (the panel's ✕ closes it). Where nothing can be shared (an app's built-in browser), Save is the main button.
   const n = _cc.cards.length || 1, off = _ccBlocked();
-  const saveLabel = n > 1 ? `Save ${n} images` : 'Save image';
-  return { secondary: [{ label: n > 1 ? 'Copy this card' : 'Copy image', lead: icon('copy', 15), disabled: off, onClick: () => _ccCopy() }],
-    primary: { label: saveLabel, lead: icon('download', 15), disabled: off, onClick: () => downloadCard() } };
+  const copy = { label: n > 1 ? 'Copy this card' : 'Copy image', lead: icon('copy', 15), disabled: off, onClick: () => _ccCopy() };
+  const save = { label: n > 1 ? `Save ${n} images` : 'Save image', lead: icon('download', 15), disabled: off, onClick: () => downloadCard() };
+  if (!_ccCanShare() && !(mssIsComputer() && _ccCanCopy())) return { secondary: [copy], primary: save };
+  return { stack: true, secondary: [copy, save],
+    primary: { label: n > 1 ? `Share ${n} images` : 'Share image', lead: icon('share', 15), disabled: off, onClick: () => mssIsComputer() ? _ccShareMenu() : _ccShare() } };
 }
 // a Friends-only / Private note that hasn't been turned on: nothing to save yet
 const _ccBlocked = () => _cc.card === 'notes' && _ccPrivate(_cardEntry) && !_cc.showPrivate;
@@ -1208,10 +1210,11 @@ async function downloadCard() {
   const cards = _cc.cards, n = cards.length;
   if (!n || _ccBlocked()) return;
   try {
-    if (n === 1) { await mssSaveImage(cards[0].canvas, _ccName(0, 1) + '.png', cards[0].canvas.parentElement); return; }
-    // more than one card: one share sheet with every image where there is one; otherwise one download each
+    // Share has its own button, so on a computer Save only saves
+    if (n === 1) { await mssSaveImage(cards[0].canvas, _ccName(0, 1) + '.png', cards[0].canvas.parentElement, mssIsComputer()); return; }
+    // more than one card: phones get one share sheet with every image; otherwise one download each
     const files = await Promise.all(cards.map(async (c, i) => new File([await _ccBlob(c.canvas)], _ccName(i, n) + '.png', { type: 'image/png' })));
-    if (navigator.canShare && navigator.canShare({ files })) {
+    if (!mssIsComputer() && navigator.canShare && navigator.canShare({ files })) {
       try { await navigator.share({ files, title: 'MyScreenFolio' }); return; } catch (err) { if (err?.name === 'AbortError') return; }
     }
     for (const f of files) {
@@ -1246,12 +1249,39 @@ async function _ccCopy() {
   } catch (err) { console.error('Copy card:', err); showToast('Couldn’t copy the image here — use Save image instead.', 'err'); }
 }
 
+// The device's own share sheet with the picture(s): Instagram (Story, post, message), Snapchat, WhatsApp… whatever is installed.
+// Files only: a title or text beside a picture makes some apps drop the picture.
 async function _ccShare() {
   if (!_cc.cards.length || _ccBlocked()) return;
   try {
     const n = _cc.cards.length, files = await Promise.all(_cc.cards.map(async (c, i) => new File([await _ccBlob(c.canvas)], _ccName(i, n) + '.png', { type: 'image/png' })));
-    await navigator.share({ files, title: _cardEntry?.title || 'MyScreenFolio' });
-  } catch (err) { if (err?.name !== 'AbortError') { console.error('Share card:', err); showToast('Couldn’t share it here.', 'err'); } }
+    await navigator.share({ files });
+  } catch (err) { if (err?.name !== 'AbortError') { console.error('Share card:', err); showToast('Couldn’t share it here. Try Save image.', 'err'); } }
+}
+// Computers: a menu. The computer's share window (its own apps), then the sites people send pictures on: a website can't hand
+// them a picture, so it's copied and the site opens, ready to paste. Nothing is sent until you paste it.
+const CC_SITES = [
+  ['Instagram', 'brandInstagram', 'https://www.instagram.com/direct/inbox/', 'Copies it — paste it in a chat'],
+  ['Snapchat', 'ghost', 'https://www.snapchat.com/web', 'Copies it — paste it in a chat'],
+  ['WhatsApp', 'messageCircle', 'https://web.whatsapp.com/', 'Copies it — paste it in a chat'],
+  ['X', 'brandX', 'https://x.com/intent/post', 'Copies it — paste it in a post'],
+];
+function _ccShareMenu() {
+  const btn = _cardPanel?.body.closest('.lyr')?.querySelector('.lyr-foot [data-p]');
+  if (!btn || !_cc.cards.length || _ccBlocked()) return;
+  const items = _ccCanShare() ? [{ label: 'Apps on this computer', sub: 'Opens the share window', icon: 'share', onSelect: _ccShare }] : [];
+  if (_ccCanCopy()) items.push(...CC_SITES.map(([name, ic, url, sub]) => ({ label: name, sub, icon: ic, onSelect: () => _ccSendTo(name, url) })));
+  MSSPopover.open(btn, { title: 'Share image', label: 'Share image', items });
+}
+async function _ccSendTo(name, url) {
+  const c = _cc.cards[_cc.idx];
+  if (!c || _ccBlocked()) return;
+  // copied first: once the new tab is in front, the browser refuses to copy
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': _ccBlob(c.canvas) })]); }
+  catch (err) { console.error('Copy card:', err); showToast('Couldn’t copy the image here — use Save image instead.', 'err'); return; }
+  const w = window.open(url, '_blank');
+  if (w) { w.opener = null; showToast('Image copied. Paste it anywhere.'); }
+  else showActionToast('Image copied. Paste it anywhere.', `Open ${name}`, () => window.open(url, '_blank', 'noopener'), 10000);   // the browser stopped the new tab
 }
 
 /* ══════════════════════════════════════════════════════════════
