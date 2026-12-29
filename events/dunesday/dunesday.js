@@ -15,7 +15,7 @@
    default. Off when its switch is off.
    Session 2 — the two titles (event_titles: doom / dune), each behind its own switch:
      title_skins        "Will you survive …?" with your real scores and the event's save-toast words. Their look itself is
-                        permanent (owner, 6 Dec 2026): css/title-skins.css, config.js MSS_TITLE_SKINS / mssSkin / mssSetPageSkin
+                        worn only during the event (owner, 29 Dec 2026): css/title-skins.css, config.js mssSkin / mssSetPageSkin
      character_replies  Doctor Doom / Paul Atreides answer a saved rating or note — for good since msf-v270, so they live in
                         js/character-replies.js (lines still in lines.json here); this switch (Admin › Events) still turns them off,
                         and so does your "Character replies" switch (Settings › Preferences)

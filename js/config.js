@@ -3,10 +3,12 @@
    ✏️  EDIT the two lines marked CONFIGURE below
 ══════════════════════════════════════════ */
 
-/* Titles that always wear their own look (owner, 6 Dec 2026: “forever, even after the event”) — on every card, row,
-   panel, phone sheet and page, in light and dark, whatever theme or event is on. Their looks: css/title-skins.css,
-   loaded the first time one of them shows (mssSkinCss). A title's page keeps its skin's own mode (MSS_SKIN_MODES). */
-const MSS_TITLE_SKINS = { 'movie:1170608': 'dune', 'movie:1003596': 'doom' };   // Dune: Part Three · Avengers: Doomsday
+/* No title wears its own look for good any more (owner, 29 Dec 2026: Dunesday is over, Dune: Part Three and Avengers:
+   Doomsday go back to normal). A title is dressed up only while its event is live (js/events.js, mssEventSkins); its page
+   then keeps the skin's own mode (MSS_SKIN_MODES). Looks: css/title-skins.css, also the Dunesday / Dune / Doomsday themes.
+   These two still have their characters' messages (js/character-replies.js) and the Transmission card (js/create-card.js). */
+const MSS_REPLY_TITLES = { 'movie:1170608': 'dune', 'movie:1003596': 'doom' };   // Dune: Part Three · Avengers: Doomsday
+const mssReplySkin = (type, id) => MSS_REPLY_TITLES[`${type === 'movie' ? 'movie' : 'tv'}:${Number(id)}`] || null;
 const MSS_SKIN_MODES = { dune: 'light', doom: 'dark' };
 function mssSkinCss() {
   if (document.getElementById('mssSkinCss')) return;
@@ -50,7 +52,7 @@ window.mssEventSkins = (() => {
 })();
 function mssSkin(type, id) {
   if (!id) return null;
-  const k = `${type === 'movie' ? 'movie' : 'tv'}:${Number(id)}`, s = MSS_TITLE_SKINS[k] || window.mssEventSkins?.map?.[k] || null;
+  const k = `${type === 'movie' ? 'movie' : 'tv'}:${Number(id)}`, s = window.mssEventSkins?.map?.[k] || null;
   if (s) mssSkinCss();
   return s;
 }
@@ -1175,7 +1177,7 @@ function mssEntrySaved(e, { kind = 'entry', msg = 'Saved!', undo = null, before 
   mssSkinSaved(skin);
   document.dispatchEvent(new CustomEvent('mss:entry-saved', { detail: { entry: e, kind, skin } }));
 }
-/* The transmission (js/character-replies.js) — the Easter egg on the two dressed-up titles (owner, 11 Dec 2026; for good
+/* The transmission (js/character-replies.js) — the Easter egg on two titles, MSS_REPLY_TITLES (owner, 11 Dec 2026; for good
    since msf-v270, no event dates). Your switch (Settings › Preferences › Character replies, kept as the Dunesday choice)
    and the admin's switch on that event say whether it's on at all. */
 function mssCharReplyFor(skin) {
@@ -1192,7 +1194,7 @@ const _MSS_TX_KEY = 'msf_tx_sent';
 const _mssTxSent = () => { try { return JSON.parse(localStorage.getItem(_MSS_TX_KEY) || '{}') || {}; } catch { return {}; } };
 function mssTxCheck(e, before) {
   if (!e?.id || typeof mssWatchPickItems !== 'function') return null;
-  const skin = mssSkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id);
+  const skin = mssReplySkin(e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id);
   if (!mssCharReplyFor(skin)) return null;
   // finished: every watch of a Completed / To be continued title; otherwise all but the one you're on
   const rated = x => {
@@ -3569,7 +3571,7 @@ const MSSCard = (() => {
     if (o.rank) p.push(`rank ${o.rank}`);
     return p.filter(Boolean).join(', ');
   }
-  // a title that always wears its own look (MSS_TITLE_SKINS): found from o.age's [type, id] when the caller didn't say
+  // a title a live event dresses up: found from o.age's [type, id] when the caller didn't say
   const skinOf = o => { if (o.skin === undefined && o.age) o.skin = mssSkin(o.age[0], o.age[1]); };
   function poster(o) {
     skinOf(o);

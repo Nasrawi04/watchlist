@@ -1,9 +1,9 @@
 /* ════════════════════════════════════════════════════════════════
-   css/title-skins.css — two titles that always wear their own look (owner, 6 Dec 2026: “forever, even after the event”)
+   css/title-skins.css — the looks two titles wear while Dunesday is live, and its site themes (owner, 29 Dec 2026: not for good any more)
      dune — Dune: Part Three: Arrakis (light): cream, sand, burnt-orange actions, deep-teal brand
      doom — Avengers: Doomsday: Doom (dark): void, dark glass, lime-glass actions, cloak-green brand
-   On every card, row, panel, phone sheet and page they appear on, in light and dark, whatever theme or event is on.
-   Which titles: MSS_TITLE_SKINS in js/config.js, which loads this file the first time one shows (mssSkin).
+   On every card, row, panel, phone sheet and page they appear on during the event, in light and dark.
+   Which titles: the event's event_titles (js/events.js); js/config.js loads this file the first time one shows (mssSkin).
    The same two looks are the Dunesday event's site themes (events/dunesday/: <html data-event-theme>), so the palettes,
    the art behind the page, the top bar, footer and phone bar live here too and the event's file only adds its own parts.
    They swap the VALUES of the site's own tokens (css/theme.css). Every text / background pair is measured: 4.5:1 or more

@@ -77,7 +77,7 @@ const _ccRated = e => typeof liveScore === 'function' && liveScore(e) != null;
 /* The Transmission card (owner, 11 Dec 2026): Dune: Part Three / Avengers: Doomsday only — the Rating Breakdown with its
    Bonus ratings swapped for the messages Paul Atreides / Doctor Doom sent (js/character-replies.js). They're always worked
    out again from the picked watch's score as it is NOW, so re-rating a watch changes that watch's messages only. */
-const _ccTxSkin = e => { const k = typeof mssSkin === 'function' ? mssSkin(e.tmdb_type || (_ccIsMovie(e) ? 'movie' : 'tv'), e.tmdb_id) : null; return k === 'dune' || k === 'doom' ? k : null; };
+const _ccTxSkin = e => mssReplySkin(e.tmdb_type || (_ccIsMovie(e) ? 'movie' : 'tv'), e.tmdb_id);
 const _ccTxOK = e => !!_ccTxSkin(e) && _ccRated(e);
 async function _ccTxLines(e) {
   const skin = _ccTxSkin(e), v = typeof liveScore === 'function' ? liveScore(e) : null;
