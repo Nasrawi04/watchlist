@@ -8069,6 +8069,10 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .dy-sr-box { flex-shrink:0; width:22px; height:22px; display:grid; place-items:center; border-radius:6px; border:1.5px solid var(--border-input); color:transparent; }
 .dy-sr.is-set .dy-sr-box { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
 .dy-sr-quick { margin-bottom:14px; }
+.dy-ep-season { margin-bottom:14px; }   /* ⋯ › Episodes: which season */
+.dy-ep-pick { position:relative; }
+.dy-ep-pick .lyr-field { padding-inline-end:40px; appearance:none; -webkit-appearance:none; cursor:pointer; }
+.dy-ep-pick > svg { position:absolute; inset-inline-end:14px; top:50%; translate:0 -50%; pointer-events:none; color:var(--text-2); }
 .dy-sum .dy-eyebrow { margin-bottom:10px; }
 .dy-sum-for { margin:0 0 4px; font:600 15px var(--serif); color:var(--text-heading); }
 .dy-sum-row { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; border-bottom:1px solid var(--dy-line); font:600 13px var(--sans); color:var(--text); }
