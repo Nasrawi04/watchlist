@@ -209,8 +209,8 @@ function _libYoursHTML(e){
 
 /* ── Sort & Filter: the shared js/sort-filter.js module (the same panels everywhere) ── */
 /* ── Type (the Library page only): Movies · TV Shows · Anime (TV shows / movies) · Cartoons (TV shows / movies),
-   several picks, from the Type button beside the status tabs (the shared Type panel, SF.typeFilter) — on phones from the
-   top of the Filter panel instead, no button of its own (owner, 18 Dec 2026). It narrows the
+   several picks, from the top of the Filter panel (phones since 18 Dec 2026, every screen since 30 Dec 2026, owner: no button
+   of its own beside the tabs). It narrows the
    whole page: the tabs, their counts, the cards and At a glance. Kept while you're on the page; a new visit starts on All
    types (only Back / Forward brings your pick back: _mssBackForward, nav.js). ── */
 var _libTypes = '';
@@ -235,15 +235,6 @@ function _libSetTypes(v){
   SF.invalidate(LIB_SCOPE);                          // actor names depend on which types are shown
   renderLibrary();
 }
-var _libPhoneMQ = matchMedia('(max-width:700px)');
-function _libPhone(){ return _libPhoneMQ.matches; }
-_libPhoneMQ.addEventListener('change', function(){ if (document.querySelector('#libSecs .lib-bar')) renderLibrary(); });
-function _libTypeBtnHTML(){
-  if (!LIB_TYPES) return '';
-  var n = SF.picks(_libTypes).length;
-  return '<button type="button" class="lib-type-btn'+(n?' is-on':'')+'" onclick="_libTypePanel()" aria-label="Type: '+_libEsc(_libTypeLabel())+'" aria-haspopup="dialog">'
-    + icon('layers',15)+'<span class="lib-type-l">'+_libEsc(_libTypeLabel())+'</span></button>';
-}
 function _libBaseEntries(sec, src){
   var all = mssSeasonCards(src || _libAll());
   if (sec === 'watching') return all.filter(function(e){ return e.status === 'watching' || e.status === 'up_next' || e.status === 'paused' || (e.status === 'ongoing' && !_libWaiting(e)) || (e.status === 'completed' && _libNewEp(e)); });
@@ -261,8 +252,8 @@ SF.register(LIB_SCOPE, {
   render: function(){ renderLibrary(); },
   onSearch: function(){ renderLibrary(); },
   sortState: _libSort,
-  // phones: Type at the top of the Filter panel
-  pageFilter: LIB_TYPES && { on: _libPhone, group: { key:'cat', label:'Type', tree:true, options:LIB_TYPE_TREE },
+  // Type at the top of the Filter panel
+  pageFilter: LIB_TYPES && { on: function(){ return true; }, group: { key:'cat', label:'Type', tree:true, options:LIB_TYPE_TREE },
     get: function(){ return _libTypes; }, set: _libSetTypes, base: function(sec, v){ return _libBaseEntries(sec, _libAll(v)); } },
   sorts: function(sec){
     var prio = sec === 'queue' && _libPrio() && 'priority';   // your own Watchlist only, after Release Date (owner) — a priority is never shown to anyone else
@@ -673,7 +664,7 @@ function _libTabsHTML(counts, lists){
     return '<button type="button" role="tab" class="lib-tab'+(on?' is-on':'')+(n?'':' is-empty')+'" id="libtab-'+t.slug+'" aria-controls="libPanel" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+t.key+'">'
       + '<span class="lib-tab-ic" aria-hidden="true">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+' <b>'+n+'</b></span>'
       + '<small>'+_libEsc(_libTabSummary(t.key, lists[t.key]))+'</small></span></button>';
-  }).join('')+'</div>'+_libTypeBtnHTML()+'</div>';
+  }).join('')+'</div></div>';
 }
 function _libGo(key, focus){
   if (!_libTabOf(key) || key === _libTab) return;
@@ -701,7 +692,7 @@ document.addEventListener('keydown', function(ev){
    search · Sort · Filter, and the Grid / List / Focus switch. The search and Pick for me are made once (_libFindHTML) and moved in. ── */
 function _libToolbarHTML(key, n){
   var t = _libTabOf(key), sort = SF.getSort(LIB_SCOPE, key), sortName = SF.sortName(LIB_SCOPE, key, sort), fc = SF.filterCount(LIB_SCOPE, key), v = _libView(key);
-  if (_libTypes && _libPhone()) fc++;              // phones: the Type filter is in the Filter panel, so it counts there
+  if (_libTypes) fc++;                             // the Type filter is in the Filter panel, so it counts there
   var view = function(k, ic, name){ return '<button type="button" class="lib-vt-b'+(v===k?' is-on':'')+'" onclick="_libSetView(\''+key+'\',\''+k+'\')" aria-label="'+name+' view" aria-pressed="'+(v===k)+'">'+icon(ic,14)+'</button>'; };
   return '<div class="lib-bar"><div class="lib-bar-top"><h2 class="lib-bar-t">'+t.name+'</h2><span class="lib-bar-sub">'+n.toLocaleString(MSSI18n.locale)+' title'+(n===1?'':'s')+'</span>'
     + '<div class="lib-bar-acts">'

@@ -3795,7 +3795,7 @@ const MSSBackdrop = (() => {
     if (!isFinite(y)) return null;
     return { x: isFinite(x) ? Math.max(0, Math.min(100, x)) : 50, y: Math.max(0, Math.min(100, y)), z: isFinite(z) ? Math.max(1, Math.min(2.5, z)) : 1 };
   }
-  const PH = matchMedia('(max-width:700px)');                           // the Library's phone layout (library-view.js _libPhone)
+  const PH = matchMedia('(max-width:700px)');                           // the Library's phone layout
   function style(e, img, t) {
     if (PH.matches && (t === 'big' || t === 'card' || t === 'top')) t += 'ph';
     const p = pos(e, t); if (!p) return '';

@@ -630,7 +630,7 @@ const SF = (() => {
     const f = getFilter(scope, section);
     stagedFilter = { ...EMPTY_FILTER(), ...f, genres: [...(f.genres || [])], choice: { ...(f.choice || {}) } };
     delete stagedFilter._personMatchIds;
-    // a filter for the whole page, shown on top of this panel when it says so (the Library's Type on phones):
+    // a filter for the whole page, shown on top of this panel when it says so (the Library's Type):
     // cfg.pageFilter = { on(), group (a tree), get(), set(value), base(section, value) }
     const pf = S(scope).cfg.pageFilter;
     tf = pf && pf.on() ? { o: { groups: [pf.group] }, staged: { [pf.group.key]: pf.get() }, open: new Set(), pf, redraw: filterRedraw } : null;

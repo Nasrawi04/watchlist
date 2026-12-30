@@ -9633,15 +9633,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lib-tab.is-on .lib-tab-ic { background:rgba(255,255,255,.14); color:#fff; }
 .lib-tab.is-empty:not(.is-on) :is(.lib-tab-l, .lib-tab-l b, small) { color:var(--text-supporting); }
 .lib-tab.is-empty:not(.is-on) .lib-tab-ic { opacity:.5; }      /* nothing in it: quieter, but every word still 4.5:1 or more */
-/* Type: beside the tabs on desktop / tablet; inside the Filter panel on phones */
-.lib-type-btn { position:relative; display:inline-flex; align-items:center; gap:8px; flex:none; padding:0 16px; border:1px solid transparent; border-radius:14px;
-  background:var(--lib-track); color:var(--text); font:700 13px var(--sans); cursor:pointer; white-space:nowrap; max-width:220px; }
-.lib-type-btn svg { width:15px; height:15px; flex:none; color:var(--lib-green); }
-.lib-type-l { overflow:hidden; text-overflow:ellipsis; }
-.lib-type-btn:hover { background:var(--olive-faint); border-color:var(--mc-bdh); }
-.lib-type-btn.is-on { background:var(--lib-sel); color:#fff; }
-.lib-type-btn.is-on svg { color:#fff; }
-.lib-type-btn:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
 /* the Type panel's groups that open (Anime → TV Shows · Movies) — sort-filter.js treeHTML */
 .sf-tree .sf-check-row.is-parent { padding-inline-end:6px; }
 .sf-tree-x { margin-inline-start:auto; width:34px; height:30px; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--text-2); cursor:pointer; }
@@ -9939,7 +9930,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
   .lib-glance-mini:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px; }
   .lib-tabrow { margin-bottom:12px; }
   .lib-tabs { gap:2px; padding:3px; border-radius:12px; }
-  .lib-type-btn { display:none; }
   .lib-tab { flex-direction:column; align-items:center; justify-content:center; gap:0; padding:7px 2px; border-radius:10px; text-align:center; min-height:48px; }
   .lib-tab-ic, .lib-tab small { display:none; }
   .lib-tab-txt { align-items:center; }
