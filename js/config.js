@@ -5938,8 +5938,9 @@ function mssFavSpan(r, n) {
      tiles      the default; each page draws its own
      spotlight  one big backdrop at a time, the posters pick which     (framed on its own: favsp / favspph)
      hand       the posters fanned out like playing cards, over #1's blurred backdrop
-     podium     the posters standing on a podium, #1 in the middle and highest, over the same backdrop
-   html(look, list, { open, on }) → markup (open(id) → the onclick; on: the Spotlight title that's up) · wire(root, onShow): Spotlight's posters and swipe
+     podium     the posters standing on a podium, #1 in the middle and highest, over the same backdrop; on a phone one row to swipe (4·2·1·3·5,
+                from #1): the one in the middle is big, the others shrink (owner, 30 Dec 2026)
+   html(look, list, { open, on }) → markup (open(id) → the onclick; on: the title that's up in Spotlight, or in the middle of a phone's podium) · wire(root, onShow): their posters and swipes
    narrow(el): the section is a phone's shape (the same width as the css) → its backdrops use the phone framing
    panel({ subtitle, now, set, list, adjust, note, onClose }) → the Design panel */
 const MSSFavLooks = (() => {
@@ -5970,14 +5971,41 @@ const MSSFavLooks = (() => {
       return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : x ? '' : ' is-mid'}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${act(e, i + 1, open)}>
         <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}${rank(i + 1)}</span>
         <span class="pf-hc-f">${sv != null ? `<span class="pf-hc-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<span class="pf-hc-t"><b translate="no">${esc(e.title)}</b></span></span></button>`; }).join('')}</div>`,
-    podium: (list, n, open) => `<div class="pf-fx pf-pd is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span>${list.map((e, i) => { const sv = liveScore(e);
-      return `<button type="button" class="pf-pd-c is-r${i + 1}" ${act(e, i + 1, open)}>
-        <span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 34vw, 260px')}${rank(i + 1)}</span>
-        <span class="pf-pd-b${sv != null ? '' : ' is-unrated'}">${sv != null ? `<span class="pf-pd-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<b class="pf-pd-t" translate="no">${esc(e.title)}</b>${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs')}</span></button>`; }).join('')}</div>`,
+    podium: (list, n, open, on) => `<div class="pf-fx pf-pd is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="pf-pd-row" data-at="${Math.max(0, list.findIndex(e => e.id === on))}">${list.map((e, i) => { const sv = liveScore(e);
+      return `<button type="button" class="pf-pd-c is-r${i + 1}" data-id="${esc(e.id)}" ${act(e, i + 1, open)}><span class="pf-pd-in">
+        <span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 50vw, 260px')}${rank(i + 1)}</span>
+        <span class="pf-pd-b${sv != null ? '' : ' is-unrated'}">${sv != null ? `<span class="pf-pd-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<b class="pf-pd-t" translate="no">${esc(e.title)}</b>${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs')}</span></span></button>`; }).join('')}</div></div>`,
   };
   const html = (look, list, { open, on } = {}) => HTML[look](list, list.length, open, on);
+  /* The podium on a phone: the row scrolls and snaps by itself (css); here each card gets how far it is from the middle — --t 0 (the middle) to 1 (beside it),
+     --p past that — and the css sizes it. A tap beside the middle brings that card there; a tap on the middle opens it. On a computer the row isn't a box: nothing to do */
+  function wirePodium(row, onShow) {
+    const cards = [...row.querySelectorAll('.pf-pd-c')], on = () => getComputedStyle(row).display !== 'none' && getComputedStyle(row).display !== 'contents' && row.clientWidth > 0;
+    let at = Math.min(cards.length - 1, +row.dataset.at || 0), raf = 0, w = 0;
+    const off = c => c.offsetLeft + c.offsetWidth / 2 - row.scrollLeft - row.clientWidth / 2;
+    const paint = () => {
+      raf = 0; if (!on()) return;
+      const cs = getComputedStyle(cards[0]), pitch = cards[0].offsetWidth + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+      let best = 0, min = Infinity;
+      cards.map(c => off(c) / pitch).forEach((d, i) => {
+        const a = Math.abs(d); if (a < min) { min = a; best = i; }
+        cards[i].style.setProperty('--t', Math.min(1, a).toFixed(3)); cards[i].style.setProperty('--p', (Math.sign(d) * Math.max(0, a - 1)).toFixed(3));
+      });
+      if (best !== at) { at = best; onShow?.(cards[at].dataset.id); }     // it stays in the middle if the section is drawn again
+    };
+    const go = (i, smooth) => row.scrollTo({ left: row.scrollLeft + off(cards[i]), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+    row.addEventListener('scroll', () => { if (row.clientWidth === w) raf ||= requestAnimationFrame(paint); }, { passive: true });
+    row.addEventListener('click', ev => {
+      const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i < 0 || i === at || !ev.detail || !on()) return;   // no detail: the keyboard, straight to the title
+      ev.preventDefault(); ev.stopPropagation(); go(i, true);
+    }, true);
+    row.addEventListener('focusin', ev => { const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i >= 0 && ev.target.matches(':focus-visible') && on()) go(i, true); });
+    const fit = () => { if (row.clientWidth === w) return; w = row.clientWidth; if (on()) { go(at); paint(); } };   // first shown, or the phone turned: the same card stays in the middle
+    fit(); new ResizeObserver(fit).observe(row);
+  }
   // Spotlight: a poster (or a swipe on the picture) brings its title up
   function wire(root, onShow) {
+    const pod = root.querySelector('.pf-pd-row'); if (pod) return wirePodium(pod, onShow);
     const box = root.querySelector('.pf-sp'); if (!box) return;
     const all = [...box.querySelectorAll('.pf-sp-s')], btns = [...box.querySelectorAll('.pf-sp-p')], main = box.querySelector('.pf-sp-main');
     const show = i => {
