@@ -9,7 +9,7 @@
                                            source, readOnly, … } (null if TMDB has no show)
    MSSEpChart.draw(canvas, state, {
      size: 'square' | 'story' | 'wide' | 'a4',   theme: 'dark' | 'light' | 'backdrop' (Create Card's three styles),
-       (Square starts at 1080 × 1080 and gets taller for long seasons, with its own layouts for very long ones — longPlan; Story is 1080 wide and exactly as tall as its content (up to 1920, taller for long seasons);
+       (Square starts at 1080 × 1080 and gets taller for long seasons, with its own layouts for very long ones — longPlan; Story is always a phone wallpaper, 1080 × 1920, like Create Card's: the chart fills it (owner, 30 Dec 2026);
         Wide starts at 1600 × 900, shows seasons down and episodes across, and gets
         wider for long seasons; A4 stays one page. The canvas is sized by draw.)
      source: 'tmdb' | 'mine' | 'community' | 'diff',
@@ -105,19 +105,22 @@ const MSSEpChart = (() => {
      (framed with Create Card's Wallpaper / A4 framing) fading into the page, the poster, the show's logo, the average as the
      score ring, Create Card's footer. Square: header · the chart on the left · stats on
      the right · legend · footer. Story: header · "Episode ratings by season" ·
-     the chart full width · legend · footer (no stats).
+     the chart full width · legend · the stats when there is room · footer.
      Wide:   the chart sideways (seasons down, episodes across) · stats on the right.
      A4:     like Story, on a fixed page (the Export Studio's PDF).
      The chart keeps to the left and the picture grows with the show: longer seasons
-     make Square / Story taller, more episodes make Wide wider (up to a limit, then
+     make Square taller, more episodes make Wide wider (up to a limit, then
      the boxes shrink — numbers hide once they're too small to read).
      Long shows (owner, 30 Dec 2026), see longPlan: one season of 21+ episodes goes in even columns side by side, 101+ in
      numbered boxes, 301+ in rows of small boxes; several seasons with 300+ episodes together show one box per season. */
   // cols: side by side columns of up to 20 · tiles: numbered boxes · dense: rows of small boxes · seasons: a box per season · null: the usual chart
-  function longPlan(st, seasons, { wide, a4 }) {
+  function longPlan(st, seasons, { wide, a4, story }) {
     const eps = seasons.flatMap(sn => st.eps[sn] || []), n = eps.length;
-    if (seasons.length > 1) return n > 300 ? { mode: 'seasons', n: seasons.length, per: seasons.length <= 24 ? 6 : 8 } : null;
+    if (seasons.length > 1) return n > 300 ? { mode: 'seasons', n: seasons.length, per: seasons.length <= 24 ? 6 : 8 }
+      : story && Math.max(...seasons.map(sn => (st.eps[sn] || []).length)) > 40 ? { mode: 'blocks', n, per: 15 } : null;   // a wallpaper can't get taller: each season in rows of 15
     if (n <= 20) return null;
+    if (story) return n <= 100 ? { mode: 'cols', n, eps, per: Math.max(Math.min(4, Math.ceil(n / 13)), Math.ceil(n / 20)) }
+      : n <= 220 ? { mode: 'tiles', n, eps, per: 10 } : { mode: 'dense', n, eps, per: n > 600 ? 30 : 20 };
     if (n <= 100) return { mode: 'cols', n, eps, per: Math.ceil(n / (!wide ? 20 : n <= 40 ? 8 : 10)) };
     return n > (a4 ? 180 : 300) ? { mode: 'dense', n, eps, per: wide ? 30 : 20 } : { mode: 'tiles', n, eps, per: wide ? 20 : 10 };
   }
@@ -213,17 +216,17 @@ const MSSEpChart = (() => {
     const INK = Object.fromEntries(MSS_TIERS.map(t => [t.key, dark ? t.onD : t.onL]));
     const u = a4 ? 1.15 : 1, px = v => Math.round(v * u);
     const maxEp = Math.max(1, ...seasons.map(sn => (st.eps[sn] || []).length));
-    const LP = longPlan(st, seasons, { wide, a4 }), mode = LP?.mode;
+    const LP = longPlan(st, seasons, { wide, a4, story }), mode = LP?.mode;
     let SS = stats(st, src, seasons, scored);
     // the stats sit beside the chart, or in a strip under it when the chart needs the whole width
-    const statsBelow = !!SS && (mode === 'seasons' ? !wide : !!mode && size === 'square' && !(mode === 'cols' && LP.n <= 60));
-    if (statsBelow && SS.length > 6) SS = SS.filter(r => r[1] !== 'Consistency');   // two even rows
+    let statsBelow = !!SS && !story && (mode === 'seasons' ? !wide : !!mode && size === 'square' && !(mode === 'cols' && LP.n <= 60));
+    if ((statsBelow || story) && SS?.length > 6) SS = SS.filter(r => r[1] !== 'Consistency');   // two even rows
     const showStats = !!SS && !tall && !statsBelow;
     const [W0, H0] = SIZES[size];
     // full bleed (no frame) · the page's side padding · the header: poster height + padding above and below it
-    const M = 0, P = px(tall ? 64 : 56);
-    const pW = px(tall ? 200 : wide ? 150 : 170), pH = Math.round(pW * 1.5), ringD = px(tall ? 150 : wide ? 120 : 132);
-    const topPad = px(tall ? 72 : 52), headH = topPad + pH + px(tall ? 48 : 36), lap = 0, bodyTop = headH;
+    const M = 0, P = px(story ? 72 : tall ? 64 : 56);   // Story: Create Card's wallpaper margins, poster and ring (CC_SIZES.wall, _CC_HEAD)
+    const pW = px(story ? 220 : tall ? 200 : wide ? 150 : 170), pH = Math.round(pW * 1.5), ringD = px(story ? 160 : tall ? 150 : wide ? 120 : 132);
+    const topPad = px(story ? 116 : tall ? 72 : 52), headH = topPad + pH + px(tall ? 48 : 36), lap = 0, bodyTop = headH;
     const statsW = showStats ? px(wide ? 370 : 330) : 0, statsGap = showStats ? px(34) : 0;
     const legendRowH = tall ? px(54) : px(34), footH = px(116), secH = tall ? px(70) : 0;
     const lastNo = LP?.eps ? Math.max(...LP.eps.map(ep => ep.n)) : maxEp;
@@ -244,16 +247,25 @@ const MSSEpChart = (() => {
     let W = W0, H = H0, step, colStep;
     const bottomFixed = px(36) + footH + M;              // legend gap + footer + frame
     const colGap = px(24), avgH = LP && src === 'diff' ? px(64) : 0;      // My ratings vs TMDB has no ring or stats: its average goes under the chart
-    const belowH = statsBelow ? px(70) + Math.ceil(SS.length / 3) * px(84) + px(6) : 0;
+    const belowNeed = SS ? px(70) + Math.ceil(SS.length / 3) * px(84) + px(6) : 0;
     let rowsN = 0;
-    if (LP) {
+    if (story) {                                         // always 1080 × 1920: the boxes grow or shrink to fill it, the stats come in when the boxes stay a good size
+      const gridW = W - 2 * P, per = LP?.per, [most, least] = { cols: [66, 38], tiles: [78, 52], dense: [48, 34], seasons: [150, 96], blocks: [62, 36] }[mode] || [76, 38];
+      rowsN = mode === 'blocks' ? seasons.reduce((t, sn) => t + 1 + Math.ceil((st.eps[sn] || []).length / per), 0) : LP ? Math.ceil(LP.n / per) : maxEp + 1.6;
+      const free = H - px(10) - (bodyTop + px(40) + secH + headRow + avgH + legendRows(gridW) * legendRowH + bottomFixed), withStats = (free - belowNeed - px(46)) / rowsN;
+      statsBelow = !!SS && withStats >= least;
+      step = Math.min(most, statsBelow ? withStats : free / rowsN);
+      const lab = mode === 'dense' || mode === 'blocks' ? labW : 0;
+      colStep = !LP ? Math.min(150, (gridW - labW) / seasons.length) : mode === 'cols' ? Math.min(150, (gridW - (per - 1) * colGap) / per - labW)
+        : (gridW - lab + Math.min(px(12), 0.08 * (gridW - lab) / (per - 0.08))) / per;
+    } else if (LP) {
       const side = 2 * (M + P) + statsW + statsGap, per = LP.per, lab = mode === 'dense' ? labW : 0;
       if (wide && mode !== 'seasons') W = Math.max(W, side + (mode === 'cols' ? per * (labW + BOX_COL) + (per - 1) * colGap : lab + per * px(mode === 'tiles' ? 84 : 46)));
       const gridW = W - side;
       rowsN = Math.ceil(LP.n / per);
       colStep = mode === 'cols' ? Math.min(BOX_COL, (gridW - (per - 1) * colGap) / per - labW) : (gridW - lab + Math.min(px(12), 0.08 * (gridW - lab) / (per - 0.08))) / per;   // the last box ends at the page's edge
       step = mode === 'cols' ? BOX_ROW : px({ tiles: 62, dense: 36, seasons: 118 }[mode]);
-      const fixed = bodyTop + px(40) + secH + headRow + avgH + legendRows(gridW) * legendRowH + (statsBelow ? belowH + px(tall ? 46 : 32) : 0) + bottomFixed;
+      const fixed = bodyTop + px(40) + secH + headRow + avgH + legendRows(gridW) * legendRowH + (statsBelow ? belowNeed + px(tall ? 46 : 32) : 0) + bottomFixed;
       if (a4) step = Math.min(step, (H - px(10) - fixed) / rowsN);
       else H = Math.ceil(fixed + rowsN * step + px(10));
       if (showStats) H = Math.max(H, bodyTop + px(40) + px(70) + SS.length * px(wide ? 80 : 96) + px(30) + footH + M);
@@ -289,6 +301,7 @@ const MSSEpChart = (() => {
       else if (step < BOX_ROW) { step = BOX_ROW; H = Math.ceil(fixed + seasons.length * step); if (H > 2800) { H = 2800; step = Math.max(px(9), (H - fixed) / seasons.length); } }
       if (showStats) H = Math.max(H, statsNeed);
     }
+    const belowH = statsBelow ? belowNeed : 0;
     const cellW = colStep - Math.max(2, Math.min(px(12), colStep * 0.08)), cellH = Math.max(4, step - Math.max(2, Math.min(px(12), step * 0.22)));
     W = Math.round(W); H = Math.round(H);
     cv.width = W; cv.height = H;
@@ -356,6 +369,7 @@ const MSSEpChart = (() => {
       o.label || `${seasons.length} season${seasons.length === 1 ? '' : 's'}`,
       src === 'mine' ? `${scored.length} rated` : src === 'tmdb' ? 'TMDB scores' : src === 'community' ? 'MSF scores' : ''].filter(Boolean).join(' · ');
     g.fillStyle = C.text; g.font = `500 ${px(22)}px Manrope, sans-serif`;
+    if (story) for (let n = 22; n > 17 && g.measureText(sub).width > tw; n--) g.font = `500 ${n - 1}px Manrope, sans-serif`;   // a little smaller before it's cut
     g.fillText(fitText(sub, tw), tx, yy0 + px(22));
     if (showRing) {   // centred on the title block, like Create Card's "My score"
       const t = mssScoreTier(sa, { dark }), r = ringD * 0.44, rcx = W - P - ringD / 2, rcy = Math.max(pY + ringD / 2, ty + tbH / 2 - px(17));
@@ -375,19 +389,19 @@ const MSSEpChart = (() => {
     const gridSpan = LP ? (mode === 'cols' ? LP.per * (labW + colStep) + (LP.per - 1) * colGap - (colStep - cellW) : gridRight - gridLeft)
       : wide ? labW + (maxEp + 1.4) * colStep : labW + seasons.length * colStep;
     const gridX = tall ? gridLeft + Math.max(0, (gridRight - gridLeft - gridSpan) / 2) : gridLeft;
-    const chartH = secH + headRow + (LP ? rowsN * step + avgH + (statsBelow ? belowH + px(tall ? 46 : 32) : 0) : (maxEp + 1.6) * step) + px(36) + legendRows(gridRight - gridLeft) * legendRowH;
+    const chartH = secH + headRow + (LP ? rowsN * step + avgH : (maxEp + 1.6) * step) + (statsBelow ? belowH + px(tall ? 46 : 32) : 0) + px(36) + legendRows(gridRight - gridLeft) * legendRowH;
     const spare = tall ? Math.max(0, (H - M - footH - bodyTop - px(40)) - chartH - px(10)) : 0;
     let y = bodyTop + px(40) + spare / 2;
     if (secH) {                                          // "EPISODE RATINGS BY SEASON" between two lines
       g.font = `600 ${px(18)}px Manrope, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const t = spaced(spaced(LP && mode !== 'seasons' ? 'EPISODE RATINGS' : 'EPISODE RATINGS BY SEASON')), tw = g.measureText(t).width + px(44), lineW = (cw - 2 * P - tw) / 2;
+      const t = spaced(spaced(LP && mode !== 'seasons' && mode !== 'blocks' ? 'EPISODE RATINGS' : 'EPISODE RATINGS BY SEASON')), tw = g.measureText(t).width + px(44), lineW = (cw - 2 * P - tw) / 2;
       g.fillStyle = C.line; g.fillRect(gridLeft, y + px(16), lineW, 1.5); g.fillRect(cx + cw - P - lineW, y + px(16), lineW, 1.5);
       g.fillStyle = C.olive; g.fillText(t, cx + cw / 2, y + px(17));
       y += secH;
     }
     const gridTop = y;
     const showNums = cellW >= px(22) && cellH >= px(15);
-    const numPx = Math.max(px(10), Math.min(px(21), cellH * 0.5, cellW * 0.34));
+    const numPx = Math.max(px(10), Math.min(px(story ? 26 : 21), cellH * 0.5, cellW * 0.34));
     const rad = Math.max(2, Math.min(px(9), cellH * 0.22));
     const box = (x, yy, v) => {
       g.fillStyle = v == null ? C.empty : fill(v, x, yy, cellW, cellH);
@@ -430,10 +444,27 @@ const MSSEpChart = (() => {
           const list = st.eps[sn] || [], vs = list.map(ep => sco(sn, ep)).filter(v => v != null);
           tile(gridX + (i % per) * colStep, top + Math.floor(i / per) * step, cellW, cellH, avg(vs), 'S' + sn, src === 'mine' && vs.length < list.length ? `${vs.length} of ${list.length}` : `${list.length} eps`);
         });
+      } else if (mode === 'blocks') {                    // a season's name and average, then its episodes in rows
+        let yy = top;
+        seasons.forEach(sn => {
+          const list = st.eps[sn] || [], mid = yy + cellH / 2 + 1;
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillStyle = C.head; g.font = `700 ${Math.min(24, step * 0.5)}px Manrope, sans-serif`; g.fillText('S' + sn, gridX, mid);
+          g.fillStyle = C.sub; g.font = `500 ${Math.min(18, step * 0.4)}px Manrope, sans-serif`; g.fillText(`${list.length} episodes`, gridX + labW, mid);
+          g.textAlign = 'right'; g.fillText('AVG', gridX + labW + (per - 1) * colStep - px(8), mid);
+          box(gridX + labW + (per - 1) * colStep, yy, avg(list.map(ep => sco(sn, ep))));
+          yy += step;
+          list.forEach((ep, i) => {
+            const at = yy + Math.floor(i / per) * step;
+            if (i % per === 0) { g.fillStyle = C.text; g.font = labFont(cellH); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('E' + ep.n, gridX, at + cellH / 2 + 1); }
+            box(gridX + labW + (i % per) * colStep, at, sco(sn, ep));
+          });
+          yy += Math.ceil(list.length / per) * step;
+        });
       } else LP.eps.forEach((ep, i) => {
         const yy = top + Math.floor(i / per) * step, x = gridX + (mode === 'dense' ? labW : 0) + (i % per) * colStep;
         if (mode === 'tiles') return tile(x, yy, cellW, cellH, sco(seasons[0], ep), 'E' + ep.n);
-        if (i % per === 0) { g.fillStyle = C.text; g.font = labFont(px(34)); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('E' + ep.n, gridX, yy + cellH / 2 + 1); }
+        if (i % per === 0) { g.fillStyle = C.text; g.font = labFont(Math.min(px(34), story ? step * 1.1 : px(34))); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('E' + ep.n, gridX, yy + cellH / 2 + 1); }
         box(x, yy, sco(seasons[0], ep));
       });
       gridBottom = top + rowsN * step;
