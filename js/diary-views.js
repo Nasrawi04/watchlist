@@ -64,6 +64,8 @@ const MSSDiaryPage = (() => {
   const esc = s => escHTML(s == null ? '' : String(s));
   const small = url => url ? String(url).replace('/w500/', '/w185/').replace('/original/', '/w185/') : '';
   const isMovie = r => r.tmdb_type === 'movie' || r.cat === 'movies';
+  // …and an anime or cartoon film added without a TMDB link (its type is only on the title)
+  const isFilm = r => { const x = st.entries.get(r.entry_id); return isMovie(r) || (!!x && (mssIsMovieEntry(x) || (!x.tmdb_id && x.ratings?._type === 'movie'))); };
   const get = k => { try { return localStorage.getItem(LS(k)); } catch { return null; } };
   const put = (k, v) => { try { localStorage.setItem(LS(k), v); } catch {} };
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -276,8 +278,9 @@ const MSSDiaryPage = (() => {
   function tlQuery() {
     let q = sb.from('diary_watches').select(COLS).not('watched_date', 'is', null);
     if (st.tl.from) q = q.lte('watched_date', st.tl.from);
+    // newest day first; within a day the latest time first, and episodes logged together in order: S1 E1, E2… (owner, 30 Dec 2026)
     return q.order('watched_date', { ascending: false }).order('watched_at', { ascending: false, nullsFirst: false })
-      .order('season', { ascending: false, nullsFirst: false }).order('episode', { ascending: false, nullsFirst: false }).order('id');
+      .order('title').order('season', { nullsFirst: true }).order('episode', { nullsFirst: true }).order('id');
   }
   // a page of the Timeline, newest first: your rows, or someone else's through 146
   function tlPage(off, n) {
@@ -360,7 +363,7 @@ const MSSDiaryPage = (() => {
     if (!q) { st.search = null; return draw(); }
     const { data } = await keptQ('s:' + q.toLowerCase(), () => sb.from('diary_watches').select(COLS).ilike('title', `%${q.replace(/[%_\\]/g, '\\$&')}%`)
       .order('watched_date', { ascending: false, nullsFirst: false }).order('watched_at', { ascending: false, nullsFirst: false })
-      .order('season', { ascending: false, nullsFirst: false }).order('episode', { ascending: false, nullsFirst: false }).limit(500));
+      .order('title').order('season', { nullsFirst: true }).order('episode', { nullsFirst: true }).limit(500));
     if (seq !== searchSeq) return;
     st.search = { q, rows: (data || []).map(enrich) };
     await prevRatingsFor(st.search.rows);
@@ -1022,7 +1025,7 @@ const MSSDiaryPage = (() => {
         MSSDiary.pick({ label, row: r, date: r.watched_date, time: hhmm, noDate: true,
           onSave: async (d, t) => { await saveDay(rows, d, t); await changed(d); } });
       } },
-      ...(isMovie(r) ? [] : [{ label: 'Seasons', icon: 'layers', onSelect: () => seasonsPanel(r) }, { label: 'Episodes', icon: 'episodes', onSelect: () => episodesPanel(r) }]),
+      ...(isFilm(r) ? [] : [{ label: 'Seasons', icon: 'layers', onSelect: () => seasonsPanel(r) }, { label: 'Episodes', icon: 'episodes', onSelect: () => episodesPanel(r) }]),
       { divider: true },
       { label: 'Remove from Diary', icon: 'trash', danger: true, onSelect: async () => {
         const ok = await showConfirm({ title: 'Remove from your Diary?', message: `${label} — ${rows.length > 1 ? plural(rows.length, 'watch', 'watches') : 'this watch'}. Your library, ratings and reviews stay as they are.`, confirmText: 'Remove' });
@@ -1121,92 +1124,11 @@ const MSSDiaryPage = (() => {
     }
     await load();
   }
-  /* ── ⋯ › Episodes (owner, 30 Dec 2026): the same for single episodes ──
-     One season at a time (opens on the episode's own), ticks are kept from season to season. A row per watch in the Diary,
-     so an episode logged twice can lose just one. Episodes not in the Diary have no name here (no spoilers). */
+  /* ── ⋯ › Episodes (owner, 30 Dec 2026): add or remove single episodes — diary-episodes.js ── */
   async function episodesPanel(r) {
-    const ofShow = showWatches(r), picked = new Set();
-    let rows = [], season = null, seq = 0;
-    const h = MSSPanel.open({ size: 'S', kind: 'generic', title: 'Episodes', subtitle: r.title, body: '',
-      footer: { secondary: [{ label: 'Cancel', only: 'side', onClick: x => x.close() }], primary: { label: 'Remove', danger: true, disabled: true, onClick: remove } } });
-    const inSeason = n => rows.filter(x => x.season === n);
-    const last = () => Math.max(...inSeason(season).map(x => x.episode));
-    const quick = k => inSeason(season).filter(x => k === 'all' || x.episode !== last());
-    const optText = n => { const on = inSeason(n).filter(x => picked.has(x.id)).length; return `${mssSeasonLabel(n)} · ${on ? `${on} selected` : plural(inSeason(n).length, 'episode')}`; };
-    function rowHTML(x, name) {
-      const sub = [...(name ? [] : [`S${x.season}`]), ...daysText([x]), ...(x.completes_title ? ['Finished'] : [])].join(' · ');
-      return `<li><button type="button" class="dy-sd-row dy-sr" role="checkbox" aria-checked="false" data-k="${x.id}">
-          <span class="dy-sd-badge" aria-hidden="true">E${x.episode}</span>
-          <span class="dy-sd-text"><b${name ? ' translate="no"' : ''}>${esc(name || `Episode ${x.episode}`)}</b><small>${esc(sub)}</small></span>
-          <span class="dy-sr-box" aria-hidden="true">${TICK}</span></button></li>`;
-    }
-    const offHTML = n => `<li class="dy-sd-row dy-sr is-off"><span class="dy-sd-badge" aria-hidden="true">E${n}</span><span class="dy-sd-text"><b>Episode ${n}</b><small>Not in your Diary</small></span></li>`;
-    function paint() {
-      h.body.querySelectorAll('.dy-sr[data-k]').forEach(b => { const on = picked.has(b.dataset.k); b.setAttribute('aria-checked', String(on)); b.classList.toggle('is-set', on); });
-      const here = inSeason(season).filter(x => picked.has(x.id)).length;
-      h.body.querySelectorAll('[data-pick]').forEach(b => { const want = quick(b.dataset.pick); b.setAttribute('aria-pressed', String(want.length > 0 && want.length === here && want.every(x => picked.has(x.id)))); });
-      h.body.querySelectorAll('#dyEpSeason option').forEach(o => { const t = optText(Number(o.value)); if (o.dataset.t !== t) { o.dataset.t = t; o.textContent = t; } });
-      h.setPrimary({ label: picked.size ? `Remove ${plural(picked.size, 'episode')}` : 'Remove', disabled: !picked.size });
-    }
-    async function draw(n) {
-      season = n;
-      const box = h.body.querySelector('#dyEpList'), me = ++seq;
-      box.innerHTML = '<div class="page-loading"><div class="spinner"></div></div>';
-      const eps = r.tmdb_id ? await MSSEp.seasonEpisodes(r.tmdb_id, n).catch(() => []) : [];
-      if (me !== seq || !box.isConnected) return;
-      const mine = inSeason(n), nos = [...new Set(mine.map(x => x.rewatch_no))].sort((a, b) => a - b), logged = new Set(mine.map(x => x.episode));
-      const size = Number(st.entries.get(r.entry_id)?.ratings?._season_breakdown?.[n - 1]) || 0, day = today();
-      const all = eps.length ? eps.filter(x => x.air && x.air <= day).map(x => x.n) : Array.from({ length: size }, (_, i) => i + 1);
-      const off = all.filter(x => !logged.has(x)), name = x => eps[x.episode - 1]?.name;
-      const list = (xs, more) => `<ul class="dy-sd-list">${[...xs.map(x => [x.episode, rowHTML(x, name(x))]), ...more.map(x => [x, offHTML(x)])].sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</ul>`;
-      box.innerHTML = `${mine.length > 1 ? `<div class="dy-days dy-sr-quick" role="group" aria-label="Choose several episodes">${logged.size > 1 ? `<button type="button" class="dy-chip" data-pick="but" aria-pressed="false">All but E${last()}</button>` : ''}<button type="button" class="dy-chip" data-pick="all" aria-pressed="false">Select all</button></div>` : ''}
-        ${nos.length > 1 ? nos.map(no => `<section class="lyr-sec" aria-labelledby="dyEr${no}"><h3 class="lyr-sec-h" id="dyEr${no}">${esc(mssWatchLabel(no))}</h3>${list(mine.filter(x => x.rewatch_no === no), [])}</section>`).join('')
-          + (off.length ? `<div class="lyr-sec">${list([], off)}</div>` : '') : list(mine, off)}`;
-      paint();
-    }
-    async function load() {
-      h.setBody('<div class="page-loading"><div class="spinner"></div></div>');
-      try { rows = (await mssAllRows(() => ofShow(sb.from('diary_watches').select('id,season,episode,watched_date,rewatch_no,completes_title').eq('user_id', st.user.id)).order('id'))).filter(x => x.season != null && x.episode != null); }
-      catch (err) { console.error(err); h.setBody(''); return h.banner('Couldn’t load the episodes — check your connection and try again.', load); }
-      rows.sort((a, b) => a.episode - b.episode || String(a.watched_date || '').localeCompare(String(b.watched_date || '')));
-      const ss = [...new Set(rows.map(x => x.season))].sort((a, b) => a - b);
-      if (!ss.length) return h.setBody('<p class="dy-sd-intro">No single episodes of this show are in your Diary.</p>');
-      const first = ss.includes(r.season) ? r.season : ss[ss.length - 1];
-      h.setBody(`<p class="dy-sd-intro">Tick the episodes to take out of your Diary. The show stays in your library.</p>
-        ${ss.length > 1 ? `<div class="dy-ep-season"><label class="lyr-sec-h" for="dyEpSeason">Season</label><div class="dy-ep-pick"><select class="lyr-field" id="dyEpSeason">${ss.map(n => `<option value="${n}"${n === first ? ' selected' : ''}></option>`).join('')}</select>${icon('chevdown', 16)}</div></div>` : ''}
-        <div id="dyEpList"></div>`);
-      await draw(first);
-    }
-    h.body.addEventListener('change', ev => { if (ev.target.id === 'dyEpSeason') draw(Number(ev.target.value)); });
-    h.body.addEventListener('click', ev => {
-      const b = ev.target.closest('.dy-sr[data-k], [data-pick]'); if (!b) return;
-      if (b.dataset.k) { if (!picked.delete(b.dataset.k)) picked.add(b.dataset.k); }
-      else {   // this season's ticks only; tapped again: none
-        const off = b.getAttribute('aria-pressed') === 'true';
-        inSeason(season).forEach(x => picked.delete(x.id));
-        if (!off) quick(b.dataset.pick).forEach(x => picked.add(x.id));
-      }
-      paint();
-    });
-    async function remove() {
-      const on = rows.filter(x => picked.has(x.id)); if (!on.length) return;
-      const nos = new Set(on.map(x => x.rewatch_no)), lead = new Set(rows.map(x => x.rewatch_no)).size > 1 && nos.size === 1 ? mssWatchLabel(on[0].rewatch_no) : '';
-      const one = on.length === 1, what = [lead, ...(one ? [`S${on[0].season} E${on[0].episode}`] : [seasonsText(on.map(x => x.season)), plural(on.length, 'episode')])].filter(Boolean).join(' · ');
-      if (!await showConfirm({ title: 'Remove from your Diary?', message: `“${r.title}” — ${what}. ${one ? 'It stops' : 'They stop'} counting in your Rewind and Diary stats. The show stays in your library: its status, progress, ratings and reviews don’t change. This can’t be undone.`, confirmText: 'Remove', iconName: 'trash' })) return;
-      // one request, so it's all of them or none: by season and episode numbers (short, even for hundreds); an episode
-      // logged twice in the same watch with only one of the two ticked goes by its id
-      const same = x => `${x.rewatch_no}|${x.season}|${x.episode}`, keep = new Set(rows.filter(x => !picked.has(x.id)).map(same));
-      const by = new Map(), ids = [];
-      on.forEach(x => { if (keep.has(same(x))) return ids.push(x.id); const k = `${x.rewatch_no}|${x.season}`; if (!by.has(k)) by.set(k, new Set()); by.get(k).add(x.episode); });
-      const runs = [...by].map(([k, e]) => { const [no, s] = k.split('|'); return `and(rewatch_no.eq.${no},season.eq.${s},episode.in.(${[...e].join(',')}))`; });
-      if (ids.length) runs.push(`id.in.(${ids.join(',')})`);
-      const { error } = await ofShow(sb.from('diary_watches').delete().eq('user_id', st.user.id)).or(runs.join(','));
-      if (error) { console.error(error); showToast('Couldn’t remove them — try again.', 'err'); return; }
-      h.closeNow();
-      showToast('Removed from your Diary');
-      await changed(null);
-    }
-    await load();
+    await Promise.all(['js/diary-episodes.js', 'js/diary.js', 'js/date-range.js'].map(mssLoadScript));
+    if (typeof MSSDiaryEpisodes === 'undefined') { showToast('Couldn’t open that — check your connection and try again.', 'err'); return; }
+    return MSSDiaryEpisodes.open(r, { st, esc, plural, shortDate, today, daysText, seasonsText, showWatches, changed, TICK });
   }
   async function saveDay(rows, d, t) {
     const at = d && t ? new Date(`${d}T${t}:00`).toISOString() : null;
@@ -1291,7 +1213,7 @@ const MSSDiaryPage = (() => {
         const season = !movie && what === 'ep' ? Number(body.querySelector('#dyAddS').value) : null, episode = season ? Number(body.querySelector('#dyAddE').value) : null;
         try {
           const own = mine(x);
-          if (own) { await addWatch(own, when, time, season, episode, movie || what === 'all'); close(); }
+          if (own) { await addWatch(own, when, time, season, episode, movie || what === 'all', x._det); close(); }
           else {
             close();
             MSSInfo.addToLibrary({ tmdb_id: x.id, media_type: x.media_type, title: name, poster_url: x.poster_path ? TMDB_FULL + x.poster_path : null, overview: x.overview },
@@ -1305,13 +1227,26 @@ const MSSDiaryPage = (() => {
     searchStep();
   }
   // A title already in your library: just the watch (its info never changes)
-  async function addWatch(e, s, time, season, episode, done) {
+  async function addWatch(e, s, time, season, episode, done, det) {
     const { data: prev } = await sb.from('diary_watches').select('rewatch_no,completes_title').eq('entry_id', e.id);
     const rc = Number(e.ratings?._rewatch_count) || 1;
     const no = done ? Math.max(0, ...(prev || []).filter(x => x.completes_title).map(x => x.rewatch_no)) + 1 : (e.ratings?._is_rewatching ? rc : 1);
-    const { error } = await sb.from('diary_watches').insert({
+    const at = time ? new Date(`${s}T${time}:00`).toISOString() : null;
+    // finished a show: its last season on that day, as marking it Watched does (sql/202) — the sizes first, when the title doesn't have them
+    let shown = false;
+    if (done && !isFilm({ ...e, entry_id: e.id })) {
+      const sizes = det ? mssAired(det).breakdown : [];
+      if (sizes.length && !(e.ratings?._season_breakdown || []).some(n => Number(n) > 0)) {
+        const fresh = await updateProgress(e.id, st.user.id, { ratings: { ...(e.ratings || {}), _season_breakdown: sizes } }).catch(err => { console.error('Season sizes:', err); return null; });
+        if (fresh) st.entries.set(e.id, e = fresh);
+      }
+      const { error } = await sb.rpc('diary_finish_show', { p_entry: e.id, p_no: no, p_day: s, p_at: at });
+      if (error && error.code !== 'PGRST202') throw error;
+      shown = !error;
+    }
+    const { error } = shown ? {} : await sb.from('diary_watches').insert({
       user_id: st.user.id, entry_id: e.id, tmdb_id: e.tmdb_id, tmdb_type: e.tmdb_type, cat: e.cat, title: e.title, poster_url: e.poster_url,
-      season, episode, watched_date: s, watched_at: time ? new Date(`${s}T${time}:00`).toISOString() : null,
+      season, episode, watched_date: s, watched_at: at,
       is_rewatch: no > 1, rewatch_no: no, completes_title: !!done, source: 'past',
     });
     if (error) throw error;

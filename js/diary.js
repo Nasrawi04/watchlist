@@ -10,7 +10,8 @@
 
      MSSDiary.noticed(entryId, finished)   after a save (db.js); finished = it was just marked Watched
      MSSDiary.pick({ label, date, time, release, noDate, onSave(date | null, time | null) })
-     MSSDiary.seasons(el, rows, { mode, day, onChange })   a day per season (see "Days per season")
+     MSSDiary.seasons(el, rows, { mode, day, onChange })   a day per season (see "Days per season");
+         max: the latest day · near: where the calendar opens · pace: true → also "A few a day" · unsure: its last choice's words
      MSSDiary.savePlan(plan)   MSSDiary.unknownIds()
      MSSDiary.timeField(input)   a time field's MSF dropdown (the clock button) → { sync() } after enabling / disabling it
 ══════════════════════════════════════════ */
@@ -240,7 +241,7 @@ const MSSDiary = (() => {
   async function seasons(el, rows, o = {}) {
     await mssLoadScript('js/panel.js');
     const groups = seasonGroups(rows), many = groups.length > 1;
-    const ui = { mode: many ? (o.mode || 'season') : (o.mode === 'unknown' ? 'unknown' : 'all'), all: o.day || null, per: new Map(groups.map(g => [g.s, o.day || null])) };
+    const ui = { from: null, per1: 3, mode: many ? (o.mode || 'season') : (o.mode === 'unknown' ? 'unknown' : 'all'), all: o.day || null, per: new Map(groups.map(g => [g.s, o.day || null])) };
     const longDay = s => local(s).toLocaleDateString(lang(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
     const r0 = rows[0], movie = r0.tmdb_type === 'movie' || r0.cat === 'movies';
     const count = n => `${n} ${n === 1 ? 'episode' : 'episodes'}`;
@@ -250,34 +251,46 @@ const MSSDiary = (() => {
         <button type="button" class="dy-sd-pick${value ? ' is-set' : ''}" data-k="${key}" aria-label="${escHTML(value ? `${label}: ${longDay(value)} — change the day` : `Pick a day for ${label}`)}">${icon('calendar', 14)}<span>${escHTML(value ? longDay(value) : 'Pick a day')}</span></button>
         <span class="dy-sd-ok${value ? '' : ' is-off'}" aria-hidden="true">${icon('check', 12)}</span>
       </li>`;
+    // a few episodes a day, in order, from a first day on
+    const order = [...rows].sort((a, b) => (a.season ?? -1) - (b.season ?? -1) || (a.episode ?? 0) - (b.episode ?? 0));
+    const after = (s, n) => { const d = local(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const ends = () => ui.from ? after(ui.from, Math.ceil(order.length / ui.per1) - 1) : null;
+    const late = () => !!(ui.from && o.max && ends() > o.max);
+    const paceOpt = o.pace ? [['pace', 'A few a day']] : [], unsure = o.unsure || 'Not sure';
+    const paceHTML = () => `<ul class="dy-sd-list">${row('from', 'First day', 'The first episodes', '1', ui.from)}</ul>
+        <div class="dy-pace"><label for="dyPace">Episodes a day</label><div class="dy-ep-pick"><select class="lyr-field" id="dyPace">${Array.from({ length: Math.min(30, order.length) }, (_, i) => `<option value="${i + 1}"${i + 1 === ui.per1 ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>${icon('chevdown', 16)}</div></div>
+        <p class="dy-sd-note${late() ? ' is-bad' : ''}" role="status"${ui.from ? '' : ' hidden'}>${icon('info', 15)}<span>${ui.from ? (late() ? 'That goes past today. Start earlier, or choose more episodes a day.' : `The last one is on ${escHTML(longDay(ends()))}.`) : ''}</span></p>`;
+    if (ui.per1 > order.length) ui.per1 = order.length;
     function paint() {
-      const modes = many ? mssSegHTML({ label: 'How to date them', options: [['season', 'Per season'], ['all', 'Same day'], ['unknown', 'Not sure']], value: ui.mode, strong: true })
-        : mssSegHTML({ label: 'How to date it', options: [['all', 'Pick a day'], ['unknown', 'Not sure']], value: ui.mode, strong: true });
+      const modes = many ? mssSegHTML({ label: 'How to date them', options: [['season', 'Per season'], ['all', 'Same day'], ...paceOpt, ['unknown', unsure]], value: ui.mode, strong: true })
+        : mssSegHTML({ label: 'How to date it', options: [['all', o.pace ? 'Same day' : 'Pick a day'], ...paceOpt, ['unknown', unsure]], value: ui.mode, strong: true });
       let list = '';
       if (ui.mode === 'season') list = groups.map(g => row(g.s, g.s < 0 ? r0.title : mssSeasonLabel(g.s), g.s < 0 ? (movie ? 'Movie' : 'The whole show') : count(g.rows.length), g.s < 0 ? '•' : `S${g.s}`, ui.per.get(g.s))).join('');
       else if (ui.mode === 'all') list = row('all', many ? `All ${groups.length} seasons` : (groups[0].s < 0 ? r0.title : mssSeasonLabel(groups[0].s)),
         rows.some(r => r.season != null) ? count(rows.length) : (movie ? 'Movie' : 'The whole show'), many ? '∗' : groups[0].s < 0 ? '•' : `S${groups[0].s}`, ui.all);
       el.innerHTML = `<div class="dy-sd-modes">${modes}</div>`
         + (ui.mode === 'unknown' ? `<p class="dy-sd-note">${icon('info', 15)}<span>They stay without a day and the Diary stops asking about them. You can still give them a day from Set dates.</span></p>`
-          : `<ul class="dy-sd-list">${list}</ul>`);
+          : ui.mode === 'pace' ? paceHTML() : `<ul class="dy-sd-list">${list}</ul>`);
     }
+    el.addEventListener('change', ev => { if (ev.target.id === 'dyPace') { ui.per1 = Number(ev.target.value) || 1; paint(); el.querySelector('#dyPace')?.focus(); o.onChange?.(); } });
     el.addEventListener('click', ev => {
       const m = ev.target.closest('[data-v]');
       if (m) { ui.mode = mssSegPick(m); paint(); el.querySelector('[role="radio"][aria-checked="true"]')?.focus(); o.onChange?.(); return; }
       const b = ev.target.closest('.dy-sd-pick'); if (!b) return;
-      const k = b.dataset.k, cur = k === 'all' ? ui.all : ui.per.get(Number(k));
-      mssLoadScript('js/date-range.js').then(() => MSSDateRange.pickDate({ value: cur || o.day || todayISO(), label: 'When did you watch it?', anchor: b,
+      const k = b.dataset.k, cur = k === 'all' ? ui.all : k === 'from' ? ui.from : ui.per.get(Number(k));
+      mssLoadScript('js/date-range.js').then(() => MSSDateRange.pickDate({ value: cur || o.day || o.near || todayISO(), max: o.max, label: k === 'from' ? 'First day' : 'When did you watch it?', anchor: b,
         onPick: v => {
-          if (k === 'all') ui.all = v; else ui.per.set(Number(k), v);
+          if (k === 'all') ui.all = v; else if (k === 'from') ui.from = v; else ui.per.set(Number(k), v);
           paint(); el.querySelector(`.dy-sd-pick[data-k="${k}"]`)?.focus(); o.onChange?.();
         } }));
     });
     paint();
     return {
       plan: () => ui.mode === 'unknown' ? [{ rows, unknown: true }]
+        : ui.mode === 'pace' ? (ui.from && !late() ? Array.from({ length: Math.ceil(order.length / ui.per1) }, (_, i) => ({ rows: order.slice(i * ui.per1, (i + 1) * ui.per1), date: after(ui.from, i) })) : [])
         : ui.mode === 'all' ? (ui.all ? [{ rows, date: ui.all }] : [])
         : groups.filter(g => ui.per.get(g.s)).map(g => ({ rows: g.rows, date: ui.per.get(g.s) })),
-      left: () => ui.mode === 'unknown' ? 0 : ui.mode === 'all' ? (ui.all ? 0 : rows.length)
+      left: () => ui.mode === 'unknown' ? 0 : ui.mode === 'pace' ? (ui.from && !late() ? 0 : rows.length) : ui.mode === 'all' ? (ui.all ? 0 : rows.length)
         : groups.filter(g => !ui.per.get(g.s)).reduce((n, g) => n + g.rows.length, 0),
       seasonsLeft: () => ui.mode === 'season' ? groups.filter(g => !ui.per.get(g.s)).length : ui.mode === 'all' && !ui.all ? 1 : 0,
     };

@@ -2573,7 +2573,7 @@ async function modalQuickCreate(edit) {
     // If a TMDB result was selected, merge its data into the quick create
     const prefill = window._tmdbPrefill || {};
     // a new story every season (True Detective): the whole show, or just some seasons? (the Add to Library panel asks)
-    if (!edit && prefill.tmdb_type === 'tv' && prefill.tmdb_id) {
+    if (!edit && prefill.tmdb_type === 'tv' && prefill.tmdb_id && !prefill._only_season) {
       if (typeof MSSInfo === 'undefined') await mssLoadScript('js/info-popup.js');
       const it = { tmdb_id: prefill.tmdb_id, media_type: 'tv', title: prefill.title || title, year: prefill.year, cat: catVal, poster_url: prefill.poster_url };
       if ((await MSSInfo.seasonsOf(it).catch(() => [])).length) {
@@ -2592,8 +2592,11 @@ async function modalQuickCreate(edit) {
     if (prefill._season_breakdown && prefill._season_breakdown.length) ratings._season_breakdown = prefill._season_breakdown;
     if (prefill.ratings && prefill.ratings._type) ratings._type = prefill.ratings._type;
     else if (prefill.tmdb_type) ratings._media_type = prefill.tmdb_type;
+    // one season of its TMDB show ("… Season 2"): only that season counts as watched
+    const only = prefill._only_season || null;
+    if (only) Object.assign(ratings, { _anthology: true, _anth_kind: 'episode' }, ['completed', 'ongoing'].includes(statusVal) ? { _seasons_watched: [only] } : {});
 
-    const entry = await quickCreate({
+    const record = {
       title:         prefill.title         || title,
       cat:           catVal,
       status:        statusVal,
@@ -2604,12 +2607,19 @@ async function modalQuickCreate(edit) {
       poster_url:    prefill.poster_url    || null,
       total_seasons: prefill.total_seasons || null,
       total_eps:     prefill.total_eps     || null,
+      ...(only ? { season: only } : {}),                  // the season it is (the database logs "the season you're on" too: 1 when none is set)
       runtime_h:     prefill.runtime_h     || null,
       runtime_m:     prefill.runtime_m     || null,
       tmdb_id:       prefill.tmdb_id       || null,
       tmdb_type:     prefill.tmdb_type     || null,
       ratings:       Object.keys(ratings).length ? ratings : null,
-    }, user.id);
+    };
+    // another season of a show you have already: a title of its own, not linked a second time
+    const entry = await quickCreate(record, user.id).catch(err => {
+      if (!only || !String(err.message).startsWith('DUPLICATE:') || JSON.parse(err.message.slice(10)).title === record.title) throw err;
+      Object.assign(prefill, { tmdb_id: null, tmdb_type: null, _only_season: null, _season_breakdown: [record.total_eps] });
+      return quickCreate({ ...record, season: null, tmdb_id: null, tmdb_type: null, ratings: { _type: ratings._type || 'show', _season_breakdown: [record.total_eps] } }, user.id);
+    });
     if (statusVal === 'queue') await MSSPriority.set(entry, document.getElementById('mPrio')?.value).catch(err => console.error('Watchlist priority:', err));
 
     h.closeNow();
@@ -2867,7 +2877,7 @@ async function _anilistSearch(query) {
         query ($search: String) {
           Page(page: 1, perPage: 6) {
             media(search: $search, type: ANIME, sort: POPULARITY_DESC) {
-              id title { english romaji }
+              id status title { english romaji }
               episodes duration format startDate { year }
               coverImage { medium large extraLarge }
               genres description(asHtml: false)
@@ -2951,7 +2961,9 @@ async function mssCheckAnthology(entry, userId, rerender) {
 /* ── Fetch TV detail (seasons/episodes) ── */
 async function _tmdbTV(id) {
   try {
-    const res = await tmdbFetch(`${TMDB_BASE}/tv/${id}?language=en-US`);
+    let res = await tmdbFetch(`${TMDB_BASE}/tv/${id}?language=en-US`);
+    if (!res.ok) { await new Promise(z => setTimeout(z, 1200)); res = await tmdbFetch(`${TMDB_BASE}/tv/${id}?language=en-US`); }   // busy: once more, or the show is saved without its season sizes
+    if (!res.ok) return null;
     const data = await res.json();
 
     // Episode counts per season — only what has AIRED (announced seasons don't count yet: mssAired)
@@ -3021,8 +3033,26 @@ function _anilistToEntry(media) {
     runtime_h: isMovie && duration ? Math.floor(duration / 60) : null,
     runtime_m: isMovie && duration ? (duration % 60) : null,
     ratings: { _type: isMovie ? 'movie' : 'show' },
+    // how many episodes, as Season 1, until it's linked to its TMDB show (not while it's still airing: that's how many there will be)
+    ...(!isMovie && media.episodes && media.status === 'FINISHED' ? { _season_breakdown: [media.episodes] } : {}),
     _source: 'anilist'
   };
+}
+/* An anime picked from AniList → its TMDB show, which knows the seasons (owner, 30 Dec 2026). Linked by itself only when it can't be
+   another one (MSSShowMatch.sure); otherwise you're asked. Not on TMDB, closed, or TMDB not answering: saved as AniList has it. */
+async function _anilistLink(entry, media) {
+  if (media.format === 'MOVIE') return entry;
+  try {
+    await mssLoadScript('js/show-match.js');
+    const about = { titles: [entry.title, media.title?.romaji, media.title?.english].filter((t, i, a) => t && a.indexOf(t) === i), year: entry.year, eps: media.episodes };
+    let list = await MSSShowMatch.find(about.titles[0], about);
+    if (!list.length && about.titles[1]) list = await MSSShowMatch.find(about.titles[1], about);
+    const sure = MSSShowMatch.sure(list, about), pick = sure ? { show: sure, season: null } : await MSSShowMatch.ask({ ...about, list });
+    const x = pick?.show;
+    if (!x?.sizes?.length) return entry;
+    return Object.assign(entry, { tmdb_id: x.id, tmdb_type: 'tv', _season_breakdown: x.sizes, _only_season: pick.season || null,
+      total_seasons: pick.season ? null : x.seasons, total_eps: pick.season ? x.sizes[pick.season - 1] : x.eps });
+  } catch (err) { console.error('AniList → TMDB:', err); return entry; }
 }
 
 /* ══════════════════════════════════════════
@@ -3746,6 +3776,7 @@ function initTMDBSearch(inputId, getCat, onSelect, opts = {}) {
             if (r._type === 'anilist') {
               entry = _anilistToEntry(r._raw);
               entry.cat = 'anime';
+              await _anilistLink(entry, r._raw);
             } else {
               const isMovie = r._raw.media_type === 'movie';
               const detail  = isMovie ? await _tmdbMovie(r._raw.id) : await _tmdbTV(r._raw.id);

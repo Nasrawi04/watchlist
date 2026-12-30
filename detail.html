@@ -860,6 +860,12 @@ async function _deWDSave(e, same) {
       const { error } = await sb.from('diary_watches').update({ watched_date: date, watched_at: at }).eq('id', id);
       if (error) throw error;
     } else if (date) {
+      // a show: its last season on that day, not one row without episodes (sql/202; no season sizes known: that row, as before)
+      if (!mssIsMovieEntry(e) && e.tmdb_type !== 'movie') {
+        const { error: err } = await sb.rpc('diary_finish_show', { p_entry: e.id, p_no: k, p_day: date, p_at: at });
+        if (!err) continue;
+        if (err.code !== 'PGRST202') throw err;
+      }
       const sc = mssScoreAtWatch(e, k);
       const { error } = await sb.from('diary_watches').insert({
         user_id: e.user_id || _detUser.id, entry_id: e.id, tmdb_id: e.tmdb_id || null, tmdb_type: e.tmdb_type || null, cat: e.cat,
@@ -2990,6 +2996,9 @@ function _applyTMDBPrefill(p) {
     _seasonBreakdown = [...p._season_breakdown];
     if (typeof renderSeasonRows === 'function') renderSeasonRows();
   }
+  // an anime that's one season of its TMDB show: only that season counts as watched (js/show-match.js)
+  if (p._only_season) { const el = document.getElementById('dSeason'); if (el && !Number(el.value)) el.value = p._only_season; }
+  if (p._only_season) Object.assign(draftRatings, { _anthology: true, _anth_kind: 'episode' }, ['completed', 'ongoing'].includes(document.getElementById('dStatus')?.value) ? { _seasons_watched: [p._only_season] } : {});
   if (p._completion_year) { const el = document.getElementById('dCompletionYear'); if(el) el.value = p._completion_year; }
   else if (p.year && !p._completion_year) { /* leave completion year blank for ongoing */ }
   if (p.runtime_h != null || p.runtime_m != null) {

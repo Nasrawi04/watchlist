@@ -8075,6 +8075,20 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .dy-sr.is-set .dy-sr-box { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
 .dy-sr-quick { margin-bottom:14px; }
 .dy-ep-season { margin-bottom:14px; }   /* ⋯ › Episodes: which season */
+.dy-sr.is-in { box-sizing:border-box; }   /* already in the Diary: shown, not ticked */
+.dy-ep-note { margin-bottom:14px; }
+.dy-ep-note p { margin:0 0 4px; }
+.dy-ep-note .dy-chip { margin-top:6px; }
+.dy-ep-range { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; font:500 13px var(--sans); color:var(--text-2); }
+.dy-ep-range .dy-ep-pick { flex:1 1 72px; }
+.dy-ep-range .dy-chip { flex:0 0 auto; }
+.dy-ep-more { margin-top:16px; }
+.dy-ep-gap { margin-top:14px; }
+.dy-pace { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; font:600 13px var(--sans); color:var(--text); }
+.dy-pace .dy-ep-pick { width:96px; }
+.dy-sd-note.is-bad, .dy-sd-note.is-bad svg { color:var(--text); }
+.dy-sd-note[hidden] { display:none; }
+
 .dy-ep-pick { position:relative; }
 .dy-ep-pick .lyr-field { padding-inline-end:40px; appearance:none; -webkit-appearance:none; cursor:pointer; }
 .dy-ep-pick > svg { position:absolute; inset-inline-end:14px; top:50%; translate:0 -50%; pointer-events:none; color:var(--text-2); }

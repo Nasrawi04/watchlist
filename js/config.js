@@ -205,7 +205,7 @@ function mssReloadKept() { mssMarkReturn(); location.reload(); }
 const _MSS_READ_RPC = /\/rest\/v1\/rpc\/(get_|is_|search|check|list_|count_|admin_(find|overview|user_detail|recent|flagged|picture_queue|unstarred|language_requests|title)|(session_alive|mss_my_status|my_age|member_medal|shell_summary|msg_unread_count|challenge_finishes|challenge_pick_options)\b)/;
 // Writes that can change your titles → MSFStore catches up: those tables (directly, or through their diary / episode
 // triggers) and the only database functions that change them (found in sql/: imports, linking to TMDB, two admin tools)
-const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|save_season|remove_season|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
+const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|diary_add_episodes|diary_set_show|diary_finish_show|save_season|remove_season|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
 async function _mssFetch(input, init = {}) {
   const url = typeof input === 'string' ? input : input?.url || String(input);
   const method = String(init.method || input?.method || 'GET').toUpperCase();

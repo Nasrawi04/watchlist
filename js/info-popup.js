@@ -201,6 +201,7 @@ const MSSInfo = (() => {
     const list = c.seasons.length ? c.pick === 'all' ? c.seasons : [...c.sel].sort((a, b) => a - b) : [];
     if (c.seasons.length && !list.length) { showToast('Pick at least one season.', 'err'); return; }
     const where = ADD_WHERE.find(w => w[0] === c.status)?.[2] || 'your library';
+    if (!c.d && c.it.tmdb_id && !isMovieType(c.it.media_type)) { c.busy = true; c.d = await fetchDetails(c.it).catch(() => null); c.busy = false; if (c !== addSt) return; }   // its season sizes hadn't arrived
     const payload = payloadFor(c.it, c.d, { status: c.status, cat: c.cat, visibility: document.getElementById('mssAddVis')?.value });
     // From the Diary ("Add something for this day"): the day it was watched, and how far
     const x = c.o.extra || {};

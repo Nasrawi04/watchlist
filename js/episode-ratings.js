@@ -69,7 +69,8 @@ const MSSEp = (() => {
     if (hit && Date.now() - hit.t < EP_TTL) return hit.eps;
     try {
       const res = await tmdbFetch(`${TMDB_BASE}/tv/${tmdbId}/season/${season}?language=en-US`);
-      const d = res.ok ? await res.json() : null;
+      if (!res.ok) return [];                    // TMDB didn't answer: ask again next time (not kept as "no episodes")
+      const d = await res.json();
       // Some shows (One Piece) number episodes across the whole series on
       // TMDB (Season 2 starts at 62). Always use the episode's place in its
       // season (1, 2, 3…) to match your progress; keep TMDB's number as abs.

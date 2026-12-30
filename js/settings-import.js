@@ -514,7 +514,8 @@ const MSSImport = (() => {
   /* ── Saving: nothing happens until here ── */
   async function details(r) {
     const m = r.match;
-    const d = await tmdbJSON(`/${m.type}/${m.id}?language=en-US`).catch(() => null);
+    const ask = () => tmdbJSON(`/${m.type}/${m.id}?language=en-US`);
+    const d = await ask().catch(() => new Promise(z => setTimeout(z, 1500)).then(ask)).catch(() => null);      // once more: without it a show is saved without its season sizes
     const ratings = {
       _imported: { source: S.source, original: original(r) || null, score: r.criteria || r.status === 'queue' ? null : r.score, dates: r.dates.slice(-20) },
       ...(r.criteria || {}),
