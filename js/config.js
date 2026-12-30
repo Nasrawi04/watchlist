@@ -5971,36 +5971,55 @@ const MSSFavLooks = (() => {
       return `<button type="button" class="pf-hc-c is-r${i + 1}${x > .4 ? ' is-end' : x ? '' : ' is-mid'}" style="--hx:${x};--hp:${p};--ht:${t}deg;--hy:${Math.round(x * x * 14)};z-index:${5 - i}" ${act(e, i + 1, open)}>
         <span class="pf-hc-img">${posterHTML(e, 'big', '(max-width:700px) 30vw, 260px')}${rank(i + 1)}</span>
         <span class="pf-hc-f">${sv != null ? `<span class="pf-hc-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<span class="pf-hc-t"><b translate="no">${esc(e.title)}</b></span></span></button>`; }).join('')}</div>`,
-    podium: (list, n, open, on) => `<div class="pf-fx pf-pd is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="pf-pd-row" data-at="${Math.max(0, list.findIndex(e => e.id === on))}">${list.map((e, i) => { const sv = liveScore(e);
-      return `<button type="button" class="pf-pd-c is-r${i + 1}" data-id="${esc(e.id)}" ${act(e, i + 1, open)}><span class="pf-pd-in">
+    podium: (list, n, open, on) => `<div class="pf-fx pf-pd is-n${n}" data-fav="${esc(list[0].id)}"><span class="pf-hc-art" aria-hidden="true"><span class="pf-fav-bg"></span></span><div class="pf-pd-row" data-at="${Math.max(0, list.findIndex(e => e.id === on))}"><div class="pf-pd-track" style="--n:${n}">${list.map((e, i) => `<i class="pf-pd-stop" style="--i:${i}"></i>`).join('')}<div class="pf-pd-stage">${list.map((e, i) => { const sv = liveScore(e);
+      return `<button type="button" class="pf-pd-c is-r${i + 1}" data-id="${esc(e.id)}" ${act(e, i + 1, open)}>
         <span class="pf-pd-img">${posterHTML(e, 'big', '(max-width:700px) 50vw, 260px')}${rank(i + 1)}</span>
-        <span class="pf-pd-b${sv != null ? '' : ' is-unrated'}">${sv != null ? `<span class="pf-pd-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<b class="pf-pd-t" translate="no">${esc(e.title)}</b>${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs')}</span></span></button>`; }).join('')}</div></div>`,
+        <span class="pf-pd-b${sv != null ? '' : ' is-unrated'}">${sv != null ? `<span class="pf-pd-ring" aria-hidden="true">${MSSViews.ring(sv, 's', e.status === 'dropped')}</span>` : ''}<b class="pf-pd-t" translate="no">${esc(e.title)}</b>${mssFavChipsHTML(e, 'lp-favs lib-pod-favs pf-fx-favs')}</span></button>`; }).join('')}</div></div></div></div>`,
   };
   const html = (look, list, { open, on } = {}) => HTML[look](list, list.length, open, on);
-  /* The podium on a phone: the row scrolls and snaps by itself (css); here each card gets how far it is from the middle — --t 0 (the middle) to 1 (beside it),
-     --p past that — and the css sizes it. A tap beside the middle brings that card there; a tap on the middle opens it. On a computer the row isn't a box: nothing to do */
+  /* The podium on a phone. The row scrolls and snaps by itself, one stop per title, but the cards stand still in it (css: the sticky stage): each frame they're
+     all placed from one position that glides after the scroll, so nothing shakes. A tap beside the middle brings that card there; a tap on the middle opens it.
+     On a computer none of these are boxes: nothing to do */
+  const LIFT = [.14, .12, .045, -.065, -.065];                          // how high each rank stands when it's beside the middle, in card widths: 1, 2, 3, then 4 and 5
   function wirePodium(row, onShow) {
-    const cards = [...row.querySelectorAll('.pf-pd-c')], on = () => getComputedStyle(row).display !== 'none' && getComputedStyle(row).display !== 'contents' && row.clientWidth > 0;
-    let at = Math.min(cards.length - 1, +row.dataset.at || 0), raf = 0, w = 0;
-    const off = c => c.offsetLeft + c.offsetWidth / 2 - row.scrollLeft - row.clientWidth / 2;
-    const paint = () => {
-      raf = 0; if (!on()) return;
-      const cs = getComputedStyle(cards[0]), pitch = cards[0].offsetWidth + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
-      let best = 0, min = Infinity;
-      cards.map(c => off(c) / pitch).forEach((d, i) => {
-        const a = Math.abs(d); if (a < min) { min = a; best = i; }
-        cards[i].style.setProperty('--t', Math.min(1, a).toFixed(3)); cards[i].style.setProperty('--p', (Math.sign(d) * Math.max(0, a - 1)).toFixed(3));
-      });
-      if (best !== at) { at = best; onShow?.(cards[at].dataset.id); }     // it stays in the middle if the section is drawn again
+    const btns = [...row.querySelectorAll('.pf-pd-c')], cards = [3, 1, 0, 2, 4].filter(i => btns[i]).map(i => btns[i]);   // left to right: 4·2·1·3·5
+    const parts = cards.map(c => ({ rank: btns.indexOf(c), tag: c.querySelector('.cg-rank-badge'), tx: [...c.querySelectorAll('.pf-pd-t, .pf-fx-favs')] }));
+    const still = matchMedia('(prefers-reduced-motion:reduce)'), on = () => getComputedStyle(row).display !== 'contents' && row.clientWidth > 0;
+    let at = cards.indexOf(btns[+row.dataset.at] || btns[0]), pos = at, raf = 0, last = 0, w = 0, cw = 0, step = 1, rtl = false;
+    const want = () => Math.abs(row.scrollLeft) / step;
+    const place = () => cards.forEach((c, i) => {
+      const d = i - pos, a = Math.abs(d), t = Math.min(1, a), s = t * t * (3 - 2 * t), p = parts[i];   // s: eased, so a card leaves and settles softly
+      const x = Math.sign(d) * (.7 * s + .4 * t * (1 - t) + .3 * Math.max(0, a - 1)) * cw * (rtl ? -1 : 1);   // halfway they're side by side: one passes in front unseen
+      c.style.transform = `translate3d(${x.toFixed(2)}px,${(-LIFT[p.rank] * s * cw).toFixed(2)}px,0) scale(${(1 - .22 * s).toFixed(4)})`;
+      c.style.zIndex = 9 - Math.round(a);
+      p.tx.forEach(el => { el.style.opacity = Math.max(0, 1 - 2 * t).toFixed(3); });
+      c.classList.toggle('is-after', d > .5);                           // its rank tag goes to the side that shows, fading over
+      p.tag.style.opacity = d > 0 && d < 1 ? Math.abs(1 - 2 * d).toFixed(3) : '';
+    });
+    const frame = now => {
+      raf = 0; if (!w || !row.isConnected) return;
+      const to = want(), gap = to - pos;
+      pos = still.matches || Math.abs(gap) < .002 ? to : pos + gap * (1 - Math.exp(-Math.min(50, now - last || 16) / 55)); last = now;
+      place();
+      const near = Math.max(0, Math.min(cards.length - 1, Math.round(to)));
+      if (near !== at) { at = near; onShow?.(cards[at].dataset.id); }     // it stays in the middle if the section is drawn again
+      if (pos !== to) raf = requestAnimationFrame(frame);
     };
-    const go = (i, smooth) => row.scrollTo({ left: row.scrollLeft + off(cards[i]), behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
-    row.addEventListener('scroll', () => { if (row.clientWidth === w) raf ||= requestAnimationFrame(paint); }, { passive: true });
+    const go = (i, smooth) => row.scrollTo({ left: i * step * (rtl ? -1 : 1), behavior: smooth && !still.matches ? 'smooth' : 'instant' });
+    row.addEventListener('scroll', () => { if (!raf && row.clientWidth === w) { last = 0; raf = requestAnimationFrame(frame); } }, { passive: true });
     row.addEventListener('click', ev => {
-      const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i < 0 || i === at || !ev.detail || !on()) return;   // no detail: the keyboard, straight to the title
+      const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i < 0 || i === at || !ev.detail || !w) return;   // no detail: the keyboard, straight to the title
       ev.preventDefault(); ev.stopPropagation(); go(i, true);
     }, true);
-    row.addEventListener('focusin', ev => { const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i >= 0 && ev.target.matches(':focus-visible') && on()) go(i, true); });
-    const fit = () => { if (row.clientWidth === w) return; w = row.clientWidth; if (on()) { go(at); paint(); } };   // first shown, or the phone turned: the same card stays in the middle
+    row.addEventListener('focusin', ev => { const i = cards.indexOf(ev.target.closest('.pf-pd-c')); if (i >= 0 && w && ev.target.matches(':focus-visible')) go(i, true); });
+    // first shown, or its width changed: the same card stays in the middle. Not a phone's width any more: what was set here comes off
+    const fit = () => {
+      const now = on() ? row.clientWidth : 0; if (now === w) return; w = now;
+      if (!w) { cards.forEach((c, i) => { c.style.transform = c.style.zIndex = parts[i].tag.style.opacity = ''; c.classList.remove('is-after'); parts[i].tx.forEach(el => { el.style.opacity = ''; }); }); return; }
+      rtl = getComputedStyle(row).direction === 'rtl'; row.style.setProperty('--rw', w + 'px'); cw = cards[0].offsetWidth;
+      step = cards.length > 1 ? (row.scrollWidth - w) / (cards.length - 1) : 1;
+      go(at); pos = at; place();
+    };
     fit(); new ResizeObserver(fit).observe(row);
   }
   // Spotlight: a poster (or a swipe on the picture) brings its title up

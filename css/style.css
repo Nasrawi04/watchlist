@@ -10671,7 +10671,7 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
 .pf-pd .pf-fx-favs .lp-fav:not(.is-low) { color:var(--gold-accent); } .pf-pd .pf-fx-favs .lp-fav.is-low { color:var(--text-3); }
 .pf-pd .pf-fx-favs .lp-fav { min-width:0; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-align:start; } .pf-pd .pf-fx-favs .lp-fav * { white-space:normal; overflow:visible; }
 .pf-pd.is-skel { height:480px; }
-.pf-pd-row, .pf-pd-in { display:contents; }   /* boxes of their own on a phone only: the row to swipe, below */
+.pf-pd-row, .pf-pd-track, .pf-pd-stage { display:contents; } .pf-pd-stop { display:none; }   /* boxes of their own on a phone only: the row to swipe, below */
 
 /* On a computer Library / Ratings / identity stay on the right (owner, 24 Dec 2026), so it grows to the same height (--pf-grow, balance()) */
 @media (min-width:1101px) {
@@ -10718,23 +10718,25 @@ a.mh-medal:focus-visible { outline:2px solid var(--mc-focus); outline-offset:2px
   .pf-pd-ring { box-shadow:0 0 0 3px var(--pd-bg); }
   .pf-hc-t { display:none; } .pf-hc-ring { box-shadow:0 0 0 3px var(--hc-bg, var(--panel)); } .pf-hc-c.is-r1 { --rg:44px; }
 }
-/* Podium on a phone (owner, 30 Dec 2026): one row to swipe, 4·2·1·3·5 from #1. The card in the middle is full size with its name and favourites; the others are smaller, on a lower
-   step. --t, --p: how far from the middle (config.js wirePodium). The button is what snaps and never changes size; what's in it does */
+/* Podium on a phone (owner, 30 Dec 2026): one row to swipe, 4·2·1·3·5 from #1. The card in the middle is full size with its name and favourites; the others are smaller, partly
+   behind it so they show almost whole, each on its own step: 1, 2, 3, then 4 and 5. What scrolls is an empty track with a stop per title; the cards stay on the stage, which sticks to
+   the row, and config.js wirePodium places them (transform) */
 @media (max-width:700px) {
-  .pf-fx.pf-pd { --cw:min(53cqw, 230px); display:block; padding:18px 0 0; }
-  .pf-pd-row { position:relative; display:flex; align-items:stretch; overflow-x:auto; overflow-y:hidden; padding-inline:calc(50% - var(--cw) * .425 - 3px); scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .pf-fx.pf-pd { --cw:min(40cqw, 180px); display:block; padding:14px 0 0; }
+  .pf-pd-row { display:block; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; }
   .pf-pd-row::-webkit-scrollbar { display:none; }
-  .pf-fx.pf-pd .pf-pd-row .pf-pd-c { --w:var(--cw); --s:126px; --rg:56px; --t:1; --p:0; width:var(--cw); margin:0 calc(var(--cw) * -.075 + 3px); scroll-snap-align:center; scroll-snap-stop:always; pointer-events:none; }
-  .pf-fx.pf-pd .pf-pd-row .pf-pd-c.is-r1 { --t:0; } .pf-fx.pf-pd .pf-pd-row .pf-pd-c.is-r4 { order:0; }
-  .pf-pd-in { flex:1; display:flex; flex-direction:column; align-items:center; width:100%; pointer-events:auto; transform-origin:50% 100%;
-    transform:translate(calc(var(--p) * var(--cw) * -.15), calc(var(--t) * 26px)) scale(calc(1 - .3 * var(--t))); }
-  .pf-pd-row .pf-pd-c:focus-visible { outline:none; } .pf-pd-row .pf-pd-c:focus-visible .pf-pd-in { outline:2px solid var(--olive-light); outline-offset:-2px; border-radius:12px; }
+  .pf-pd-track { --st:calc(var(--cw) * .95); position:relative; display:block; width:calc(100% + (var(--n) - 1) * var(--st)); }   /* --st: how far a finger goes for one card */
+  .pf-pd-stop { position:absolute; top:0; inset-inline-start:calc(var(--i) * var(--st)); display:block; width:1px; height:1px; scroll-snap-align:start; scroll-snap-stop:always; }
+  .pf-pd-stage { position:sticky; inset-inline-start:0; display:grid; justify-content:center; width:var(--rw, 100cqw); overflow:clip; }
+  .pf-fx.pf-pd .pf-pd-row .pf-pd-c { --w:var(--cw); --s:94px; --rg:50px; grid-area:1 / 1; position:relative; width:var(--cw); margin:0; transform-origin:50% 100%; will-change:transform; }
+  .pf-pd-row .pf-pd-c:focus-visible { outline-offset:-2px; }
   .pf-pd .pf-pd-row .pf-pd-c .pf-pd-img { width:92%; }
-  .pf-pd-row .pf-pd-b { flex:1; gap:5px; padding-inline:8px; padding-bottom:16px; }
-  .pf-pd-row .pf-pd-c .pf-pd-t { font-size:18px; }
-  .pf-pd-row :is(.pf-pd-t, .pf-fx-favs) { opacity:calc(1 - 2 * var(--t)); }
-  .pf-pd-row .cg-rank-badge { min-width:32px; height:32px; font-size:19px; }
-  .pf-fx.pf-pd.is-skel { height:calc(var(--cw) * 1.38 + 144px); }
+  .pf-pd-row .pf-pd-b { flex:1; gap:4px; padding-inline:8px; padding-bottom:12px; }
+  .pf-pd-row .pf-pd-b::after { content:''; position:absolute; top:calc(100% - 2px); inset-inline:0; height:62px; background:var(--panel); }   /* a raised step still reaches the floor */
+  .pf-pd-row .pf-pd-c .pf-pd-t { font-size:17px; }
+  .pf-pd-row .cg-rank-badge { min-width:29px; height:29px; font-size:17px; }
+  .pf-pd-row .is-after .cg-rank-badge { inset-inline:auto 0; border-end-end-radius:0; border-end-start-radius:10px; }
+  .pf-fx.pf-pd.is-skel { height:calc(var(--cw) * 1.38 + 108px); }
 }
 /* on Home the section is the widget (container mhfav): it fills a row a taller widget made taller */
 .mh-fv > .pf-hc, .mh-fv > .pf-pd { flex:1 0 auto; }
