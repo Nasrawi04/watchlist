@@ -9,7 +9,7 @@
                                            source, readOnly, … } (null if TMDB has no show)
    MSSEpChart.draw(canvas, state, {
      size: 'square' | 'story' | 'wide' | 'a4',   theme: 'dark' | 'light' | 'backdrop' (Create Card's three styles),
-       (Square starts at 1080 × 1080 and gets taller for long seasons; Story is 1080 wide and exactly as tall as its content (up to 1920, taller for long seasons);
+       (Square starts at 1080 × 1080 and gets taller for long seasons, with its own layouts for very long ones — longPlan; Story is 1080 wide and exactly as tall as its content (up to 1920, taller for long seasons);
         Wide starts at 1600 × 900, shows seasons down and episodes across, and gets
         wider for long seasons; A4 stays one page. The canvas is sized by draw.)
      source: 'tmdb' | 'mine' | 'community' | 'diff',
@@ -110,7 +110,17 @@ const MSSEpChart = (() => {
      A4:     like Story, on a fixed page (the Export Studio's PDF).
      The chart keeps to the left and the picture grows with the show: longer seasons
      make Square / Story taller, more episodes make Wide wider (up to a limit, then
-     the boxes shrink — numbers hide once they're too small to read). */
+     the boxes shrink — numbers hide once they're too small to read).
+     Long shows (owner, 30 Dec 2026), see longPlan: one season of 21+ episodes goes in even columns side by side, 101+ in
+     numbered boxes, 301+ in rows of small boxes; several seasons with 300+ episodes together show one box per season. */
+  // cols: side by side columns of up to 20 · tiles: numbered boxes · dense: rows of small boxes · seasons: a box per season · null: the usual chart
+  function longPlan(st, seasons, { wide, a4 }) {
+    const eps = seasons.flatMap(sn => st.eps[sn] || []), n = eps.length;
+    if (seasons.length > 1) return n > 300 ? { mode: 'seasons', n: seasons.length, per: seasons.length <= 24 ? 6 : 8 } : null;
+    if (n <= 20) return null;
+    if (n <= 100) return { mode: 'cols', n, eps, per: Math.ceil(n / (!wide ? 20 : n <= 40 ? 8 : 10)) };
+    return n > (a4 ? 180 : 300) ? { mode: 'dense', n, eps, per: wide ? 30 : 20 } : { mode: 'tiles', n, eps, per: wide ? 20 : 10 };
+  }
   // the rating scale's tiers (MSS_TIERS, config.js): their lower bounds for the legend, and a tier by key
   const BAND_MIN = Object.fromEntries(MSS_TIERS.map(t => [t.key, t.min ? t.min.toFixed(t.min === 9.9 ? 2 : 1) + '+' : '< 4']));
   const TIER = k => MSS_TIERS.find(t => t.key === k);
@@ -203,7 +213,12 @@ const MSSEpChart = (() => {
     const INK = Object.fromEntries(MSS_TIERS.map(t => [t.key, dark ? t.onD : t.onL]));
     const u = a4 ? 1.15 : 1, px = v => Math.round(v * u);
     const maxEp = Math.max(1, ...seasons.map(sn => (st.eps[sn] || []).length));
-    const SS = stats(st, src, seasons, scored), showStats = !!SS && !tall;
+    const LP = longPlan(st, seasons, { wide, a4 }), mode = LP?.mode;
+    let SS = stats(st, src, seasons, scored);
+    // the stats sit beside the chart, or in a strip under it when the chart needs the whole width
+    const statsBelow = !!SS && (mode === 'seasons' ? !wide : !!mode && size === 'square' && !(mode === 'cols' && LP.n <= 60));
+    if (statsBelow && SS.length > 6) SS = SS.filter(r => r[1] !== 'Consistency');   // two even rows
+    const showStats = !!SS && !tall && !statsBelow;
     const [W0, H0] = SIZES[size];
     // full bleed (no frame) · the page's side padding · the header: poster height + padding above and below it
     const M = 0, P = px(tall ? 64 : 56);
@@ -211,7 +226,8 @@ const MSSEpChart = (() => {
     const topPad = px(tall ? 72 : 52), headH = topPad + pH + px(tall ? 48 : 36), lap = 0, bodyTop = headH;
     const statsW = showStats ? px(wide ? 370 : 330) : 0, statsGap = showStats ? px(34) : 0;
     const legendRowH = tall ? px(54) : px(34), footH = px(116), secH = tall ? px(70) : 0;
-    const labW = px(wide ? 70 : maxEp >= 100 ? 96 : 84), headRow = px(48);
+    const lastNo = LP?.eps ? Math.max(...LP.eps.map(ep => ep.n)) : maxEp;
+    const labW = px(lastNo >= 1000 ? 110 : LP && lastNo >= 100 ? 96 : wide ? 70 : maxEp >= 100 ? 96 : 84), headRow = px(LP ? 6 : 48);
     const legendItems = src === 'diff' ? [['#2f6e3a', 'Higher than TMDB', ''], [C.empty, 'Same', ''], ['#a8433b', 'Lower than TMDB', '']]
       : [...MSSEp.BANDS.map(b => [b.gold ? 'gold' : PAL[b.key], b.name, BAND_MIN[b.key]]), [null, 'Not rated', '']];
     const g = cv.getContext('2d');
@@ -227,7 +243,21 @@ const MSSEpChart = (() => {
     const BOX_COL = px(90), BOX_ROW = px(46);
     let W = W0, H = H0, step, colStep;
     const bottomFixed = px(36) + footH + M;              // legend gap + footer + frame
-    if (!wide) {
+    const colGap = px(24), avgH = LP && src === 'diff' ? px(64) : 0;      // My ratings vs TMDB has no ring or stats: its average goes under the chart
+    const belowH = statsBelow ? px(70) + Math.ceil(SS.length / 3) * px(84) + px(6) : 0;
+    let rowsN = 0;
+    if (LP) {
+      const side = 2 * (M + P) + statsW + statsGap, per = LP.per, lab = mode === 'dense' ? labW : 0;
+      if (wide && mode !== 'seasons') W = Math.max(W, side + (mode === 'cols' ? per * (labW + BOX_COL) + (per - 1) * colGap : lab + per * px(mode === 'tiles' ? 84 : 46)));
+      const gridW = W - side;
+      rowsN = Math.ceil(LP.n / per);
+      colStep = mode === 'cols' ? Math.min(BOX_COL, (gridW - (per - 1) * colGap) / per - labW) : (gridW - lab + Math.min(px(12), 0.08 * (gridW - lab) / (per - 0.08))) / per;   // the last box ends at the page's edge
+      step = mode === 'cols' ? BOX_ROW : px({ tiles: 62, dense: 36, seasons: 118 }[mode]);
+      const fixed = bodyTop + px(40) + secH + headRow + avgH + legendRows(gridW) * legendRowH + (statsBelow ? belowH + px(tall ? 46 : 32) : 0) + bottomFixed;
+      if (a4) step = Math.min(step, (H - px(10) - fixed) / rowsN);
+      else H = Math.ceil(fixed + rowsN * step + px(10));
+      if (showStats) H = Math.max(H, bodyTop + px(40) + px(70) + SS.length * px(wide ? 80 : 96) + px(30) + footH + M);
+    } else if (!wide) {
       const gridW = W - 2 * (M + P) - statsW - statsGap;
       colStep = Math.min(BOX_COL, (gridW - labW) / seasons.length);
       const rows = maxEp + 1.6;                          // + the AVG row and the gap above it
@@ -342,14 +372,15 @@ const MSSEpChart = (() => {
 
     const gridLeft = cx + P, gridRight = cx + cw - P - statsW - statsGap;
     // the grid's own width; Story / A4 (no stats beside it) centre it, Square / Wide keep it on the left like before
-    const gridSpan = wide ? labW + (maxEp + 1.4) * colStep : labW + seasons.length * colStep;
+    const gridSpan = LP ? (mode === 'cols' ? LP.per * (labW + colStep) + (LP.per - 1) * colGap - (colStep - cellW) : gridRight - gridLeft)
+      : wide ? labW + (maxEp + 1.4) * colStep : labW + seasons.length * colStep;
     const gridX = tall ? gridLeft + Math.max(0, (gridRight - gridLeft - gridSpan) / 2) : gridLeft;
-    const chartH = secH + headRow + (maxEp + 1.6) * step + px(36) + legendRows(gridRight - gridLeft) * legendRowH;
+    const chartH = secH + headRow + (LP ? rowsN * step + avgH + (statsBelow ? belowH + px(tall ? 46 : 32) : 0) : (maxEp + 1.6) * step) + px(36) + legendRows(gridRight - gridLeft) * legendRowH;
     const spare = tall ? Math.max(0, (H - M - footH - bodyTop - px(40)) - chartH - px(10)) : 0;
     let y = bodyTop + px(40) + spare / 2;
     if (secH) {                                          // "EPISODE RATINGS BY SEASON" between two lines
       g.font = `600 ${px(18)}px Manrope, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const t = spaced(spaced('EPISODE RATINGS BY SEASON')), tw = g.measureText(t).width + px(44), lineW = (cw - 2 * P - tw) / 2;
+      const t = spaced(spaced(LP && mode !== 'seasons' ? 'EPISODE RATINGS' : 'EPISODE RATINGS BY SEASON')), tw = g.measureText(t).width + px(44), lineW = (cw - 2 * P - tw) / 2;
       g.fillStyle = C.line; g.fillRect(gridLeft, y + px(16), lineW, 1.5); g.fillRect(cx + cw - P - lineW, y + px(16), lineW, 1.5);
       g.fillStyle = C.olive; g.fillText(t, cx + cw / 2, y + px(17));
       y += secH;
@@ -368,7 +399,52 @@ const MSSEpChart = (() => {
     };
     const labFont = h => `600 ${Math.max(px(10), Math.min(px(20), h * 0.5))}px Manrope, sans-serif`;
     let gridBottom;
-    if (!wide) {
+    // a box with words in it: its name above the score, and a small line under it (numbered boxes, a season's box)
+    const tile = (x, yy, w, h, v, name, small) => {
+      const big = Math.min(px(small ? 34 : 21), h * (small ? 0.32 : name ? 0.36 : 0.5), w * 0.34), tiny = Math.max(px(10), Math.min(px(small ? 17 : 14), h * 0.25, w * 0.2)), mid = x + w / 2;
+      g.fillStyle = v == null ? C.empty : fill(v, x, yy, w, h);
+      g.beginPath(); g.roundRect(x, yy, w, h, Math.min(px(12), h * 0.22)); g.fill();
+      g.fillStyle = v == null ? C.sub : ink(v); g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (name) { g.font = `600 ${tiny}px Manrope, sans-serif`; g.fillText(name, mid, yy + h * (small ? 0.2 : 0.28)); }
+      g.font = `700 ${big}px Manrope, sans-serif`;
+      g.fillText(v == null ? '–' : src === 'diff' ? (v > 0 ? '+' : '') + mssR1(v) : v >= 10 ? '10' : mssR1(v), mid, yy + h * (small ? 0.5 : name ? 0.67 : 0.5) + 1);
+      if (small) { g.font = `500 ${tiny}px Manrope, sans-serif`; g.fillText(small, mid, yy + h * 0.8); }
+    };
+    if (LP) {
+      const top = gridTop + headRow, per = LP.per;
+      if (mode === 'cols') {                             // even columns: 37 episodes are 19 and 18, never 20 and a short one
+        const base = Math.floor(LP.n / per), extra = LP.n % per;
+        for (let c = 0, at = 0; c < per; c++) {
+          const list = LP.eps.slice(at, at += base + (c < extra ? 1 : 0)), x = gridX + c * (labW + colStep + colGap), h = list.length * step - (step - cellH);
+          g.fillStyle = C.panel; g.beginPath(); g.roundRect(x, top - px(6), labW - px(14), h + px(12), px(12)); g.fill();
+          g.strokeStyle = C.line; g.lineWidth = 1; g.beginPath(); g.roundRect(x + .5, top - px(6) + .5, labW - px(15), h + px(11), px(12)); g.stroke();
+          list.forEach((ep, i) => {
+            const yy = top + i * step;
+            if (i) { g.fillStyle = C.line; g.fillRect(x + px(10), yy - (step - cellH) / 2, labW - px(34), 1); }
+            g.fillStyle = C.text; g.font = labFont(cellH); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('E' + ep.n, x + px(16), yy + cellH / 2 + 1);
+            box(x + labW, yy, sco(seasons[0], ep));
+          });
+        }
+      } else if (mode === 'seasons') {
+        seasons.forEach((sn, i) => {
+          const list = st.eps[sn] || [], vs = list.map(ep => sco(sn, ep)).filter(v => v != null);
+          tile(gridX + (i % per) * colStep, top + Math.floor(i / per) * step, cellW, cellH, avg(vs), 'S' + sn, src === 'mine' && vs.length < list.length ? `${vs.length} of ${list.length}` : `${list.length} eps`);
+        });
+      } else LP.eps.forEach((ep, i) => {
+        const yy = top + Math.floor(i / per) * step, x = gridX + (mode === 'dense' ? labW : 0) + (i % per) * colStep;
+        if (mode === 'tiles') return tile(x, yy, cellW, cellH, sco(seasons[0], ep), 'E' + ep.n);
+        if (i % per === 0) { g.fillStyle = C.text; g.font = labFont(px(34)); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('E' + ep.n, gridX, yy + cellH / 2 + 1); }
+        box(x, yy, sco(seasons[0], ep));
+      });
+      gridBottom = top + rowsN * step;
+      if (avgH) {
+        const w = px(82), h = px(36), ay = gridBottom + px(16);
+        g.fillStyle = C.card; g.beginPath(); g.roundRect(gridX, ay - px(7), px(84) + w + px(8), h + px(14), px(12)); g.fill();
+        g.fillStyle = C.text; g.font = labFont(h); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('AVG', gridX + px(16), ay + h / 2 + 1);
+        tile(gridX + px(84), ay, w, h, sa);
+        gridBottom += avgH;
+      }
+    } else if (!wide) {
       // seasons across, episodes down
       const every = Math.max(1, Math.ceil(px(34) / colStep));
       g.fillStyle = C.text; g.font = `600 ${px(20)}px Manrope, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -437,26 +513,28 @@ const MSSEpChart = (() => {
       });
     }
 
-    // ── Stats, on the right (Square / Wide) ──
-    if (showStats) {
-      const sx = cx + cw - P - statsW, sy = bodyTop + px(40);
-      const rowH = Math.min(px(wide ? 82 : 96), (H - M - footH - px(30) - sy - px(70)) / SS.length), sh = px(70) + rowH * SS.length + px(6);
+    // ── Stats, on the right (Square / Wide), or three across under a long show's chart ──
+    if (showStats || statsBelow) {
+      const across = statsBelow ? 3 : 1, boxW = statsBelow ? cw - 2 * P : statsW, itW = statsBelow ? (boxW - px(52) + px(40)) / 3 : boxW - px(52) + px(40);
+      const sx = cx + cw - P - boxW, sy = statsBelow ? ly0 + legendRows(lw) * legendRowH + px(tall ? 16 : 12) : bodyTop + px(40);
+      const rowH = statsBelow ? px(84) : Math.min(px(wide ? 82 : 96), (H - M - footH - px(30) - sy - px(70)) / SS.length), sh = statsBelow ? belowH : px(70) + rowH * SS.length + px(6);
       g.save(); if (pdf) { g.shadowColor = dark ? 'rgba(0,0,0,.35)' : 'rgba(60,45,25,.07)'; g.shadowBlur = px(18); g.shadowOffsetY = px(4); }
-      g.fillStyle = C.panel; g.beginPath(); g.roundRect(sx, sy, statsW, sh, px(20)); g.fill(); g.restore();
-      g.strokeStyle = C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(sx + .75, sy + .75, statsW - 1.5, sh - 1.5, px(20)); g.stroke();
+      g.fillStyle = C.panel; g.beginPath(); g.roundRect(sx, sy, boxW, sh, px(20)); g.fill(); g.restore();
+      g.strokeStyle = C.line; g.lineWidth = 1.5; g.beginPath(); g.roundRect(sx + .75, sy + .75, boxW - 1.5, sh - 1.5, px(20)); g.stroke();
       g.fillStyle = C.olive; g.font = `600 ${px(18)}px Manrope, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillText(spaced({ mine: 'YOUR STATS', tmdb: 'TMDB STATS', community: 'MSF STATS' }[src] || 'STATS'), sx + px(26), sy + px(40));
       const icons = await Promise.all(SS.map(r => iconImg(r[0], C.icon)));
       // a value takes its tier's colour (Masterpiece: the gold that reads as text), the site green when it has none
       const tone = bk => { const t = TIER(bk); return !t ? C.olive : t.gold ? (dark ? t.inkD : t.inkL) : dark ? t.dark : t.light; };
       SS.forEach(([, name, val, small, bk], i) => {
-        const ry = sy + px(70) + i * rowH, cy = ry + rowH / 2;
-        if (i) { g.fillStyle = C.line; g.fillRect(sx + px(26), ry, statsW - px(52), 1); }
-        if (icons[i]) g.drawImage(icons[i], sx + px(26), cy - px(12), px(24), px(24));
-        g.fillStyle = C.text; g.font = `500 ${px(19)}px Manrope, sans-serif`; g.textAlign = 'left'; g.fillText(name, sx + px(64), cy);
+        const row = Math.floor(i / across), ry = sy + px(70) + row * rowH, cy = ry + rowH / 2, ix = sx + px(26) + (i % across) * itW, right = ix + itW - px(40);
+        if (row) { g.fillStyle = C.line; g.fillRect(ix, ry, itW - px(40), 1); }
+        if (icons[i]) g.drawImage(icons[i], ix, cy - px(12), px(24), px(24));
+        g.fillStyle = C.text; g.font = `500 ${px(19)}px Manrope, sans-serif`; g.textAlign = 'left'; g.fillText(name, ix + px(38), cy);
         g.textAlign = 'right'; g.fillStyle = tone(bk); g.font = `600 ${px(34)}px Oswald, sans-serif`;
-        g.fillText(val, sx + statsW - px(26), small ? cy - px(9) : cy);
-        if (small) { const band1 = i === 0; g.fillStyle = band1 ? tone(bk) : C.sub; g.font = `${band1 ? 600 : 500} ${px(14)}px Manrope, sans-serif`; g.fillText(band1 ? spaced(small.toUpperCase()) : small, sx + statsW - px(26), cy + px(21)); }
+        if (statsBelow) { const room = itW - px(204), vw = g.measureText(val).width; if (vw > room) g.font = `600 ${Math.floor(px(34) * room / vw)}px Oswald, sans-serif`; }
+        g.fillText(val, right, small ? cy - px(9) : cy);
+        if (small) { const band1 = i === 0; g.fillStyle = band1 ? tone(bk) : C.sub; g.font = `${band1 ? 600 : 500} ${px(14)}px Manrope, sans-serif`; g.fillText(band1 ? spaced(small.toUpperCase()) : small, right, cy + px(21)); }
       });
     }
 
