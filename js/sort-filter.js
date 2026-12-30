@@ -667,6 +667,7 @@ const SF = (() => {
       html += sec('Genre', '', ddHTML('sfGenreDD', f.genres.length ? escHTML(f.genres.join(', ')) : 'Any Genre', f.genres.length > 0, ddSearch('Search genres…') + menu, ' sf-check-menu'));
     }
     choicesFor(s, section).filter(c => c.afterGenre).forEach(c => { html += choice(c); });   // e.g. the Watchlist's Priority
+    html = `<div class="sf-secs">${html}</div>`;      // the lists, Type · Status … Genre: a line between them; none from Release Year on (owner)
     if (on.has('year')) html += sec('Release Year', '', rangeRow('Release year', 'sfYearMin', 'sfYearMax', f.yearMin, f.yearMax, 'From', 'To', 'inputmode="numeric"'));
     if (on.has('watched')) html += sec('Year Watched', '', rangeRow('Year watched', 'sfWatchedMin', 'sfWatchedMax', f.watchedMin, f.watchedMax, 'From', 'To', 'inputmode="numeric"'));
     if (on.has('score')) html += sec(s.cfg.scoreLabel || 'MyScreenFolio', '(rated items only)', rangeRow(`${s.cfg.scoreLabel || 'MyScreenFolio'} score`, 'sfScoreMin', 'sfScoreMax', f.scoreMin, f.scoreMax, 'Min', 'Max', 'step="0.1" min="0" max="10" inputmode="decimal"'));
