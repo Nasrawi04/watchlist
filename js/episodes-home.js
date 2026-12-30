@@ -10,7 +10,8 @@
        how you score, what's left to rate. page: the Episodes page itself (its own header + search).
    MSSEpHome.mountLeft(el, { userId })                   the See all list (20 + Read more)
    MSSEpHome.count(userId, entries)                     how many rated shows the tab lists (its number on a profile)
-   MSSEpHome.search(el, query)                           search results: shows you've watched / haven't
+   MSSEpHome.searchMenu(input)                           the search: results in a dropdown under the field (the header search's look),
+                                                         shows you've watched / haven't → the show's episodes
    Rows open the show's page (episodes.html?show=…, &user=… for someone else) — no popup.
    Requires config.js, db.js, nav.js, sort-filter.js, episode-ratings.js.
 ═══════════════════════════════════════════════════════════════ */
@@ -306,30 +307,88 @@ const MSSEpHome = (() => {
     const res = await tmdbFetch(`${TMDB_BASE}/search/tv?language=en-US&query=${encodeURIComponent(q)}`);
     return res.ok ? ((await res.json()).results || []).filter(r => r.poster_path).slice(0, 20) : [];
   };
-  async function search(el, q) {
+  async function find(q) {
     let results = await tvSearch(q), fix = null;
     // nothing for a misspelling ("breking bad"): one more try for a near spelling (search-kit.js)
     if (!results.length && typeof MSSFind !== 'undefined') {
       const f = await MSSFind.retry(q, tvSearch);
       if (f) { results = f.results; fix = f.q; }
     }
-    const mine = r => H.byTmdb[r.id];
-    const seen = results.filter(r => STARTED.includes(mine(r)?.status)), rest = results.filter(r => !seen.includes(r));
-    const tmdbRow = r => {
-      const e = mine(r), v = r.vote_average ? Number(mssR1(r.vote_average)) : null;
-      if (e && e._ep.n) return rowHTML(e);
-      return `<a class="egh-row" href="episodes.html?show=${r.id}">
-        <span class="egh-poster"><img src="https://image.tmdb.org/t/p/w185${r.poster_path}" alt="" loading="lazy"></span>
-        <span class="egh-main"><span class="egh-line"><b class="egh-title" translate="no">${esc(r.name)}</b>${pillHTML(e?.status)}</span>
-          <span class="egh-sub">${esc([(r.first_air_date || '').slice(0, 4), e ? 'No episodes rated yet' : ''].filter(Boolean).join(' · '))}</span>
-          ${r.overview ? `<span class="egh-desc" translate="no">${esc(r.overview)}</span>` : ''}</span>
-        ${v ? `<span class="egh-avg ep-band-${band(v)}" title="TMDB score">${mssR1(v)}<small>TMDB</small></span>` : ''}
-        <span class="egh-go" aria-hidden="true">${icon('chevright', 18)}</span></a>`;
+    return { results, fix };
+  }
+  // The dropdown (owner, 30 Dec 2026): the header search's panel (.shs-*, shell-search.js) under the page's own field, in a .shs-host.
+  // ↑ ↓ move, Enter opens (the first show when none is picked), Esc clears then closes
+  function searchMenu(input) {
+    const host = input.closest('.shs-host'), field = input.closest('.sf-search'), said = field.querySelector('.sf-search-count');
+    const panel = document.createElement('div');
+    panel.className = 'shs-panel'; panel.hidden = true;
+    panel.innerHTML = `<div class="shs-list" id="egSearchList" role="listbox" aria-label="Search results"></div>
+      <div class="shs-foot" aria-hidden="true"><span class="shs-keys"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>↵</kbd> open · <kbd>esc</kbd> close</span></div>`;
+    host.appendChild(panel);
+    const list = panel.firstElementChild;
+    Object.entries({ role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': list.id }).forEach(([k, v]) => input.setAttribute(k, v));
+    let seq = 0, timer = null, active = -1, ready = '';      // ready: the words the list on screen answers
+    const opts = () => [...list.querySelectorAll('[role="option"]')], q = () => input.value.trim();
+    const hide = () => { panel.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+    const show = () => {
+      if (q().length < 2) return;
+      panel.hidden = false; input.setAttribute('aria-expanded', 'true');
+      const nav = document.getElementById('bnav'), floor = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;   // stop above the phone tab bar
+      panel.style.maxHeight = Math.max(240, Math.min(640, floor - panel.getBoundingClientRect().top - 8)) + 'px';
     };
-    const group = (id, t, list) => list.length ? `<section class="egh-card egh-rated" aria-labelledby="${id}"><header class="egh-head"><h2 class="lg-kicker" id="${id}">${t} · ${list.length}</h2></header>
-      <div class="egh-rows">${list.map(tmdbRow).join('')}</div></section>` : '';
-    el.innerHTML = results.length ? (fix ? `<p class="inline-search-fix">No exact match for “${esc(q)}”. Showing results for <b translate="no">${esc(fix)}</b>.</p>` : '') + group('ephSeenH', 'Shows you’ve watched', seen) + group('ephRestH', 'Shows you haven’t watched', rest)
-      : mssEmpty({ compact: true, art: 'search', title: `No luck with “${q}”`, text: 'Check the spelling, or try the original title. TMDB knows a lot, but not everything.' });
+    const setActive = (i, scroll = true) => {
+      active = i;
+      opts().forEach((o, k) => { const on = k === i; o.classList.toggle('on', on); o.setAttribute('aria-selected', on); if (on && scroll) o.scrollIntoView({ block: 'nearest' }); });
+      if (i >= 0) input.setAttribute('aria-activedescendant', 'egSearchO' + i); else input.removeAttribute('aria-activedescendant');
+    };
+    const mine = r => H.byTmdb[r.id];
+    const row = (r, i) => {
+      const e = mine(r), x = e?._ep, year = (r.first_air_date || '').slice(0, 4), own = x?.n && x.avg != null, v = own ? x.avg : r.vote_average ? Number(mssR1(r.vote_average)) : null;
+      const sub = [year, x?.n ? (x.total ? `${x.n} of ${x.total} rated` : `${x.n} rated`) : e ? 'No episodes rated yet' : ''].filter(Boolean).join(' · ');
+      return `<a role="option" tabindex="-1" id="egSearchO${i}" class="shs-opt" aria-selected="false" href="${e ? showHref(e) : 'episodes.html?show=' + r.id}">
+        <span class="shs-pic" aria-hidden="true"><img src="https://image.tmdb.org/t/p/w92${r.poster_path}" alt="" loading="lazy"></span>
+        <span class="shs-tx"><b translate="no">${esc(r.name)}</b><small>${esc(sub)}</small></span>
+        ${pillHTML(e?.status)}${v ? `<span class="egh-avg ep-band-${band(v)}" title="${own ? 'Your average' : 'TMDB score'}">${mssR1(v)}${own ? '' : '<small>TMDB</small>'}</span>` : ''}</a>`;
+    };
+    const state = t => { list.innerHTML = `<div class="shs-state" role="presentation">${icon('search', 15)} ${t}</div>`; };
+    async function run() {
+      const words = q(), me = ++seq;
+      ready = ''; setActive(-1);
+      if (words.length < 2) { list.innerHTML = ''; said.textContent = ''; hide(); return; }
+      if (!opts().length) state('Searching…');
+      show();
+      let got;
+      try { got = await find(words); } catch { if (me === seq) { state('Check your connection and try again.'); said.textContent = ''; } return; }
+      if (me !== seq) return;                                // typed on since → a newer search wins
+      const seen = got.results.filter(r => STARTED.includes(mine(r)?.status)), rest = got.results.filter(r => !seen.includes(r));
+      let i = 0;
+      const group = (id, t, rows) => rows.length ? `<div role="group" aria-labelledby="${id}"><div class="shs-gh" id="${id}" role="presentation">${t} · ${rows.length}</div>${rows.map(r => row(r, i++)).join('')}</div>` : '';
+      if (got.results.length) list.innerHTML = (got.fix ? `<div class="shs-state shs-fix" role="presentation">No exact match for “${esc(words)}”. Showing results for <b translate="no">${esc(got.fix)}</b>.</div>` : '')
+        + group('ephSeenH', 'Shows you’ve watched', seen) + group('ephRestH', 'Shows you haven’t watched', rest);
+      else state(`No luck with “${esc(words)}”`);
+      list.scrollTop = 0; ready = words;
+      said.innerHTML = got.results.length ? `<b>${got.results.length}</b> found` : 'No matches';
+    }
+    const clear = () => { input.value = ''; clearTimeout(timer); field.classList.remove('has-q'); run(); };
+    input.addEventListener('input', () => { clearTimeout(timer); field.classList.toggle('has-q', !!q()); if (q().length < 2) run(); else timer = setTimeout(run, MSS_SEARCH_MS); });
+    input.addEventListener('focus', show);
+    input.addEventListener('keydown', ev => {
+      const o = opts();
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        if (!o.length || !q()) return;                       // empty: the recent searches' own ↓ (search-kit.js)
+        ev.preventDefault(); show(); setActive(ev.key === 'ArrowDown' ? (active + 1) % o.length : active <= 0 ? o.length - 1 : active - 1);
+      } else if (ev.key === 'Enter' && q()) {
+        ev.preventDefault();
+        if (panel.hidden) show();
+        else if (ready === q() && o.length) o[Math.max(0, active)].click();
+      } else if (ev.key === 'Escape' && input.value) { ev.preventDefault(); ev.stopPropagation(); clear(); }
+    });
+    field.querySelector('.sf-search-clear').addEventListener('click', () => { clear(); input.focus(); });
+    panel.addEventListener('mousedown', ev => ev.preventDefault());   // a click keeps the field focused, so the list doesn't close under it
+    list.addEventListener('pointermove', ev => { const o = ev.target.closest('[role="option"]'); if (o) setActive(opts().indexOf(o), false); });
+    list.addEventListener('click', ev => { if (ev.target.closest('[role="option"]') && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) hide(); });
+    host.addEventListener('focusout', ev => { if (!host.contains(ev.relatedTarget)) hide(); });
+    document.addEventListener('pointerdown', ev => { if (!host.contains(ev.target)) hide(); });
   }
 
   /* ── Loading skeleton: the same markup with sample data, masked (mssSkeleton) — also inside the Episodes page's ── */
@@ -346,5 +405,5 @@ const MSSEpHome = (() => {
   }
   mssSkeleton.define('eph', skel);
 
-  return { mount, mountLeft, count, search, skel, _more: more, _all: openAll, _allMore: allMore };
+  return { mount, mountLeft, count, searchMenu, skel, _more: more, _all: openAll, _allMore: allMore };
 })();

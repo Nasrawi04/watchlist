@@ -4632,7 +4632,11 @@ a.egh-sum-c:focus-visible { outline:2px solid var(--olive-light); outline-offset
 .egh-cols.is-one { grid-template-columns:minmax(0, 1fr); margin-bottom:1.5rem; }
 .egh-col-main, .egh-col-side { display:flex; flex-direction:column; gap:16px; min-width:0; }
 .egh-card { min-width:0; background:var(--lib-card); border:1px solid var(--lib-line); border-radius:18px; padding:16px 18px 18px; }
-#egResults .egh-card + .egh-card { margin-top:16px; }
+/* the search's dropdown: the header search's (.shs-panel), under the page's own field */
+.eg-search-host { position:relative; z-index:60; }
+.eg-search-host:focus-within, .eg-head:focus-within { z-index:396; }   /* its results over the page and the phone bar (390–395), as Home's */
+.eg-search-host .shs-opt { color:inherit; text-decoration:none; }
+@media (max-width:700px) { .eg-search-host .shs-panel { inset-inline:0; width:auto; } .eg-search-host :is(.shs-foot, .egh-pill) { display:none; } }
 .egh-head { display:flex; align-items:center; justify-content:space-between; gap:10px 14px; flex-wrap:wrap; margin:0 0 6px; }
 .egh-head .sort-bar { border-bottom:none; padding:0; margin:0; background:transparent; position:relative; }
 .egh-head .sort-bar::before { content:none; }
