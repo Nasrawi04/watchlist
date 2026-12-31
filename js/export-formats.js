@@ -116,13 +116,13 @@ const MSSFormats = (() => {
     // one column per rating, in the rating order; Acting / Voice Acting and Action & Spectacle are one column each
     const cats = mssRatingSortOptions();
     const H = ['Title', 'Year', 'Type', 'Status', 'Score', ...cats.map(c => c.label), 'Fav character', 'Fav episode', 'Fav season', 'Least fav character', 'Least fav episode', 'Least fav season',
-      'Genres', 'Watched on', 'Added on', 'Times watched', 'Season', 'Episode', 'Episodes watched', 'Total episodes', 'Review', 'TMDB ID', 'TMDB type'];
+      'Genres', 'Watched on', 'Added on', 'Times watched', 'Season', 'Episode', 'Episodes watched', 'Total episodes', 'Review', 'TMDB ID', 'TMDB type', 'Favorite'];
     const rows = list.map(e => {
       const s = sc(e);
       const f = e.ratings?._favorites || {}, l = e.ratings?._lowlights || f._lowlights || {};
       return [e.title, yr(e), CAT_META?.[e.cat]?.singular || '', STATUS[e.status] || '', s != null ? s.toFixed(2) : '', ...cats.map(c => mssRatingValue(e, c.key) ?? ''),
         mssCharName(f.character), f.episode, f.season, mssCharName(l.character), l.episode, l.season, (e.genres || []).join(', '), day(e.completed_date), day(e.created_at),
-        e.status ? timesWatched(e, o) : '', e.season || '', e.episode || '', e.watched ?? '', e.total_eps ?? '', note(e, o), e.tmdb_id || '', e.tmdb_type || ''];
+        e.status ? timesWatched(e, o) : '', e.season || '', e.episode || '', e.watched ?? '', e.total_eps ?? '', note(e, o), e.tmdb_id || '', e.tmdb_type || '', MSSFav.on(e) ? 'Yes' : ''];
     });
     return '﻿' + [H, ...rows].map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
   }

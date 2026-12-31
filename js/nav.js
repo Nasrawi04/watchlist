@@ -842,6 +842,7 @@ function _mssRestoreScroll() {
 // callback takes (user, profile) still get the profile; they just wait for
 // it themselves. Callbacks that only take (user) start immediately.
 async function _runPageReady(user, onReady) {
+  MSSFav.me(user.id);
   const navP = _fillNavUser(user).catch(err => { console.error('Nav fill error:', err); return null; });
   _navTermsCheck(user);
   _navPolicyNotice(user);

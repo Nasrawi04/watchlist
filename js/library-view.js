@@ -6,7 +6,7 @@
 
      Header ─ title, counts · + Add (category pages)
      At a glance ─ the page's stats (Library = everything, a category page = that category)
-     Status tabs ─ Watching · Watched · Watchlist · Dropped, one at a time (tablist)
+     Status tabs ─ Watching · Watched · Watchlist · Dropped, one at a time (tablist); on the Library page also Favorites (MSSFav): not a status, the same titles again
      Toolbar ─ "Watching · 5 titles" · Pick for me · Compare titles, then search · Sort · Filter in one field · Grid / List / Focus (focus-view.js)
      The open status ─ cards, 20 at a time with "Load 20 more"
 
@@ -50,8 +50,12 @@ var LIB_TABS = [
   { key:'queue',     slug:'watchlist', name:'Watchlist', icon:'bookmark' },
   { key:'dropped',   slug:'dropped',   name:'Dropped',   icon:'drop' }
 ];
-var LIB_SLUG = { watching:'watching', watched:'completed', watchlist:'queue', dropped:'dropped', tbc:'watching' };   // ?sec= (old "tbc" links → Watching)
-function _libTabOf(key){ return LIB_TABS.filter(function(t){ return t.key === key; })[0]; }
+// My Screen Favorite, after the statuses: your own Library page only, once the database has it (sql/203)
+var LIB_FAV_TAB = { key:'favorites', slug:'favorites', name:'Favorites', icon:'favoriteOn' };
+function _libFavOn(){ return LIB_SCOPE === 'lib' && !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }
+function _libTabs(){ return _libFavOn() ? LIB_TABS.concat(LIB_FAV_TAB) : LIB_TABS; }
+var LIB_SLUG = { watching:'watching', watched:'completed', watchlist:'queue', dropped:'dropped', favorites:'favorites', tbc:'watching' };   // ?sec= (old "tbc" links → Watching)
+function _libTabOf(key){ return LIB_TABS.concat(LIB_FAV_TAB).filter(function(t){ return t.key === key; })[0]; }
 var _libTab = '';        // the open status; '' until the entries are in (then the first with titles)
 (function(){
   var q = new URLSearchParams(location.search).get('sec');
@@ -152,7 +156,7 @@ function _libMainId(list){
 // one choice per status for the Library, the category pages and your profile's tab. A friend's profile: this device only.
 // Phones and bigger screens keep their own choices (owner, 5 Dec 2026: list on the phone, grid on the laptop):
 // sort_defaults.views for screens wider than 700px, sort_defaults.views_phone for phones. On phones every status starts as a list.
-var _LIB_VIEW = { watching:'list', queue:'grid', completed:'grid', dropped:'grid' };
+var _LIB_VIEW = { watching:'list', queue:'grid', completed:'grid', dropped:'grid', favorites:'grid' };
 function _libIsPhone(){ return matchMedia('(max-width:700px)').matches; }
 function _libViewDefault(key){ return _libIsPhone() ? 'list' : _LIB_VIEW[key]; }
 function _libViewsKey(){ return _libIsPhone() ? 'views_phone' : 'views'; }
@@ -240,14 +244,17 @@ function _libBaseEntries(sec, src){
   if (sec === 'watching') return all.filter(function(e){ return e.status === 'watching' || e.status === 'up_next' || e.status === 'paused' || (e.status === 'ongoing' && !_libWaiting(e)) || (e.status === 'completed' && _libNewEp(e)); });
   if (sec === 'queue')    return all.filter(function(e){ return e.status === 'queue'; });
   if (sec === 'dropped')  return all.filter(function(e){ return e.status === 'dropped'; });
+  // (a show marked as a whole while its seasons have a card each: the show's own card, beside any season you marked)
+  if (sec === 'favorites') return (src || _libAll()).filter(function(e){ return mssBySeason(e) && !mssOneCard(e) && MSSFav.on(e); }).concat(all).filter(function(e, i, l){ return MSSFav.on(e) && l.indexOf(e) === i; });
   return all.filter(function(e){ return (e.status === 'completed' && !_libNewEp(e)) || _libWaiting(e); });
 }
 function _libBand(e,v){ var s=liveScore(e); if(s==null) return false; s=Number(Number(s).toFixed(2)); return v==='9'?s>=9:s>=8&&s<9; }
 var _libSort = {};                                   // the sort you picked while here (else your saved default, else Latest added)
 var _libMovieCat = LIB_CAT === 'movies', _libMixedCat = LIB_CAT === 'anime' || LIB_CAT === 'cartoons';
+function _libFavs(){ return !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }   // your own titles, once the database has Favorites: Sort & Filter
 function _libPrio(){ return !LIB_READONLY && typeof MSSPriority !== 'undefined'; }   // Watchlist priority: Sort & Filter on your own Watchlist (guests / others: never)
 SF.register(LIB_SCOPE, {
-  watched: function(sec){ return sec === 'completed'; },   // Year Watched filter
+  watched: function(sec){ return sec === 'completed' || sec === 'favorites'; },   // Year Watched filter
   base: _libBaseEntries,
   render: function(){ renderLibrary(); },
   onSearch: function(){ renderLibrary(); },
@@ -257,9 +264,9 @@ SF.register(LIB_SCOPE, {
     get: function(){ return _libTypes; }, set: _libSetTypes, base: function(sec, v){ return _libBaseEntries(sec, _libAll(v)); } },
   sorts: function(sec){
     var prio = sec === 'queue' && _libPrio() && 'priority';   // your own Watchlist only, after Release Date (owner) — a priority is never shown to anyone else
-    var rew = sec === 'completed' && 'rewatch';
-    if (!LIB_CAT) return ['alpha','added','release',prio,'ratings',rew,'runtime','seasons','episodes'];
-    return ['alpha','added','release',prio, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings', rew].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
+    var rew = (sec === 'completed' || sec === 'favorites') && 'rewatch', fav = sec === 'favorites' ? 'favs' : sec !== 'queue' && _libFavs() && 'fav';
+    if (!LIB_CAT) return [sec === 'favorites' && fav,'alpha','added','release',prio, sec !== 'favorites' && fav,'ratings',rew,'runtime','seasons','episodes'];
+    return ['alpha','added','release',prio, fav, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings', rew].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
   },
   lengthKind: function(){ return _libMovieCat ? 'movie' : LIB_CAT === 'tv' ? 'show' : 'mixed'; },
   choiceFilters: function(sec){
@@ -269,6 +276,7 @@ SF.register(LIB_SCOPE, {
     if (_libMixedCat) out.push({ key:'mt', label:'Type', single:true, options:[['','All Types'],['movie','Movies'],['tv','TV Shows']], test:function(e,v){ return mssIsMovieEntry(e) === (v === 'movie'); } });
     if (sec === 'queue' && _libPrio()) out.push({ key:'pri', label:'Priority', afterGenre:true, options:[['','All']].concat(MSSPriority.LEVELS.map(function(l){ return [l.key, l.label]; }), [['none','No priority']]),
       test:function(e,v){ return (MSSPriority.of(e) || 'none') === v; } });
+    if (sec !== 'queue' && sec !== 'favorites' && _libFavs()) out.push({ key:'fav', label:'Favorites', single:true, options:[['','All'],['yes','Favorites'],['no','Not Favorites']], test:function(e,v){ return MSSFav.on(e) === (v === 'yes'); } });
     if (sec === 'watching') out.push({ key:'st', label:'Status', options:[['','All'],['watching','Watching'],['up_next','Up next'],['paused','Taking a break']],
       test:function(e,v){ var g = _libGroup(e); return v === 'watching' ? g === 0 : v === 'up_next' ? g === 1 : g === 2; } });
     if (sec === 'completed') out.push(
@@ -297,10 +305,10 @@ SF.register(LIB_SCOPE, {
     if (e._season) { var x = e._show.ratings = Object.assign({}, e._show.ratings); ['_director','_cast_names','_last_episode_date'].forEach(function(k){ if (k in r) x[k] = r[k]; }); return updateProgress(e._show.id,_pUser.id,{ratings:x}).catch(function(){}); }
     return updateProgress(e.id,_pUser.id,{ratings:r}).catch(function(){}); },
   savedSort: LIB_OWN_PAGE && !LIB_READONLY ? {
-    sections: LIB_TABS.map(function(t){ return [t.key, t.name]; }),
+    get sections(){ return _libTabs().map(function(t){ return [t.key, t.name]; }); },
     label: function(sec){ return (_libTabOf(sec) || {}).name || sec; },
     subtitle: function(sec){ var n = SF.list(LIB_SCOPE, sec).length; return (_libTabOf(sec) || {}).name + ' · ' + n + ' title' + (n === 1 ? '' : 's'); },
-    get: function(sec){ return _libDefaults()[sec] || ''; },
+    get: function(sec){ return _libDefaults()[sec] || (sec === 'favorites' ? 'favNewest' : ''); },
     set: _libSaveDefault,
   } : undefined,
 });
@@ -443,7 +451,7 @@ function _libTypeBadge(e, t){
    main → the big one (full width on desktop). Also the compact list rows of Watchlist and Dropped. ── */
 function _libDate(d){ try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString(MSSI18n.locale, { day:'numeric', month:'short' }); } catch (_) { return d; } }
 function _libProg(e, main, opts){
-  var movie = mssIsMovieEntry(e), t = mssTypeOf(e.cat, movie), st = e.status, ne = _libNewEp(e), id = e.id;
+  var movie = mssIsMovieEntry(e), t = mssTypeOf(e.cat, movie), st = e.status, ne = _libNewEp(e), id = e.id, fav = MSSFav.card(e);
   var year = e.year ? String(e.year).slice(0,4) : '', m = mssMetaOf(e);
   var tag = st === 'up_next' ? '<span class="lib-tag is-up">'+icon('skipForward',10)+' Up next</span>'
     : ne ? mssNewSeasonBadgeHTML(e, ne).replace('w-ep-badge mss-new-badge', 'lib-tag is-new')
@@ -481,11 +489,11 @@ function _libProg(e, main, opts){
     lines = '<div class="lp-next">'+_libEsc(m.long || '')+'</div>';
   }
   var ctrls = _libCtrls(e, 'prog'), bdKey = e.tmdb_id || (e.ratings && e.ratings._backdrop) ? MSSBackdrop.key(e) : '', art = safeURL(e.poster_url) ? safeURL(e.poster_url).replace(/\/(w\d+|original)\//, '/w342/') : '';
-  var label = [e.title, year, t.label, ne ? 'new episode out' : st === 'ongoing' ? 'To Be Continued' : (MSS_STATUS[st] || [])[0], opts && opts.rank ? 'rank ' + opts.rank : ''].filter(Boolean).join(', ');
-  return '<article class="lp-card'+(main?' is-main':'')+(st==='dropped'?' is-dropped':'')+(st==='completed'||st==='ongoing'?' is-done':'')+(opts&&opts.rate?' is-rate':'')+'" data-id="'+id+'"'+mssSkinAttr(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id)+' onclick="if(!event.target.closest(\'button,a\'))_libOpen(\''+id+'\')">'
+  var label = [e.title, year, t.label, ne ? 'new episode out' : st === 'ongoing' ? 'To Be Continued' : (MSS_STATUS[st] || [])[0], opts && opts.rank ? 'rank ' + opts.rank : '', fav && fav.on ? MSSFav.NAME : ''].filter(Boolean).join(', ');
+  return '<article class="lp-card'+(main?' is-main':'')+(st==='dropped'?' is-dropped':'')+(st==='completed'||st==='ongoing'?' is-done':'')+(opts&&opts.rate?' is-rate':'')+(fav&&fav.on?' is-fav':'')+'" data-id="'+id+'"'+MSSFav.attr(fav)+mssSkinAttr(e.tmdb_type || (movie ? 'movie' : 'tv'), e.tmdb_id)+' onclick="if(!event.target.closest(\'button,a\'))_libOpen(\''+id+'\')">'
     + (bdKey || art ? '<span class="msf-row__art lp-art'+(bdKey?' is-bd':'')+'"'+(bdKey?' data-bd="'+_libEsc(bdKey)+'"':'')+(art?' data-poster="'+_libEsc(art)+'"':'')+(!bdKey&&art?' style="background-image:url(\''+art+'\')"':bdKey&&MSSBackdrop.style(e,false,main?'big':'card')?' style="'+_libEsc(MSSBackdrop.style(e,false,main?'big':'card'))+'"':'')+' aria-hidden="true"></span>' : '')
     + '<span class="lp-shade" aria-hidden="true"></span>'
-    + '<button type="button" class="lp-poster" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" tabindex="-1">'+posterHTML(e,'',main?'(max-width:640px) 94px, 140px':'(max-width:640px) 110px, 150px')+(opts && opts.rank ? '<span class="cg-rank-badge '+(opts.rank===1?'cg-rank-1':opts.rank===2?'cg-rank-2':opts.rank===3?'cg-rank-3':'cg-rank-other')+'" aria-hidden="true">'+opts.rank+'</span>' : '')+'</button>'
+    + '<button type="button" class="lp-poster" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" tabindex="-1">'+posterHTML(e,'',main?'(max-width:640px) 94px, 140px':'(max-width:640px) 110px, 150px')+(opts && opts.rank ? '<span class="cg-rank-badge '+(opts.rank===1?'cg-rank-1':opts.rank===2?'cg-rank-2':opts.rank===3?'cg-rank-3':'cg-rank-other')+'" aria-hidden="true">'+opts.rank+'</span>' : '')+MSSFav.star(fav)+'</button>'
     + '<div class="lp-body">'
     // as Discover's list rows: the title with its year beside it, then the type badge · tags · details
     +   '<div class="lp-head"><h3 class="lp-title"><button type="button" onclick="event.stopPropagation();_libOpen(\''+id+'\')" aria-label="'+_libEsc(label)+'" translate="no"><span class="lp-t">'+_libEsc(e.title)+'</span>'+(year?' <span class="lp-year">'+year+'</span>':'')+'</button></h3></div>'
@@ -643,15 +651,15 @@ async function _libGlancePage(){
 
 /* ── Tabs ── */
 function _libTabSummary(key, list){
-  if (!list.length) return { watching:'Nothing in progress', completed:'Nothing finished yet', queue:'Nothing queued', dropped:'None' }[key];
+  if (!list.length) return { watching:'Nothing in progress', completed:'Nothing finished yet', queue:'Nothing queued', dropped:'None', favorites:'None' }[key];
   if (key === 'watching') {
     var c = [0,0,0]; list.forEach(function(e){ c[_libGroup(e)]++; });
     return [[c[0],'watching'],[c[1],'up next'],[c[2],'on a break']].filter(function(x){ return x[0]; }).map(function(x){ return x[0]+' '+x[1]; }).join(' · ');
   }
   if (key === 'completed') { var w = list.filter(_libWaiting).length, r = list.filter(function(e){ return liveScore(e) != null; }).length;
     return (r === list.length ? 'All rated' : r + ' rated') + (w ? ' · ' + w + ' waiting for new eps' : ''); }
-  if (key === 'queue') {
-    if (!LIB_CAT) return [['movies','movies'],['tv','TV'],['anime','anime'],['cartoons','cartoons']].map(function(t){ var n = list.filter(function(e){ return e.cat === t[0]; }).length; return n ? n+' '+t[1] : ''; }).filter(Boolean).join(' · ');
+  if (key === 'queue' || key === 'favorites') {
+    if (!LIB_CAT) return [['movies','movies'],['tv','TV'],['anime','anime'],['cartoons','cartoons']].map(function(t){ var n = list.filter(function(e){ return e.cat === t[0]; }).length; return n ? n+' '+(n === 1 ? t[1].replace(/s$/, '') : t[1]) : ''; }).filter(Boolean).join(' · ');
     if (_libMovieCat) return _libFmtMins(list.reduce(function(a, e){ return a + (Number(e.runtime_h)||0)*60 + (Number(e.runtime_m)||0); }, 0)) + ' to watch';
     var mv = list.filter(mssIsMovieEntry).length, sh = list.length - mv;
     return [sh ? sh+' show'+(sh===1?'':'s') : '', mv ? mv+' movie'+(mv===1?'':'s') : ''].filter(Boolean).join(' · ');
@@ -659,10 +667,11 @@ function _libTabSummary(key, list){
   return list[0] ? list[0].title : '';
 }
 function _libTabsHTML(counts, lists){
-  return '<div class="lib-tabrow"><div class="lib-tabs" role="tablist" aria-label="Status">'+LIB_TABS.map(function(t){
-    var on = t.key === _libTab, n = counts[t.key];
+  var tabs = _libTabs();
+  return '<div class="lib-tabrow"><div class="lib-tabs'+(tabs.length > 4 ? ' is-5' : '')+'" role="tablist" aria-label="Status">'+tabs.map(function(t){
+    var on = t.key === _libTab, n = counts[t.key], fav = t === LIB_FAV_TAB;
     return '<button type="button" role="tab" class="lib-tab'+(on?' is-on':'')+(n?'':' is-empty')+'" id="libtab-'+t.slug+'" aria-controls="libPanel" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-tab="'+t.key+'">'
-      + '<span class="lib-tab-ic" aria-hidden="true">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+' <b>'+n+'</b></span>'
+      + '<span class="lib-tab-ic" aria-hidden="true">'+icon(t.icon,16)+'</span><span class="lib-tab-txt">'+'<span class="lib-tab-l">'+(fav ? '<i class="lib-tab-my" translate="no">My Screen</i> ' : '')+t.name+' <b>'+n+'</b></span>'
       + '<small>'+_libEsc(_libTabSummary(t.key, lists[t.key]))+'</small></span></button>';
   }).join('')+'</div></div>';
 }
@@ -679,13 +688,47 @@ document.addEventListener('click', function(ev){
 document.addEventListener('keydown', function(ev){
   var b = ev.target.closest && ev.target.closest('.lib-tab[data-tab]');
   if (!b) return;
-  var i = LIB_TABS.findIndex(function(t){ return t.key === b.dataset.tab; }), j = null, rtl = document.documentElement.dir === 'rtl';
-  if (ev.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) j = (i + 1) % LIB_TABS.length;
-  else if (ev.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) j = (i + LIB_TABS.length - 1) % LIB_TABS.length;
-  else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = LIB_TABS.length - 1;
+  var tabs = _libTabs(), i = tabs.findIndex(function(t){ return t.key === b.dataset.tab; }), j = null, rtl = document.documentElement.dir === 'rtl';
+  if (ev.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) j = (i + 1) % tabs.length;
+  else if (ev.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) j = (i + tabs.length - 1) % tabs.length;
+  else if (ev.key === 'Home') j = 0; else if (ev.key === 'End') j = tabs.length - 1;
   if (j == null) return;
-  ev.preventDefault(); _libGo(LIB_TABS[j].key, true);
+  ev.preventDefault(); _libGo(tabs[j].key, true);
 });
+// A Favorite turned on or off (MSSFav): the cards follow by themselves. The page is only drawn again where the list itself changes:
+// the Favorites tab, or a status sorted or filtered by it; elsewhere just the tab's number.
+// Turned off there: its frame goes away backwards, the card fades out, then the others slide together (owner, 31 Dec 2026)
+var _libFavTimer = 0, _LIB_CARDS = '#libPanel :is(.msf-card, .lp-card, .lib-pod-in)[data-fav]';
+document.addEventListener('mss:favorite', function(ev){
+  if (!document.getElementById('libPanel') || !_libFavs()) return;
+  var f = SF.filterState(LIB_SCOPE, _libTab), tab = _libTab, base = SF.query(LIB_SCOPE) ? SF.list(LIB_SCOPE, 'favorites') : _libBaseEntries('favorites');
+  var b = document.querySelector('#libtab-favorites .lib-tab-l b');
+  if (b) { b.textContent = base.length; b = b.closest('.lib-tab'); b.classList.toggle('is-empty', !base.length); b.querySelector('small').textContent = _libTabSummary('favorites', base); }
+  if (tab !== 'favorites' && SF.getSort(LIB_SCOPE, tab).indexOf('fav') !== 0 && !(f && f.choice && f.choice.fav)) return;
+  clearTimeout(_libFavTimer);
+  var calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (calm) return renderLibrary();
+  if (ev.detail.on) return _libReflow(ev.detail.key);
+  _libFavTimer = setTimeout(function(){
+    if (_libTab !== tab) return;
+    var gone = tab === 'favorites' || (f && f.choice && f.choice.fav) ? [].slice.call(document.querySelectorAll(_LIB_CARDS)).filter(function(c){ return !c.classList.contains('is-fav'); }) : [];
+    gone.forEach(function(c){ c.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:'scale(.94)' }], { duration:320, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards' }); });
+    _libFavTimer = setTimeout(function(){ if (_libTab === tab) _libReflow(); }, gone.length ? 300 : 0);
+  }, 1100);
+});
+// draws the Library again with every card gliding from where it was; key: the one just turned on, which draws its frame
+function _libReflow(key){
+  var was = {}, y = scrollY;
+  document.querySelectorAll(_LIB_CARDS).forEach(function(c){ was[c.dataset.fav] = c.getBoundingClientRect(); });
+  renderLibrary(); if (scrollY !== y) scrollTo({ top:y, behavior:'instant' });
+  document.querySelectorAll(_LIB_CARDS).forEach(function(c){
+    var a = was[c.dataset.fav], z = c.getBoundingClientRect();
+    if (c.dataset.fav === key) MSSFav.draw(c, true);
+    if (z.top > innerHeight + 400 || z.bottom < -400) return;
+    if (!a) c.animate([{ opacity:0, transform:'scale(.94)' }, { opacity:1, transform:'none' }], { duration:420, easing:'cubic-bezier(.2,.7,.2,1)' });
+    else if (Math.abs(a.left - z.left) + Math.abs(a.top - z.top) > 1) c.animate([{ transform:'translate('+(a.left - z.left)+'px,'+(a.top - z.top)+'px)' }, { transform:'none' }], { duration:520, easing:'cubic-bezier(.3,.1,.2,1)' });
+  });
+}
 
 /* ── Toolbar (owner's pick "One search bar", 26 Dec 2026), the same under the status tabs on every Library:
    "Watched · 249 titles", with Pick for me and Compare titles at the other end; then one field, as on Lists and Reviews (.nt-field):
@@ -700,7 +743,7 @@ function _libToolbarHTML(key, n){
     + (!LIB_GUEST ? '<button type="button" class="lib-act lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-act-l">Compare titles</span></button>' : '')
     + '</div>'+_libAddHTML('lib-add-m')+'</div>'
     + '<div class="lib-bar-row"><div class="nt-field lib-field"><div class="lib-bar-r">'
-    + '<button type="button" class="lib-tool'+(sort !== 'newest' ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'
+    + '<button type="button" class="lib-tool'+(sort !== (key === 'favorites' ? 'favNewest' : 'newest') ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'
     + '<button type="button" class="lib-tool'+(fc ? ' is-on' : '')+'" onclick="SF.openFilter(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Filter'+(fc ? ', '+fc+' on' : '')+'">'+icon('filter',15)+'<span class="lib-tool-l">Filter'+(fc ? ' ('+fc+')' : '')+'</span>'+(fc ? '<span class="lib-tool-n" aria-hidden="true">'+fc+'</span>' : '')+'</button>'
     + '</div></div><div class="lib-vt" role="group" aria-label="View">'+view('grid','grid','Grid')+view('list','list','List')+view('focus','focusview','Focus')+'</div></div></div>';
 }
@@ -733,9 +776,10 @@ function _libEmptyHTML(key){
     watching: { art:'watching', title:'Nothing on screen right now', text: _libBaseEntries('queue').length ? 'The couch is warm and the remote is ready. Start something from your watchlist.' : 'The couch is warm and the remote is ready.', actions:[add, browse] },
     queue: { art:'watchlist', title:'Your watchlist is empty', text:'Nothing queued up yet. Future you is going to be so bored.', actions:[add, browse] },
     completed: { art:'watched', title:'No finished titles yet', text:'Your trophy shelf is waiting. Finish something and it lands here, ready to rate.', actions:[browse] },
-    dropped: { art:'dropped', title:'Nothing dropped', text:'You finish what you start. Respect.' }
+    dropped: { art:'dropped', title:'Nothing dropped', text:'You finish what you start. Respect.' },
+    favorites: { art:'watched', title:'No Favorites yet', text:'Loved something, whatever the score? Open it and press Favorite. It stays where it is and shows up here too.' }
   }[key];
-  return mssEmpty(Object.assign({ compact:true, cls:'lib-empty', starter: key === 'dropped' ? '' : starter }, o));
+  return mssEmpty(Object.assign({ compact:true, cls:'lib-empty', starter: key === 'dropped' || key === 'favorites' ? '' : starter }, o));
 }
 async function _libCompare(){
   await Promise.all([mssLoadStyle('css/title-compare.css'), mssLoadScript('js/panel.js'), mssLoadScript('js/title-compare.js')]);
@@ -842,14 +886,15 @@ function _libPodiumHTML(top){
   return '<div class="lib-podium" role="list" aria-label="Your top 3">'+top.map(function(e,i){
     var t=mssTypeOf(e.cat,mssIsMovieEntry(e)), s=liveScore(e), m=mssMetaOf(e);
     var note=e.notes&&!mssIsSpoiler(e)?_trimNotes(MSSRich.plain(e.notes)):'';
-    return '<div class="lib-pod lib-pod-'+(i+1)+'" role="listitem"><div class="lib-pod-in" role="button" tabindex="0" onclick="_libOpen(this.dataset.id)" data-id="'+e.id+'"'
+    var fav=MSSFav.card(e);
+    return '<div class="lib-pod lib-pod-'+(i+1)+'" role="listitem"><div class="lib-pod-in'+(fav&&fav.on?' is-fav':'')+'"'+MSSFav.attr(fav)+' role="button" tabindex="0" onclick="_libOpen(this.dataset.id)" data-id="'+e.id+'"'
       +' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"'
-      +' aria-label="'+escHTML(e.title+', '+(e.year||'')+', '+t.label+', your score '+Number(s).toFixed(2)+(mssRewatchCount(e)>1?', watched '+mssRewatchCount(e)+' times':'')+', rank '+(i+1))+'">'
+      +' aria-label="'+escHTML(e.title+', '+(e.year||'')+', '+t.label+', your score '+Number(s).toFixed(2)+(mssRewatchCount(e)>1?', watched '+mssRewatchCount(e)+' times':'')+', rank '+(i+1)+(fav&&fav.on?', '+MSSFav.NAME:''))+'">'
       +(e.tmdb_id?'<img class="lib-pod-bg is-bd" data-bd="'+escHTML(MSSBackdrop.key(e))+'"'+(MSSBackdrop.style(e,true,'top')?' style="'+escHTML(MSSBackdrop.style(e,true,'top'))+'"':'')+' alt="">':'')
       +(safeURL(e.poster_url)?'<img class="lib-pod-bg is-blur" src="'+safeURL(e.poster_url)+'" alt="" loading="lazy">':'')
       +'<span class="cg-rank-badge cg-rank-'+(i+1)+'" aria-hidden="true">'+(i+1)+'</span>'
       +(mssRewatchCount(e)>1?'<div class="msf-card__tr lib-pod-tr" aria-hidden="true">'+mssRewatchBadgeHTML(mssRewatchCount(e))+'</div>':'')
-      +'<div class="lib-pod-body"><div class="lib-pod-main"><span class="lib-pod-poster" aria-hidden="true">'+posterHTML(e,'',LIB_LIST_PX)+'</span>'
+      +'<div class="lib-pod-body"><div class="lib-pod-main"><span class="lib-pod-poster" aria-hidden="true">'+posterHTML(e,'',LIB_LIST_PX)+MSSFav.star(fav)+'</span>'
       +'<div class="lib-pod-txt"><div class="lib-pod-title" translate="no">'+escHTML(e.title)+'</div>'
       +mssPhotoTagsHTML(e, { genres: i ? 0 : 2, cls: 'lib-pod-tags' })
       // favourites and your review: under the title, beside the poster (owner, 17 Nov 2026)
@@ -931,9 +976,11 @@ function _libRender(){
   var el=document.getElementById('libraryContent'), loading=document.getElementById('libraryLoading');
   if(!el) return;
   var base = {}, counts = {}, q = SF.query(LIB_SCOPE);
-  LIB_TABS.forEach(function(t){ base[t.key] = _libBaseEntries(t.key); });
+  var tabs = _libTabs();
+  if (_libTab === 'favorites' && tabs === LIB_TABS) _libTab = '';
+  tabs.forEach(function(t){ base[t.key] = _libBaseEntries(t.key); });
   // searching: each tab counts its matches
-  LIB_TABS.forEach(function(t){ counts[t.key] = q ? SF.list(LIB_SCOPE, t.key).length : base[t.key].length; });
+  tabs.forEach(function(t){ counts[t.key] = q ? SF.list(LIB_SCOPE, t.key).length : base[t.key].length; });
   if (!_libTab) { var first = LIB_TABS.filter(function(t){ return base[t.key].length; })[0]; _libTab = first ? first.key : 'watching'; }
   if (LIB_OWN_PAGE) _libHeader(base);
   _libCheckNewEps();
@@ -960,7 +1007,7 @@ function _libRender(){
     el.innerHTML='<div id="libFindHold" hidden>'+_libFindHTML()+'</div>'
       +'<div id="libTop"></div><div id="libSecs"></div><div class="sr-only" id="libLive" aria-live="polite"></div>';
   }
-  if(!q&&!F_any()) mssSkeleton.shape('lib_'+LIB_SCOPE+(LIB_CAT||''), { tab:_libTab, view:_libView(_libTab), n:Math.min(list.length, 10) });
+  if(!q&&!F_any()) mssSkeleton.shape('lib_'+LIB_SCOPE+(LIB_CAT||''), { tab:_libTab, tabs:tabs.length, view:_libView(_libTab), n:Math.min(list.length, 10) });
   mssKeepScroll(el, function(){
     if(loading){loading.style.display='none';loading.innerHTML='';}
     el.style.display='block';
@@ -990,12 +1037,12 @@ function F_any(){ return SF.filterCount(LIB_SCOPE, _libTab) > 0; }
 mssSkeleton.define('library', function(){
   var sh = mssSkeleton.shape('lib_'+LIB_SCOPE+(LIB_CAT||'')) || { tab:'watching', view:'list', n:4 };
   var fake = function(st){ return { id:'', title:'Sample title', year:'2024', cat:LIB_CAT||'tv', status:st, season:1, episode:4, total_eps:10, watched:4, ratings:{} }; };
-  var st = { watching:'watching', completed:'completed', queue:'queue', dropped:'dropped' }[sh.tab] || 'watching', n = Math.max(2, Math.min(sh.n || 4, 8)), cards = '';
+  var st = { watching:'watching', completed:'completed', queue:'queue', dropped:'dropped', favorites:'completed' }[sh.tab] || 'watching', n = Math.max(2, Math.min(sh.n || 4, 8)), cards = '';
   for (var i = 0; i < n && sh.view !== 'focus'; i++) cards += sh.view === 'grid' ? MSSCard.poster(_libCardOpts(fake(st))) : _libProg(fake(st), false).replace(/ onclick="[^"]*"/g, '');
   var keep = function(h){ return h.replace(/class="(lib-tab-l|lg-kicker|lg-h|lib-bar-t)"/g, 'class="$1" data-skel-keep'); };
   var g = { avg:7.5, rated:10, nine:1, eps:100, mins:600, titles:20, bands:[['9–10',1],['8–9',3],['7–8',4],['Under 7',2]], types:null, recent:[], added:[], done:10, finger:{ axes:['narrative','visual','creative','emotion','atmosphere'].map(function(id, k){ return { id:id, short:_LIB_FP[id][0], name:_LIB_FP[id][1], avg:7 + k * .2, n:2 }; }) } };
   g.finger.best = g.finger.axes[4]; g.finger.worst = g.finger.axes[0];
-  return keep(_libGlanceHTML(g) + '<div class="lib-tabs">'+LIB_TABS.map(function(t){ return '<span class="lib-tab'+(t.key===sh.tab?' is-on':'')+'"><span class="lib-tab-ic">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+'</span><small>Sample summary</small></span></span>'; }).join('')+'</div>'
+  return keep(_libGlanceHTML(g) + '<div class="lib-tabs'+(sh.tabs > 4 ? ' is-5' : '')+'">'+LIB_TABS.concat(sh.tabs > 4 ? LIB_FAV_TAB : []).map(function(t){ return '<span class="lib-tab'+(t.key===sh.tab?' is-on':'')+'"><span class="lib-tab-ic">'+icon(t.icon,16)+'</span><span class="lib-tab-txt"><span class="lib-tab-l">'+t.name+'</span><small>Sample summary</small></span></span>'; }).join('')+'</div>'
     + (sh.view === 'focus' ? MSSFocus.skelHTML() : sh.view === 'grid' ? '<div class="msf-grid lib-grid">'+cards+'</div>' : '<div class="lp-grid">'+cards+'</div>'));
 });
 

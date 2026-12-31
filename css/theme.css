@@ -136,6 +136,8 @@
   --action-primary-bg:         var(--p-brass-400);            /* Primary buttons (one per view): Save, Create, Add. */
   --action-primary-hover:      var(--p-brass-300);            /* Primary button on hover. */
   --action-primary-pressed:    #B08C47;                       /* Primary button while pressed. */
+  --favorite-frame:            var(--p-brass-400);            /* My Screen Favorite: the frame around a card. */
+  --favorite-ink:              var(--p-brass-400);            /* …its icon and button outline (3:1 or more on every surface). */
   --action-secondary-bg:       #27382C;                       /* Secondary buttons: a solid quiet fill so they read as buttons, not text. */
   --action-secondary-border:   #778171;                       /* Secondary button outline. */
   --action-secondary-hover:    #304235;                       /* Secondary button on hover. */
@@ -236,6 +238,8 @@
   --action-primary-bg:         var(--p-bronze-brand);
   --action-primary-hover:      #664A1B;
   --action-primary-pressed:    #563F17;
+  --favorite-frame:            var(--p-brass-400);
+  --favorite-ink:              var(--p-bronze-brand);
   --action-secondary-bg:       #FAF6E7;
   --action-secondary-border:   #7C827A;
   --action-secondary-hover:    #F1EBD7;

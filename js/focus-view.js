@@ -210,7 +210,7 @@ const MSSFocus = (() => {
     if (had) { had.i = i; return k; }
     const p = src(it, widthOf(V)), letter = esc((it.title || '?')[0].toUpperCase()), el = document.createElement('div');
     el.className = 'mfv-slide';
-    el.innerHTML = `<span class="mfv-art">${p ? `<img src="${esc(p.src)}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="${p.sizes}"` : ''} alt="" decoding="async" data-letter="${letter}" onerror="mssImgError(this)">` : `<span class="img-fallback">${letter}</span>`}</span>`;
+    el.innerHTML = `<span class="mfv-art${it.fav?.on ? ' is-fav' : ''}"${MSSFav.attr(it.fav)}>${p ? `<img src="${esc(p.src)}"${p.srcset ? ` srcset="${esc(p.srcset)}" sizes="${p.sizes}"` : ''} alt="" decoding="async" data-letter="${letter}" onerror="mssImgError(this)">` : `<span class="img-fallback">${letter}</span>`}</span>`;
     const art = el.firstElementChild, im = art.querySelector('img');
     ageOf(art, it);
     if (p && p.small !== p.src) art.style.backgroundImage = `url("${p.small}")`;   // the tiny picture fills in until the big one is here
@@ -259,7 +259,10 @@ const MSSFocus = (() => {
     $('.mfv-meta').innerHTML = (year ? `<span>${esc(year)}</span>` : '') 
       + (it.mine ? `<span class="mfv-sc${mssTierCls(it.mine.v, { dropped: it.mine.off })}"><b>${Number(it.mine.v).toFixed(2)}</b> <span translate="no">${esc(it.mine.who)}</span></span>` : num(f.tmdb, 'TMDB') + num(f.msf, 'MSF'));
     $('.mfv-ov').textContent = f.overview;
-    V.card.setAttribute('aria-label', [it.rank ? `#${it.rank}` : '', it.title, it.sub, year, it.mine ? `${it.mine.who === 'You' ? 'your' : it.mine.who + '’s'} score ${Number(it.mine.v).toFixed(2)}` : '', Number(f.tmdb) ? `TMDB ${mssR1(Number(f.tmdb))}` : '', Number(f.msf) ? `MyScreenFolio ${mssR1(Number(f.msf))}` : ''].filter(Boolean).join(', '));
+    if (it.fav) V.card.dataset.fav = it.fav.key; else delete V.card.dataset.fav;
+    $('.fav-star')?.remove(); V.card.insertAdjacentHTML('beforeend', MSSFav.star(it.fav));
+    V.card.classList.toggle('is-fav', !!it.fav?.on);
+    V.card.setAttribute('aria-label', [it.rank ? `#${it.rank}` : '', it.title, it.sub, year, it.fav?.on ? MSSFav.NAME : '', it.mine ? `${it.mine.who === 'You' ? 'your' : it.mine.who + '’s'} score ${Number(it.mine.v).toFixed(2)}` : '', Number(f.tmdb) ? `TMDB ${mssR1(Number(f.tmdb))}` : '', Number(f.msf) ? `MyScreenFolio ${mssR1(Number(f.msf))}` : ''].filter(Boolean).join(', '));
   }
 
   /* ── Moving ── */
@@ -423,6 +426,6 @@ function mssFocusItem(e, o = {}) {
   const type = e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv');
   const own = !e.user_id || e.user_id === window._navUser?.id, who = own ? 'You' : o.who;
   const v = who && ['completed', 'ongoing', 'dropped'].includes(e.status) ? liveScore(e) : null;
-  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
+  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, fav: own ? MSSFav.card(e) : null, type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
     mine: v != null ? { v, who, off: e.status === 'dropped' } : null, tmdb: v != null ? null : o.tmdb ?? undefined, msf: v != null ? null : undefined, age: o.age && e.tmdb_id ? [type, e.tmdb_id] : null };
 }

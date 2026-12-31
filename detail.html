@@ -85,6 +85,7 @@
         <div class="de-score">
           <div id="deRing"></div>
           <span class="de-delta" id="deDelta" hidden></span>
+          <div id="deFav"></div>
         </div>
       </div>
     </header>
@@ -291,6 +292,7 @@
       <div class="mss-wpick-row de-wpick" id="deWatchRate" hidden></div>
       <div class="sf-whole de-sz-whole" id="deSzWhole" hidden></div>
       <p class="de-sum-row" id="deSumPhone" aria-hidden="true"></p>
+      <div class="de-fav-ph" id="deFavPh"></div>
       <div id="rateForm" class="de-rate"></div>
       <section class="de-calib" id="deCalib" aria-labelledby="deCalibT" hidden>
         <div class="de-calib-h">
@@ -2768,6 +2770,14 @@ function _deMiniPoster() {
 
 /* ── the score: ring (its tier's colour; Masterpiece gold 9.90+, never when dropped), slim bars, the change since the last save, the tab bar ── */
 let _deSaid = '', _deSayT = null;
+// My Screen Favorite, beside the score and away from the bars: saved at once, on its own (not with Save changes)
+let _deFavFor = null;
+function _deFavPaint() {
+  const e = _detEntry?.id && !_deSz?.isNew ? _detEntry : null, sig = e ? `${e.id}:${e._season || 0}:${MSSFav.can(e)}` : '';
+  if (sig === _deFavFor) return;
+  _deFavFor = sig;
+  _deEl('deFav').innerHTML = _deEl('deFavPh').innerHTML = e ? MSSFav.rowHTML(e) : '';
+}
 function _deScore() {
   const v = _deLiveScore(), dropped = _deEl('dStatus').value === 'dropped';
   _deEl('deRing').innerHTML = MSSViews.ring(v, _dePhone() ? 's' : '', dropped);
@@ -2775,6 +2785,7 @@ function _deScore() {
   const bar = _deEl('deBarScore');
   bar.textContent = v != null ? _deTwo(v) : '—';
   bar.className = (v != null ? mssTierCls(v, { dropped }) : '').trim();
+  _deFavPaint();
   // ▲ / ▼ since the last save — only once it has been saved with a score, hidden when unchanged
   const base = _detEntry && _deMulti() ? mssScoreAtWatch(_detEntry, _deRW) : _deSavedScore;   // the watch showing (msf-v262)
   const d = v != null && base != null ? Math.round((v - base) * 100) / 100 : 0;

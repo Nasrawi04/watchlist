@@ -114,6 +114,15 @@ const MSFStore = (() => {
       rows.set(r.id, r);
     });
     (data?.deleted || []).forEach(id => { if (rows.delete(id)) changed = true; });
+    // your Favorites now (sql/203): turning one on or off doesn't touch updated_at, so all of them come each time
+    if (data?.favorites) {
+      rows.forEach(r => {
+        const f = data.favorites[r.id] || {}, at = f.at || null, s = f.s || null;
+        if (r.favorite_at !== undefined && (r.favorite_at !== at || JSON.stringify(r.favorite_seasons || null) !== JSON.stringify(s))) changed = true;
+        r.favorite_at = at; r.favorite_seasons = s;
+      });
+      MSSFav.sync(data.favorites);
+    }
     meta.since = new Date(Date.parse(data.now) - OVERLAP).toISOString();
     meta.checked = Date.now();
     return changed;

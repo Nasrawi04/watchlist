@@ -106,6 +106,9 @@ const SF = (() => {
     episodes:{ header: 'Episode Count',opts: [['eps_most', 'Most'], ['eps_least', 'Fewest']] },
     // how many times you've watched it (the ↻ number on the card); Watched only
     rewatch: { header: 'Rewatches',    opts: [['rewatch_most', 'Most'], ['rewatch_least', 'Fewest']] },
+    // My Screen Favorite (MSSFav, config.js): favourites on top · the one you marked last on top; 'favs' is the Library's own Favorites tab
+    fav:     { header: 'Favorites',    opts: [['favFirst', 'First'], ['favNewest', 'Recently added']] },
+    favs:    { header: 'Favorites',    opts: [['favNewest', 'Recently added'], ['favOldest', 'First added']] },
     // Watchlist priority (MSSPriority, config.js): Must Watch · Want to Watch · Eventually; newest added first within a level
     priority:{ header: 'Priority',     opts: [['priorityHigh', 'Must Watch first'], ['priorityLow', 'Eventually first']] },
     // Original list position (items carry _rank) — for ranked lists like Top 250
@@ -259,6 +262,11 @@ const SF = (() => {
       }
       case 'episodeNewest': out = a.sort((x, y) => new Date(y.ratings?._last_episode_date || 0) - new Date(x.ratings?._last_episode_date || 0)); break;
       case 'episodeOldest': out = a.sort((x, y) => new Date(x.ratings?._last_episode_date || 0) - new Date(y.ratings?._last_episode_date || 0)); break;
+      case 'favFirst': case 'favNewest': case 'favOldest': {
+        const w = e => MSSFav.on(e) ? +new Date(MSSFav.at(e)) : 0, dir = value === 'favOldest' ? 1 : -1;
+        out = a.sort((x, y) => (!!w(y) - !!w(x)) || (value === 'favFirst' ? 0 : dir * (w(x) - w(y))) || (d(y) - d(x)) || (t(y) - t(x)));
+        break;
+      }
       case 'priorityHigh':  out = a.sort((x, y) => (MSSPriority.rank(x) - MSSPriority.rank(y)) || byCreated(x, y)); break;
       case 'priorityLow':   out = a.sort((x, y) => (MSSPriority.rank(y) - MSSPriority.rank(x)) || byCreated(x, y)); break;
       case 'rank':          out = a.sort((x, y) => (x._rank ?? 1e9) - (y._rank ?? 1e9)); break;

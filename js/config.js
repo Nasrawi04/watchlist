@@ -205,7 +205,7 @@ function mssReloadKept() { mssMarkReturn(); location.reload(); }
 const _MSS_READ_RPC = /\/rest\/v1\/rpc\/(get_|is_|search|check|list_|count_|admin_(find|overview|user_detail|recent|flagged|picture_queue|unstarred|language_requests|title)|(session_alive|mss_my_status|my_age|member_medal|shell_summary|msg_unread_count|challenge_finishes|challenge_pick_options)\b)/;
 // Writes that can change your titles → MSFStore catches up: those tables (directly, or through their diary / episode
 // triggers) and the only database functions that change them (found in sql/: imports, linking to TMDB, two admin tools)
-const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|diary_add_episodes|diary_set_show|diary_finish_show|save_season|remove_season|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
+const _MSS_LIB_WRITE = /\/rest\/v1\/(entries|entry_private_notes|diary_watches|episode_ratings)\b|\/rest\/v1\/rpc\/(import_|diary_add_episodes|diary_set_show|diary_finish_show|save_season|remove_season|set_favorite|link_entries_to_tmdb|admin_delete_content|admin_censor_existing)/;
 async function _mssFetch(input, init = {}) {
   const url = typeof input === 'string' ? input : input?.url || String(input);
   const method = String(init.method || input?.method || 'GET').toUpperCase();
@@ -502,6 +502,9 @@ const ICONS = {
   animeFace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.3" fill="currentColor" stroke="none"/><path d="M9 15c1 1 5 1 6 0"/></svg>`,
   grip:     `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`,
   chart:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg>`,
+  // My Screen Favorite: a small framed card; the "On" one is filled in
+  favorite:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/></svg>`,
+  favoriteOn:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z" opacity=".6"/><path d="M12 12.6L12 1.6L14.7 8.88zM12 12.6L22.46 9.2L16.37 14.02zM12 12.6L18.47 21.5L12 17.2zM12 12.6L5.53 21.5L7.63 14.02zM12 12.6L1.54 9.2L9.3 8.88z"/></svg>`,
   // Watchlist priority (sql/144): Must Watch · Want to Watch · Eventually
   flame:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
   ticket:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>`,
@@ -2901,6 +2904,7 @@ function mssVisBadge(visibility) {
        type: 'movie' | 'tv' | { label, tv }     (bottom-left tag — mssTypeOf)
        rank | rankHTML,                         (top-left: MSF's rank tab, or a rating badge)
        rewatch, status: 'up_next' | 'paused',   (top-right)
+       fav: MSSFav.card(entry),                 (My Screen Favorite: the frame, and its star on hover)
        score (yours, 2 decimals) | tmdb ('8.1'), off (a dropped score)
        meta: { long, short } | 'text',  sub,    (line 2 left / an extra line under the title)
        progress: { badge, count, pct, muted },  (Watching / Taking a Break instead of line 2)
@@ -2987,12 +2991,12 @@ function mssListCard(e, o = {}) {
   const yr = e.year ? String(e.year).slice(0, 4) : '';
   // the year sits in the kicker (Movie · 2014) on a computer and right after the title on a phone (.lp-yr — owner, 19 Nov 2026)
   const kicker = `${escHTML(o.type || '')}${yr ? `<span class="lp-k-yr">${o.type ? ' · ' : ''}${yr}</span>` : ''}`;
-  const r = o.rank || 0, badge = r ? `<span class="cg-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>` : '';
-  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score ' + Number(sc).toFixed(2) : 'TMDB score ' + mssR1(sc)}` : ''].filter(Boolean).join(', ');
-  return `<article class="lp-card lv-lp${o.cls ? ' ' + o.cls : ''}" role="button" tabindex="0" onclick="${o.onclick || ''}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click()}" aria-label="${escHTML(label)}"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}${mssSkinAttr(e.tmdb_type || e.media_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
+  const fav = real ? MSSFav.card(e) : null, r = o.rank || 0, badge = r ? `<span class="cg-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>` : '';
+  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score ' + Number(sc).toFixed(2) : 'TMDB score ' + mssR1(sc)}` : '', fav?.on ? MSSFav.NAME : ''].filter(Boolean).join(', ');
+  return `<article class="lp-card lv-lp${fav?.on ? ' is-fav' : ''}${o.cls ? ' ' + o.cls : ''}"${MSSFav.attr(fav)} role="button" tabindex="0" onclick="${o.onclick || ''}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click()}" aria-label="${escHTML(label)}"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}${mssSkinAttr(e.tmdb_type || e.media_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
     ${bd || art ? `<span class="msf-row__art lp-art${bd ? ' is-bd' : ''}"${bd ? ` data-bd="${escHTML(bd)}"` : ''}${art ? ` data-poster="${escHTML(art)}"` : ''}${!bd && art ? ` style="background-image:url('${art}')"` : frame ? ` style="${escHTML(frame)}"` : ''} aria-hidden="true"></span>` : ''}
     <span class="lp-shade" aria-hidden="true"></span>
-    <span class="lp-poster" aria-hidden="true">${posterHTML(e, '', '(max-width:640px) 110px, 150px')}${badge}</span>
+    <span class="lp-poster" aria-hidden="true">${posterHTML(e, '', '(max-width:640px) 110px, 150px')}${badge}${MSSFav.star(fav)}</span>
     <div class="lp-body">
       <div class="lp-kicker"><span>${kicker}</span>${real && mssRewatchCount(e) > 1 ? mssRewatchBadgeHTML(mssRewatchCount(e)) : ''}</div>
       <div class="lp-titlerow"><h3 class="lp-title" translate="no">${escHTML(e.title)}</h3>${yr ? `<span class="lp-yr">${yr}</span>` : ''}</div>
@@ -3042,9 +3046,9 @@ function mssFavChipsHTML(e, cls) {
     + item('character', mssCharName(low.character), true) + (mv ? '' : item('episode', low.episode, true) + item('season', low.season, true));
   return html ? `<div class="${cls || 'lp-favs'}">${html}</div>` : '';
 }
-// The rewatch pill (.rewatch-badge) — shown from 2 watches
+// The rewatch badge (.rewatch-badge) — shown from 2 watches: the number inside a gold loop
 function mssRewatchBadgeHTML(n) {
-  return n > 1 ? `<span class="rewatch-badge" title="Watched ${n} times"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6"/><path d="M21.34 15.57a10 10 0 1 1-.57-8.38"/></svg> ${n}</span>` : '';
+  return n > 1 ? `<span class="rewatch-badge${n > 9 ? ' is-wide' : ''}" title="Watched ${n} times"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.98 9.59A9.3 9.3 0 1 1 15.48 3.38"/><path d="M16.35 1.24L14.62 5.51L19.33 6.27z"/></svg><b>${n}</b></span>` : '';
 }
 // Up Next / Taking a Break — the only two status badges: a green pill (icon only on small cards)
 const MSS_STATUS = { up_next: ['Up Next', 'skipForward'], paused: ['Taking a Break', 'pause'] };
@@ -3506,8 +3510,133 @@ function mssEntryCard(e, o = {}) {
   } else c.meta = mssMetaOf(e);
   if (st === 'completed' || st === 'ongoing' || st === 'dropped') { const s = liveScore(e); if (s != null) { c.score = s; c.off = st === 'dropped'; } }
   if (st === 'dropped' && !movie && e.total_eps) c.meta = { long: `Dropped · ${e.watched ?? 0} / ${e.total_eps} eps`, short: `${e.watched ?? 0}/${e.total_eps}` };
+  c.fav = MSSFav.card(e);
   return Object.assign(c, o);
 }
+
+/* ══════════════════════════════════════════
+   MY SCREEN FAVORITE — MSSFav (owner, 31 Dec 2026; sql/203)
+   "I loved it, whatever the score": a brass frame around the card. Only you turn it on or off, on a title of yours you've
+   started or finished; it never changes the score, status, dates or order. Back on the Watchlist it's hidden, not forgotten.
+   entries.favorite_at (one season of an anthology: favorite_seasons). Until sql/203 has run, no row has them and nothing shows.
+     MSSFav.can(e)            → may this title (or season card) be one: yours, started, and the database has it
+     MSSFav.on(e) / at(e)     → is it one now / since when
+     MSSFav.set(e, on)        → at once on screen, then saved, with Undo; put back (and said) if it couldn't be saved
+     MSSFav.card(e)           → { key, on } for MSSCard (frame, and the star on hover) — null when it can't be one
+     MSSFav.attr(card) / badge()  → a card's attribute / a list row's small "Favorite" (shown by .is-fav)
+     MSSFav.btnHTML(e, cls)   → the button (panels, title page) · rowHTML(e) → it with "Loved it, whatever the score."
+     MSSFav.menuItem(e)       → the ⋯ Actions row
+     MSSFav.sync(map)         → what the database says now (msf-store.js)
+   Every card and button of that title on the page follows by itself; 'mss:favorite' { key, on } tells the page.
+══════════════════════════════════════════ */
+const MSSFav = (() => {
+  const NAME = 'My Screen Favorite', now = new Map(), seen = new Map(), saved = new Map(), touched = new Map(), jobs = new Map();   // now: key → when (null = off), newer than the page's copies
+  const showOf = e => e._show || e, keyOf = e => showOf(e).id + (e._season ? '~s' + e._season : '');
+  const stored = e => (e._season ? showOf(e).favorite_seasons?.[e._season] : showOf(e).favorite_at) || null;
+  const started = e => !['queue', 'up_next'].includes(e.status);
+  const has = e => !!e && showOf(e).id && 'favorite_at' in showOf(e);
+  let uid = null;                                            // who's signed in: nav.js says so before the page draws anything
+  const me = id => { uid = id; };
+  const mine = e => !!uid && showOf(e).user_id === uid;
+  const can = e => has(e) && mine(e) && started(e);
+  const at = e => { const k = keyOf(e); return now.has(k) ? now.get(k) : stored(e); };
+  const on = e => can(e) && !!at(e);
+  const note = e => { const k = keyOf(e); seen.set(k, e); return k; };
+  const card = e => can(e) ? { key: note(e), on: !!at(e) } : null;
+  const attr = c => c ? ` data-fav="${escHTML(c.key)}"` : '';
+  const inner = '<span class="fav-ic" aria-hidden="true">' + icon('favorite', 20) + icon('favoriteOn', 20) + '</span><span class="fav-l" translate="no"><small>My Screen</small><b>Favorite</b></span>';
+  const btnHTML = (e, cls = '') => can(e) ? `<button type="button" class="tv-btn fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}">${inner}</button>` : '';
+  const rowHTML = e => can(e) ? `<div class="fav-row">${btnHTML(e)}<span>Loved it, whatever the score.</span></div>` : '';
+  const menuItem = e => ({ label: on(e) ? 'Remove from Favorites' : 'Add to Favorites', icon: on(e) ? 'favoriteOn' : 'favorite', onSelect: () => set(e, !on(e)) });
+
+  /* The frame draws itself: a line from the middle of the top edge down both sides, meeting at the bottom, at an even pace all the
+     way (owner, 31 Dec 2026). Turned off, the same backwards; changed halfway, it turns round from where it is. */
+  function draw(el, is) {
+    const old = el.querySelector(':scope > .fav-draw'), from = old ? parseFloat(getComputedStyle(old.firstChild).strokeDashoffset) : is ? 1 : 0;
+    old?.remove(); el.classList.remove('is-fav-new', 'is-fav-out');
+    if (!el.offsetWidth || !el.matches('.msf-card, .msf-row, .lp-card, .lib-pod-in, .mfv-art') || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const cs = getComputedStyle(el), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'fav-draw'); svg.setAttribute('aria-hidden', 'true');
+    el.classList.add(is ? 'is-fav-new' : 'is-fav-out'); el.appendChild(svg);
+    const w = svg.clientWidth, h = svg.clientHeight, r = Math.max(0, (parseFloat(cs.borderTopLeftRadius) || 0) - 1);
+    const half = (x, d) => `<path pathLength="1" d="M${w / 2} 1H${x - d * r}A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${x} ${1 + r}V${h - 1 - r}A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${x - d * r} ${h - 1}H${w / 2}"/>`;
+    svg.innerHTML = half(w - 1, 1) + half(1, -1);
+    const to = is ? 0 : 1, time = { duration: Math.max(250, 1150 * Math.abs(to - from)), easing: 'cubic-bezier(.45, .05, .3, 1)', fill: 'both' };
+    const runs = [...svg.children].map(p => p.animate([{ strokeDashoffset: from }, { strokeDashoffset: to }], time));
+    runs[0].onfinish = () => { svg.remove(); el.classList.remove('is-fav-new', 'is-fav-out'); };
+  }
+  // every card and button of this title on the page
+  function paint(key, is, fresh) {
+    const q = CSS.escape(key);
+    document.querySelectorAll(`button[data-fav-btn="${q}"]`).forEach(b => b.setAttribute('aria-pressed', is));
+    document.querySelectorAll(`[data-fav="${q}"]`).forEach(el => {
+      const was = el.classList.contains('is-fav');
+      el.classList.toggle('is-fav', is);
+      if (is ? fresh : was) draw(el, is);
+      // the card says it all once, in its label
+      [el, ...el.querySelectorAll('.msf-card__main, .msf-row__main, .lp-poster, .lp-title > button')].forEach(x => {
+        const l = x.getAttribute('aria-label'); if (l == null) return;
+        const plain = l.replace(', ' + NAME, '');
+        x.setAttribute('aria-label', is ? plain + ', ' + NAME : plain);
+      });
+    });
+    document.dispatchEvent(new CustomEvent('mss:favorite', { detail: { key, on: is } }));
+  }
+  // one save at a time per title; quick taps only send the last choice
+  function save(e, key) {
+    let j = jobs.get(key);
+    if (!j) {
+      j = { saved: saved.has(key) ? saved.get(key) : stored(e) };
+      j.run = (async () => {
+        for (;;) {
+          const want = now.get(key);
+          if (!!want === !!j.saved) break;
+          const { data, error } = await sb.rpc('set_favorite', { p_entry: showOf(e).id, p_on: !!want, p_season: e._season || null, p_at: want || null });
+          if (error) throw error;
+          j.saved = data || null;
+          if (!!now.get(key) === !!data) now.set(key, j.saved);
+        }
+      })().catch(err => { now.set(key, j.saved); paint(key, !!j.saved); throw err; })
+        .finally(() => { saved.set(key, j.saved); touched.set(key, Date.now()); jobs.delete(key); });
+      jobs.set(key, j);
+    }
+    return j.run;
+  }
+  function put(e, is, when) { const key = note(e); now.set(key, is ? when || new Date().toISOString() : null); paint(key, is, is); return save(e, key); }
+  async function set(e, is) {
+    if (!can(e) || on(e) === is) return;
+    const was = at(e), t = e.title || 'This title', run = put(e, is, null);
+    showUndoToast(is ? `Added “${t}” to your Favorites.` : `Removed “${t}” from your Favorites.`, () => put(e, !!was, was));
+    try { await run; }
+    catch (err) {
+      console.error('My Screen Favorite:', err);
+      showToast(navigator.onLine ? 'Couldn’t save that Favorite, so it’s back as it was.' : 'You’re offline, so that Favorite wasn’t saved.', 'err', { retry: () => set(e, is) });
+    }
+  }
+  // the database's answer: { "<title id>": { at, s } }. A choice being saved here, or saved while this answer was on its way, stays
+  function sync(map) {
+    for (const key of [...now.keys()]) {
+      if (jobs.has(key) || Date.now() - (touched.get(key) || 0) < 5000) continue;
+      const [id, s] = key.split('~s'), f = map[id], v = (s ? f?.s?.[s] : f?.at) || null;
+      saved.set(key, v);
+      if (!!now.get(key) !== !!v) { now.set(key, v); paint(key, !!v); } else now.set(key, v);
+    }
+  }
+
+  /* The star on a card's poster, its sides light and dark gold like cut metal: only while the mouse is over the card (at rest a Favorite has just its
+     frame). Pressing it turns it on or off. It's for the mouse only (never in the tab order, and unread by screen readers: a button
+     can't sit inside a card that is one itself; the card's label says it's a Favorite) — the keyboard and phones have the button in
+     the title's panel and in ⋯. */
+  const star = c => c ? `<span class="fav-star" data-fav-btn="${escHTML(c.key)}" title="${NAME}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/><path d="M12 12.6L14.7 8.88L22.46 9.2zM12 12.6L16.37 14.02L18.47 21.5zM12 12.6L12 17.2L5.53 21.5zM12 12.6L7.63 14.02L1.54 9.2zM12 12.6L9.3 8.88L12 1.6z"/></svg></span>` : '';
+  // before the card's own click (it would open the title)
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest?.('[data-fav-btn]'); if (!b) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    const e = seen.get(b.dataset.favBtn);
+    if (e) set(e, !on(e));
+  }, true);
+  return { NAME, me, can, on, at, set, card, attr, star, draw, btnHTML, rowHTML, menuItem, sync, has };
+})();
 
 /* Your library, for cards on mixed pages (Discover, Home rails, Title, Person, Search):
    Up Next / Taking a Break / rewatch badges only — no watching progress (S·E badge, eps, % bar: that's
@@ -3568,6 +3697,7 @@ const MSSCard = (() => {
     else if (o.tmdb != null) p.push(`TMDB score ${mssR1(o.tmdb)}`);
     if (o.labelExtra) p.push(o.labelExtra);
     if (o.rewatch > 1) p.push(`watched ${o.rewatch} times`);
+    if (o.fav?.on) p.push(MSSFav.NAME);
     if (o.rank) p.push(`rank ${o.rank}`);
     return p.filter(Boolean).join(', ');
   }
@@ -3584,15 +3714,15 @@ const MSSCard = (() => {
       : `<div class="msf-card__line2">${m && (m.long || m.short) ? `<span class="msf-card__meta"><span class="is-long">${escHTML(m.long || m.short)}</span><span class="is-short">${escHTML(m.short || m.long)}</span></span>` : '<span class="msf-card__meta"></span>'}${score}</div>`;
     const body = `<div class="msf-card__poster">${o.posterHTML != null ? o.posterHTML : img(o.poster, o.title)}
         ${o.rankHTML || (o.rank ? `<span class="cg-rank-badge ${RANK(o.rank)}" aria-hidden="true">${o.rank}</span>` : '')}
-        ${tr ? `<div class="msf-card__tr" aria-hidden="true">${tr}</div>` : ''}${br ? `<div class="msf-card__br" aria-hidden="true">${br}</div>` : ''}${typeTag(t)}${o.over || ''}</div>
+        ${tr ? `<div class="msf-card__tr" aria-hidden="true">${tr}</div>` : ''}${br ? `<div class="msf-card__br" aria-hidden="true">${br}</div>` : ''}${typeTag(t)}${o.over || ''}${o.decor ? '' : MSSFav.star(o.fav)}</div>
       <div class="msf-card__info">
         <div class="msf-card__line1"><span class="msf-card__title" translate="no">${escHTML(o.title || '')}</span>${o.titleEnd ? `<span class="msf-card__end">${escHTML(o.titleEnd)}</span>` : ''}${o.year ? `<span class="msf-card__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}</div>
         ${o.sub ? `<div class="msf-card__sub">${o.sub}</div>` : ''}${line2}${o.below || ''}
       </div>`;
     const controls = o.controls ? `<div class="msf-card__controls" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">${o.controls}</div>` : '';
-    const cls = 'msf-card' + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
+    const cls = 'msf-card' + (o.fav?.on ? ' is-fav' : '') + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
     const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`;
-    const tk = (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');   // o.skin: an event's title skin (mssSkin)
+    const tk = MSSFav.attr(o.fav) + (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');   // o.skin: an event's title skin (mssSkin)
     // o.age: [type, id] → locked for 13–17 accounts when mature; [type, id, true] → left out (MSSAge)
     const age = o.age ? MSSAge.attr(o.age[0], o.age[1], o.age[2]) : '';
     if (o.decor) return `<div class="${cls} is-decor" aria-hidden="true">${body}</div>`;   // inside something that already says it all (a dialog, a link)
@@ -3612,7 +3742,7 @@ const MSSCard = (() => {
     const score = o.score != null ? mssScoreHTML(o.score, { off: o.off }) : o.tmdb != null ? mssScoreHTML(o.tmdb, { tmdb: true }) : '';
     const artU = safeURL(o.art || o.poster), art = artU ? artU.replace(/\/(w\d+|original)\//, '/w342/') : '';
     const main = `<div class="msf-row__poster">${o.posterHTML != null ? o.posterHTML : img(o.poster, o.title)}
-        ${o.rankHTML || (o.rank ? `<span class="cg-rank-badge ${RANK(o.rank)}" aria-hidden="true">${o.rank}</span>` : '')}${o.over || ''}</div>
+        ${o.rankHTML || (o.rank ? `<span class="cg-rank-badge ${RANK(o.rank)}" aria-hidden="true">${o.rank}</span>` : '')}${o.over || ''}${MSSFav.star(o.fav)}</div>
       <div class="msf-row__body">
         <div class="msf-row__line1"><span class="msf-row__title" translate="no">${escHTML([o.title, o.titleEnd].filter(Boolean).join(' '))}</span>${o.year ? `<span class="msf-row__year">${escHTML(String(o.year).slice(0, 4))}</span>` : ''}
           ${o.rewatch > 1 || o.status ? `<span class="msf-row__badges" aria-hidden="true">${o.rewatch > 1 ? mssRewatchBadgeHTML(o.rewatch) : ''}${mssStatusPillHTML(o.status)}</span>` : ''}</div>
@@ -3624,8 +3754,8 @@ const MSSCard = (() => {
     // the right side: the title's TMDB backdrop (loaded when the row comes into view — MSSBackdrop); the poster if it has none
     const artEl = `${o.bd || art ? `<span class="msf-row__art${o.bd ? ' is-bd' : ''}"${o.bd ? ` data-bd="${escHTML(o.bd)}"` : ''}${art ? ` data-poster="${escHTML(art)}"` : ''}${!o.bd && art ? ` style="background-image:url('${art}')"` : o.bd && o.bdStyle ? ` style="${escHTML(o.bdStyle)}"` : ''} aria-hidden="true"></span>` : ''}`;
     const sc = `<div class="msf-row__score">${score}</div>`;   // on the cream side, next to the backdrop — never over it
-    const cls = 'msf-row' + (o.bd || art ? ' has-art' : '') + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
-    const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`, tk = (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');
+    const cls = 'msf-row' + (o.fav?.on ? ' is-fav' : '') + (o.bd || art ? ' has-art' : '') + (o.dropped ? ' is-dropped' : '') + (o.cls ? ' ' + o.cls : '');
+    const aria = ` aria-label="${escHTML(o.label || label(o, t))}"`, tk = MSSFav.attr(o.fav) + (o.tk ? ` data-tk="${escHTML(o.tk)}" data-tki="${o.tki}"` : '') + (o.skin ? ` data-skin="${escHTML(o.skin)}"` : '');
     const age = o.age ? MSSAge.attr(o.age[0], o.age[1], o.age[2]) : '';
     const click = o.attrs || (o.onclick ? `onclick="${o.onclick}"` : '');
     if (o.href) return `<a class="${cls}" href="${escHTML(o.href)}"${aria}${tk}${age}><div class="msf-row__main">${main}</div>${sc}${artEl}</a>`;
@@ -5679,6 +5809,7 @@ function mssWatchedPopup(entry, { onRate, onLater } = {}) {
   _mssDoneCard(entry, {
     kind: 'watched', chipIcon: 'check', chip: tbc ? 'Added to To Be Continued' : 'Added to Watched',
     msg: tbc ? 'Caught up! Rate what you’ve seen so far to rank it in your collection.' : 'Nice one! Rate it now to rank it among everything you’ve watched.',
+    after: MSSFav.rowHTML(entry),
     primary: { go: 'rate', icon: 'ratingStar', label: 'Rate it' }, secondary: { go: 'later', label: 'Later' },
     focus: '[data-go="rate"]',
     onGo: go => go === 'rate' ? onRate : onLater, onDismiss: onLater });

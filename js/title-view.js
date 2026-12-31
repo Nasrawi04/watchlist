@@ -231,6 +231,9 @@ const MSSViews = (() => {
   const IB = (a, label, ic, cls = '') => `<button type="button" class="tv-btn is-icon${cls ? ' ' + cls : ''}" data-a="${a}" data-ic="${ic}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic, 18)}</button>`;
   const canRateEps = e => typeof MSSEp !== 'undefined' && MSSEp.isShow(e);
   const canList = () => typeof MSSList !== 'undefined';
+  // My Screen Favorite, right after the main button of every bar: yours (the season showing, if it's one), or your copy of a title opened from Discover
+  const favBtn = t => { const e = t.own ? shown(t) : t.e ? null : t.mine; return e ? MSSFav.btnHTML(e) : ''; };
+  const withFav = (t, row) => { const b = favBtn(t), i = b ? row.indexOf('</button>') + 9 : 0; return i > 8 ? row.slice(0, i) + b + row.slice(i) : row; };
 
   // INFO design: the main button for the status + a few small ones
   function infoButtons(t, icOnly) {
@@ -423,7 +426,7 @@ const MSSViews = (() => {
   const fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(rows => rows.forEach(r => fitRow(r.target))) : null;
   const fits = row => row.scrollWidth <= row.clientWidth + 1;
   function fitRow(row) {
-    const small = [...row.querySelectorAll('.tv-btn:not(.is-main):not([data-a="more"])')];
+    const small = [...row.querySelectorAll('.tv-btn:not(.is-main):not(.fav-btn):not([data-a="more"])')];   // (Favorite always stays, with its words)
     small.forEach(b => { b.classList.remove('is-ic', 'is-off'); if (!b.classList.contains('is-icon')) b.removeAttribute('title'); });
     for (const b of [...small].reverse()) {
       if (fits(row)) return;
@@ -864,7 +867,7 @@ const MSSViews = (() => {
     if (rd && t.tab === 'review' && phone && !seasonE(t)) return hasReview(e) || t.own ? row(`${reactHTML(t)}${t.own ? B('editReview', hasReview(e) ? 'Edit review' : 'Write review', 'edit', 'is-main is-grow') : ''}`) : '';
     if (rd && t.own) {
       const finished = ['completed', 'ongoing'].includes(shown(t).status);
-      return row(`${bySeason(t) ? B('rateSeason', rateSeasonLabel(t), 'ratingStar', 'is-main' + (phone ? ' is-grow' : '')) : B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"')}${progressButton(t, phone)}
+      return row(`${withFav(t, bySeason(t) ? B('rateSeason', rateSeasonLabel(t), 'ratingStar', 'is-main' + (phone ? ' is-grow' : '')) : B('edit', rated(e) ? 'Edit ratings' : 'Rate it', 'edit', 'is-main' + (phone ? ' is-grow' : '')).replace('data-a="edit"', 'data-a="edit" data-tab="ratings"'))}${progressButton(t, phone)}
         ${t.it.tmdb_id ? S('discover', 'Discover', 'compass') : ''}
         ${finished && mssIsAnthology(e) && !bySeason(t) ? S('seasons', 'Seasons I watched', 'check') : ''}
         ${finished && typeof rewatchEntry === 'function' ? S('rewatch', 'Rewatch', 'refresh') : ''}
@@ -873,11 +876,11 @@ const MSSViews = (() => {
         ${!isMovie(t) && e.tmdb_id ? S('epExport', 'Export episodes', 'download') : ''}
         ${m === 'page' ? S('share', 'Share', 'share') : ''}<span class="tv-foot-gap"></span>${more}`);
     }
-    if (rd) return row(`${phone ? offLibraryButtons(t, S).replace('is-main', 'is-main is-grow') : offLibraryButtons(t, S)}${m === 'page' ? B('share', 'Share', 'share') : ''}<span class="tv-foot-gap"></span>${more}`);
+    if (rd) return row(`${withFav(t, phone ? offLibraryButtons(t, S).replace('is-main', 'is-main is-grow') : offLibraryButtons(t, S))}${m === 'page' ? B('share', 'Share', 'share') : ''}<span class="tv-foot-gap"></span>${more}`);
     // the info design: the status's main button and its small ones, Edit, ⋯
     const btns = infoButtons(t, phone);
     if (!btns && !more && !(e && t.own)) return '';
-    return row(`${phone ? btns.replace('is-main', 'is-main is-grow') : btns}<span class="tv-foot-gap"></span>${e && t.own ? S('edit', 'Edit', 'edit') : ''}${more}`);
+    return row(`${withFav(t, phone ? btns.replace('is-main', 'is-main is-grow') : btns)}<span class="tv-foot-gap"></span>${e && t.own ? S('edit', 'Edit', 'edit') : ''}${more}`);
   }
 
   /* the full page's body (desktop: two columns; phone: one, by tab) */

@@ -4464,27 +4464,12 @@ a.ud-item { color:inherit; text-decoration:none; }
    §44  Rewatch System
    ═════════════════════════════════════════════════════════════ */
 
-.rewatch-badge {
-  display:inline-flex;align-items:center;gap:4px;
-  padding:4px 10px;border-radius:20px;
-  background:var(--olive);border:0.5px solid var(--olive);
-  color:var(--text-on-brand);font-size:11px;font-weight:600;
-  letter-spacing:.3px;font-family:'Manrope',var(--sans);
-  white-space:nowrap;flex-shrink:0;
-}
-.rewatch-badge svg { flex-shrink:0;width:11px;height:11px; }
-
-
-/* ── Rewatch badge responsive scaling — same size across all three, scaled down together instead of drifting independently ── */
-@media(max-width:640px) {
-  .rewatch-badge {
-    font-size:10px;padding:3px 9px;gap:3px;
-  }
-  .rewatch-badge svg { width:10px;height:10px; }}
-@media(max-width:400px) {
-  .rewatch-badge {
-    font-size:9px;padding:3px 8px;
-  }}
+/* the number inside a gold loop with an arrow tip, on a dark disc: clear on any poster and any card (owner, 31 Dec 2026). --rw is its size */
+.rewatch-badge { position:relative; display:inline-grid; place-items:center; flex:none; width:var(--rw, 24px); height:var(--rw, 24px); border-radius:50%; background:var(--p-forest-950); }
+.rewatch-badge svg { position:absolute; inset:0; width:100%; height:100%; display:block; fill:none; stroke:var(--p-brass-400); stroke-width:1.5; stroke-linecap:round; }
+.rewatch-badge path + path { fill:var(--p-brass-400); stroke-width:.5; stroke-linejoin:round; }
+.rewatch-badge b { position:relative; padding-top:.09em; font:400 calc(var(--rw, 24px) * .54)/1 var(--bebas); letter-spacing:0; color:var(--p-ivory-100); }
+.rewatch-badge.is-wide b { font-size:calc(var(--rw, 24px) * .44); }
 
 /* ═════════════════════════════════════════════════════════════
    §45  Create Card (side panel)
@@ -8301,8 +8286,7 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .msf-card__poster .cg-rank-badge { z-index:3; }
 .msf-card__tr { position:absolute; top:clamp(5px, 2cqi + 3px, 8px); inset-inline-end:clamp(5px, 2cqi + 3px, 8px); z-index:3;
   display:flex; align-items:center; justify-content:flex-end; gap:4px; max-width:calc(100% - 38px); }
-.msf-card__tr .rewatch-badge { gap:3px; padding:clamp(2px, 1.6cqi, 4px) clamp(6px, 3.3cqi + 2px, 10px); font-size:clamp(9.5px, 1.4cqi + 7.8px, 11px); }
-.msf-card__tr .rewatch-badge svg { width:clamp(9px, 1.6cqi + 7px, 11px); height:clamp(9px, 1.6cqi + 7px, 11px); }
+.msf-card__tr .rewatch-badge { --rw:clamp(22px, 8cqi + 14px, 32px); }
 .msf-card__status { display:inline-flex; align-items:center; gap:4px; min-width:0; white-space:nowrap; border-radius:999px;
   padding:clamp(2px, 1.6cqi, 4px) clamp(6px, 2.6cqi + 3px, 9px); font:700 clamp(8.5px, 1.6cqi + 6.7px, 10.5px)/1.2 var(--sans); letter-spacing:.3px; color:#fff;
   background:linear-gradient(155deg, var(--p-forest-600) 0%, var(--p-forest-800) 60%, var(--p-forest-900) 100%); border:.5px solid rgba(255,255,255,.18);
@@ -8379,6 +8363,62 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
   .msf-card:hover .msf-card__poster img { transform:none; }
   .mss-arrive :is(.msf-grid, .msf-rail) > .msf-card { animation:none !important; }
 }
+
+/* ── My Screen Favorite (MSSFav, config.js): a thin brass frame around the whole card, and its button ──
+   The frame is laid over the card's own border, so nothing moves. Just turned on or off, .fav-draw stands in for it while the line
+   draws itself or goes back (MSSFav.draw) */
+:is(.msf-card, .msf-row, .lp-card, .lib-pod-in, .mfv-art).is-fav:not(.is-fav-new)::before { content:''; position:absolute; inset:-1px; z-index:5; border:2px solid var(--favorite-frame); border-radius:inherit; pointer-events:none; }
+:is(.lp-card, .lib-pod-in, .msf-row, .mfv-art).is-fav:not(.is-fav-new)::before { inset:0; }        /* these cut off what's outside them */
+.fav-draw { position:absolute; inset:-1px; z-index:5; width:calc(100% + 2px); height:calc(100% + 2px); overflow:visible; pointer-events:none; fill:none; stroke:var(--favorite-frame); stroke-width:2; stroke-dasharray:1 1.01; }
+:is(.lp-card, .lib-pod-in, .msf-row, .mfv-art) > .fav-draw { inset:0; width:100%; height:100%; }
+
+.fav-ic { position:relative; display:inline-grid; flex:none; color:var(--favorite-ink); }
+.fav-ic svg, .tv-btn .fav-ic svg { grid-area:1 / 1; width:20px; height:20px; }
+.fav-ic svg + svg { opacity:0; transform:scale(.6); transition:opacity 160ms var(--ease), transform 260ms var(--ease); }
+[aria-pressed="true"] > .fav-ic svg + svg { opacity:1; transform:none; }
+/* the name as one mark, both lines the same width: MY SCREEN, spaced out, over FAVORITE in the titles' lettering */
+.fav-l { display:inline-flex; flex-direction:column; align-items:flex-start; gap:4px; line-height:1; text-align:start; direction:ltr; text-transform:uppercase; }
+.fav-l small { font:700 8.5px/1 var(--sans); letter-spacing:.225em; margin-inline-end:-.225em; color:inherit; }
+.fav-l b { font:600 16px/1 var(--serif); letter-spacing:.035em; }
+
+/* off: a brass outline. On: Forest, like everything chosen on MSF, with the star lit */
+.tv-btn.fav-btn { gap:9px; padding:0 14px 0 11px; border-color:var(--favorite-ink); transition:background 200ms var(--ease), color 200ms var(--ease); }
+.tv-btn.fav-btn:hover { background:color-mix(in srgb, var(--favorite-frame) 14%, transparent); }
+:is(.tv-hero, .tp-bar) .tv-btn.fav-btn { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:rgba(0,0,0,.6); }      /* over a picture: always dark */
+.tv-btn.fav-btn[aria-pressed="true"], :is(.tv-hero, .tp-bar) .tv-btn.fav-btn[aria-pressed="true"] { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:var(--brand); color:var(--text-on-brand); }
+.tv-btn.fav-btn[aria-pressed="true"]:hover { background:var(--brand-hover); }
+.tp-bar .tv-btn.fav-btn { gap:6px; padding:0 9px 0 7px; }      /* the phone bar: room for Edit and ⋯ beside it */
+@media (max-width:419px) { .tp-bar .tv-btn:has(+ .fav-btn) { flex:1 1 0; min-width:0; padding:0 8px; overflow:hidden; } .tp-bar .tv-btn:has(+ .fav-btn) > svg { display:none; } }
+@media (max-width:379px) { .tp-bar .fav-ic { display:none; } .tp-bar .tv-btn.fav-btn { padding:0 9px; } }
+.fav-row { display:flex; align-items:center; gap:12px; }
+.fav-row > span { font:600 13px/1.35 var(--sans); color:var(--text-2); }
+.mss-done > .fav-row { padding:0 20px; margin-top:18px; }
+.de-score .fav-row { flex-direction:column; gap:6px; } .de-score .fav-row > span { max-width:18ch; text-align:center; text-wrap:balance; font-size:11.5px; color:var(--tv-on-2); }
+.de-fav-ph { margin:0 0 14px; }
+.de-page.is-phone #deFav, .de-page:not(.is-phone) .de-fav-ph { display:none; }
+
+/* the star on the poster's top right corner, its sides light and dark gold like cut metal: only while the mouse is over the card (owner, 31 Dec 2026).
+   Its dark edge keeps it clear on any poster. Filled: a Favorite; empty: not yet. Below the rewatch badge or a rating's number, if there is one */
+.fav-star { display:none; position:absolute; top:var(--star-top, 7px); inset-inline-end:7px; z-index:4; width:var(--star, 28px); aspect-ratio:1; line-height:0; cursor:pointer; }
+.fav-star::before { content:''; position:absolute; inset:-7px; }      /* easier to hit */
+.fav-star svg { position:relative; width:100%; height:100%; display:block; overflow:visible; paint-order:stroke; stroke:var(--p-forest-950); stroke-linejoin:round; stroke-width:2.6; fill:var(--p-brass-400); transition:transform 140ms var(--ease); }
+.fav-star path + path { fill:var(--p-brass-700); stroke:none; }
+.fav-star:hover svg { transform:scale(1.12); }
+[data-fav]:not(.is-fav) .fav-star path { fill:var(--p-forest-950); stroke:var(--p-brass-400); stroke-width:1.6; paint-order:normal; }
+[data-fav]:not(.is-fav) .fav-star path + path { display:none; }
+[data-fav]:not(.is-fav) .fav-star svg { filter:drop-shadow(0 0 1px var(--p-forest-950)); }
+.msf-card__poster { --star:clamp(28px, 15cqi, 38px); }
+.msf-card__poster:has(.lib-rate) { --star-top:40px; }
+.msf-card__poster:has(.msf-card__tr) { --star-top:44px; }
+.lib-pod-poster { position:relative; } .lib-pod-1 .fav-star { --star:34px; }
+.msf-row__poster .fav-star { --star:24px; --star-top:5px; inset-inline-end:5px; }
+.mfv-card > .fav-star { --star:clamp(42px, 12%, 54px); --star-top:16px; inset-inline-end:16px; }
+@media (hover:hover) and (pointer:fine) { [data-fav]:hover .fav-star { display:block; animation:favIn 140ms var(--ease); } }
+.is-fav-new .fav-star svg { animation:favPop 520ms cubic-bezier(.25, 1.25, .4, 1); }
+@keyframes favIn { from { opacity:0; } }
+@keyframes favPop { from { transform:scale(.6); } }
+
+@media (prefers-reduced-motion:reduce) { .fav-star, .is-fav-new .fav-star svg { animation:none !important; } .fav-star svg { transition:none; } .fav-ic svg + svg, .tv-btn.fav-btn { transition:none; } }
 
 /* ── MSF's rating number: "★ 9.65" (yours 2 decimals, TMDB 1) — in its tier's colour (.st-<key>, css/theme.css) ── */
 .msf-score { font-family:var(--bebas); font-weight:400; letter-spacing:.3px; line-height:1; white-space:nowrap; color:var(--st-ink, var(--st, var(--score-mine))); }
@@ -8527,7 +8567,6 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .msf-row__title { min-width:0; font:600 clamp(15px, .5vw + 13px, 19px)/1.2 var(--serif); letter-spacing:.15px; color:var(--text-heading); overflow-wrap:anywhere; }
 .msf-row__year { font:400 clamp(15px, .4vw + 13.5px, 18px)/1 var(--bebas); color:var(--mc-y); }
 .msf-row__badges { display:inline-flex; align-items:center; gap:4px; }
-.msf-row__badges .rewatch-badge { padding:2px 8px; font-size:10.5px; }
 .msf-row__tags { display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; min-width:0; }
 .msf-row__tags .type-label { font:600 11px/1.3 var(--sans); padding:2px 8px; border-radius:3px; color:#fff; }
 .msf-row__tags .w-ep-badge { font:600 11px/1.3 var(--sans); padding:2px 8px; border-radius:3px; background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
@@ -9655,6 +9694,10 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lib-tab.is-on .lib-tab-ic { background:rgba(255,255,255,.14); color:#fff; }
 .lib-tab.is-empty:not(.is-on) :is(.lib-tab-l, .lib-tab-l b, small) { color:var(--text-supporting); }
 .lib-tab.is-empty:not(.is-on) .lib-tab-ic { opacity:.5; }      /* nothing in it: quieter, but every word still 4.5:1 or more */
+/* the Library page has a fifth, Favorites: the same as the others, with a small "My Screen" before its name */
+.lib-tabs.is-5 { grid-template-columns:repeat(5, minmax(0,1fr)); }
+.lib-tab-my { font:600 10px/1 var(--sans); letter-spacing:.04em; text-transform:uppercase; color:var(--text-3); margin-inline-end:2px; } .lib-tab.is-on .lib-tab-my { color:rgba(255,255,255,.86); }
+@media (max-width:1180px) { .lib-tab-my { display:none; } }
 /* the Type panel's groups that open (Anime → TV Shows · Movies) — sort-filter.js treeHTML */
 .sf-tree .sf-check-row.is-parent { padding-inline-end:6px; }
 .sf-tree-x { margin-inline-start:auto; width:34px; height:30px; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:var(--text-2); cursor:pointer; }
@@ -9778,7 +9821,6 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lp-count { font:500 11.5px var(--sans); color:var(--text-3); }
 .lp-ctrls { margin-top:8px; }
 /* Watched, on the same card: score · rank · details, your review, favourites, Comments */
-.lp-kicker .rewatch-badge { letter-spacing:0; text-transform:none; }
 .lp-scoreline { display:flex; align-items:baseline; gap:10px; min-width:0; }
 .lp-score { font:400 22px/1 var(--bebas); letter-spacing:.3px; color:var(--st-ink, var(--st, var(--score-mine))); }
 .lp-score.is-none { color:var(--text-3); }
@@ -9817,7 +9859,7 @@ html.kb-up .de-page.is-phone .de-kb-save { display:flex; width:100%; min-height:
 .lp-year { flex:none; font:600 13.5px/1 'Manrope',var(--sans); color:var(--text-3); font-variant-numeric:tabular-nums; }
 .lp-card.is-main .lp-year { font-size:16px; }
 .lp-tags { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; white-space:nowrap; }
-.lp-tags .lib-tag, .lp-tags .rewatch-badge { flex:none; }
+.lp-tags .lib-tag { flex:none; }
 .lp-tags .lib-tag { height:20px; border-radius:5px; }   /* the same box as the type badge beside it */
 .lp-tags-t { min-width:0; font:500 13px/1.3 'Manrope',var(--sans); color:var(--text-3); overflow:hidden; text-overflow:ellipsis; }
 /* even spacing: 6px between the lines (as Discover), the review / favourites / Comments block 4px apart under a 6px gap */
