@@ -426,6 +426,6 @@ function mssFocusItem(e, o = {}) {
   const type = e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv');
   const own = !e.user_id || e.user_id === window._navUser?.id, who = own ? 'You' : o.who;
   const v = who && ['completed', 'ongoing', 'dropped'].includes(e.status) ? liveScore(e) : null;
-  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, fav: own ? MSSFav.card(e) : null, type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
+  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, fav: MSSFav.card(e), type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
     mine: v != null ? { v, who, off: e.status === 'dropped' } : null, tmdb: v != null ? null : o.tmdb ?? undefined, msf: v != null ? null : undefined, age: o.age && e.tmdb_id ? [type, e.tmdb_id] : null };
 }

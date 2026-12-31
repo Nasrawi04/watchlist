@@ -3538,12 +3538,12 @@ const MSSFav = (() => {
   let uid = null;                                            // who's signed in: nav.js says so before the page draws anything
   const me = id => { uid = id; };
   const mine = e => !!uid && showOf(e).user_id === uid;
-  const can = e => has(e) && mine(e) && started(e);
+  const can = e => has(e) && mine(e) && started(e);           // yours to turn on or off
   const at = e => { const k = keyOf(e); return now.has(k) ? now.get(k) : stored(e); };
-  const on = e => can(e) && !!at(e);
+  const on = e => has(e) && started(e) && !!at(e);           // anyone's: theirs on their profile, as they left it
   const note = e => { const k = keyOf(e); seen.set(k, e); return k; };
-  const card = e => can(e) ? { key: note(e), on: !!at(e) } : null;
-  const attr = c => c ? ` data-fav="${escHTML(c.key)}"` : '';
+  const card = e => can(e) ? { key: note(e), on: !!at(e) } : on(e) ? { on: true } : null;   // someone else's: just the frame (no key, so no star and nothing to press)
+  const attr = c => c?.key ? ` data-fav="${escHTML(c.key)}"` : '';
   const inner = '<span class="fav-ic" aria-hidden="true">' + icon('favorite', 22) + icon('favoriteOn', 22) + '</span>';
   const btnHTML = (e, cls = '') => can(e) ? `<button type="button" class="tv-btn is-icon fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}" aria-label="Favorite" title="Favorite">${inner}</button>` : '';
   const rowHTML = e => can(e) ? `<div class="fav-row">${btnHTML(e)}<span>Loved it, whatever the score.</span></div>` : '';
@@ -3627,7 +3627,7 @@ const MSSFav = (() => {
      frame). Pressing it turns it on or off. It's for the mouse only (never in the tab order, and unread by screen readers: a button
      can't sit inside a card that is one itself; the card's label says it's a Favorite) — the keyboard and phones have the button in
      the title's panel and in ⋯. */
-  const star = c => c ? `<span class="fav-star" data-fav-btn="${escHTML(c.key)}" title="${NAME}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/><path d="M12 12.6L14.7 8.88L22.46 9.2zM12 12.6L16.37 14.02L18.47 21.5zM12 12.6L12 17.2L5.53 21.5zM12 12.6L7.63 14.02L1.54 9.2zM12 12.6L9.3 8.88L12 1.6z"/></svg></span>` : '';
+  const star = c => c?.key ? `<span class="fav-star" data-fav-btn="${escHTML(c.key)}" title="${NAME}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/><path d="M12 12.6L14.7 8.88L22.46 9.2zM12 12.6L16.37 14.02L18.47 21.5zM12 12.6L12 17.2L5.53 21.5zM12 12.6L7.63 14.02L1.54 9.2zM12 12.6L9.3 8.88L12 1.6z"/></svg></span>` : '';
   // before the card's own click (it would open the title)
   document.addEventListener('click', ev => {
     const b = ev.target.closest?.('[data-fav-btn]'); if (!b) return;

@@ -193,7 +193,7 @@ async function mssOthersEntries(key, scope, max = 3000) {
   const me = window._navUser?.id || (typeof getCurrentUser === 'function' ? (await getCurrentUser())?.id : null);
   const idx = [];
   for (let from = 0; from < max; from += 1000) {                     // 1,000 a request (the database's limit)
-    const { data, error } = await scope(sb.from('entries').select('id,updated_at')).order('updated_at', { ascending: false }).range(from, Math.min(max, from + 1000) - 1);
+    const { data, error } = await scope(sb.from('entries').select('id,updated_at,favorite_at,favorite_seasons')).order('updated_at', { ascending: false }).range(from, Math.min(max, from + 1000) - 1);
     if (error) throw error;
     idx.push(...(data || []));
     if ((data || []).length < 1000) break;
@@ -208,7 +208,8 @@ async function mssOthersEntries(key, scope, max = 3000) {
     (data || []).forEach(r => have.set(r.id, r));
   }
   const priv = e => e.note_visibility && e.note_visibility !== 'anyone';
-  const rows = idx.map(r => have.get(r.id)).filter(Boolean).map(e => priv(e) ? { ...e, notes: null } : { ...e });   // only what you can see now, in order
+  // (their Favorites come with that first question: turning one on or off doesn't touch updated_at, sql/203)
+  const rows = idx.map(r => have.has(r.id) && { ...have.get(r.id), favorite_at: r.favorite_at, favorite_seasons: r.favorite_seasons }).filter(Boolean).map(e => priv(e) ? { ...e, notes: null } : { ...e });   // only what you can see now, in order
   if (store) {
     store.putSide(me, key, rows).catch(() => {});                    // never a Friends / Only me note on the device
     if (key.startsWith('pv:')) {                                     // the last 8 profiles you looked at

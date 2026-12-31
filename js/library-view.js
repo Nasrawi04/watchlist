@@ -50,10 +50,10 @@ var LIB_TABS = [
   { key:'queue',     slug:'watchlist', name:'Watchlist', icon:'bookmark' },
   { key:'dropped',   slug:'dropped',   name:'Dropped',   icon:'drop' }
 ];
-// My Screen Favorite, after the statuses: your own Library, Movies, TV, Anime and Cartoons pages, once the database has it (sql/203)
+// My Screen Favorite, after the statuses, on every library: yours (all five pages and your profile) and theirs on their profile (owner, 31 Dec 2026)
 var LIB_FAV_TAB = { key:'favorites', slug:'favorites', name:'Favorites', icon:'favoriteOn' };
-function _libFavOn(){ return LIB_OWN_PAGE && !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }
-function _libTabs(){ return _libFavOn() ? LIB_TABS.concat(LIB_FAV_TAB) : LIB_TABS; }
+function _libFavs(){ return LIB_ENTRIES().some(MSSFav.has); }        // (the guests' example library has none)
+function _libTabs(){ return _libFavs() ? LIB_TABS.concat(LIB_FAV_TAB) : LIB_TABS; }
 var LIB_SLUG = { watching:'watching', watched:'completed', watchlist:'queue', dropped:'dropped', favorites:'favorites', tbc:'watching' };   // ?sec= (old "tbc" links → Watching)
 function _libTabOf(key){ return LIB_TABS.concat(LIB_FAV_TAB).filter(function(t){ return t.key === key; })[0]; }
 var _libTab = '';        // the open status; '' until the entries are in (then the first with titles)
@@ -251,14 +251,15 @@ function _libBaseEntries(sec, src){
 function _libBand(e,v){ var s=liveScore(e); if(s==null) return false; s=Number(Number(s).toFixed(2)); return v==='9'?s>=9:s>=8&&s<9; }
 var _libSort = {};                                   // the sort you picked while here (else your saved default, else Latest added)
 var _libMovieCat = LIB_CAT === 'movies', _libMixedCat = LIB_CAT === 'anime' || LIB_CAT === 'cartoons';
-function _libFavs(){ return !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }   // your own titles, once the database has Favorites: Sort & Filter
 function _libPrio(){ return !LIB_READONLY && typeof MSSPriority !== 'undefined'; }   // Watchlist priority: Sort & Filter on your own Watchlist (guests / others: never)
+function _libBaseSort(sec){ return sec === 'favorites' ? 'favNewest' : 'newest'; }
 SF.register(LIB_SCOPE, {
   watched: function(sec){ return sec === 'completed' || sec === 'favorites'; },   // Year Watched filter
   base: _libBaseEntries,
   render: function(){ renderLibrary(); },
   onSearch: function(){ renderLibrary(); },
   sortState: _libSort,
+  defaultSort: _libBaseSort,
   // Type at the top of the Filter panel
   pageFilter: LIB_TYPES && { on: function(){ return true; }, group: { key:'cat', label:'Type', tree:true, options:LIB_TYPE_TREE },
     get: function(){ return _libTypes; }, set: _libSetTypes, base: function(sec, v){ return _libBaseEntries(sec, _libAll(v)); } },
@@ -309,7 +310,7 @@ SF.register(LIB_SCOPE, {
     get sections(){ return _libTabs().map(function(t){ return [t.key, t.name]; }); },
     label: function(sec){ return (_libTabOf(sec) || {}).name || sec; },
     subtitle: function(sec){ var n = SF.list(LIB_SCOPE, sec).length; return (_libTabOf(sec) || {}).name + ' · ' + n + ' title' + (n === 1 ? '' : 's'); },
-    get: function(sec){ return _libDefaults()[sec] || (sec === 'favorites' ? 'favNewest' : ''); },
+    get: function(sec){ return _libDefaults()[sec]; },
     set: _libSaveDefault,
   } : undefined,
 });
@@ -744,7 +745,7 @@ function _libToolbarHTML(key, n){
     + (!LIB_GUEST ? '<button type="button" class="lib-act lib-cmp-btn" onclick="_libCompare()" aria-label="Compare titles" title="Compare titles" aria-pressed="false">'+icon('compare',15)+'<span class="lib-act-l">Compare titles</span></button>' : '')
     + '</div>'+_libAddHTML('lib-add-m')+'</div>'
     + '<div class="lib-bar-row"><div class="nt-field lib-field"><div class="lib-bar-r">'
-    + '<button type="button" class="lib-tool'+(sort !== (key === 'favorites' ? 'favNewest' : 'newest') ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'
+    + '<button type="button" class="lib-tool'+(sort !== _libBaseSort(key) ? ' is-on' : '')+'" onclick="SF.openSort(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Sort, now '+_libEsc(sortName)+'">'+icon('sort',15)+'<span class="lib-tool-l">'+_libEsc(sortName)+'</span></button>'
     + '<button type="button" class="lib-tool'+(fc ? ' is-on' : '')+'" onclick="SF.openFilter(\''+LIB_SCOPE+'\',\''+key+'\')" aria-label="Filter'+(fc ? ', '+fc+' on' : '')+'">'+icon('filter',15)+'<span class="lib-tool-l">Filter'+(fc ? ' ('+fc+')' : '')+'</span>'+(fc ? '<span class="lib-tool-n" aria-hidden="true">'+fc+'</span>' : '')+'</button>'
     + '</div></div><div class="lib-vt" role="group" aria-label="View">'+view('grid','grid','Grid')+view('list','list','List')+view('focus','focusview','Focus')+'</div></div></div>';
 }
@@ -770,8 +771,8 @@ function _libEmptyHTML(key){
   // the Type picked hides everything here
   if (_libTypes && _libBaseEntries(key, LIB_ENTRIES()).length) return mssEmpty({ compact:true, art:'filter', title:'No ' + _libTypeLabel() + ' in ' + _libTabOf(key).name,
     text:'Your other types are still here. Show them all, or pick another type.', actions:[{ label:'All types', icon:'x', onclick:"_libSetTypes('')", primary:true }, { label:'Change type', icon:'layers', onclick:'_libTypePanel()' }] });
-  if (LIB_READONLY) return mssEmpty({ compact:true, art:{ watching:'watching', queue:'watchlist', completed:'watched', dropped:'dropped' }[key],
-    title:{ watching:'Not watching anything right now', queue:'Nothing on '+_libPro().their+' watchlist', completed:'Nothing watched yet', dropped:'Nothing dropped' }[key] });
+  if (LIB_READONLY) return mssEmpty({ compact:true, art:{ watching:'watching', queue:'watchlist', completed:'watched', dropped:'dropped', favorites:'watched' }[key],
+    title:{ watching:'Not watching anything right now', queue:'Nothing on '+_libPro().their+' watchlist', completed:'Nothing watched yet', dropped:'Nothing dropped', favorites:'No Favorites yet' }[key] });
   var starter = LIB_OWN_PAGE ? (cat || 'all') : '';
   var o = {
     watching: { art:'watching', title:'Nothing on screen right now', text: _libBaseEntries('queue').length ? 'The couch is warm and the remote is ready. Start something from your watchlist.' : 'The couch is warm and the remote is ready.', actions:[add, browse] },

@@ -34,7 +34,7 @@
          test: (entry, value) => entry.status === value },   // test optional
        SF.typeChoice(),                // the shared Type section (below)
      ],
-     defaultSort: 'newest',
+     defaultSort: 'newest',            (or section => its own)
      sortState: {},                         // pass the page's own object to share it
      lengthKind: section => 'mixed',        // Length filter: 'movie' → Runtime (minutes);
                                             // 'show' → Seasons + Episodes; 'mixed' (default) → all three
@@ -171,9 +171,10 @@ const SF = (() => {
   function showRating(s, section) {
     return !!(s.cfg.ratingSort && (!s.cfg.ratingSort.show || s.cfg.ratingSort.show(section)));
   }
+  function baseSort(s, section) { const d = s.cfg.defaultSort; return (typeof d === 'function' ? d(section) : d) || 'newest'; }
   function getSort(scope, section) {
     const s = S(scope);
-    return s.sort[section] || savedSort(s, section) || s.cfg.defaultSort || 'newest';
+    return s.sort[section] || savedSort(s, section) || baseSort(s, section);
   }
   // A saved default for this section (cfg.savedSort — the Library pages' "Make this my default"), if it's one of its sorts
   function savedSort(s, section) {
@@ -405,7 +406,7 @@ const SF = (() => {
   function bar(scope, section) {
     const s = S(scope);
     const value = getSort(scope, section);
-    const isDefault = value === (s.cfg.defaultSort || 'newest');
+    const isDefault = value === baseSort(s, section);
     const count = filterCount(getFilter(scope, section));
     const hasFilters = filtersFor(s, section).length > 0 || choicesFor(s, section).length > 0;
     const sec = escHTML(section);
@@ -592,13 +593,13 @@ const SF = (() => {
   function savedSortHTML() {
     const s = S(cur.scope), sv = s.cfg.savedSort;
     if (!sv) return '';
-    const name = sv.label(cur.section), base = s.cfg.defaultSort || 'newest';
+    const name = sv.label(cur.section);
     return `<div class="lyr-sec sf-def">
         <label class="sf-check-row sf-def-row"><input type="checkbox" ${stagedDefault ? 'checked' : ''} onchange="SF._stageDefault(this.checked)">
           <span class="sf-check-mark">${CHECK_SVG}</span>
           <span class="sf-def-txt"><b>Make this my default for ${escHTML(name)}</b><small>Used every time you open ${escHTML(name)}. Each status keeps its own default.</small></span></label>
         <h3 class="lyr-sec-h" id="sfDefH">Your defaults</h3>
-        <ul class="sf-def-list" aria-labelledby="sfDefH">${sv.sections.map(([k, l]) => `<li${k === cur.section ? ' class="is-cur" aria-current="true"' : ''}><span>${escHTML(l)}</span><span>${escHTML(sortName(s, k, savedSort(s, k) || base))}</span></li>`).join('')}</ul>
+        <ul class="sf-def-list" aria-labelledby="sfDefH">${sv.sections.map(([k, l]) => `<li${k === cur.section ? ' class="is-cur" aria-current="true"' : ''}><span>${escHTML(l)}</span><span>${escHTML(sortName(s, k, savedSort(s, k) || baseSort(s, k)))}</span></li>`).join('')}</ul>
       </div>`;
   }
   function _stageDefault(on) { stagedDefault = !!on; }
@@ -617,7 +618,7 @@ const SF = (() => {
   }
   function _stageSort(v) { stagedSort = v; closeAllDD(); sortRedraw(sortRows().findIndex(r => rowOn(r, v))); }
   // Reset stages the default (still needs Apply); closing the panel discards it
-  function _resetSort() { stagedSort = S(cur.scope).cfg.defaultSort || 'newest'; sortRedraw(); }
+  function _resetSort() { stagedSort = baseSort(S(cur.scope), cur.section); sortRedraw(); }
   async function applySort(h) {
     const { scope, section } = cur, value = stagedSort, s = S(scope);
     // Episode sort needs each show's latest-aired-episode date — fetched on
