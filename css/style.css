@@ -8374,6 +8374,7 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 
 .fav-ic { position:relative; display:inline-grid; flex:none; color:var(--favorite-ink); }
 .fav-ic svg, .tv-btn .fav-ic svg { grid-area:1 / 1; width:22px; height:22px; }
+.fav-ic svg + svg path { stroke:var(--p-brass-50); stroke-width:.8; }      /* the glass star's light edge */
 .fav-ic svg + svg { opacity:0; transform:scale(.6); transition:opacity 160ms var(--ease), transform 260ms var(--ease); }
 [aria-pressed="true"] > .fav-ic svg + svg { opacity:1; transform:none; }
 /* the button is just the star (owner, 31 Dec 2026): outlined like its neighbours; on = Forest with the gold star */
@@ -8389,28 +8390,31 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .de-fav-ph { margin:0 0 14px; }
 .de-page.is-phone #deFav, .de-page:not(.is-phone) .de-fav-ph { display:none; }
 
-/* the star on the poster's top right corner, its sides light and dark gold like cut metal: only while the mouse is over the card (owner, 31 Dec 2026).
-   Its dark edge keeps it clear on any poster. Filled: a Favorite; empty: not yet. Below the rewatch badge or a rating's number, if there is one */
+/* the star on the poster's top right corner, made of glass with a thin light edge: only while the mouse is over the card (owner, 31 Dec 2026).
+   Its soft shadow keeps it clear on a white poster. Gold: a Favorite; clear: not yet. Below the rewatch badge or a rating's number, if there is one */
 .fav-star { display:none; position:absolute; top:var(--star-top, 7px); inset-inline-end:7px; z-index:4; width:var(--star, 28px); aspect-ratio:1; line-height:0; cursor:pointer; }
 .fav-star::before { content:''; position:absolute; inset:-7px; }      /* easier to hit */
-.fav-star svg { position:relative; width:100%; height:100%; display:block; overflow:visible; paint-order:stroke; stroke:var(--p-forest-950); stroke-linejoin:round; stroke-width:2.6; fill:var(--p-brass-400); transition:transform 140ms var(--ease); }
-.fav-star path + path { fill:var(--p-brass-700); stroke:none; }
-.fav-star:hover svg { transform:scale(1.12); }
-[data-fav]:not(.is-fav) .fav-star path { fill:var(--p-forest-950); stroke:var(--p-brass-400); stroke-width:1.6; paint-order:normal; }
-[data-fav]:not(.is-fav) .fav-star path + path { display:none; }
-[data-fav]:not(.is-fav) .fav-star svg { filter:drop-shadow(0 0 1px var(--p-forest-950)); }
-.msf-card__poster { --star:clamp(28px, 15cqi, 38px); }
+.fav-glass { position:relative; display:block; width:100%; height:100%; transition:transform 140ms var(--ease); }
+.fav-star:hover .fav-glass { transform:scale(1.12); }
+.fav-glass i { position:absolute; inset:0; -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M11.41%203.19Q12%201.6%2012.59%203.19L14.35%207.94Q14.7%208.88%2015.7%208.92L20.76%209.13Q22.46%209.2%2021.13%2010.26L17.15%2013.4Q16.37%2014.02%2016.64%2014.98L18.01%2019.86Q18.47%2021.5%2017.05%2020.56L12.83%2017.75Q12%2017.2%2011.17%2017.75L6.95%2020.56Q5.53%2021.5%205.99%2019.86L7.36%2014.98Q7.63%2014.02%206.85%2013.4L2.87%2010.26Q1.54%209.2%203.24%209.13L8.3%208.92Q9.3%208.88%209.65%207.94z%27%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat; mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M11.41%203.19Q12%201.6%2012.59%203.19L14.35%207.94Q14.7%208.88%2015.7%208.92L20.76%209.13Q22.46%209.2%2021.13%2010.26L17.15%2013.4Q16.37%2014.02%2016.64%2014.98L18.01%2019.86Q18.47%2021.5%2017.05%2020.56L12.83%2017.75Q12%2017.2%2011.17%2017.75L6.95%2020.56Q5.53%2021.5%205.99%2019.86L7.36%2014.98Q7.63%2014.02%206.85%2013.4L2.87%2010.26Q1.54%209.2%203.24%209.13L8.3%208.92Q9.3%208.88%209.65%207.94z%27%2F%3E%3C%2Fsvg%3E") 0 0 / 100% 100% no-repeat;
+  background:linear-gradient(150deg, color-mix(in srgb, var(--p-brass-50) 95%, transparent), color-mix(in srgb, var(--p-brass-400) 90%, transparent) 60%, color-mix(in srgb, var(--p-brass-300) 90%, transparent));
+  -webkit-backdrop-filter:blur(7px) saturate(1.7); backdrop-filter:blur(7px) saturate(1.7); }
+[data-fav]:not(.is-fav) .fav-glass i { background:linear-gradient(150deg, color-mix(in srgb, var(--p-ivory-50) 62%, transparent), color-mix(in srgb, var(--p-ivory-50) 28%, transparent) 50%, color-mix(in srgb, var(--p-ivory-50) 45%, transparent)); }
+.fav-glass svg { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; color:var(--p-brass-50); filter:drop-shadow(0 0 1px color-mix(in srgb, var(--p-forest-950) 75%, transparent)) drop-shadow(0 1px 3px color-mix(in srgb, var(--p-forest-950) 55%, transparent)); }
+[data-fav]:not(.is-fav) .fav-glass svg { color:color-mix(in srgb, var(--p-ivory-50) 95%, transparent); }
+.fav-glass path { stroke-width:.8; }
+.msf-card__poster { --star:clamp(32px, 20cqi, 42px); }
 .msf-card__poster:has(.lib-rate) { --star-top:40px; }
 .msf-card__poster:has(.msf-card__tr) { --star-top:44px; }
-.lib-pod-poster { position:relative; } .lib-pod-1 .fav-star { --star:34px; }
+.lib-pod-poster { position:relative; } .lib-pod-1 .fav-star { --star:38px; }
 .msf-row__poster .fav-star { --star:24px; --star-top:5px; inset-inline-end:5px; }
 .mfv-card > .fav-star { --star:clamp(42px, 12%, 54px); --star-top:16px; inset-inline-end:16px; }
 @media (hover:hover) and (pointer:fine) { [data-fav]:hover .fav-star { display:block; animation:favIn 140ms var(--ease); } }
-.is-fav-new .fav-star svg { animation:favPop 520ms cubic-bezier(.25, 1.25, .4, 1); }
+.is-fav-new .fav-glass { animation:favPop 520ms cubic-bezier(.25, 1.25, .4, 1); }
 @keyframes favIn { from { opacity:0; } }
 @keyframes favPop { from { transform:scale(.6); } }
 
-@media (prefers-reduced-motion:reduce) { .fav-star, .is-fav-new .fav-star svg { animation:none !important; } .fav-star svg { transition:none; } .fav-ic svg + svg, .tv-btn.fav-btn { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .fav-star, .is-fav-new .fav-glass { animation:none !important; } .fav-glass { transition:none; } .fav-ic svg + svg, .tv-btn.fav-btn { transition:none; } }
 
 /* ── MSF's rating number: "★ 9.65" (yours 2 decimals, TMDB 1) — in its tier's colour (.st-<key>, css/theme.css) ── */
 .msf-score { font-family:var(--bebas); font-weight:400; letter-spacing:.3px; line-height:1; white-space:nowrap; color:var(--st-ink, var(--st, var(--score-mine))); }

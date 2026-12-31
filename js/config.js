@@ -503,8 +503,8 @@ const ICONS = {
   grip:     `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`,
   chart:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg>`,
   // My Screen Favorite: a small framed card; the "On" one is filled in
-  favorite:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/></svg>`,
-  favoriteOn:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z" opacity=".6"/><path d="M12 12.6L12 1.6L14.7 8.88zM12 12.6L22.46 9.2L16.37 14.02zM12 12.6L18.47 21.5L12 17.2zM12 12.6L5.53 21.5L7.63 14.02zM12 12.6L1.54 9.2L9.3 8.88z"/></svg>`,
+  favorite:  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M11.41 3.19Q12 1.6 12.59 3.19L14.35 7.94Q14.7 8.88 15.7 8.92L20.76 9.13Q22.46 9.2 21.13 10.26L17.15 13.4Q16.37 14.02 16.64 14.98L18.01 19.86Q18.47 21.5 17.05 20.56L12.83 17.75Q12 17.2 11.17 17.75L6.95 20.56Q5.53 21.5 5.99 19.86L7.36 14.98Q7.63 14.02 6.85 13.4L2.87 10.26Q1.54 9.2 3.24 9.13L8.3 8.92Q9.3 8.88 9.65 7.94z"/></svg>`,
+  favoriteOn:`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.41 3.19Q12 1.6 12.59 3.19L14.35 7.94Q14.7 8.88 15.7 8.92L20.76 9.13Q22.46 9.2 21.13 10.26L17.15 13.4Q16.37 14.02 16.64 14.98L18.01 19.86Q18.47 21.5 17.05 20.56L12.83 17.75Q12 17.2 11.17 17.75L6.95 20.56Q5.53 21.5 5.99 19.86L7.36 14.98Q7.63 14.02 6.85 13.4L2.87 10.26Q1.54 9.2 3.24 9.13L8.3 8.92Q9.3 8.88 9.65 7.94z"/></svg>`,
   // Watchlist priority (sql/144): Must Watch · Want to Watch · Eventually
   flame:    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
   ticket:   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>`,
@@ -3623,11 +3623,11 @@ const MSSFav = (() => {
     }
   }
 
-  /* The star on a card's poster, its sides light and dark gold like cut metal: only while the mouse is over the card (at rest a Favorite has just its
+  /* The star on a card's poster, made of glass (clear, or gold for a Favorite) with a thin light edge: only while the mouse is over the card (at rest a Favorite has just its
      frame). Pressing it turns it on or off. It's for the mouse only (never in the tab order, and unread by screen readers: a button
      can't sit inside a card that is one itself; the card's label says it's a Favorite) — the keyboard and phones have the button in
      the title's panel and in ⋯. */
-  const star = c => c?.key ? `<span class="fav-star" data-fav-btn="${escHTML(c.key)}" title="${NAME}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.6L14.7 8.88L22.46 9.2L16.37 14.02L18.47 21.5L12 17.2L5.53 21.5L7.63 14.02L1.54 9.2L9.3 8.88z"/><path d="M12 12.6L14.7 8.88L22.46 9.2zM12 12.6L16.37 14.02L18.47 21.5zM12 12.6L12 17.2L5.53 21.5zM12 12.6L7.63 14.02L1.54 9.2zM12 12.6L9.3 8.88L12 1.6z"/></svg></span>` : '';
+  const star = c => c?.key ? `<span class="fav-star" data-fav-btn="${escHTML(c.key)}" title="${NAME}" aria-hidden="true"><span class="fav-glass"><i></i>${icon('favorite', 24)}</span></span>` : '';
   // before the card's own click (it would open the title)
   document.addEventListener('click', ev => {
     const b = ev.target.closest?.('[data-fav-btn]'); if (!b) return;
