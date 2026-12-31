@@ -269,7 +269,7 @@ const MSS_GUIDE = [
   { id: 'episode-charts', s: 'episodes', t: 'Episode charts',
     what: 'Every episode of a show as a chart, season by season.',
     why: 'See the highs and lows of a whole show.',
-    how: ['Open a show in the Episodes hub, or press Episode ratings graph on its Seasons & Episodes tab in Discover.', 'Export it as an image from the Export Studio.', 'A long season is split into columns or small boxes in the image. A very long show has one box per season: choose a season to see its episodes.'],
+    how: ['Open a show in the Episodes hub, or press Episode ratings graph on its Seasons & Episodes tab in Discover or on its season page.', 'Export it as an image from the Export Studio.', 'A long season is split into columns or small boxes in the image. A very long show has one box per season: choose a season to see its episodes.'],
     where: [['Library › Episodes', 'episodes.html']], k: 'episode chart graph heatmap season grid', rel: ['episodes-hub', 'export-studio'] },
   { id: 'fav-episodes', s: 'episodes', t: 'Favourite and least favourite',
     what: 'Pick a favourite (and least favourite) character, episode and season for any title.',

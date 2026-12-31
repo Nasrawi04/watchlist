@@ -9,7 +9,7 @@
        season in place, and the address follows. No &s: the season you're in, else the first. The old "All seasons" and
        "All episodes" addresses (&all=…, #spS<season>) land here too.
        Hero: The show › Season N, Previous / Next season (top right); the poster, the show, dates · episodes ·
-       genres, the overview; Up next for you (gold) · Rate season · Mark season watched; four
+       genres, the overview; Up next for you (gold) · Rate season · Mark season watched · Episode ratings graph; four
        tiles — Your average · TMDB · Progress · Best episode (TMDB's best). Every episode in one list (the title page's rows) with All ·
        Unwatched · Your top; your up next outlined with Mark watched. Side: the season, episode by episode
        (the MSF ratings curve, TMDB's scores by default, yours on a switch), reviews (one line when there are
@@ -312,6 +312,7 @@ const MSSShowPage = (() => {
       const last = [...eps].reverse().find(x => aired(x.air_date));
       if (last && f.seen < f.aired && P.entry.status !== 'completed') parts.push(B('Mark season watched', 'check', `onclick="MSSShowPage._markSeason(${s})"`));
     }
+    parts.push(`<a class="tv-btn" href="episodes.html?show=${P.show.id}&view=graph">${icon('chart', 16)}<span>Episode ratings graph</span></a>`);
     return parts.join('');
   }
   /* ── The season tabs ── */
