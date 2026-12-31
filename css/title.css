@@ -53,8 +53,6 @@
 
 
 .tp-full .td-related { margin-top:0; }
-.tp-graph-btn { flex:none; min-height:40px; text-decoration:none; }
-.tv-sec-h:has(> .tp-graph-btn) { align-items:center; }
 .tv-sec .td-season-row, .tv-sec .td-episode-row { margin:0 -4px; padding-inline:4px; }
 a.td-season-block { display:block; text-decoration:none; color:inherit; }
 a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }

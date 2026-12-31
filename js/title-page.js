@@ -235,24 +235,27 @@ function _tpMainHTML(e, where) {
   if (e) return `<a class="tv-btn is-main" href="${esc(_tpLibHref(e))}">${icon('grid', 16)}<span>View in Library</span></a>`;
   return _B(where === 'bar' ? 'Add to watchlist' : 'Add to watchlist', 'plus', `onclick="_tdAddToLibrary('queue')"`, 'is-main');
 }
+// a show's episode ratings, opened on TMDB's scores and the Grid — in the header, so it's there whatever tab you're on (owner, 31 Dec 2026)
+const _tpGraphHTML = d => _tpMovie() || !_tpTabSeasons(d).length ? '' : `<a class="tv-btn tp-graph-btn" href="episodes.html?show=${_tdId}&source=tmdb">${icon('chart', 16)}<span>Episode ratings graph</span></a>`;
 function _tpActsHTML(d, e) {
   const tr = _tpTrailer(d), w = _tdWtw(d);
   const parts = [_tpMainHTML(e)];
   if (e) parts.push(_B('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`));
   else if (_tdUser) parts.push(_B(_tpMovie() ? 'Add & start' : 'Add & start watching', 'play', `onclick="_tdAddToLibrary('watching')"`));
+  parts.push(_tpGraphHTML(d));
   if (w.any) parts.push(`<button type="button" class="tv-btn" onclick="_tdOpenWtw()" aria-haspopup="dialog">${w.logos.length ? `<span class="tp-wtw-logos" aria-hidden="true">${w.logos.map(l => `<img src="${TMDB_IMG.replace('w185', 'w92')}${l}" alt="" loading="lazy">`).join('')}</span>` : icon('film', 16)}<span>Where to Watch</span></button>`);
   if (tr) parts.push(`<a class="tv-btn" href="https://www.youtube.com/watch?v=${esc(tr.key)}" target="_blank" rel="noopener">${icon('play', 16)}<span>Trailer</span></a>`);
   if (_tdUser) parts.push(_B('Recommend', 'send', `onclick="_tpRecommend()" aria-haspopup="dialog"`));
   parts.push(_IB('More actions', 'moreV', `onclick="_tpMore(this)" aria-haspopup="menu" data-top-more`));
   return parts.join('');
 }
-// phones: three quick buttons in the hero (the main ones are in the bar at the bottom)
+// phones: the graph (a show) and three quick buttons in the hero (the main ones are in the bar at the bottom)
 function _tpQuickHTML(d) {
-  const tr = _tpTrailer(d), w = _tdWtw(d), b = [];
+  const tr = _tpTrailer(d), w = _tdWtw(d), b = [], graph = _tpGraphHTML(d);
   if (w.any) b.push(`<button type="button" class="tv-btn" onclick="_tdOpenWtw()" aria-haspopup="dialog">${w.logos.length ? `<span class="tp-wtw-logos" aria-hidden="true"><img src="${TMDB_IMG.replace('w185', 'w92')}${w.logos[0]}" alt=""></span>` : icon('film', 16)}<span>Where to Watch</span></button>`);
   if (tr) b.push(`<a class="tv-btn" href="https://www.youtube.com/watch?v=${esc(tr.key)}" target="_blank" rel="noopener">${icon('play', 16)}<span>Trailer</span></a>`);
   if (_tdUser) b.push(_B('Recommend', 'send', `onclick="_tpRecommend()" aria-haspopup="dialog"`));
-  return b.length ? `<div class="tp-quick">${b.join('')}</div>` : '';
+  return [graph, b.join('')].filter(Boolean).map(x => `<div class="tp-quick">${x}</div>`).join('');
 }
 function _tpBarHTML(e) {
   return `<div class="tp-bar" role="toolbar" aria-label="Actions">${_tpMainHTML(e, 'bar')}${e ? _IB('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`) : ''}${_IB('More actions', 'moreV', `onclick="_tpMore(this)" aria-haspopup="menu" data-top-more`)}</div>`;
@@ -1027,8 +1030,7 @@ function _tpEpsOpen() {
         <span class="tp-scard-p">${s.poster_path ? `<img src="${TMDB_IMG.replace('w185', 'w342')}${s.poster_path}" alt="" loading="lazy">` : `<i>${s.season_number || 'SP'}</i>`}${here && s.season_number === cur ? '<em>You’re here</em>' : ''}</span>
         <b translate="no">${esc(_tpSeasonName(d, s.season_number))}</b>
         <small>${s.episode_count} ep${s.episode_count === 1 ? '' : 's'}${s.air_date ? ' · ' + s.air_date.slice(0, 4) : ''}</small>
-      </button>`).join('')}</div>`,
-      `<a class="tv-btn tp-graph-btn" href="episodes.html?show=${_tdId}&view=graph">${icon('chart', 16)}<span>Episode ratings graph</span></a>`)}
+      </button>`).join('')}</div>`)}
     <section class="tv-sec tp-shead" id="tpSHead" aria-live="polite"></section>
     <section class="tv-sec" id="tpEpList"><div class="tp-loading">Loading episodes…</div></section>
   </div>`;

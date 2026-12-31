@@ -367,7 +367,8 @@ button.eg-tile:focus-visible { outline:2px solid var(--olive-light); outline-off
      episodes.html?show=<tmdb>   one show: SeriesGraph-style grid / graph /
                                  list · source: Mine (once you've rated) / TMDB · Mine ·
                                  Community (2+ ratings) · Mine vs TMDB
-     &view=graph | list          opens on that view (a title page's Episode ratings graph button); the address follows the switch
+     &source=tmdb | mine | …     opens on those ratings (the Episode ratings graph buttons: TMDB, on the Grid)
+     &view=graph | list          opens on that view; the address follows both switches
 ═══════════════════════════════════════════════════════════════ */
 const esc = s => escHTML(s == null ? '' : String(s));
 let _egUser = null;
@@ -489,6 +490,7 @@ async function renderShow() {
   else if (Object.keys(X.mine).length) X.source = 'mine';
   S = X;
   if (_EG_VIEWS.includes(_egParams.get('view'))) S.view = _egParams.get('view');
+  if (!_egVsId && !_egVsUser && sourceOpts().some(([k]) => k === _egParams.get('source'))) S.source = _egParams.get('source');
   if (_egUser) S.chat = await MSSEpChat.counts(_egShowId);
   // someone else's ratings are view only — no comparing (or exporting) them
   if (_egVsId && !X.readOnly) S2 = await loadState(_egVsId, userId);
@@ -634,9 +636,9 @@ mssSkeleton.define('eg-page', () => {
 const _EG_VIEWS = ['grid', 'graph', 'list'];
 function egSet(k, v) {
   S[k] = v; if (S2 && k === 'source') S2.source = v;
-  if (k === 'view') {   // in the address, so a reload or Back shows the same view (Grid is the usual one)
+  if (k === 'view' || k === 'source') {   // in the address, so a reload or Back shows the same (Grid is the usual view)
     const u = new URL(location.href);
-    if (v === 'grid') u.searchParams.delete('view'); else u.searchParams.set('view', v);
+    if (v === 'grid') u.searchParams.delete(k); else u.searchParams.set(k, v);
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
   }
   draw();

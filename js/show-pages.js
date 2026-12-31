@@ -312,7 +312,7 @@ const MSSShowPage = (() => {
       const last = [...eps].reverse().find(x => aired(x.air_date));
       if (last && f.seen < f.aired && P.entry.status !== 'completed') parts.push(B('Mark season watched', 'check', `onclick="MSSShowPage._markSeason(${s})"`));
     }
-    parts.push(`<a class="tv-btn" href="episodes.html?show=${P.show.id}&view=graph">${icon('chart', 16)}<span>Episode ratings graph</span></a>`);
+    parts.push(`<a class="tv-btn" href="episodes.html?show=${P.show.id}&source=tmdb">${icon('chart', 16)}<span>Episode ratings graph</span></a>`);
     return parts.join('');
   }
   /* ── The season tabs ── */
