@@ -151,7 +151,7 @@ const MSSEp = (() => {
         await mssLoadScript('js/panel.js');
         if (!st && !o.done) return;                           // closed while loading
         const h = MSSPanel.open({ size: 'L', kind: 'title', tallHero: true, title: o.title, subtitle: o.sub, label: o.label, heroImg: o.media, body: o.body, footer: o.footer,
-          dirty: () => !!st?.changed, onClose: () => { if (ph === h) { ph = null; st = null; } } });
+          dirty: () => !!st?.changed, onClose: () => { if (ph === h) { ph = null; st = null; } onGone?.(); onGone = null; } });
         ph = h;
       } else {
         ph.setTitle(o.title, o.sub); ph.setHero(o.media); ph.setBody(o.body); ph.setFooter(o.footer);
@@ -164,6 +164,11 @@ const MSSEp = (() => {
   function close() {
     const h = ph; ph = null; st = null;
     h?.closeNow();
+  }
+  // Before going to another page: the panel gone first (its step back in the history landed), or Back would find it half closed
+  let onGone = null;
+  function closed() {
+    return new Promise(done => { onGone = done; setTimeout(done, 800); close(); });
   }
 
   /* ── 1) "Rate episodes of …?" (first "+" on a show, when the setting is "ask") ── */
@@ -304,7 +309,7 @@ const MSSEp = (() => {
     if (!e || !isShow(e) || !uid()) return;
     if (e._season) e = e._show;                             // one season's card (mssSeasonCard): the show's own row
     // an anthology's season has the full rating form (its Edit page), not just a score
-    if (n === 0 && mssBySeason(e)) { if (st) close(); return mssSeasonForm(e, Math.max(1, s || 1), { focus: 'ratings', onChange: opts.onSaved }); }
+    if (n === 0 && mssBySeason(e)) { if (ph) await closed(); return mssSeasonForm(e, Math.max(1, s || 1), { focus: 'ratings', onChange: opts.onSaved }); }
     s = Math.max(1, s || 1); n = n === 0 ? 0 : Math.max(1, n || 1);   // n = 0 → rate the whole season
     // your earlier rating and the season's episodes at the same time (owner, 25 Nov 2026: the header came late);
     // the episodes are usually kept already (MSSEp.warm), so the panel opens once, with its picture

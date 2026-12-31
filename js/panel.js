@@ -275,6 +275,15 @@ const MSSPanel = (() => {
     hist = depth;
     while (stack.length > depth) pop(stack[stack.length - 1]);
   });
+  // The page was left while a panel was still closing (its step back never landed) and the browser kept it whole:
+  // coming Back, that panel stood there with buttons that did nothing (owner, 31 Dec 2026) — finish closing it
+  addEventListener('pageshow', ev => {
+    if (!ev.persisted || !stack.some(P => P.leaving)) return;
+    backing = closing = false;
+    [...stack].reverse().filter(P => P.leaving).forEach(pop);
+    hist = stack.length;
+    if (history.state?.mssPanel) try { history.replaceState({ ...history.state, mssPanel: stack.length }, '', url(stack[stack.length - 1]?.o)); } catch {}
+  });
   function askDiscard(P) {
     P.asking = true;
     return showConfirm({ title: 'Discard changes?', message: 'Your changes won’t be saved.', confirmText: 'Discard', cancelText: 'Keep editing', iconName: 'x', danger: false })
@@ -284,7 +293,7 @@ const MSSPanel = (() => {
   async function requestClose(P) {
     if (P !== stack[stack.length - 1] || closing || backing) return;
     if (P.o.dirty?.()) { if (!(await askDiscard(P))) return; P.o.dirty = null; }
-    if (P.hist && hist === stack.length) goBack(1);
+    if (P.hist && hist === stack.length) { P.leaving = true; goBack(1); }
     else pop(P);
   }
   // ✕ and the dimmed page close them all (asking once if any has unsaved changes)
@@ -292,7 +301,7 @@ const MSSPanel = (() => {
     if (closing || backing || !stack.length) return;
     if (stack.some(P => P.o.dirty?.())) { if (!(await askDiscard(stack[stack.length - 1]))) return; stack.forEach(P => { P.o.dirty = null; }); }
     const k = stack.filter(P => P.hist).length;
-    if (k && hist === stack.length) goBack(k);
+    if (k && hist === stack.length) { stack.forEach(P => { P.leaving = true; }); goBack(k); }
     else [...stack].reverse().forEach(pop);
   }
 

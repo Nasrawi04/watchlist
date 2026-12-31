@@ -396,12 +396,11 @@ function _egHeadHTML() {
         <h1 class="cat-page-title">${_egLeft ? 'Shows to rate' : 'Episodes'}</h1>
         <div class="cat-page-sub" data-phone="${_egLeft ? 'Shows still waiting for scores.' : 'Your scores, and what’s left to rate.'}">${_egLeft ? 'Shows you’ve started or finished, with no episode scores yet.' : 'Episodes you’ve rated, and shows waiting for a score.'}</div>
       </div>
-      ${_egLeft ? '' : `<div class="lib-head-r"><div class="lib-search shs-host eg-search-host"><div class="sf-search" role="search">
+      ${_egLeft ? '' : `<div class="lib-head-r"><div class="nt-field shs-host eg-search-host"><div class="sf-search" role="search">
         <span class="sf-search-ic" aria-hidden="true">${icon('search', 16)}</span>
         <input type="search" class="sf-search-input" id="egSearch" data-recents="episodes" placeholder="Find a show to rate…" aria-label="Find a show to rate: search every TV show" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
         <span class="sf-search-count sr-only" aria-live="polite"></span>
         <button type="button" class="sf-search-clear" aria-label="Clear search">${icon('x', 14)}</button>
-        <button type="button" class="sf-search-go" tabindex="-1" aria-hidden="true" onclick="this.parentElement.querySelector('input').focus()">${icon('search', 16)}<span>Search</span></button>
       </div></div></div>`}
     </div>`;
 }
