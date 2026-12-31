@@ -50,9 +50,9 @@ var LIB_TABS = [
   { key:'queue',     slug:'watchlist', name:'Watchlist', icon:'bookmark' },
   { key:'dropped',   slug:'dropped',   name:'Dropped',   icon:'drop' }
 ];
-// My Screen Favorite, after the statuses: your own Library page only, once the database has it (sql/203)
+// My Screen Favorite, after the statuses: your own Library, Movies, TV, Anime and Cartoons pages, once the database has it (sql/203)
 var LIB_FAV_TAB = { key:'favorites', slug:'favorites', name:'Favorites', icon:'favoriteOn' };
-function _libFavOn(){ return LIB_SCOPE === 'lib' && !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }
+function _libFavOn(){ return LIB_OWN_PAGE && !LIB_READONLY && LIB_ENTRIES().some(MSSFav.has); }
 function _libTabs(){ return _libFavOn() ? LIB_TABS.concat(LIB_FAV_TAB) : LIB_TABS; }
 var LIB_SLUG = { watching:'watching', watched:'completed', watchlist:'queue', dropped:'dropped', favorites:'favorites', tbc:'watching' };   // ?sec= (old "tbc" links → Watching)
 function _libTabOf(key){ return LIB_TABS.concat(LIB_FAV_TAB).filter(function(t){ return t.key === key; })[0]; }
@@ -265,8 +265,9 @@ SF.register(LIB_SCOPE, {
   sorts: function(sec){
     var prio = sec === 'queue' && _libPrio() && 'priority';   // your own Watchlist only, after Release Date (owner) — a priority is never shown to anyone else
     var rew = (sec === 'completed' || sec === 'favorites') && 'rewatch', fav = sec === 'favorites' ? 'favs' : sec !== 'queue' && _libFavs() && 'fav';
-    if (!LIB_CAT) return [sec === 'favorites' && fav,'alpha','added','release',prio, sec !== 'favorites' && fav,'ratings',rew,'runtime','seasons','episodes'];
-    return ['alpha','added','release',prio, fav, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings', rew].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
+    var first = sec === 'favorites' && fav, later = sec !== 'favorites' && fav;
+    if (!LIB_CAT) return [first,'alpha','added','release',prio,later,'ratings',rew,'runtime','seasons','episodes'];
+    return [first,'alpha','added','release',prio,later, !_libMovieCat && 'episode', sec !== 'queue' && 'ratings', rew].concat(_libMovieCat ? ['runtime'] : LIB_CAT === 'tv' ? ['seasons','episodes'] : ['runtime','seasons','episodes']);
   },
   lengthKind: function(){ return _libMovieCat ? 'movie' : LIB_CAT === 'tv' ? 'show' : 'mixed'; },
   choiceFilters: function(sec){
@@ -660,7 +661,7 @@ function _libTabSummary(key, list){
     return (r === list.length ? 'All rated' : r + ' rated') + (w ? ' · ' + w + ' waiting for new eps' : ''); }
   if (key === 'queue' || key === 'favorites') {
     if (!LIB_CAT) return [['movies','movies'],['tv','TV'],['anime','anime'],['cartoons','cartoons']].map(function(t){ var n = list.filter(function(e){ return e.cat === t[0]; }).length; return n ? n+' '+(n === 1 ? t[1].replace(/s$/, '') : t[1]) : ''; }).filter(Boolean).join(' · ');
-    if (_libMovieCat) return _libFmtMins(list.reduce(function(a, e){ return a + (Number(e.runtime_h)||0)*60 + (Number(e.runtime_m)||0); }, 0)) + ' to watch';
+    if (_libMovieCat && key === 'queue') return _libFmtMins(list.reduce(function(a, e){ return a + (Number(e.runtime_h)||0)*60 + (Number(e.runtime_m)||0); }, 0)) + ' to watch';
     var mv = list.filter(mssIsMovieEntry).length, sh = list.length - mv;
     return [sh ? sh+' show'+(sh===1?'':'s') : '', mv ? mv+' movie'+(mv===1?'':'s') : ''].filter(Boolean).join(' · ');
   }
