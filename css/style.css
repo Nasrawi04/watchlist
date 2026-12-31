@@ -8392,7 +8392,7 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 
 /* the star on the poster's top right corner, made of glass with a thin light edge: only while the mouse is over the card (owner, 31 Dec 2026).
    Its soft shadow keeps it clear on a white poster. Gold: a Favorite; clear: not yet. Below the rewatch badge or a rating's number, if there is one */
-.fav-star { display:none; position:absolute; top:var(--star-top, 7px); inset-inline-end:7px; z-index:4; width:var(--star, 28px); aspect-ratio:1; line-height:0; cursor:pointer; }
+.fav-star { display:none; position:absolute; top:var(--star-top, 7px); inset-inline-end:7px; z-index:4; width:var(--star, 24px); aspect-ratio:1; line-height:0; cursor:pointer; }
 .fav-star::before { content:''; position:absolute; inset:-7px; }      /* easier to hit */
 .fav-glass { position:relative; display:block; width:100%; height:100%; transition:transform 140ms var(--ease); }
 .fav-star:hover .fav-glass { transform:scale(1.12); }
@@ -8403,12 +8403,13 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 .fav-glass svg { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; color:var(--p-brass-50); filter:drop-shadow(0 0 1px color-mix(in srgb, var(--p-forest-950) 75%, transparent)) drop-shadow(0 1px 3px color-mix(in srgb, var(--p-forest-950) 55%, transparent)); }
 [data-fav]:not(.is-fav) .fav-glass svg { color:color-mix(in srgb, var(--p-ivory-50) 95%, transparent); }
 .fav-glass path { stroke-width:.8; }
-.msf-card__poster { --star:clamp(32px, 20cqi, 42px); }
+.msf-card__poster { --star:clamp(22px, 13cqi, 28px); }
 .msf-card__poster:has(.lib-rate) { --star-top:40px; }
 .msf-card__poster:has(.msf-card__tr) { --star-top:44px; }
-.lib-pod-poster { position:relative; } .lib-pod-1 .fav-star { --star:38px; }
-.msf-row__poster .fav-star { --star:24px; --star-top:5px; inset-inline-end:5px; }
-.mfv-card > .fav-star { --star:clamp(42px, 12%, 54px); --star-top:16px; inset-inline-end:16px; }
+.msf-card:not(.is-rate) .msf-card__tr ~ .fav-star { inset-inline-end:10px; }      /* right under the middle of the badge */
+.lib-pod-poster { position:relative; } .lib-pod-1 .fav-star { --star:28px; }
+.msf-row__poster .fav-star { --star:20px; --star-top:5px; inset-inline-end:5px; }
+.mfv-card > .fav-star { --star:clamp(30px, 9%, 38px); --star-top:16px; inset-inline-end:16px; }
 @media (hover:hover) and (pointer:fine) { [data-fav]:hover .fav-star { display:block; animation:favIn 140ms var(--ease); } }
 .is-fav-new .fav-glass { animation:favPop 520ms cubic-bezier(.25, 1.25, .4, 1); }
 @keyframes favIn { from { opacity:0; } }
