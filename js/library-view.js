@@ -778,7 +778,7 @@ function _libEmptyHTML(key){
     queue: { art:'watchlist', title:'Your watchlist is empty', text:'Nothing queued up yet. Future you is going to be so bored.', actions:[add, browse] },
     completed: { art:'watched', title:'No finished titles yet', text:'Your trophy shelf is waiting. Finish something and it lands here, ready to rate.', actions:[browse] },
     dropped: { art:'dropped', title:'Nothing dropped', text:'You finish what you start. Respect.' },
-    favorites: { art:'watched', title:'No Favorites yet', text:'Loved something, whatever the score? Open it and press Favorite. It stays where it is and shows up here too.' }
+    favorites: { art:'watched', title:'No Favorites yet', text:'Loved something, whatever the score? Open it and press the star. It stays where it is and shows up here too.' }
   }[key];
   return mssEmpty(Object.assign({ compact:true, cls:'lib-empty', starter: key === 'dropped' || key === 'favorites' ? '' : starter }, o));
 }

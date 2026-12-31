@@ -3524,7 +3524,7 @@ function mssEntryCard(e, o = {}) {
      MSSFav.set(e, on)        → at once on screen, then saved, with Undo; put back (and said) if it couldn't be saved
      MSSFav.card(e)           → { key, on } for MSSCard (frame, and the star on hover) — null when it can't be one
      MSSFav.attr(card) / badge()  → a card's attribute / a list row's small "Favorite" (shown by .is-fav)
-     MSSFav.btnHTML(e, cls)   → the button (panels, title page) · rowHTML(e) → it with "Loved it, whatever the score."
+     MSSFav.btnHTML(e, cls)   → the button, just the star (panels, title page) · rowHTML(e) → it with "Loved it, whatever the score."
      MSSFav.menuItem(e)       → the ⋯ Actions row
      MSSFav.sync(map)         → what the database says now (msf-store.js)
    Every card and button of that title on the page follows by itself; 'mss:favorite' { key, on } tells the page.
@@ -3544,8 +3544,8 @@ const MSSFav = (() => {
   const note = e => { const k = keyOf(e); seen.set(k, e); return k; };
   const card = e => can(e) ? { key: note(e), on: !!at(e) } : null;
   const attr = c => c ? ` data-fav="${escHTML(c.key)}"` : '';
-  const inner = '<span class="fav-ic" aria-hidden="true">' + icon('favorite', 20) + icon('favoriteOn', 20) + '</span><span class="fav-l" translate="no"><small>My Screen</small><b>Favorite</b></span>';
-  const btnHTML = (e, cls = '') => can(e) ? `<button type="button" class="tv-btn fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}">${inner}</button>` : '';
+  const inner = '<span class="fav-ic" aria-hidden="true">' + icon('favorite', 22) + icon('favoriteOn', 22) + '</span>';
+  const btnHTML = (e, cls = '') => can(e) ? `<button type="button" class="tv-btn is-icon fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}" aria-label="Favorite" title="Favorite">${inner}</button>` : '';
   const rowHTML = e => can(e) ? `<div class="fav-row">${btnHTML(e)}<span>Loved it, whatever the score.</span></div>` : '';
   const menuItem = e => ({ label: on(e) ? 'Remove from Favorites' : 'Add to Favorites', icon: on(e) ? 'favoriteOn' : 'favorite', onSelect: () => set(e, !on(e)) });
 

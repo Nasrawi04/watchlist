@@ -426,7 +426,7 @@ const MSSViews = (() => {
   const fitRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(rows => rows.forEach(r => fitRow(r.target))) : null;
   const fits = row => row.scrollWidth <= row.clientWidth + 1;
   function fitRow(row) {
-    const small = [...row.querySelectorAll('.tv-btn:not(.is-main):not(.fav-btn):not([data-a="more"])')];   // (Favorite always stays, with its words)
+    const small = [...row.querySelectorAll('.tv-btn:not(.is-main):not(.fav-btn):not([data-a="more"])')];   // (Favorite always stays)
     small.forEach(b => { b.classList.remove('is-ic', 'is-off'); if (!b.classList.contains('is-icon')) b.removeAttribute('title'); });
     for (const b of [...small].reverse()) {
       if (fits(row)) return;

@@ -8373,23 +8373,15 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 :is(.lp-card, .lib-pod-in, .msf-row, .mfv-art) > .fav-draw { inset:0; width:100%; height:100%; }
 
 .fav-ic { position:relative; display:inline-grid; flex:none; color:var(--favorite-ink); }
-.fav-ic svg, .tv-btn .fav-ic svg { grid-area:1 / 1; width:20px; height:20px; }
+.fav-ic svg, .tv-btn .fav-ic svg { grid-area:1 / 1; width:22px; height:22px; }
 .fav-ic svg + svg { opacity:0; transform:scale(.6); transition:opacity 160ms var(--ease), transform 260ms var(--ease); }
 [aria-pressed="true"] > .fav-ic svg + svg { opacity:1; transform:none; }
-/* the name as one mark, both lines the same width: MY SCREEN, spaced out, over FAVORITE in the titles' lettering */
-.fav-l { display:inline-flex; flex-direction:column; align-items:flex-start; gap:4px; line-height:1; text-align:start; direction:ltr; text-transform:uppercase; }
-.fav-l small { font:700 8.5px/1 var(--sans); letter-spacing:.225em; margin-inline-end:-.225em; color:inherit; }
-.fav-l b { font:600 16px/1 var(--serif); letter-spacing:.035em; }
-
-/* off: a brass outline. On: Forest, like everything chosen on MSF, with the star lit */
-.tv-btn.fav-btn { gap:9px; padding:0 14px 0 11px; border-color:var(--favorite-ink); transition:background 200ms var(--ease), color 200ms var(--ease); }
+/* the button is just the star (owner, 31 Dec 2026): outlined like its neighbours; on = Forest with the gold star */
+.tv-btn.fav-btn { transition:background 200ms var(--ease), border-color 200ms var(--ease); }
 .tv-btn.fav-btn:hover { background:color-mix(in srgb, var(--favorite-frame) 14%, transparent); }
-:is(.tv-hero, .tp-bar) .tv-btn.fav-btn { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:rgba(0,0,0,.6); }      /* over a picture: always dark */
+:is(.tv-hero, .tp-bar) .tv-btn.fav-btn { --favorite-ink:var(--p-brass-400); }      /* over a picture: always dark */
 .tv-btn.fav-btn[aria-pressed="true"], :is(.tv-hero, .tp-bar) .tv-btn.fav-btn[aria-pressed="true"] { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:var(--brand); color:var(--text-on-brand); }
 .tv-btn.fav-btn[aria-pressed="true"]:hover { background:var(--brand-hover); }
-.tp-bar .tv-btn.fav-btn { gap:6px; padding:0 9px 0 7px; }      /* the phone bar: room for Edit and ⋯ beside it */
-@media (max-width:419px) { .tp-bar .tv-btn:has(+ .fav-btn) { flex:1 1 0; min-width:0; padding:0 8px; overflow:hidden; } .tp-bar .tv-btn:has(+ .fav-btn) > svg { display:none; } }
-@media (max-width:379px) { .tp-bar .fav-ic { display:none; } .tp-bar .tv-btn.fav-btn { padding:0 9px; } }
 .fav-row { display:flex; align-items:center; gap:12px; }
 .fav-row > span { font:600 13px/1.35 var(--sans); color:var(--text-2); }
 .mss-done > .fav-row { padding:0 20px; margin-top:18px; }
