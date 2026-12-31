@@ -4,11 +4,13 @@
    hero (backdrop, poster, title, chips, buttons, tiles; css/title.css + style.css "Hero pages"), its cards and
    columns, its slim bar.
 
-     season.html?show=<tmdb>&s=<season>
+     season.html?show=<tmdb>&s=<season>   (every season of the show on one page: owner, 31 Dec 2026)
+       Season tabs (S1 7 eps · S2 13 eps … Specials) under the hero, in view as you scroll: a tab swaps the page to that
+       season in place, and the address follows. No &s: the season you're in, else the first. The old "All seasons" and
+       "All episodes" addresses (&all=…, #spS<season>) land here too.
        Hero: The show › Season N, Previous / Next season (top right); the poster, the show, dates · episodes ·
-       genres, the overview; Up next for you (gold) · Rate season · Mark season watched · All episodes; four
-       tiles — Your average · TMDB · Progress · Best episode (TMDB's best). The seasons as posters (your
-       progress and average under each). Every episode in one list (the title page's rows) with All ·
+       genres, the overview; Up next for you (gold) · Rate season · Mark season watched; four
+       tiles — Your average · TMDB · Progress · Best episode (TMDB's best). Every episode in one list (the title page's rows) with All ·
        Unwatched · Your top; your up next outlined with Mark watched. Side: the season, episode by episode
        (the MSF ratings curve, TMDB's scores by default, yours on a switch), reviews (one line when there are
        none), the cast as a 3 × 3 grid with See all.
@@ -17,8 +19,7 @@
        the title, date · runtime · TMDB; a rating box — watched: your rating (or Rate) · TMDB · MSF; not
        watched: Mark watched (and Hide spoilers) — no way to rate it; Friends' chat. Then the overview
        (director, writer), your note, guest stars (Full cast), everyone's notes; side: Up next for you,
-       the season as a short list (All episodes).
-     season.html?show=<tmdb>&all=seasons | episodes — every season / every episode (same hero).
+       the season as a short list (Season page).
 
    Watched = your progress (everything up to where you are; Watched: all that's aired) or a rating — the title
    page's rule. You can't rate an episode you haven't watched: Mark watched first (the Library's own +1 step,
@@ -30,7 +31,7 @@
    Oldest, likes, dislikes, replies; blurred until you've watched it, or when marked as a spoiler.
    Someone else's note or reply has a Report link (mssReport 'ep_note' / 'ep_note_reply', 109).
 
-     MSSShowPage.season()      draw season.html (…&all=seasons | episodes: every season / every episode)
+     MSSShowPage.season()      draw season.html
      MSSShowPage.episode()     draw episode.html
      MSSShowPage.seasonURL(show, s) · episodeURL(show, s, e)   links from other pages
 
@@ -70,7 +71,7 @@ const MSSShowPage = (() => {
       d.episodes = (d.episodes || []).slice().sort((a, b) => a.episode_number - b.episode_number)
         .map((x, i) => ({ ...x, n: i + 1, abs: x.episode_number !== i + 1 ? x.episode_number : null }));
       return d;
-    });
+    }).catch(err => { delete seasonMem[`${id}:${s}`]; throw err; });   // asked again next time
   }
   // An episode's whole cast (Full cast): the regulars in it, then its guest stars (TMDB numbers it its own way: abs)
   async function fetchEpisodeCast(id, s, ep) {
@@ -114,15 +115,6 @@ const MSSShowPage = (() => {
     if (mssBack(e) || PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); return s < cs || (s === cs && n <= ce); }
     return false;
   }
-  // how many of a season's episodes you've seen, without its episode list (the season posters)
-  function seenCount(s, count) {
-    const e = P.entry; if (!e || !s) return 0;
-    const rated = Object.keys(P.mine).filter(k => k.startsWith(s + ':') && !k.endsWith(':0')).length;
-    let pos = 0;
-    if (e.status === 'completed' && !mssBack(e)) pos = count;
-    else if (mssBack(e) || PROGRESS.includes(e.status)) { const { s: cs, n: ce } = mssPlace(e); pos = s < cs ? count : s === cs ? Math.min(ce, count) : 0; }
-    return Math.max(pos, rated);
-  }
   const isShowEntry = () => !!P.entry && MSSEp.isShow(P.entry);
   const canRate = (s, ep) => isShowEntry() && s > 0 && aired(ep.air_date) && seen(s, ep.n, ep.air_date);
   const canMark = (s, ep) => !!P.user && s > 0 && aired(ep.air_date) && !seen(s, ep.n, ep.air_date) && (P.entry?.status !== 'completed' || !!mssBack(P.entry));
@@ -162,7 +154,7 @@ const MSSShowPage = (() => {
     const img = to.img ? `<span class="sp-step-img"><img src="${IMG('w185')}${to.img}" alt="" loading="lazy"></span>` : '';
     const txt = `<span class="sp-step-t"><small>${esc(to.label)}</small><b translate="no">${esc(to.off || to.sub)}</b></span>`;
     return to.off ? `<span class="sp-step is-off" aria-disabled="true">${d < 0 ? arrow : ''}${txt}${d > 0 ? arrow : ''}</span>`
-      : `<a class="sp-step${d > 0 ? ' is-next' : ''}" href="${to.href}" aria-label="${esc(to.label + ': ' + to.sub)}">${d < 0 ? arrow + img : ''}${txt}${d > 0 ? img + arrow : ''}</a>`;
+      : `<a class="sp-step${d > 0 ? ' is-next' : ''}" href="${to.href}"${to.season != null ? ` onclick="return MSSShowPage._season(${to.season}, event)"` : ''} aria-label="${esc(to.label + ': ' + to.sub)}">${d < 0 ? arrow + img : ''}${txt}${d > 0 ? img + arrow : ''}</a>`;
   }
   const stepsHTML = (prev, next, cls) => prev || next ? `<div class="sp-steps${cls ? ' ' + cls : ''}" role="navigation" aria-label="Previous and next">${stepHTML(prev, -1)}${stepHTML(next, 1)}</div>` : '';
   function tileHTML(v, label, sub, o = {}) {
@@ -242,24 +234,34 @@ const MSSShowPage = (() => {
   /* ── Start: the show, the age check, then the page ── */
   async function start(draw) {
     initPageGuest(async user => {
-      const showId = num('show'), all = ALL_VIEWS[q.get('all')] ? q.get('all') : null;
-      if (showId == null || (num('s') == null && !all)) { mssErrorPage('badlink'); return; }
+      const showId = num('show');
+      if (showId == null || (num('s') == null && draw === drawEpisode)) { mssErrorPage('badlink'); return; }
       if (!(await MSSAge.page('tv', showId))) return;
-      P = { user, s: num('s'), e: num('e'), mine: {}, comm: {}, all, filter: 'all', chart: 'tmdb' };
+      P = { user, s: num('s'), e: num('e'), mine: {}, comm: {}, filter: 'all', chart: 'tmdb' };
       try {
-        [P.show, P.season] = await Promise.all([fetchShow(showId), all ? null : fetchSeason(showId, P.s)]);
+        if (P.s != null) {
+          [P.show, P.season] = await Promise.all([fetchShow(showId), fetchSeason(showId, P.s)]);
+          Object.assign(P, await loadScores(showId));
+        } else {   // no season asked for (or an old "All seasons" / "All episodes" address): yours
+          P.show = await fetchShow(showId);
+          Object.assign(P, await loadScores(showId));
+          P.s = startSeason();
+          P.season = tabSeasons().some(x => x.episode_count > 0) ? await fetchSeason(showId, P.s) : { episodes: [] };
+        }
       } catch (err) { mssErrorPage(mssTmdbErrorKind(err, 'title'), { error: err }); return; }
-      if (all) draw = drawAll;
-      Object.assign(P, await loadScores(showId));
-      P.next = all ? null : await findNext();
+      if (P.e == null) keepAddress();
+      P.next = await findNext();
       draw();
     });
   }
   // The page in the title page's frame; then the backdrop (yours for this show, else TMDB's — or the episode's still)
   function paint(html, docTitle, bg) {
     document.title = `${docTitle} — MyScreenFolio`;
-    const wrap = document.getElementById('spPage');
-    wrap.innerHTML = `<div class="tv-page de-page tp-page sp-page${phone() ? ' is-phone' : ''}" id="tpPage">${html}</div>`;
+    // drawn again (another season, a new rating): the same frame, so the slim bar and the backdrop don't blink
+    const page = document.getElementById('tpPage');
+    if (page && P.wired) page.innerHTML = html;
+    else document.getElementById('spPage').innerHTML = `<div class="tv-page de-page tp-page sp-page${phone() ? ' is-phone' : ''}" id="tpPage">${html}</div>`;
+    if (P.bd) showBackdrop(P.bd);
     backdrop(bg);
     if (!P.wired) {
       P.wired = true;
@@ -271,11 +273,12 @@ const MSSShowPage = (() => {
   }
   async function backdrop(still) {
     const u = still ? IMG('w1280') + still : await MSSBackdrop.url(P.entry || { type: 'tv', id: P.show.id }).catch(() => null);
-    if (!u) return;
+    if (!u || u === P.bd) return;
     const im = new Image();
-    im.onload = () => document.querySelectorAll('#tpPage .tv-hero-bg').forEach(el => { el.style.backgroundImage = `url('${u}')`; el.parentElement.classList.add('has-bd'); });
+    im.onload = () => { P.bd = u; showBackdrop(u); };
     im.src = u;
   }
+  const showBackdrop = u => document.querySelectorAll('#tpHero .tv-hero-bg, #tpMini .tv-hero-bg').forEach(el => { el.style.backgroundImage = `url('${u}')`; el.parentElement.classList.add('has-bd'); });
   // the slim bar comes in once the hero has gone under the site's header
   function scrolled() {
     const L = document.getElementById('tpPage'), hero = document.getElementById('tpHero'); if (!L || !hero) return;
@@ -309,22 +312,89 @@ const MSSShowPage = (() => {
       const last = [...eps].reverse().find(x => aired(x.air_date));
       if (last && f.seen < f.aired && P.entry.status !== 'completed') parts.push(B('Mark season watched', 'check', `onclick="MSSShowPage._markSeason(${s})"`));
     }
-    parts.push(`<a class="tv-btn" href="season.html?show=${P.show.id}&all=episodes">${icon('list', 16)}<span>All episodes</span></a>`);
     return parts.join('');
   }
-  // the seasons as posters: yours under each (seen / episodes, your average) and a progress bar
-  function seasonRailHTML(s) {
-    const list = (P.show.seasons || []).filter(x => x.episode_count > 0).sort((a, b) => (a.season_number || 9999) - (b.season_number || 9999));
-    return `<div class="tp-srail sp-srail" aria-label="Seasons">${list.map(x => {
-      const n = x.season_number, c = x.episode_count, got = seenCount(n, c);
-      const mine = Object.entries(P.mine).filter(([k]) => k.startsWith(n + ':') && !k.endsWith(':0')).map(([, v]) => v);
-      const avg = mine.length ? mine.reduce((a, b) => a + b, 0) / mine.length : null;
-      return `<a class="tp-scard sp-scard${n === s ? ' is-on' : ''}" href="${seasonURL(P.show.id, n)}"${n === s ? ' aria-current="page"' : ''}>
-        <span class="tp-scard-p">${x.poster_path ? `<img src="${IMG('w342')}${x.poster_path}" alt="" loading="lazy">` : `<i>${n || 'SP'}</i>`}</span>
-        <b translate="no">${esc(mssSeasonLabel(n, x.name))}</b>
-        <span class="sp-scard-m"><small>${P.entry && n ? `${got}/${c} eps` : `${c} ep${c === 1 ? '' : 's'}`}</small>${avg != null ? `<b class="sp-scard-v${mssTierCls(avg)}">${r2(avg)}</b>` : P.entry && n ? '<b class="sp-scard-v is-none">—</b>' : ''}</span>
-        ${P.entry && n ? `<span class="sp-bar" aria-hidden="true"><i style="width:${c ? Math.round(got / c * 100) : 0}%"></i></span>` : ''}
-      </a>`; }).join('')}</div>`;
+  /* ── The season tabs ── */
+  // the show's seasons with episodes, Specials last (and the one you're on, whatever TMDB says of it)
+  const tabSeasons = () => (P.show.seasons || []).filter(x => x.episode_count > 0 || x.season_number === P.s)
+    .sort((a, b) => (a.season_number || 99999) - (b.season_number || 99999));
+  // Opened without a season: the one an old "All episodes" link pointed at (#spS3), else where you are, else the first
+  function startSeason() {
+    const list = tabSeasons().map(x => x.season_number), old = /^#spS(\d+)$/.exec(location.hash), e = P.entry;
+    const want = old ? Number(old[1]) : e && (mssBack(e) || PROGRESS.includes(e.status)) ? mssPlace(e).s : null;
+    return list.includes(want) ? want : list[0] ?? 1;
+  }
+  // the address says which season is open, so a reload, Back and a shared link come to it
+  function keepAddress() {
+    const u = new URL(location.href);
+    u.searchParams.delete('all'); u.searchParams.set('s', P.s);
+    if (/^#spS\d+$/.test(u.hash)) u.hash = '';
+    if (u.href !== location.href) history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  function tabsHTML() {
+    const list = tabSeasons();
+    if (list.length < 2) return '';
+    return `<div class="sp-jump"><div class="sp-jump-in" role="tablist" aria-label="Seasons" onkeydown="MSSShowPage._tabKey(event)">${list.map(x => {
+      const n = x.season_number, c = x.episode_count, on = n === P.s;
+      return `<a class="sp-jump-btn${on ? ' on' : ''}" role="tab" id="spTab-${n}" data-s="${n}" href="${seasonURL(P.show.id, n)}" aria-selected="${on}" aria-controls="spPanel" tabindex="${on ? 0 : -1}" title="${esc(mssSeasonLabel(n, x.name))}" onclick="return MSSShowPage._season(${n}, event)">
+        <b translate="no">${n ? 'S' + n : 'Specials'}</b><small>${c} ep${c === 1 ? '' : 's'}</small></a>`; }).join('')}</div></div>`;
+  }
+  function markTab(n) {
+    document.querySelectorAll('.sp-jump-btn').forEach(a => {
+      const on = Number(a.dataset.s) === n;
+      a.classList.toggle('on', on); a.setAttribute('aria-selected', on); a.tabIndex = on ? 0 : -1;
+      if (on) centerInRow(a);
+    });
+  }
+  // ← → Home End move between the seasons (the tab you land on opens), Space opens like Enter
+  function tabKey(ev) {
+    const tabs = [...document.querySelectorAll('.sp-jump-btn')], i = tabs.indexOf(ev.target.closest('.sp-jump-btn'));
+    if (i < 0 || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const fwd = getComputedStyle(ev.currentTarget).direction === 'rtl' ? -1 : 1;
+    const to = { ArrowRight: i + fwd, ArrowLeft: i - fwd, Home: 0, End: tabs.length - 1, ' ': i }[ev.key];
+    if (to == null) return;
+    ev.preventDefault();
+    const tab = tabs[(to + tabs.length) % tabs.length];
+    tab.focus({ preventScroll: true });
+    openSeason(Number(tab.dataset.s));
+  }
+  // Another season, in place. Ctrl / ⌘-click still opens it in a new tab. The newest press wins.
+  let turn = 0;
+  function season(n, ev) {
+    if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1)) return true;
+    openSeason(n);
+    return false;
+  }
+  async function openSeason(n) {
+    const my = ++turn;
+    markTab(n);
+    if (n === P.s) return;
+    let sn;
+    try { sn = await fetchSeason(P.show.id, n); }
+    catch (err) {
+      if (my !== turn) return;
+      console.error('Season:', err);
+      markTab(P.s);
+      showToast('Couldn’t load this season.', 'err');
+      return;
+    }
+    if (my !== turn) return;
+    // the season bar stays where it is on screen; once it's stuck to the top, the new season starts right under it
+    const bar = document.querySelector('.sp-jump'), at = bar.getBoundingClientRect(), left = bar.firstElementChild.scrollLeft;
+    const stuck = at.top <= parseFloat(getComputedStyle(bar).top) + 1;
+    const step = document.activeElement?.closest('.sp-step'), dir = step && (step.classList.contains('is-next') ? '.is-next' : ':not(.is-next)');
+    const logo = document.querySelector('#tpHero .sp-show');
+    Object.assign(P, { s: n, season: sn, filter: 'all', notes: undefined });
+    keepAddress();
+    drawSeason();
+    document.querySelector('#tpHero .sp-show').replaceWith(logo);   // the same show: its logo stays put
+    const now = document.querySelector('.sp-jump');
+    now.firstElementChild.scrollLeft = left;
+    centerInRow(now.querySelector('.on'));
+    (dir && document.querySelector('a.sp-step' + dir) || now.querySelector('.on')).focus({ preventScroll: true });
+    const dy = stuck ? document.getElementById('spPanel').getBoundingClientRect().top - at.bottom - 20 : now.getBoundingClientRect().top - at.top;
+    if (Math.abs(dy) >= 1) scrollBy({ top: dy, behavior: 'instant' });
+    scrolled();
   }
   // one episode in the list: the title page's row, linking to its page; your up next outlined with Mark watched
   function epRowHTML(ep, s, eps) {
@@ -385,13 +455,13 @@ const MSSShowPage = (() => {
       if (n == null) return null;
       const x = seasonRow(n), label = n > s ? 'Next season' : 'Previous season';
       if (n > s && !aired(x.air_date)) return { label, off: x.air_date ? 'Starts ' + date(x.air_date) : 'Coming soon' };
-      return { href: seasonURL(show.id, n), label, sub: mssSeasonLabel(n, x.name) };
+      return { href: seasonURL(show.id, n), season: n, label, sub: mssSeasonLabel(n, x.name) };
     };
     const dates = eps.map(x => x.air_date).filter(Boolean).sort();
     const range = dates.length ? (dates.length > 1 && dates[0] !== dates[dates.length - 1] ? `${date(dates[0])} – ${date(dates[dates.length - 1])}` : date(dates[0])) : '';
     const label = mssSeasonLabel(s, sn.name);
     const cast = (sn.aggregate_credits?.cast || []).filter(c => c.name);
-    const prev = i > 0 ? to(list[i - 1]) : null, next = i >= 0 && i < list.length - 1 ? to(list[i + 1]) : null;
+    const prev = i > 0 ? to(list[i - 1]) : null, next = i >= 0 && i < list.length - 1 ? to(list[i + 1]) : null, tabs = tabsHTML();
     paint(`${miniHTML(show.name, label, sn.poster_path || show.poster_path)}
       ${heroHTML({
         crumbs: crumbsHTML([[label]]), steps: stepsHTML(prev, next, 'is-top'),
@@ -399,14 +469,14 @@ const MSSShowPage = (() => {
         chips: [esc(range), `${eps.length} episode${eps.length === 1 ? '' : 's'}`, ...tmdbGenreNames(show.genres).slice(0, 3).map(esc)].filter(Boolean),
         overview: sn.overview || '', acts: seasonActsHTML(s, eps, f), tiles: seasonTilesHTML(s, sn, f),
       })}
-      ${stepsHTML(prev, next, 'is-ph')}
-      ${sec('Seasons', seasonRailHTML(s), `<a class="tv-link" href="season.html?show=${show.id}&all=seasons">All seasons <span aria-hidden="true">→</span></a>`, 'sp-seasons')}
-      <div class="tv-cols sp-cols">
+      ${tabs}
+      <div class="tv-cols sp-cols" id="spPanel"${tabs ? ` role="tabpanel" aria-labelledby="spTab-${s}"` : ''}>
         <div class="tv-main">${episodesHTML()}</div>
         <aside class="tv-side">${chartHTML()}${notesHTML()}
           ${cast.length ? sec('Cast', castHTML(cast, 9, 'spCast', `See all ${cast.length}`), cast.length > 9 ? `<button type="button" class="tv-link" aria-expanded="false" onclick="MSSShowPage._moreCast(this)">See all ${cast.length} <span aria-hidden="true">→</span></button>` : '', 'sp-cast-sec') : ''}
         </aside>
       </div>`, `${label} · ${show.name}`);
+    centerInRow(document.querySelector('.sp-jump-btn.on'));
     loadNotes();
   }
   function paintEpisodes() { const el = document.getElementById('spEps'); if (el) el.outerHTML = episodesHTML(); }
@@ -468,8 +538,7 @@ const MSSShowPage = (() => {
         : tm != null ? `<b class="sp-ml-v is-tmdb" title="TMDB">${tm}</b>` : '';
       return `<li><a class="sp-ml${cur ? ' is-on' : ''}" href="${episodeURL(P.show.id, s, x.n)}"${cur ? ' aria-current="page"' : ''}>
         <span class="sp-ml-n">${x.n}</span><span class="sp-ml-t" translate="no">${esc(x.name || 'Episode ' + x.n)}</span>
-        ${was ? `<span class="sp-ml-seen" title="Watched">${icon('check', 12)}<span class="sr-only">Watched</span></span>` : ''}${v}</a></li>`; }).join('')}</ol>
-      <a class="tv-link sp-ml-all" href="season.html?show=${P.show.id}&all=episodes">${icon('list', 14)} All episodes</a>`,
+        ${was ? `<span class="sp-ml-seen" title="Watched">${icon('check', 12)}<span class="sr-only">Watched</span></span>` : ''}${v}</a></li>`; }).join('')}</ol>`,
       `<a class="tv-link" href="${seasonURL(P.show.id, s)}">Season page <span aria-hidden="true">→</span></a>`, 'sp-mini-sec');
   }
   // Your note: the note you wrote with your rating (the Notes card), else a one-line prompt
@@ -540,12 +609,16 @@ const MSSShowPage = (() => {
   const NOTE_SORTS = [['popular', 'Popular'], ['newest', 'Newest'], ['oldest', 'Oldest']];
   const what = () => 'review';
   async function loadNotes() {
+    const at = P.season;
+    let notes = null;
     try {
       const { data, error } = await sb.rpc('get_episode_notes', { p_tmdb_id: P.show.id, p_season: P.s, p_episode: P.e ?? 0, p_upto: P.e == null ? P.season.episodes.length || 1 : null });
       if (error) throw error;
-      P.notes = data || [];
-      await MSSPeople.load(P.notes.map(n => n.user_id));
-    } catch (err) { console.error('Episode notes:', err); P.notes = null; }
+      await MSSPeople.load((data || []).map(n => n.user_id));
+      notes = data || [];
+    } catch (err) { console.error('Episode notes:', err); }
+    if (P.season !== at) return;   // another season was opened meanwhile
+    P.notes = notes;
     paintNotes();
     noteLink();
   }
@@ -738,78 +811,6 @@ const MSSShowPage = (() => {
     if (replies) openReplies(n.rating_id);
   }
 
-  /* ── View all: every season (the standard poster card), or every episode by season (season.html?show=…&all=…) ──
-     Episodes: each season the Season page's list, loaded as you scroll to it; the strip on top jumps to a season. */
-  const ALL_VIEWS = { seasons: 'All seasons', episodes: 'All episodes' };
-  function drawAll() {
-    const { show } = P, list = (show.seasons || []).filter(x => x.episode_count > 0).sort((a, b) => (a.season_number || 99999) - (b.season_number || 99999));
-    const eps = list.reduce((t, x) => t + (x.episode_count || 0), 0), seasons = list.filter(x => x.season_number > 0).length;
-    const other = P.all === 'seasons' ? 'episodes' : 'seasons';
-    // the list page's poster card (MSSCard, config.js) in the standard grid (.msf-grid), so sizes and spacing match
-    const block = x => MSSCard.poster({ cls: 'sp-all-season', href: seasonURL(show.id, x.season_number), title: mssSeasonLabel(x.season_number, x.name),
-      year: x.air_date, poster: x.poster_path ? IMG('w342') + x.poster_path : null, tmdb: x.vote_average ? _discFloorScore(x.vote_average) : undefined,
-      meta: { long: `${x.episode_count} episode${x.episode_count === 1 ? '' : 's'}`, short: `E${x.episode_count}` } });
-    const body = P.all === 'seasons'
-      ? sec(`Seasons <span class="tv-tab-n">${list.length}</span>`, `<div class="msf-grid sp-all-seasons">${list.map(block).join('')}</div>`)
-      : `<div class="sp-jump" role="navigation" aria-label="Jump to a season"><div class="sp-jump-in">${list.map(x => `<a class="sp-jump-btn" href="#spS${x.season_number}" data-s="${x.season_number}">
-           <b translate="no">${x.season_number ? 'S' + x.season_number : 'Specials'}</b><small>${x.episode_count} ep${x.episode_count === 1 ? '' : 's'}</small></a>`).join('')}</div></div>
-         ${list.map(x => `<section class="tv-sec sp-all-sec" id="spS${x.season_number}" data-s="${x.season_number}" aria-labelledby="spST${x.season_number}">
-           <div class="tv-sec-h"><h3 id="spST${x.season_number}" translate="no">${esc(mssSeasonLabel(x.season_number, x.name))}</h3>
-             <a class="tv-link" href="${seasonURL(show.id, x.season_number)}">Season page <span aria-hidden="true">→</span></a></div>
-           <div class="tp-eps sp-all-eps" data-s="${x.season_number}"><div class="tp-loading">Loading episodes…</div></div>
-         </section>`).join('')}`;
-    paint(`${miniHTML(show.name, ALL_VIEWS[P.all], show.poster_path)}
-      ${heroHTML({
-        crumbs: crumbsHTML([[ALL_VIEWS[P.all]]]), poster: show.poster_path || null, title: ALL_VIEWS[P.all],
-        chips: [`${seasons} season${seasons === 1 ? '' : 's'}`, `${eps.toLocaleString(MSSI18n.locale)} episode${eps === 1 ? '' : 's'}`],
-        overview: show.overview || '',
-        acts: `<a class="tv-btn" href="season.html?show=${show.id}&all=${other}">${icon(other === 'seasons' ? 'layers' : 'list', 16)}<span>${ALL_VIEWS[other]}</span></a>`,
-      })}
-      <div class="sp-all">${list.length ? body : `<p class="sp-empty">TMDB has no seasons for this show yet.</p>`}<div id="spAllCast"></div></div>`, `${ALL_VIEWS[P.all]} · ${show.name}`);
-    if (P.all === 'episodes') { watchSeasons(); spySeasons(); }
-    showCast();
-  }
-  // The show's whole cast (TMDB's series credits: everyone across every season)
-  async function showCast() {
-    try {
-      const d = await getJSON(`${TMDB_BASE}/tv/${P.show.id}/aggregate_credits?language=en-US`);
-      const cast = (d.cast || []).filter(c => c.name), box = document.getElementById('spAllCast');
-      if (box && cast.length) box.innerHTML = sec('Cast', castHTML(cast, 16, 'spCast', `See all ${cast.length}`),
-        cast.length > 16 ? `<button type="button" class="tv-link" aria-expanded="false" onclick="MSSShowPage._moreCast(this)">See all ${cast.length} <span aria-hidden="true">→</span></button>` : '');
-    } catch {}
-  }
-  // The jump bar marks the season you're looking at (and keeps it in view in the bar)
-  function spySeasons() {
-    if (!('IntersectionObserver' in window)) return;
-    let hold = 0;   // a tapped season stays marked while the page scrolls to it
-    const mark = s => document.querySelectorAll('.sp-jump-btn').forEach(a => {
-      const on = a.dataset.s === s;
-      a.classList.toggle('on', on);
-      if (on) { a.setAttribute('aria-current', 'location'); centerInRow(a); } else a.removeAttribute('aria-current');
-    });
-    const io = new IntersectionObserver(es => { if (Date.now() < hold) return; const x = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (x) mark(x.target.dataset.s); },
-      { rootMargin: '-35% 0px -55% 0px' });
-    document.querySelectorAll('.sp-all-sec').forEach(sec => io.observe(sec));
-    document.querySelectorAll('.sp-jump-btn').forEach(a => a.addEventListener('click', () => { hold = Date.now() + 1200; mark(a.dataset.s); }));   // tapped: marked straight away
-    mark(document.querySelector('.sp-all-sec')?.dataset.s);
-  }
-  // Each season's episodes, once it's near the screen (or right away without IntersectionObserver)
-  function watchSeasons() {
-    const fill = async box => {
-      if (box.dataset.done) return;
-      box.dataset.done = '1';
-      const s = Number(box.dataset.s);
-      try {
-        const sn = await fetchSeason(P.show.id, s);
-        box.innerHTML = sn.episodes.length ? sn.episodes.map(ep => epRowHTML(ep, s, sn.episodes)).join('') : `<p class="sp-empty">No episodes yet.</p>`;
-      } catch { box.dataset.done = ''; box.innerHTML = `<p class="sp-empty">Couldn’t load this season.</p>`; }
-    };
-    const boxes = [...document.querySelectorAll('.sp-all-eps')];
-    if (!('IntersectionObserver' in window)) { boxes.forEach(fill); return; }
-    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); fill(x.target); } }), { rootMargin: '600px 0px' });
-    boxes.forEach(b => io.observe(b));
-  }
-
   /* ── Actions ── */
   const redraw = async () => { Object.assign(P, await loadScores(P.show.id)); P.next = await findNext(); await (P.e == null ? drawSeason : drawEpisode)(); };
   // The rating card (MSSEp.rate). An episode only once you've watched it; a season once you've watched any of it.
@@ -859,7 +860,7 @@ const MSSShowPage = (() => {
   return {
     season: () => start(drawSeason), episode: () => start(drawEpisode),
     seasonURL, episodeURL,
-    _rate: rate, _add: add, _mark: mark, _markSeason: markSeason, _chat: chat, _moreCast: moreCast, _msf: msf, _filter: setFilter, _chart: setChart, _spoilers: spoilers,
+    _season: season, _tabKey: tabKey, _rate: rate, _add: add, _mark: mark, _markSeason: markSeason, _chat: chat, _moreCast: moreCast, _msf: msf, _filter: setFilter, _chart: setChart, _spoilers: spoilers,
     _sort: sortNotes, _more: moreText, _react: react, _replies: openReplies, _closeReplies: closeReplies, _send: sendReply, _reactReply: reactReply, _delReply: deleteReply,
   };
 })();

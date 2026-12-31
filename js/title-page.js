@@ -638,8 +638,7 @@ async function _tpMore(btn) {
   const d = _tdDetail, e = _tdOwnEntry, items = [];
   const add = (label, ic, fn) => items.push({ label, icon: ic, onSelect: fn });
   if (!_tpMovie()) {
-    add('View all seasons', 'layers', () => { location.href = `season.html?show=${_tdId}&all=seasons`; });
-    add('Episode ratings graph', 'episodes', () => { location.href = `episodes.html?show=${_tdId}`; });
+    add('Season page', 'layers', () => { location.href = `season.html?show=${_tdId}`; });
     if (e && typeof MSSEp !== 'undefined' && MSSEp.isShow(e)) add('Rate episodes', 'ratingStar', () => MSSEp.rate(e, Number(e.season) || 1, Math.max(1, Number(e.episode) || 1), { onSaved: () => _tpEpRefresh() }));
   }
   if (e && typeof MSSList !== 'undefined' && MSSList.addTo) add('Add to a list', 'layers', () => MSSList.addTo(e));
@@ -1029,8 +1028,7 @@ function _tpEpsOpen() {
         <b translate="no">${esc(_tpSeasonName(d, s.season_number))}</b>
         <small>${s.episode_count} ep${s.episode_count === 1 ? '' : 's'}${s.air_date ? ' · ' + s.air_date.slice(0, 4) : ''}</small>
       </button>`).join('')}</div>`,
-      `<div class="tp-links"><a class="td-ep-graph-link" href="season.html?show=${_tdId}&all=seasons">${icon('layers', 14)} View all seasons</a>
-        <a class="td-ep-graph-link" href="episodes.html?show=${_tdId}">${icon('episodes', 14)} Episode ratings graph</a></div>`)}
+      `<a class="tv-btn tp-graph-btn" href="episodes.html?show=${_tdId}&view=graph">${icon('chart', 16)}<span>Episode ratings graph</span></a>`)}
     <section class="tv-sec tp-shead" id="tpSHead" aria-live="polite"></section>
     <section class="tv-sec" id="tpEpList"><div class="tp-loading">Loading episodes…</div></section>
   </div>`;
@@ -1085,7 +1083,7 @@ function _tpEpsPaint() {
   const s = _tpEps.season, eps = _tpEps.loaded[s] || [];
   const head = _tpEl('tpSHead'), list = _tpEl('tpEpList'); if (!head || !list) return;
   head.innerHTML = _tpSHeadHTML(s, eps);
-  list.innerHTML = `<div class="tv-sec-h"><h2>Episodes <span class="tv-tab-n">${eps.length}</span></h2><a class="td-ep-graph-link" href="season.html?show=${_tdId}&all=episodes">${icon('list', 14)} View all episodes</a></div>`
+  list.innerHTML = `<div class="tv-sec-h"><h2>Episodes <span class="tv-tab-n">${eps.length}</span></h2></div>`
     + (eps.length ? `<div class="tp-eps">${eps.map((ep, i) => _tpEpRowHTML(ep, s, i + 1)).join('')}</div>` : '<p class="tv-muted">No episode data for this season yet.</p>');
 }
 

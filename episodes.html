@@ -367,6 +367,7 @@ button.eg-tile:focus-visible { outline:2px solid var(--olive-light); outline-off
      episodes.html?show=<tmdb>   one show: SeriesGraph-style grid / graph /
                                  list · source: Mine (once you've rated) / TMDB · Mine ·
                                  Community (2+ ratings) · Mine vs TMDB
+     &view=graph | list          opens on that view (a title page's Episode ratings graph button); the address follows the switch
 ═══════════════════════════════════════════════════════════════ */
 const esc = s => escHTML(s == null ? '' : String(s));
 let _egUser = null;
@@ -487,6 +488,7 @@ async function renderShow() {
   // your own page: once you've rated anything of this show, your ratings are what you see first
   else if (Object.keys(X.mine).length) X.source = 'mine';
   S = X;
+  if (_EG_VIEWS.includes(_egParams.get('view'))) S.view = _egParams.get('view');
   if (_egUser) S.chat = await MSSEpChat.counts(_egShowId);
   // someone else's ratings are view only — no comparing (or exporting) them
   if (_egVsId && !X.readOnly) S2 = await loadState(_egVsId, userId);
@@ -629,7 +631,16 @@ mssSkeleton.define('eg-page', () => {
   try { return keep(_egShowHTML()).replace(/ id="[^"]*"/g, '').replace(/ ep-band-[a-z0-9]+/g, ''); } finally { S = was; }   // no score colours yet
 });
 
-function egSet(k, v) { S[k] = v; if (S2 && k === 'source') S2.source = v; draw(); }
+const _EG_VIEWS = ['grid', 'graph', 'list'];
+function egSet(k, v) {
+  S[k] = v; if (S2 && k === 'source') S2.source = v;
+  if (k === 'view') {   // in the address, so a reload or Back shows the same view (Grid is the usual one)
+    const u = new URL(location.href);
+    if (v === 'grid') u.searchParams.delete('view'); else u.searchParams.set('view', v);
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+  draw();
+}
 
 function allScored() {
   const out = [];

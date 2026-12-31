@@ -53,8 +53,8 @@
 
 
 .tp-full .td-related { margin-top:0; }
-.tp-links { display:flex; flex-wrap:wrap; gap:4px 16px; }
-.tp-links .td-ep-graph-link { font-size:12.5px; font-weight:700; }
+.tp-graph-btn { flex:none; min-height:40px; text-decoration:none; }
+.tv-sec-h:has(> .tp-graph-btn) { align-items:center; }
 .tv-sec .td-season-row, .tv-sec .td-episode-row { margin:0 -4px; padding-inline:4px; }
 a.td-season-block { display:block; text-decoration:none; color:inherit; }
 a.td-season-block:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
@@ -301,7 +301,7 @@ a.tp-fan:hover b { text-decoration:underline; }
    The title page's hero, tiles, cards and columns (above and style.css "Hero pages"); only what they add is here.
 ═══════════════════════════════════════════════════════════════ */
 .sp-crumb + .tv-hero { margin-top:0; }
-.sp-page > .tv-sec, .sp-page > .tv-cols, .sp-page > .sp-all, .sp-page > .sp-steps.is-ph { margin-top:20px; }
+.sp-page > .tv-sec, .sp-page > .tv-cols, .sp-page > .sp-jump, .sp-page > .sp-steps.is-ph { margin-top:20px; }
 /* the trail above the hero is the Episodes page's (style.css .tv-crumb); Previous / Next sit on the hero's top line */
 .sp-crumb [aria-current] { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tp-page.is-phone .sp-crumb { flex-wrap:nowrap; margin-bottom:8px; overflow:hidden; }
@@ -371,15 +371,6 @@ a.sp-tile:focus-visible { outline:2px solid var(--tv-green); outline-offset:2px;
 .tp-page.is-phone .sp-acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
 .tp-page.is-phone .sp-acts .tv-btn { flex:1 1 calc(50% - 3px); min-width:0; min-height:44px; padding:0 10px; font-size:12.5px; }
 .tp-page.is-phone .sp-acts .tv-btn.sp-next { flex-basis:100%; }
-
-/* the seasons as posters: yours under each, and a progress bar */
-a.tp-scard { text-decoration:none; }
-.sp-scard-m { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
-.sp-scard-v { font:400 17px/1 var(--bebas); letter-spacing:.02em; color:var(--st-ink, var(--st, var(--score-mine))); }
-.sp-scard-v.is-none { color:var(--text-3); }
-.sp-bar { display:block; height:4px; margin-top:4px; border-radius:2px; background:var(--olive-faint); overflow:hidden; }
-.sp-bar i { display:block; height:100%; border-radius:inherit; background:var(--olive-light); }
-.sp-seasons .tp-srail { margin-bottom:-12px; }
 
 /* every episode, in one list (the title page's rows): the filters, your up next outlined */
 .sp-eps .tv-sec-h, .sp-notes .tv-sec-h { align-items:center; flex-wrap:wrap; }
@@ -471,15 +462,12 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .sp-ml-v.is-tmdb { color:var(--text-3); }
 .sp-ml-v.is-next { min-width:0; font:800 9.5px/1.2 'Manrope',var(--sans); letter-spacing:.1em; text-transform:uppercase; color:var(--olive-light); }
 .sp-ml.is-on .sp-ml-n, .sp-ml.is-on .sp-ml-seen, .sp-ml.is-on .sp-ml-v.is-tmdb { color:#fff; }
-.sp-ml-all { display:inline-flex; align-items:center; gap:6px; margin-top:12px; }
 /* phones: one column — on an episode, Up next comes first after the hero (the PDF's order) */
 .tp-page.is-phone .sp-cols { display:flex; flex-direction:column; align-items:stretch; gap:20px; }
 .tp-page.is-phone .sp-cols > .tv-main, .tp-page.is-phone .sp-cols > .tv-side { display:contents; }
 .tp-page.is-phone .sp-upnext { order:-1; }
 
-/* All seasons (a grid) / All episodes (each season's list) — season.html?show=…&all=… */
-.sp-all { display:flex; flex-direction:column; gap:20px; }
-/* the season bar stays in view as you scroll (owner): under the site's header, then under the slim bar once it's in */
+/* The season tabs (S1 · S2 … Specials): one season at a time. The bar stays in view as you scroll (owner): under the site's header, then under the slim bar once it's in */
 .sp-jump { position:sticky; top:calc(var(--de-top, 0px) + 8px); z-index:6; padding:8px; border-radius:var(--radius); border:1px solid var(--border);
   background:color-mix(in srgb, var(--panel) 94%, transparent); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); transition:top .2s var(--layer-in, ease); }
 .sp-page.is-scrolled .sp-jump { top:calc(var(--de-top, 0px) + 84px); }
@@ -495,7 +483,6 @@ button.sp-box-c:focus-visible { outline:2px solid var(--tv-green); outline-offse
 .sp-jump-btn:focus-visible { outline:2px solid var(--olive-light); outline-offset:2px; }
 .sp-jump-btn.on { background:var(--olive); border-color:var(--olive); color:var(--text-on-brand); }
 .sp-jump-btn.on small { color:rgba(255,255,255,.85); }
-.sp-all-sec { scroll-margin-top:calc(var(--de-top, 0px) + 150px); }   /* below the slim bar and the season bar */
 .tp-page.is-phone .sp-jump-btn { padding:8px 14px; }
 
 /* How many members have it (owner, 25 Nov 2026): one even row under the score tiles, each count in line
