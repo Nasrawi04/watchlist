@@ -421,11 +421,11 @@ const MSSFocus = (() => {
 
 /* One of your titles (or someone's) for MSSFocus: its saved synopsis and, once it's rated, that rating alone — “You”, or o.who
    (their @username) for someone else's (owner, 3 Dec 2026); not rated: TMDB's and MSF's scores, looked up.
-   o.rank; o.age: someone else's, so it's locked above this account's age limit (as its card is); o.tmdb: a score already known */
+   o.rank; o.fav: MSSFav.card(e), the Library only; o.age: someone else's, so it's locked above this account's age limit (as its card is); o.tmdb: a score already known */
 function mssFocusItem(e, o = {}) {
   const type = e.tmdb_type || (mssIsMovieEntry(e) ? 'movie' : 'tv');
   const own = !e.user_id || e.user_id === window._navUser?.id, who = own ? 'You' : o.who;
   const v = who && ['completed', 'ongoing', 'dropped'].includes(e.status) ? liveScore(e) : null;
-  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, fav: MSSFav.card(e), type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
+  return { key: e.id, title: e.title, year: e.year, poster: e.poster_url, fav: o.fav, type, tmdb_id: e.tmdb_id, overview: e.description, rank: o.rank || 0,
     mine: v != null ? { v, who, off: e.status === 'dropped' } : null, tmdb: v != null ? null : o.tmdb ?? undefined, msf: v != null ? null : undefined, age: o.age && e.tmdb_id ? [type, e.tmdb_id] : null };
 }

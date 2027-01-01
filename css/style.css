@@ -8380,15 +8380,12 @@ button.dy-sr:hover { border-color:var(--mc-bdh); }
 /* the button is just the star (owner, 31 Dec 2026): outlined like its neighbours; on = Forest with the gold star */
 .tv-btn.fav-btn { transition:background 200ms var(--ease), border-color 200ms var(--ease); }
 .tv-btn.fav-btn:hover { background:color-mix(in srgb, var(--favorite-frame) 14%, transparent); }
-:is(.tv-hero, .tp-bar) .tv-btn.fav-btn { --favorite-ink:var(--p-brass-400); }      /* over a picture: always dark */
-.tv-btn.fav-btn[aria-pressed="true"], :is(.tv-hero, .tp-bar) .tv-btn.fav-btn[aria-pressed="true"] { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:var(--brand); color:var(--text-on-brand); }
+.tv-hero .tv-btn.fav-btn { --favorite-ink:var(--p-brass-400); }      /* over a picture: always dark */
+.tv-btn.fav-btn[aria-pressed="true"], .tv-hero .tv-btn.fav-btn[aria-pressed="true"] { --favorite-ink:var(--p-brass-400); border-color:var(--p-brass-400); background:var(--brand); color:var(--text-on-brand); }
 .tv-btn.fav-btn[aria-pressed="true"]:hover { background:var(--brand-hover); }
 .fav-row { display:flex; align-items:center; gap:12px; }
 .fav-row > span { font:600 13px/1.35 var(--sans); color:var(--text-2); }
 .mss-done > .fav-row { padding:0 20px; margin-top:18px; }
-.de-score .fav-row { flex-direction:column; gap:6px; } .de-score .fav-row > span { max-width:18ch; text-align:center; text-wrap:balance; font-size:11.5px; color:var(--tv-on-2); }
-.de-fav-ph { margin:0 0 14px; }
-.de-page.is-phone #deFav, .de-page:not(.is-phone) .de-fav-ph { display:none; }
 
 /* the star on the poster's top right corner, made of glass with a thin light edge: only while the mouse is over the card (owner, 31 Dec 2026).
    Its soft shadow keeps it clear on a white poster. Gold: a Favorite; clear: not yet. Below the rewatch badge or a rating's number, if there is one */

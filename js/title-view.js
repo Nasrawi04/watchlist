@@ -231,8 +231,8 @@ const MSSViews = (() => {
   const IB = (a, label, ic, cls = '') => `<button type="button" class="tv-btn is-icon${cls ? ' ' + cls : ''}" data-a="${a}" data-ic="${ic}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic, 18)}</button>`;
   const canRateEps = e => typeof MSSEp !== 'undefined' && MSSEp.isShow(e);
   const canList = () => typeof MSSList !== 'undefined';
-  // My Screen Favorite, right after the main button of every bar: yours (the season showing, if it's one), or your copy of a title opened from Discover
-  const favBtn = t => { const e = t.own ? shown(t) : t.e ? null : t.mine; return e ? MSSFav.btnHTML(e) : ''; };
+  // My Screen Favorite, right after the main button of every bar: yours (the season showing, if it's one), opened from the Library
+  const favBtn = t => t.own ? MSSFav.btnHTML(shown(t)) : '';
   const withFav = (t, row) => { const b = favBtn(t), i = b ? row.indexOf('</button>') + 9 : 0; return i > 8 ? row.slice(0, i) + b + row.slice(i) : row; };
 
   // INFO design: the main button for the status + a few small ones

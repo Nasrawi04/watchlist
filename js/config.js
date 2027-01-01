@@ -2904,7 +2904,7 @@ function mssVisBadge(visibility) {
        type: 'movie' | 'tv' | { label, tv }     (bottom-left tag — mssTypeOf)
        rank | rankHTML,                         (top-left: MSF's rank tab, or a rating badge)
        rewatch, status: 'up_next' | 'paused',   (top-right)
-       fav: MSSFav.card(entry),                 (My Screen Favorite: the frame, and its star on hover)
+       fav: MSSFav.card(entry),                 (My Screen Favorite: the frame, and its star on hover — the Library only)
        score (yours, 2 decimals) | tmdb ('8.1'), off (a dropped score)
        meta: { long, short } | 'text',  sub,    (line 2 left / an extra line under the title)
        progress: { badge, count, pct, muted },  (Watching / Taking a Break instead of line 2)
@@ -2991,12 +2991,12 @@ function mssListCard(e, o = {}) {
   const yr = e.year ? String(e.year).slice(0, 4) : '';
   // the year sits in the kicker (Movie · 2014) on a computer and right after the title on a phone (.lp-yr — owner, 19 Nov 2026)
   const kicker = `${escHTML(o.type || '')}${yr ? `<span class="lp-k-yr">${o.type ? ' · ' : ''}${yr}</span>` : ''}`;
-  const fav = real ? MSSFav.card(e) : null, r = o.rank || 0, badge = r ? `<span class="cg-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>` : '';
-  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score ' + Number(sc).toFixed(2) : 'TMDB score ' + mssR1(sc)}` : '', fav?.on ? MSSFav.NAME : ''].filter(Boolean).join(', ');
-  return `<article class="lp-card lv-lp${fav?.on ? ' is-fav' : ''}${o.cls ? ' ' + o.cls : ''}"${MSSFav.attr(fav)} role="button" tabindex="0" onclick="${o.onclick || ''}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click()}" aria-label="${escHTML(label)}"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}${mssSkinAttr(e.tmdb_type || e.media_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
+  const r = o.rank || 0, badge = r ? `<span class="cg-rank-badge ${r === 1 ? 'cg-rank-1' : r === 2 ? 'cg-rank-2' : r === 3 ? 'cg-rank-3' : 'cg-rank-other'}" aria-hidden="true">${r}</span>` : '';
+  const label = [r ? '#' + r : '', e.title, sc != null ? `${own != null ? 'your score ' + Number(sc).toFixed(2) : 'TMDB score ' + mssR1(sc)}` : ''].filter(Boolean).join(', ');
+  return `<article class="lp-card lv-lp${o.cls ? ' ' + o.cls : ''}" role="button" tabindex="0" onclick="${o.onclick || ''}" onkeydown="if(event.key==='Enter'){event.preventDefault();this.click()}" aria-label="${escHTML(label)}"${MSSAge.attr(e.tmdb_type || e.media_type, e.tmdb_id, 'soft')}${mssSkinAttr(e.tmdb_type || e.media_type || (mssIsMovieEntry(e) ? 'movie' : 'tv'), e.tmdb_id)}>
     ${bd || art ? `<span class="msf-row__art lp-art${bd ? ' is-bd' : ''}"${bd ? ` data-bd="${escHTML(bd)}"` : ''}${art ? ` data-poster="${escHTML(art)}"` : ''}${!bd && art ? ` style="background-image:url('${art}')"` : frame ? ` style="${escHTML(frame)}"` : ''} aria-hidden="true"></span>` : ''}
     <span class="lp-shade" aria-hidden="true"></span>
-    <span class="lp-poster" aria-hidden="true">${posterHTML(e, '', '(max-width:640px) 110px, 150px')}${badge}${MSSFav.star(fav)}</span>
+    <span class="lp-poster" aria-hidden="true">${posterHTML(e, '', '(max-width:640px) 110px, 150px')}${badge}</span>
     <div class="lp-body">
       <div class="lp-kicker"><span>${kicker}</span>${real && mssRewatchCount(e) > 1 ? mssRewatchBadgeHTML(mssRewatchCount(e)) : ''}</div>
       <div class="lp-titlerow"><h3 class="lp-title" translate="no">${escHTML(e.title)}</h3>${yr ? `<span class="lp-yr">${yr}</span>` : ''}</div>
@@ -3510,7 +3510,6 @@ function mssEntryCard(e, o = {}) {
   } else c.meta = mssMetaOf(e);
   if (st === 'completed' || st === 'ongoing' || st === 'dropped') { const s = liveScore(e); if (s != null) { c.score = s; c.off = st === 'dropped'; } }
   if (st === 'dropped' && !movie && e.total_eps) c.meta = { long: `Dropped · ${e.watched ?? 0} / ${e.total_eps} eps`, short: `${e.watched ?? 0}/${e.total_eps}` };
-  c.fav = MSSFav.card(e);
   return Object.assign(c, o);
 }
 
@@ -3518,13 +3517,16 @@ function mssEntryCard(e, o = {}) {
    MY SCREEN FAVORITE — MSSFav (owner, 31 Dec 2026; sql/203)
    "I loved it, whatever the score": a brass frame around the card. Only you turn it on or off, on a title of yours you've
    started or finished; it never changes the score, status, dates or order. Back on the Watchlist it's hidden, not forgotten.
+   It lives in the Library and nowhere else (owner, 1 Jan 2027): your library and its tabs on a profile, and a panel or ⋯ opened
+   from there. library-view.js hands `fav` to its cards; no other page does, and here() keeps the button and ⋯ row to it.
    entries.favorite_at (one season of an anthology: favorite_seasons). Until sql/203 has run, no row has them and nothing shows.
      MSSFav.can(e)            → may this title (or season card) be one: yours, started, and the database has it
+     MSSFav.here(e)           → can(e), and the Library is what's on screen
      MSSFav.on(e) / at(e)     → is it one now / since when
      MSSFav.set(e, on)        → at once on screen, then saved, with Undo; put back (and said) if it couldn't be saved
      MSSFav.card(e)           → { key, on } for MSSCard (frame, and the star on hover) — null when it can't be one
      MSSFav.attr(card) / badge()  → a card's attribute / a list row's small "Favorite" (shown by .is-fav)
-     MSSFav.btnHTML(e, cls)   → the button, just the star (panels, title page) · rowHTML(e) → it with "Loved it, whatever the score."
+     MSSFav.btnHTML(e, cls)   → the button, just the star (panels) · rowHTML(e) → it with "Loved it, whatever the score." (Watched popup) — '' outside the Library
      MSSFav.menuItem(e)       → the ⋯ Actions row
      MSSFav.sync(map)         → what the database says now (msf-store.js)
    Every card and button of that title on the page follows by itself; 'mss:favorite' { key, on } tells the page.
@@ -3539,14 +3541,15 @@ const MSSFav = (() => {
   const me = id => { uid = id; };
   const mine = e => !!uid && showOf(e).user_id === uid;
   const can = e => has(e) && mine(e) && started(e);           // yours to turn on or off
+  const here = e => can(e) && !!document.getElementById('libPanel')?.offsetWidth;      // library-view.js's list, showing
   const at = e => { const k = keyOf(e); return now.has(k) ? now.get(k) : stored(e); };
   const on = e => has(e) && started(e) && !!at(e);           // anyone's: theirs on their profile, as they left it
   const note = e => { const k = keyOf(e); seen.set(k, e); return k; };
   const card = e => can(e) ? { key: note(e), on: !!at(e) } : on(e) ? { on: true } : null;   // someone else's: just the frame (no key, so no star and nothing to press)
   const attr = c => c?.key ? ` data-fav="${escHTML(c.key)}"` : '';
   const inner = '<span class="fav-ic" aria-hidden="true">' + icon('favorite', 22) + icon('favoriteOn', 22) + '</span>';
-  const btnHTML = (e, cls = '') => can(e) ? `<button type="button" class="tv-btn is-icon fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}" aria-label="Favorite" title="Favorite">${inner}</button>` : '';
-  const rowHTML = e => can(e) ? `<div class="fav-row">${btnHTML(e)}<span>Loved it, whatever the score.</span></div>` : '';
+  const btnHTML = (e, cls = '') => here(e) ? `<button type="button" class="tv-btn is-icon fav-btn${cls ? ' ' + cls : ''}" data-fav-btn="${escHTML(note(e))}" aria-pressed="${on(e)}" aria-label="Favorite" title="Favorite">${inner}</button>` : '';
+  const rowHTML = e => here(e) ? `<div class="fav-row">${btnHTML(e)}<span>Loved it, whatever the score.</span></div>` : '';
   const menuItem = e => ({ label: on(e) ? 'Remove from Favorites' : 'Add to Favorites', icon: on(e) ? 'favoriteOn' : 'favorite', onSelect: () => set(e, !on(e)) });
 
   /* The frame draws itself: a line from the middle of the top edge down both sides, meeting at the bottom, at an even pace all the
@@ -3635,7 +3638,7 @@ const MSSFav = (() => {
     const e = seen.get(b.dataset.favBtn);
     if (e) set(e, !on(e));
   }, true);
-  return { NAME, me, can, on, at, set, card, attr, star, draw, btnHTML, rowHTML, menuItem, sync, has };
+  return { NAME, me, here, on, at, set, card, attr, star, draw, btnHTML, rowHTML, menuItem, sync, has };
 })();
 
 /* Your library, for cards on mixed pages (Discover, Home rails, Title, Person, Search):

@@ -178,7 +178,7 @@ function _libFocusMount(key, list){
   var sort = SF.getSort(LIB_SCOPE, key), ranked = key === 'completed' && (sort === 'highest' || sort === 'lowest');
   var p = LIB_READONLY && !LIB_GUEST && window.LIB_PROFILE && window.LIB_PROFILE(), who = !LIB_READONLY || LIB_GUEST ? 'You' : p && p.username ? '@' + p.username : 'Their score';
   MSSFocus.mount(box, { id:_libFocusId(key), items:list, sig:[SF.query(LIB_SCOPE), sort, JSON.stringify(SF.filterState(LIB_SCOPE, key)), _libTypes].join('|'),
-    item:function(e, i){ return mssFocusItem(e, { rank: ranked ? SF.rank(e, i) : 0, age: LIB_READONLY, who: who }); }, open:function(e){ _libOpen(e.id); } });
+    item:function(e, i){ return mssFocusItem(e, { fav: MSSFav.card(e), rank: ranked ? SF.rank(e, i) : 0, age: LIB_READONLY, who: who }); }, open:function(e){ _libOpen(e.id); } });
 }
 
 /* ── Someone else's profile: their titles compared with yours (owner, 18 Dec 2026). The page hands over your own entries
@@ -362,7 +362,7 @@ function _libRateCard(e, key){
 }
 // the type tag is left off where the whole page is one type (Movies, TV Shows)
 function _libCardOpts(e, o){
-  var c = mssEntryCard(e, Object.assign({ attrs:'onclick="_libOpen(this.closest(\'[data-id]\').dataset.id)" data-id="'+e.id+'"' }, o || {}));
+  var c = mssEntryCard(e, Object.assign({ attrs:'onclick="_libOpen(this.closest(\'[data-id]\').dataset.id)" data-id="'+e.id+'"', fav:MSSFav.card(e) }, o || {}));
   if (LIB_CAT === 'movies' || LIB_CAT === 'tv') c.type = null;
   return c;
 }

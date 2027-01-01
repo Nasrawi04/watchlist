@@ -798,7 +798,7 @@ function mssEntryActions(e, o = {}) {
     if (!mssAllSeasonsWatched(e)) add('anotherSeason', 'Watch another season', 'play', () => MSSProgress.anotherSeason(e, ch));
     add('seasons', 'Seasons I watched', 'check', () => MSSProgress.seasons(e, ch));
   } else if (mssIsAnthology(e) && ['watching', 'paused', 'dropped'].includes(st)) add('seasons', 'Seasons I watched', 'check', () => MSSProgress.seasons(e, ch));
-  if (MSSFav.can(e)) items.push(MSSFav.menuItem(e));
+  if (MSSFav.here(e)) items.push(MSSFav.menuItem(e));
   if (typeof MSSList !== 'undefined') add('list', 'Add to list', 'layers', () => MSSList.addTo(e));
   if (st === 'queue' && e.tmdb_id && typeof mssRecommend === 'function')
     add('recommend', 'Recommend', 'send', () => mssRecommend({ tmdb_id: e.tmdb_id, media_type: e.tmdb_type || (show ? 'tv' : 'movie'), title: e.title, poster_url: e.poster_url, year: e.year }));
@@ -829,7 +829,7 @@ function mssSeasonActions(v, o = {}) {
   if (st === 'dropped') add('pickup', 'Pick back up', 'play', () => MSSDrop.pickUp(v, { onChange: ch }));
   add('details', 'Status, dates and review', 'edit', () => form());
   if (['watching', 'paused'].includes(st) && typeof MSSEp !== 'undefined') add('rateEp', 'Rate episodes', 'episodes', () => MSSEp.rate(show, n, Math.max(1, v.episode || 1)));
-  if (MSSFav.can(v)) items.push(MSSFav.menuItem(v));
+  if (MSSFav.here(v)) items.push(MSSFav.menuItem(v));
   if (typeof MSSList !== 'undefined') add('list', 'Add to list', 'layers', () => MSSList.addTo(mssSeasonCard(show, n)));
   if (o.open) add('open', 'Open title', 'info', () => o.open(v));
   if (['watching', 'up_next', 'paused'].includes(st)) add('drop', 'Drop', 'drop', () => MSSDrop.drop(v, { onChange: ch }));

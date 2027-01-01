@@ -239,7 +239,7 @@ function _tpMainHTML(e, where) {
 const _tpGraphHTML = d => _tpMovie() || !_tpTabSeasons(d).length ? '' : `<a class="tv-btn tp-graph-btn" href="episodes.html?show=${_tdId}&source=tmdb">${icon('chart', 16)}<span>Episode ratings graph</span></a>`;
 function _tpActsHTML(d, e) {
   const tr = _tpTrailer(d), w = _tdWtw(d);
-  const parts = [_tpMainHTML(e), e ? MSSFav.btnHTML(e) : ''];
+  const parts = [_tpMainHTML(e)];
   if (e) parts.push(_B('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`));
   else if (_tdUser) parts.push(_B(_tpMovie() ? 'Add & start' : 'Add & start watching', 'play', `onclick="_tdAddToLibrary('watching')"`));
   parts.push(_tpGraphHTML(d));
@@ -258,7 +258,7 @@ function _tpQuickHTML(d) {
   return [graph, b.join('')].filter(Boolean).map(x => `<div class="tp-quick">${x}</div>`).join('');
 }
 function _tpBarHTML(e) {
-  return `<div class="tp-bar" role="toolbar" aria-label="Actions">${_tpMainHTML(e, 'bar')}${e ? MSSFav.btnHTML(e) + _IB('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`) : ''}${_IB('More actions', 'moreV', `onclick="_tpMore(this)" aria-haspopup="menu" data-top-more`)}</div>`;
+  return `<div class="tp-bar" role="toolbar" aria-label="Actions">${_tpMainHTML(e, 'bar')}${e ? _IB('Edit', 'edit', `onclick="goToDetail(${attrJSON(e.id)}, 'title.html')"`) : ''}${_IB('More actions', 'moreV', `onclick="_tpMore(this)" aria-haspopup="menu" data-top-more`)}</div>`;
 }
 // How many members have it (owner, 25 Nov 2026): watched · rated · watchlist · watching (shows) — get_title_audience, sql/141.
 // Counts people, never who; the line stays hidden until it arrives (or if the database doesn't have it yet).
